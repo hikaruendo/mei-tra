@@ -30,7 +30,9 @@ runs:
         changed_files="$(git diff --name-only "$BASE_SHA...$HEAD_SHA")"
         printf '%s\n' "$changed_files"
 
-        if printf '%s\n' "$changed_files" | grep -Eq "$PATTERN"; then
+        # A here-string, not a pipe: grep -q stops at the first match, and
+        # under pipefail a long list would then fail with SIGPIPE.
+        if grep -Eq "$PATTERN" <<<"$changed_files"; then
           echo 'relevant=true' >> "$GITHUB_OUTPUT"
         else
           echo 'relevant=false' >> "$GITHUB_OUTPUT"

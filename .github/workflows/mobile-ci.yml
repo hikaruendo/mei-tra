@@ -87,8 +87,8 @@ jobs:
       - name: Table assets are current
         run: npm run assets:table:check
 
-      # The web app owns the render, but there is no frontend workflow and this
-      # is the one that already guards the artwork. It only hashes files, so it
+      # The web app owns the render, but this workflow is the one that already
+      # guards the artwork. It only hashes files, so it
       # needs neither the frontend's dependencies nor a GPU.
       - name: Table art matches its three.js scene
         run: node ../mei-tra-frontend/scripts/build-table-art.mjs --check
@@ -225,7 +225,9 @@ jobs:
             exit 1
           fi
 
-          if printf '%s\n' "$changed_files" | grep -Eq '^(contracts/|shared/game-client/|mei-tra-frontend/public/cards/|mei-tra-mobile/(src/|assets/|metro\.config\.js$))'; then
+          # A here-string, not a pipe: grep -q stops at the first match, and
+          # under pipefail a long list would then fail with SIGPIPE.
+          if grep -Eq '^(contracts/|shared/game-client/|mei-tra-frontend/public/cards/|mei-tra-mobile/(src/|assets/|metro\.config\.js$))' <<<"$changed_files"; then
             echo 'publish=true' >> "$GITHUB_OUTPUT"
           else
             echo 'publish=false' >> "$GITHUB_OUTPUT"
