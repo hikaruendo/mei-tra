@@ -236,6 +236,38 @@ GitHubの`production`環境に置く`SUPABASE_ACCESS_TOKEN`は、本番プロジ
 
 `.github/workflows/claude.yml` はコード運用に直接関係しませんが、repo のコラボレーション環境として有効です。実装よりも issue / PR の支援に使われます。
 
+### 7.4 本番を戻す
+
+マージした変更で本番が壊れたら、まず動いていた版に戻し、原因はそのあとで直します。PR の revert でも戻せますが、レビューと CI を通る分だけ時間がかかります。下の手段は、それを待たずに戻すためのものです。
+
+**backend（Fly.io）**
+
+GitHub の Actions で `Backend Rollback` を手動実行します（`.github/workflows/backend-rollback.yml`）。
+
+1. `dry_run` を付けたまま実行し、ログとサマリーで、戻す先のイメージを確かめる
+2. `dry_run` を外して、もう一度実行する。そのイメージを Fly に deploy し、`deploy.yml` と同じヘルスチェックを行う
+
+`image` を空にすると、今と違うイメージを使っていた、成功したリリースのうちいちばん新しいものに戻します。secret や設定だけを変えたリリースは、今と同じイメージを使っているので飛ばします。特定の版に戻すときは、ログに出る一覧から `image` を指定します。
+
+この workflow と `deploy.yml` の deploy ジョブは同じ concurrency グループにしてあるので、同時には走りません。戻したあとに `main` へマージすると、そのときの `main` が通常どおり deploy されます。
+
+気を付けること:
+
+- 古いイメージを、今の `mei-tra-backend/fly.toml` の設定で動かします。戻す範囲で `fly.toml` を変えていたら（ポート、環境変数、ヘルスチェックなど）、古いイメージがその設定で動くかを先に確かめます。
+- GitHub の concurrency は、1 つのグループに「実行中 1 つ、待ち 1 つ」までしか持ちません。deploy の実行中に戻しを始め、その間に別の PR がマージされると、待っていた戻しは後から来た deploy に置き換えられて取り消されます。戻しの実行が最後まで終わったことを、Actions の画面で確かめます。
+
+**DB（Supabase）**
+
+自動では戻りません。適用済みの migration は残ったまま、backend だけが古い版になります。そのため、migration は 1 つ前の backend でも動く形にします（列を消すのは、その列を使うコードを消した版が出たあとにする、など）。両立しない migration は、PR の `How to revert` にそのことと手順を書きます。
+
+**Web（Vercel）**
+
+Vercel のダッシュボードで、プロジェクトの Production Deployment から「Instant Rollback」を選びます。CLI なら `vercel rollback [deployment-id or url]` です。Hobby プランで戻せるのは 1 つ前の deployment までです。戻している間は、新しい push が本番に自動で出なくなるので、直したら Production Deployment の「Manage」か `vercel promote` で元に戻します。
+
+**モバイル（Expo）**
+
+JavaScript だけの変更は EAS Update で配信しているので、`eas update:rollback` で戻せます。対話式で、前に出した update をもう一度出すか、ビルドに入っている版に戻すかを選びます。ストアに出したネイティブのビルドは取り消せません。危ない新機能は、サーバー側で止められる形で出します（`.claude/rules/review.md`）。
+
 ## 8. Fly.io 運用モデル
 
 ### 8.1 `fly.toml`

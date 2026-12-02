@@ -39,6 +39,10 @@ Split independent changes into separate PRs, for example a server fix and a clie
 
 Ship them so the server can switch them off, for example with an environment variable the backend reads, because a mobile store build cannot be pulled back. Build the switch with the feature that needs it.
 
+## Rolling back
+
+How to roll back the backend, Web, mobile, and database: `docs/developer-guide/06-dev-ops-and-quality.md`, section 7.4. Fill in the PR's How to revert section with that in mind.
+
 ## Regressions
 
 When a PR fixes a bug that an earlier PR introduced, add the `regression` label and `Caused by: #<number>` to its body. After changing these rules or the review approach, run `/code-review <number>` again on a few of the causing PRs (`gh pr list --label regression` lists the fixes) and check that the bug is now found.
