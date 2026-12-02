@@ -1,0 +1,94 @@
+name: Backend Rollback
+
+# Puts an earlier backend image back on Fly.io. It does not touch the
+# database: a rollback is only safe while the migrations that are already
+# applied still work with the older backend. See
+# docs/developer-guide/06-dev-ops-and-quality.md, "7.4 Rolling back".
+on:
+  workflow_dispatch:
+    inputs:
+      image:
+        description: Image to deploy. Leave empty for the newest earlier release whose image differs from the current one.
+        required: false
+        default: ''
+      dry_run:
+        description: Only show which image would be deployed.
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  rollback:
+    name: Roll back the backend
+    runs-on: ubuntu-latest
+    # Shared with the deploy job in deploy.yml, so a deploy and a rollback
+    # never run at the same time.
+    concurrency:
+      group: backend-production-deploy
+      cancel-in-progress: false
+    env:
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+      FLY_APP: mei-tra-backend
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Fly.io CLI
+        uses: superfly/flyctl-actions/setup-flyctl@master
+
+      - name: Choose the image
+        id: target
+        env:
+          REQUESTED_IMAGE: ${{ inputs.image }}
+        run: |
+          set -euo pipefail
+
+          # Through a file, not `| head`: head stops reading early, and under
+          # pipefail flyctl would then fail with SIGPIPE.
+          flyctl releases --image -a "$FLY_APP" > releases.txt
+          head -n 15 releases.txt
+
+          if [ -n "$REQUESTED_IMAGE" ]; then
+            image="$REQUESTED_IMAGE"
+          else
+            flyctl releases --image --json -a "$FLY_APP" > releases.json
+            image="$(node mei-tra-backend/scripts/previous-release-image.mjs releases.json)"
+          fi
+
+          if ! [[ "$image" =~ ^registry\.fly\.io/${FLY_APP}[:@][A-Za-z0-9._:-]+$ ]]; then
+            echo "Not an image of ${FLY_APP}: ${image}" >&2
+            exit 1
+          fi
+
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+          {
+            echo '### Backend rollback'
+            echo
+            echo "Target image: \`$image\`"
+            echo
+            echo "Dry run: ${{ inputs.dry_run }}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Deploy the chosen image
+        if: ${{ !inputs.dry_run }}
+        env:
+          IMAGE: ${{ steps.target.outputs.image }}
+        run: flyctl deploy --image "$IMAGE" -c mei-tra-backend/fly.toml
+
+      - name: Set up Node.js for production health check
+        if: ${{ !inputs.dry_run }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Verify the backend health
+        if: ${{ !inputs.dry_run }}
+        env:
+          HEALTH_URL: https://mei-tra-backend.fly.dev/api/health/readiness
+          HEALTH_MAX_RESPONSE_MS: '30000'
+          HEALTH_MAX_RSS_MB: '450'
+          HEALTH_ATTEMPTS: '3'
+        run: node mei-tra-backend/scripts/health-monitor.mjs

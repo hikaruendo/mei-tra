@@ -26,6 +26,24 @@ Why does this matter to a player or reviewer? Explain what is now easier,
 clearer, faster, or safer. Use concrete outcomes rather than "improved UX".
 -->
 
+## Risk
+
+<!--
+High, Medium, or Low, and why. The level follows what the change touches; see
+.claude/rules/review.md. If this fixes a bug that an earlier PR introduced,
+add the `regression` label and write: Caused by: #<number>
+-->
+
+## How to revert
+
+<!--
+How to undo this if it breaks production. Say what a plain revert does not
+undo, such as an applied migration or a published mobile build.
+-->
+
 ## Validation
 
-<!-- List tests, lint, build, and relevant manual checks. -->
+<!--
+List tests, lint, build, and relevant manual checks, the /code-review result
+and how each finding was handled, and anything that was not checked.
+-->

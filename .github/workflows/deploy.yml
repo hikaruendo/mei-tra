@@ -95,6 +95,11 @@ jobs:
       - verify-migrations
       - verify-production-migrations
     runs-on: ubuntu-latest
+    # Shared with backend-rollback.yml, so a deploy and a rollback never run
+    # at the same time.
+    concurrency:
+      group: backend-production-deploy
+      cancel-in-progress: false
 
     steps:
       - name: Checkout code

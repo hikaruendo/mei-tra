@@ -1,16 +1,34 @@
 name: Backend Fly Smoke
 
+# Runs on every pull request so that "Backend Fly smoke result" can be a
+# required check. The changes job skips the build when no input changed.
 on:
   pull_request:
-    paths:
-      - '.dockerignore'
-      - '.github/workflows/backend-fly-smoke.yml'
-      - 'contracts/**'
-      - 'mei-tra-backend/**'
   workflow_dispatch:
 
 jobs:
+  changes:
+    name: Detect backend image changes
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    outputs:
+      relevant: ${{ steps.paths.outputs.relevant }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - id: paths
+        uses: ./.github/actions/changed-paths
+        with:
+          pattern: '^(\.dockerignore$|\.github/workflows/backend-fly-smoke\.yml$|contracts/|mei-tra-backend/|\.github/actions/changed-paths/)'
+
   docker-smoke:
+    needs: changes
+    # Runs when the changes job found changes, and also when it did not
+    # succeed (skipped on workflow_dispatch, or failed).
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.relevant == 'true') }}
     runs-on: ubuntu-latest
 
     steps:
@@ -53,3 +71,18 @@ jobs:
 
           echo "Backend container did not pass /api/health smoke check"
           exit 1
+
+  result:
+    name: Backend Fly smoke result
+    needs: [changes, docker-smoke]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail when a job failed or was cancelled
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Job results: $RESULTS"
+          case " $RESULTS " in
+            *" failure "* | *" cancelled "*) exit 1 ;;
+          esac
