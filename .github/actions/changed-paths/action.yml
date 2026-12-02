@@ -1,0 +1,38 @@
+name: Changed paths
+description: >-
+  Report whether the pull request changes a path that matches the pattern.
+  Workflows run on every pull request so that their result job can be a
+  required check, and use this to skip the expensive jobs when nothing
+  relevant changed. Check out the repository with fetch-depth 0 first.
+
+inputs:
+  pattern:
+    description: Extended regular expression matched against each changed path.
+    required: true
+
+outputs:
+  relevant:
+    description: "'true' when at least one changed path matches the pattern."
+    value: ${{ steps.match.outputs.relevant }}
+
+runs:
+  using: composite
+  steps:
+    - id: match
+      shell: bash
+      env:
+        PATTERN: ${{ inputs.pattern }}
+        BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      run: |
+        set -euo pipefail
+
+        changed_files="$(git diff --name-only "$BASE_SHA...$HEAD_SHA")"
+        printf '%s\n' "$changed_files"
+
+        if printf '%s\n' "$changed_files" | grep -Eq "$PATTERN"; then
+          echo 'relevant=true' >> "$GITHUB_OUTPUT"
+        else
+          echo 'relevant=false' >> "$GITHUB_OUTPUT"
+          echo 'No matching paths changed, so the checks in this workflow are skipped.' >> "$GITHUB_STEP_SUMMARY"
+        fi

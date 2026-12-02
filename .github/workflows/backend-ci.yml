@@ -1,11 +1,9 @@
 name: Backend CI
 
+# Runs on every pull request so that "Backend CI result" can be a required
+# check. The changes job skips the real work when no backend path changed.
 on:
   pull_request:
-    paths:
-      - 'mei-tra-backend/**'
-      - 'contracts/**'
-      - '.github/workflows/backend-ci.yml'
   workflow_dispatch:
 
 permissions:
@@ -20,8 +18,30 @@ defaults:
     working-directory: mei-tra-backend
 
 jobs:
+  changes:
+    name: Detect backend changes
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    outputs:
+      relevant: ${{ steps.paths.outputs.relevant }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - id: paths
+        uses: ./.github/actions/changed-paths
+        with:
+          pattern: '^(mei-tra-backend/|contracts/|\.github/workflows/backend-ci\.yml$|\.github/actions/changed-paths/)'
+
   quality:
     name: Backend lint, typecheck, and unit tests
+    needs: changes
+    # Runs when the changes job found backend changes, and also when it did not
+    # succeed (skipped on workflow_dispatch, or failed), so CI never passes by
+    # accident.
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.relevant == 'true') }}
     runs-on: ubuntu-latest
     env:
       CI: '1'
@@ -49,3 +69,19 @@ jobs:
 
       - name: Unit tests
         run: npm test -- --ci
+
+  result:
+    name: Backend CI result
+    needs: [changes, quality]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail when a job failed or was cancelled
+        working-directory: .
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Job results: $RESULTS"
+          case " $RESULTS " in
+            *" failure "* | *" cancelled "*) exit 1 ;;
+          esac
