@@ -1,19 +1,10 @@
 name: Mobile CI
 
+# Pull requests always run so that "Mobile CI result" can be a required check.
+# The changes job skips the real work when no mobile input changed; keep its
+# pattern in step with the push paths below.
 on:
   pull_request:
-    paths:
-      - 'mei-tra-mobile/**'
-      - 'contracts/**'
-      - 'shared/game-client/**'
-      - 'shared/brand/**'
-      - 'mei-tra-frontend/public/cards/**'
-      - 'mei-tra-frontend/public/table/**'
-      - 'mei-tra-frontend/scripts/table-art/**'
-      - 'mei-tra-frontend/scripts/build-table-art.mjs'
-      - 'package.json'
-      - 'package-lock.json'
-      - '.github/workflows/mobile-ci.yml'
   push:
     branches:
       - main
@@ -43,8 +34,30 @@ defaults:
     working-directory: mei-tra-mobile
 
 jobs:
+  changes:
+    name: Detect mobile changes
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    outputs:
+      relevant: ${{ steps.paths.outputs.relevant }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - id: paths
+        uses: ./.github/actions/changed-paths
+        with:
+          pattern: '^(mei-tra-mobile/|contracts/|shared/game-client/|shared/brand/|mei-tra-frontend/public/cards/|mei-tra-frontend/public/table/|mei-tra-frontend/scripts/table-art/|mei-tra-frontend/scripts/build-table-art\.mjs$|package\.json$|package-lock\.json$|\.github/workflows/mobile-ci\.yml$|\.github/actions/changed-paths/)'
+
   quality:
     name: Lint, typecheck, and unit tests
+    needs: changes
+    # Runs when the changes job found mobile changes, and also when it did not
+    # succeed (skipped on push and workflow_dispatch, or failed), so CI never
+    # passes by accident.
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.relevant == 'true') }}
     runs-on: ubuntu-latest
     env:
       CI: '1'
@@ -74,8 +87,8 @@ jobs:
       - name: Table assets are current
         run: npm run assets:table:check
 
-      # The web app owns the render, but there is no frontend workflow and this
-      # is the one that already guards the artwork. It only hashes files, so it
+      # The web app owns the render, but this workflow is the one that already
+      # guards the artwork. It only hashes files, so it
       # needs neither the frontend's dependencies nor a GPU.
       - name: Table art matches its three.js scene
         run: node ../mei-tra-frontend/scripts/build-table-art.mjs --check
@@ -91,6 +104,8 @@ jobs:
 
   platform-exports:
     name: Expo ${{ matrix.platform }} export
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.relevant == 'true') }}
     runs-on: ubuntu-latest
     env:
       CI: '1'
@@ -137,12 +152,32 @@ jobs:
       - name: Export JavaScript bundle
         run: npm run export:${{ matrix.platform }}
 
+  # The required check. A matrix job that is skipped reports its name
+  # unexpanded, so branch protection points at this job instead.
+  result:
+    name: Mobile CI result
+    needs: [changes, quality, platform-exports]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail when a job failed or was cancelled
+        working-directory: .
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Job results: $RESULTS"
+          case " $RESULTS " in
+            *" failure "* | *" cancelled "*) exit 1 ;;
+          esac
+
   publish-production-update:
     name: Publish production EAS Update
     needs:
       - quality
       - platform-exports
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # The changes job is skipped on push. Spell out the needed results so that
+    # skip does not carry over to this job through the default success() check.
+    if: ${{ !cancelled() && needs.quality.result == 'success' && needs.platform-exports.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     environment:
       name: mobile-production
@@ -190,7 +225,9 @@ jobs:
             exit 1
           fi
 
-          if printf '%s\n' "$changed_files" | grep -Eq '^(contracts/|shared/game-client/|mei-tra-frontend/public/cards/|mei-tra-mobile/(src/|assets/|metro\.config\.js$))'; then
+          # A here-string, not a pipe: grep -q stops at the first match, and
+          # under pipefail a long list would then fail with SIGPIPE.
+          if grep -Eq '^(contracts/|shared/game-client/|mei-tra-frontend/public/cards/|mei-tra-mobile/(src/|assets/|metro\.config\.js$))' <<<"$changed_files"; then
             echo 'publish=true' >> "$GITHUB_OUTPUT"
           else
             echo 'publish=false' >> "$GITHUB_OUTPUT"
