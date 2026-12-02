@@ -16,7 +16,7 @@ Applies to every change. Claude Code loads this file at the start of each sessio
 - Keep Web and mobile behavior the same unless that makes one side's UX worse. When fixing a bug on one side, check the other first.
 - A `contracts/` change has three consumers: backend, Web, and mobile. Check all three.
 - A migration must work with the previous backend release, so the backend can be rolled back without rolling back the database.
-- Game rules stay in the domain services. Gateways only authenticate, parse, call a use case, and emit events.
+- Game rules stay in the domain services. Gateways only authenticate, parse, manage Socket.IO room membership, call a use case, and emit events.
 - Report each finding with a file, a line, and a concrete failure. Skip style-only comments. If nothing is actionable, say so.
 
 For a deeper review, use the `review-meitra` skill.

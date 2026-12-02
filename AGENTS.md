@@ -15,7 +15,7 @@
 ## Agent Harness Guidance
 - Keep `AGENTS.md` as a small map, not a full manual. Add deeper guidance to the relevant README or `docs/developer-guide/*` chapter.
 - When an agent repeatedly needs the same instruction, prefer encoding it as a test, lint rule, type contract, script, or short runbook rather than a long prose rule.
-- Before opening a pull request, follow `.claude/rules/review.md`: verify the change, review it, and set its risk level.
+- Before opening a pull request, follow `.claude/rules/review.md`: verify the change, review it, and set its risk level. Agents without Claude Code's `/code-review` review the diff with the `review-meitra` skill instead.
 - For UI or realtime regressions, verify through the app when possible: run the dev servers, inspect logs, and capture screenshots or browser state before claiming the fix.
 - Treat stale or duplicated docs as technical debt. Update or delete them when code changes, and avoid adding broad docs that future agents must read by default.
 
