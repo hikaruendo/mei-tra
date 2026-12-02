@@ -183,6 +183,28 @@ it('blocks on return to the foreground and stays blocked while offline', async (
   expect(texts(tree)).not.toContain('top');
 });
 
+it('opens offline when a return to the foreground replaces the cold-start check', async () => {
+  let resolveColdStartCheck!: (result: string) => void;
+  mockCheckStoreVersion
+    .mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveColdStartCheck = resolve;
+      }),
+    )
+    .mockResolvedValue('unknown');
+
+  const tree = await renderGate();
+  expect(texts(tree)).not.toContain('top');
+
+  // iOS can report 'unknown' or 'inactive' at launch and then 'active'.
+  await returnToForeground();
+  await act(async () => {
+    resolveColdStartCheck('unknown');
+  });
+
+  expect(texts(tree)).toEqual(['top']);
+});
+
 it('never restarts a running session for new data', async () => {
   const tree = await renderGate();
   expect(texts(tree)).toEqual(['top']);

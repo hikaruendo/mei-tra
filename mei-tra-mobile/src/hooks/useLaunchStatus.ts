@@ -50,8 +50,14 @@ export function useLaunchStatus(): LaunchStatus {
       if (!active || checkId !== latestCheck) return;
       // An unreadable minimum lets a cold start through, but never lifts a
       // block already shown: going offline must not unlock an outdated build.
+      // A foreground check that replaced the cold-start one still counts as
+      // the cold start while nothing has been decided yet ('pending').
       setStoreCheck((previous) =>
-        result !== 'unknown' ? result : isColdStart ? 'unknown' : previous,
+        result !== 'unknown'
+          ? result
+          : isColdStart || previous === 'pending'
+            ? 'unknown'
+            : previous,
       );
     };
 
