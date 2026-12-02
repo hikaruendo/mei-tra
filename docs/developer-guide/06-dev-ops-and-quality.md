@@ -17,6 +17,9 @@
 3. frontend を起動する
 4. 必要なら test user を作る
 5. 機能確認とテストを行う
+6. PR を出す前に、`.claude/rules/review.md` の手順で確かめてレビューする（ローカルの `/code-review` を含む）
+
+`main` はブランチ保護で守られています。PR の 4 つの結果チェック（`Backend CI result`、`Frontend CI result`、`Mobile CI result`、`Backend Fly smoke result`）が通り、ブランチが最新になるまで、マージできません。
 
 repo 直下 README や AGENTS にもコマンドはありますが、実務上の意味と依存順序をここで整理します。
 
