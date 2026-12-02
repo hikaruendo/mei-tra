@@ -46,13 +46,21 @@ jobs:
         run: |
           set -euo pipefail
 
-          flyctl releases --image -a "$FLY_APP" | head -n 15
+          # Through a file, not `| head`: head stops reading early, and under
+          # pipefail flyctl would then fail with SIGPIPE.
+          flyctl releases --image -a "$FLY_APP" > releases.txt
+          head -n 15 releases.txt
 
           if [ -n "$REQUESTED_IMAGE" ]; then
             image="$REQUESTED_IMAGE"
           else
             flyctl releases --image --json -a "$FLY_APP" > releases.json
             image="$(node mei-tra-backend/scripts/previous-release-image.mjs releases.json)"
+          fi
+
+          if ! [[ "$image" =~ ^registry\.fly\.io/${FLY_APP}[:@][A-Za-z0-9._:-]+$ ]]; then
+            echo "Not an image of ${FLY_APP}: ${image}" >&2
+            exit 1
           fi
 
           echo "image=$image" >> "$GITHUB_OUTPUT"

@@ -251,6 +251,11 @@ GitHub の Actions で `Backend Rollback` を手動実行します（`.github/wo
 
 この workflow と `deploy.yml` の deploy ジョブは同じ concurrency グループにしてあるので、同時には走りません。戻したあとに `main` へマージすると、そのときの `main` が通常どおり deploy されます。
 
+気を付けること:
+
+- 古いイメージを、今の `mei-tra-backend/fly.toml` の設定で動かします。戻す範囲で `fly.toml` を変えていたら（ポート、環境変数、ヘルスチェックなど）、古いイメージがその設定で動くかを先に確かめます。
+- GitHub の concurrency は、1 つのグループに「実行中 1 つ、待ち 1 つ」までしか持ちません。deploy の実行中に戻しを始め、その間に別の PR がマージされると、待っていた戻しは後から来た deploy に置き換えられて取り消されます。戻しの実行が最後まで終わったことを、Actions の画面で確かめます。
+
 **DB（Supabase）**
 
 自動では戻りません。適用済みの migration は残ったまま、backend だけが古い版になります。そのため、migration は 1 つ前の backend でも動く形にします（列を消すのは、その列を使うコードを消した版が出たあとにする、など）。両立しない migration は、PR の `How to revert` にそのことと手順を書きます。

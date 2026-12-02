@@ -70,6 +70,11 @@ jobs:
       - name: Unit tests
         run: npm test -- --ci
 
+      # Production scripts (rollback image choice, migration and health checks)
+      # are plain .mjs files with node:test tests that jest does not pick up.
+      - name: Script tests
+        run: node --test scripts/*.test.mjs
+
   result:
     name: Backend CI result
     needs: [changes, quality]
