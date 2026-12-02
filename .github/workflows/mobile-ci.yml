@@ -14,6 +14,7 @@ on:
       - 'shared/game-client/**'
       - 'shared/brand/**'
       - 'mei-tra-frontend/public/cards/**'
+      - 'mei-tra-frontend/public/mobile-version.json'
       - 'mei-tra-frontend/public/table/**'
       - 'mei-tra-frontend/scripts/table-art/**'
       - 'mei-tra-frontend/scripts/build-table-art.mjs'
@@ -49,7 +50,7 @@ jobs:
       - id: paths
         uses: ./.github/actions/changed-paths
         with:
-          pattern: '^(mei-tra-mobile/|contracts/|shared/game-client/|shared/brand/|mei-tra-frontend/public/cards/|mei-tra-frontend/public/table/|mei-tra-frontend/scripts/table-art/|mei-tra-frontend/scripts/build-table-art\.mjs$|package\.json$|package-lock\.json$|\.github/workflows/mobile-ci\.yml$|\.github/actions/changed-paths/)'
+          pattern: '^(mei-tra-mobile/|contracts/|shared/game-client/|shared/brand/|mei-tra-frontend/public/cards/|mei-tra-frontend/public/mobile-version\.json$|mei-tra-frontend/public/table/|mei-tra-frontend/scripts/table-art/|mei-tra-frontend/scripts/build-table-art\.mjs$|package\.json$|package-lock\.json$|\.github/workflows/mobile-ci\.yml$|\.github/actions/changed-paths/)'
 
   quality:
     name: Lint, typecheck, and unit tests
