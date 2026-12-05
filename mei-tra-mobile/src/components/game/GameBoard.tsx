@@ -140,6 +140,7 @@ export function GameBoard({
   const [showChat, setShowChat] = useState(false);
   const [showChombo, setShowChombo] = useState(false);
   const supportAvailable = useSupportAccess();
+  const supportScroll = useRef<ScrollView>(null);
   const [showSupport, setShowSupport] = useState(false);
   const [showOptions, setShowOptions] = useState(false);
   const [handDragActive, setHandDragActive] = useState(false);
@@ -897,8 +898,8 @@ export function GameBoard({
           <Button variant="ghost" onPress={() => setShowSupport(false)}>
             {t('settings.back')}
           </Button>
-          <ScrollView keyboardShouldPersistTaps="handled">
-            <SupportView screen="room" mode={isProMode ? 'pro' : 'normal'} />
+          <ScrollView ref={supportScroll} keyboardShouldPersistTaps="handled">
+            <SupportView screen="room" mode={isProMode ? 'pro' : 'normal'} onNavigate={() => supportScroll.current?.scrollTo({y:0,animated:false})} />
           </ScrollView>
         </Screen>
       </Modal>

@@ -1,6 +1,8 @@
 import type {
   SupportAdministration,
   SupportCapabilities,
+  SupportConversationCursor,
+  SupportConversationPage,
   SupportConversation,
   SupportEvaluation,
   SupportEvaluationPreview,
@@ -41,6 +43,10 @@ export function createSupportApiClient({
     if (!response.ok) throw new SupportApiError(response.status);
     return response.json() as Promise<T>;
   }
+  const pagePath = (path: string, cursor?: SupportConversationCursor | null) =>
+    cursor
+      ? `${path}?cursor=${encodeURIComponent(JSON.stringify(cursor))}`
+      : path;
   return {
     previewEvaluation: (id: string, token: string) =>
       request<SupportEvaluationPreview>(
@@ -72,9 +78,13 @@ export function createSupportApiClient({
       ),
     capabilities: (token: string) =>
       request<SupportCapabilities>('/capabilities', token),
-    list: (token: string, signal?: AbortSignal) =>
-      request<SupportConversation[]>(
-        '/conversations',
+    list: (
+      token: string,
+      cursor?: SupportConversationCursor | null,
+      signal?: AbortSignal,
+    ) =>
+      request<SupportConversationPage>(
+        pagePath('/conversations', cursor),
         token,
         'GET',
         undefined,
@@ -101,6 +111,18 @@ export function createSupportApiClient({
         token,
         'PUT',
         { allowed },
+      ),
+    adminConversations: (
+      token: string,
+      cursor?: SupportConversationCursor | null,
+      signal?: AbortSignal,
+    ) =>
+      request<SupportConversationPage>(
+        pagePath('/admin/conversations', cursor),
+        token,
+        'GET',
+        undefined,
+        signal,
       ),
     admin: (token: string) => request<SupportAdministration>('/admin', token),
     settings: (body: SupportSettings, token: string) =>

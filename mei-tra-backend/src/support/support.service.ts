@@ -14,6 +14,8 @@ import { randomUUID } from 'node:crypto';
 import type {
   SupportAdministration,
   SupportCapabilities,
+  SupportConversationCursor,
+  SupportConversationPage,
   SupportConversation,
   SupportEvaluation,
   SupportSettings,
@@ -122,8 +124,10 @@ export class SupportService {
     if (!this.enabled) return { available: false, operator };
     return this.call('capabilities', user);
   }
-  list(user: AuthenticatedUser) {
-    return this.call<SupportConversation[]>('list', user);
+  list(user: AuthenticatedUser, cursor?: SupportConversationCursor) {
+    return this.call<SupportConversationPage>('list', user, {
+      cursor: cursor ?? null,
+    });
   }
   get(id: string, user: AuthenticatedUser) {
     return this.call<SupportConversation>('get', user, { conversationId: id });
@@ -149,6 +153,15 @@ export class SupportService {
   admin(user: AuthenticatedUser) {
     this.requireOperator(user);
     return this.call<SupportAdministration>('admin', user);
+  }
+  adminConversations(
+    user: AuthenticatedUser,
+    cursor?: SupportConversationCursor,
+  ) {
+    this.requireOperator(user);
+    return this.call<SupportConversationPage>('admin_list', user, {
+      cursor: cursor ?? null,
+    });
   }
   settings(settings: SupportSettings, user: AuthenticatedUser) {
     this.requireOperator(user);
@@ -301,6 +314,7 @@ export class SupportService {
     return {
       id: a.id,
       parentId: a.parent_id,
+      fixtureKey: a.fixture_key ?? null,
       kind: a.kind,
       ready: a.ready,
       expiresAt: a.expires_at,

@@ -106,4 +106,50 @@ do $$begin
  assert not exists(select 1 from public.support_artifacts where id='42000001-0000-4000-8000-000000000001'),'source comparison retained';
  assert exists(select 1 from public.support_object_deletions where object_key='support/42000001-0000-4000-8000-000000000001.json'),'expired object not queued';
 end $$;
+-- More than the previous 50/100 cutoffs, including tied microsecond timestamps.
+delete from public.support_conversations;
+insert into auth.users(id,email,is_anonymous) values('10000004-0000-4000-8000-000000000004','support-other@example.invalid',false);
+do $$declare
+ i integer; cid uuid; owner_id uuid;
+ actor uuid:='10000001-0000-4000-8000-000000000001';
+ other_id uuid:='10000004-0000-4000-8000-000000000004';
+ page jsonb; cursor_value jsonb; seen uuid[]; ids uuid[]; n integer; earliest uuid;
+begin
+ for i in 1..125 loop
+  cid:=gen_random_uuid(); owner_id:=case when i<=65 then actor else other_id end;
+  insert into public.support_conversations(id,user_id,locale,updated_at) values(cid,owner_id,'en',date_trunc('second',now())+interval '0.123456 seconds');
+  insert into public.support_messages(id,conversation_id,body) values(gen_random_uuid(),cid,'paging test '||i);
+ end loop;
+ seen:='{}'; cursor_value:=null; n:=0;
+ loop
+  page:=public.support_command('list',actor,actor,jsonb_build_object('cursor',cursor_value));
+  assert jsonb_array_length(page->'conversations')<=20,'oversized history page';
+  ids:=array(select (v->>'id')::uuid from jsonb_array_elements(page->'conversations') v);
+  assert not (seen && ids),'duplicate history rows across page boundary';
+  assert not exists(select 1 from public.support_conversations where id=any(ids) and user_id<>actor),'paging leaked foreign user';
+  seen:=seen||ids; cursor_value:=page->'nextCursor'; n:=n+1;
+  exit when cursor_value='null'::jsonb;
+  assert n<10,'history cursor failed to advance';
+ end loop;
+ assert cardinality(seen)=65,'older owned history disappeared';
+ earliest:=seen[65];
+ perform public.support_command('consent',actor,actor,jsonb_build_object('conversationId',earliest,'allowed',true));
+ perform public.support_command('consent',actor,actor,jsonb_build_object('conversationId',earliest,'allowed',false));
+ assert not (select comparison_allowed from public.support_conversations where id=earliest),'cannot revoke oldest history permission';
+ seen:='{}'; cursor_value:=null; n:=0;
+ loop
+  page:=public.support_command('admin_list',actor,actor,jsonb_build_object('cursor',cursor_value));
+  ids:=array(select (v->>'id')::uuid from jsonb_array_elements(page->'conversations') v);
+  assert not (seen && ids),'duplicate inbox rows across page boundary';
+  seen:=seen||ids; cursor_value:=page->'nextCursor'; n:=n+1;
+  exit when cursor_value='null'::jsonb;
+  assert n<10,'inbox cursor failed to advance';
+ end loop;
+ assert cardinality(seen)=125,'older inbox history disappeared';
+ begin
+  perform public.support_command('admin_list',other_id,actor);
+  raise exception 'foreign operator inbox allowed';
+ exception when others then if sqlerrm<>'support:forbidden' then raise;end if;end;
+end $$;
+
 rollback;

@@ -26,6 +26,7 @@ type Renderer = {
   root: {
     findByType: (type: unknown) => Node;
     findAllByType: (type: unknown) => Node[];
+    findAllByProps: (props: Record<string, unknown>) => Node[];
   };
   unmount: () => void;
 };
@@ -44,7 +45,7 @@ const press = async (label: string) => {
 beforeEach(() => {
   jest.clearAllMocks();
   api.capabilities.mockResolvedValue({ available: true, operator: false });
-  api.list.mockResolvedValue([]);
+  api.list.mockResolvedValue({ conversations: [], nextCursor: null });
 });
 afterEach(async () => {
   await act(async () => view?.unmount());
@@ -88,6 +89,9 @@ it('preserves an unsaved draft and its retry identity, then separates receipt fr
   expect(view.root.findAllByType(Text).map(textOf).join(' ')).not.toContain(
     t('support.received'),
   );
+  await press(t('support.history'));
+  await press(t('support.write'));
+  expect(view.root.findByType(TextInput).props.value).toBe('操作の要望');
   await press(t('support.send'));
   expect(api.submit.mock.calls[0][0]).toBe(api.submit.mock.calls[1][0]);
   expect(api.submit.mock.calls[0][1]).toEqual(api.submit.mock.calls[1][1]);
@@ -99,5 +103,56 @@ it('preserves an unsaved draft and its retry identity, then separates receipt fr
   const text = view.root.findAllByType(Text).map(textOf).join(' ');
   expect(text).toContain(t('support.received'));
   expect(text).toContain(t('support.noAnswer'));
+  await press(t('support.comparisonSettings'));
   expect(view.root.findByType(Switch).props.value).toBe(false);
+});
+
+it('keeps the initial screen focused and loads history only when requested', async () => {
+  await act(async () => {
+    view = TestRenderer.create(<SupportView />) as unknown as Renderer;
+  });
+  expect(api.list).not.toHaveBeenCalled();
+  const text = view.root.findAllByType(Text).map(textOf).join(' ');
+  expect(text).toContain(t('support.shortDisclosure'));
+  expect(text).not.toContain(t('support.retention'));
+  expect(view.root.findAllByType(Switch)).toHaveLength(0);
+  await press(t('support.history'));
+  expect(api.list).toHaveBeenCalledWith('test-session', null);
+});
+it('pages to an older conversation and allows withdrawing its permission', async () => {
+  const cursor = { id: 'boundary', updatedAt: '2026-12-01T00:00:00.123456Z' };
+  const older = {
+    id: 'old',
+    preview: 'Older feedback',
+    owned: true,
+    locale: 'en' as const,
+    status: 'planned' as const,
+    comparisonAllowed: true,
+    createdAt: '2026-12-01',
+    updatedAt: '2026-12-01',
+    messages: [],
+  };
+  api.list
+    .mockResolvedValueOnce({ conversations: [], nextCursor: cursor })
+    .mockResolvedValueOnce({ conversations: [older], nextCursor: null });
+  api.get.mockResolvedValue(older);
+  api.consent.mockResolvedValue({ ...older, comparisonAllowed: false });
+  await act(async () => {
+    view = TestRenderer.create(<SupportView />) as unknown as Renderer;
+  });
+  await press(t('support.history'));
+  await press(t('support.loadMore'));
+  expect(api.list.mock.calls[1][1]).toEqual(cursor);
+  const row = view.root.findAllByProps({ testID: 'support-history-old' })[0];
+  await act(async () => {
+    (row.props.onPress as () => void)();
+  });
+  await press(t('support.comparisonSettings'));
+  expect(view.root.findByType(Switch).props.value).toBe(true);
+  await act(async () => {
+    (view.root.findByType(Switch).props.onValueChange as (v: boolean) => void)(
+      false,
+    );
+  });
+  expect(api.consent).toHaveBeenCalledWith('old', false, 'test-session');
 });

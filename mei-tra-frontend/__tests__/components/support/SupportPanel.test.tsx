@@ -1,8 +1,8 @@
+import type React from 'react';
 import { randomUUID } from 'node:crypto';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { SupportPanel } from '@/components/support/SupportPanel';
 import { supportApi } from '@/lib/api/support';
-
 const mockToken = jest.fn().mockResolvedValue('test-session');
 let mockUser: { id: string } | null = { id: 'viewer' };
 jest.mock('@/contexts/AuthContext', () => ({
@@ -10,7 +10,13 @@ jest.mock('@/contexts/AuthContext', () => ({
 }));
 jest.mock('next-intl', () => ({
   useLocale: () => 'en',
-  useTranslations: () => Object.assign((key: string) => key, { raw: () => [] }),
+  useTranslations: () =>
+    Object.assign((key: string) => key, { raw: () => ['Long privacy detail'] }),
+}));
+jest.mock('@/i18n/routing', () => ({
+  Link: ({ children, href }: React.PropsWithChildren<{ href: string }>) => (
+    <a href={href}>{children}</a>
+  ),
 }));
 jest.mock('@/lib/api/support', () => ({
   supportApi: {
@@ -24,6 +30,7 @@ jest.mock('@/lib/api/support', () => ({
 const api = jest.mocked(supportApi);
 const conversation = {
   id: 'case',
+  preview: 'Saved feedback',
   owned: true,
   locale: 'en' as const,
   status: 'unreviewed' as const,
@@ -43,18 +50,31 @@ const conversation = {
     },
   ],
 };
+const empty = { conversations: [], nextCursor: null };
 beforeEach(() => {
-  jest.clearAllMocks();
+  jest.resetAllMocks();
+  HTMLElement.prototype.scrollIntoView = jest.fn();
+  mockToken.mockResolvedValue('test-session');
+  mockUser = { id: 'viewer' };
   Object.defineProperty(crypto, 'randomUUID', {
     configurable: true,
     value: randomUUID,
   });
-  mockUser = { id: 'viewer' };
   api.capabilities.mockResolvedValue({ available: true, operator: false });
-  api.list.mockResolvedValue([]);
+  api.list.mockResolvedValue(empty);
   api.get.mockResolvedValue(conversation);
 });
-it('keeps a failed draft and retries the same message identity before showing receipt', async () => {
+it('starts with a focused composer, keeping history and detailed policy off the main flow', async () => {
+  render(<SupportPanel />);
+  await screen.findByRole('textbox');
+  expect(screen.getByRole('button', { name: 'send' })).toBeDisabled();
+  expect(api.list).not.toHaveBeenCalled();
+  expect(screen.getByText('retention')).not.toBeVisible();
+  expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+  expect(screen.getByText('shortDisclosure')).toBeVisible();
+  expect(screen.getByText('Long privacy detail')).not.toBeVisible();
+});
+it('preserves the draft and retry identity even after visiting history', async () => {
   api.submit
     .mockRejectedValueOnce(new Error('network'))
     .mockResolvedValueOnce(conversation);
@@ -65,40 +85,102 @@ it('keeps a failed draft and retries the same message identity before showing re
   fireEvent.click(screen.getByRole('button', { name: 'send' }));
   await screen.findByRole('alert');
   expect(screen.getByRole('textbox')).toHaveValue('Feedback');
-  expect(screen.queryByText(/received/)).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'history' }));
+  await waitFor(() => expect(api.list).toHaveBeenCalled());
+  fireEvent.click(screen.getByRole('button', { name: 'write' }));
+  expect(screen.getByRole('textbox')).toHaveValue('Feedback');
   fireEvent.click(screen.getByRole('button', { name: 'send' }));
   await screen.findByText('Saved feedback');
   expect(api.submit.mock.calls[0][0]).toBe(api.submit.mock.calls[1][0]);
   expect(api.submit.mock.calls[0][1]).toEqual(api.submit.mock.calls[1][1]);
   expect(screen.getByText('noAnswer')).toBeInTheDocument();
-  expect(screen.getByRole('checkbox')).not.toBeChecked();
+  expect(screen.getByRole('status')).toHaveTextContent('sent');
 });
-it('disables sending while loading a different conversation', async () => {
-  api.list.mockResolvedValue([conversation]);
-  let finish!: (value: typeof conversation) => void;
+it('loads older history on demand and allows revoking its comparison permission', async () => {
+  const cursor = { id: 'boundary', updatedAt: '2026-12-01T00:00:00.123456Z' };
+  const older = {
+    ...conversation,
+    id: 'older',
+    preview: 'Older feedback',
+    comparisonAllowed: true,
+  };
+  api.list
+    .mockResolvedValueOnce({
+      conversations: [conversation],
+      nextCursor: cursor,
+    })
+    .mockResolvedValueOnce({ conversations: [older], nextCursor: null });
+  api.get.mockResolvedValue(older);
+  api.consent.mockResolvedValue({ ...older, comparisonAllowed: false });
+  render(<SupportPanel />);
+  await screen.findByRole('textbox');
+  fireEvent.click(screen.getByRole('button', { name: 'history' }));
+  await screen.findByRole('button', { name: /Saved feedback/ });
+  fireEvent.click(screen.getByRole('button', { name: 'loadMore' }));
+  await screen.findByRole('button', { name: /Older feedback/ });
+  expect(api.list.mock.calls[1][1]).toEqual(cursor);
+  expect(
+    screen.queryByRole('button', { name: 'loadMore' }),
+  ).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: /Older feedback/ }));
+  await screen.findByText('Saved feedback');
+  fireEvent.click(screen.getByText('comparisonSettings'));
+  const permission = screen.getByRole('checkbox');
+  expect(permission).toBeChecked();
+  fireEvent.click(permission);
+  await waitFor(() =>
+    expect(api.consent).toHaveBeenCalledWith('older', false, 'test-session'),
+  );
+});
+it('does not show a composer for a conversation still loading or an unavailable thread', async () => {
+  api.list.mockResolvedValue({
+    conversations: [conversation],
+    nextCursor: null,
+  });
+  let reject!: (value: Error) => void;
   api.get.mockReturnValue(
-    new Promise((resolve) => {
-      finish = resolve;
+    new Promise((_resolve, fail) => {
+      reject = fail;
     }),
   );
   render(<SupportPanel />);
-  const old = await screen.findByRole('button', { name: /unreviewed/ });
-  fireEvent.click(old);
-  expect(screen.getByRole('textbox')).toBeDisabled();
-  expect(screen.getByRole('button', { name: 'send' })).toBeDisabled();
-  finish(conversation);
-  await screen.findByText('Saved feedback');
-  expect(screen.getByRole('textbox')).not.toBeDisabled();
+  await screen.findByRole('textbox');
+  fireEvent.click(screen.getByRole('button', { name: 'history' }));
+  fireEvent.click(
+    await screen.findByRole('button', { name: /Saved feedback/ }),
+  );
+  expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+  reject(new Error('deleted'));
+  await screen.findByRole('alert');
+  expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
 });
 it('removes the previous account conversation when auth changes', async () => {
-  api.list.mockResolvedValue([conversation]);
+  api.list.mockResolvedValue({
+    conversations: [conversation],
+    nextCursor: null,
+  });
   const view = render(<SupportPanel />);
-  fireEvent.click(await screen.findByRole('button', { name: /unreviewed/ }));
+  await screen.findByRole('textbox');
+  fireEvent.click(screen.getByRole('button', { name: 'history' }));
+  fireEvent.click(
+    await screen.findByRole('button', { name: /Saved feedback/ }),
+  );
   await screen.findByText('Saved feedback');
   mockUser = { id: 'other-account' };
-  api.list.mockResolvedValue([]);
+  api.list.mockResolvedValue(empty);
   view.rerender(<SupportPanel />);
   await waitFor(() =>
     expect(screen.queryByText('Saved feedback')).not.toBeInTheDocument(),
   );
+});
+
+it('offers a recovery action instead of showing an endless loader after an access failure', async () => {
+  api.capabilities
+    .mockRejectedValueOnce(new Error('offline'))
+    .mockResolvedValueOnce({ available: true, operator: false });
+  render(<SupportPanel />);
+  await screen.findByRole('alert');
+  expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'retry' }));
+  await screen.findByRole('textbox');
 });

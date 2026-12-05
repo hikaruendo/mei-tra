@@ -51,3 +51,30 @@ describe('support transport', () => {
     });
   });
 });
+
+it('forwards the untouched cursor through the owned and operator paging routes', async () => {
+  const fetcher = jest
+    .fn()
+    .mockResolvedValue({
+      ok: true,
+      json: async () => ({ conversations: [], nextCursor: null }),
+    });
+  const client = createSupportApiClient({
+    baseUrl: '/api/support',
+    fetchImpl: fetcher,
+  });
+  const cursor = {
+    id: '10000001-0000-4000-8000-000000000001',
+    updatedAt: '2026-12-06T00:00:00.123456+00:00',
+  };
+  await client.list('session', cursor);
+  await client.adminConversations('session', cursor);
+  const urls = fetcher.mock.calls.map((call) => call[0] as string);
+  expect(urls[0]).toContain('/conversations?cursor=');
+  expect(urls[1]).toContain('/admin/conversations?cursor=');
+  expect(
+    JSON.parse(
+      new URL(urls[0], 'https://example.invalid').searchParams.get('cursor')!,
+    ),
+  ).toEqual(cursor);
+});

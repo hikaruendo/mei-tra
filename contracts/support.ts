@@ -36,6 +36,14 @@ export interface SupportCapabilities {
   available: boolean;
   operator: boolean;
 }
+export interface SupportConversationCursor {
+  updatedAt: string;
+  id: string;
+}
+export interface SupportConversationPage {
+  conversations: SupportConversation[];
+  nextCursor: SupportConversationCursor | null;
+}
 export interface SupportSubmission {
   requestId: string;
   body: string;
@@ -52,9 +60,9 @@ export interface SupportAdministration {
   settings: SupportSettings;
   estimatedYen: number;
   reservedYen: number;
-  conversations: SupportConversation[];
 }
 export interface SupportEvaluation {
+  fixtureKey?: string | null;
   id: string;
   parentId: string | null;
   kind: 'input' | 'result' | 'review';

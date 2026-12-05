@@ -28,7 +28,7 @@ backendの環境変数（UIやMacへ鍵を渡さない）:
 |`SUPPORT_LOCAL_MODEL`|公開ローカル接続のモデル。既定`qwen3:8b`|
 
 1. migration適用後、運営UUID・API・S3を設定して`SUPPORT_ENABLED=true`。DB既定は運営のみ、AI停止中。
-2. Webの相談画面から運営一覧を開き、AI回答を再開。まず自作30ケースを比較し、人が採点する。
+2. Webの相談画面から `/support/admin` を開き、「公開設定」でAI回答の停止を解除して保存。まず自作30ケースを比較し、人が採点する。
 3. 重大誤答0、役立つ回答27/30以上、20秒以内27/30以上と、未成年向け保護・providerの現行規約/保持条件を確認する。
 4. S3の削除worker常時稼働と削除失敗の監視を確認し、`SUPPORT_PUBLIC_READY=true`。試用UUIDを指定して試用、その後に全体公開。
 
@@ -59,7 +59,7 @@ unset support_session
 
 `SUPPORT_COMPARE_API=true`を明示すると同じ固定入力のAPI回答も要求する（課金対象、公開回答と同じ予算）。runnerはローカルモデルdigestを実行前後で確認し、結果をbackend経由でS3に保存する。本文を標準出力に出さない。Ollama側のdebugログ・リクエスト保存も無効にする。`SUPPORT_LOCAL_RUN_KIND=cold` / `warm` で実測条件を結果に記録できる。未指定は`unspecified`。入力と生成設定の版が合わない過去のケースは再作成する。
 
-Webの運営一覧で入力/結果を読み、「役立つ回答」「重大誤答」を人が採点する。採点はS3の別ファイル。APIとの一致率を正解率として扱わない。
+Webの運営画面の「回答比較」で入力/結果を読み、「役立つ回答」「重大誤答」を人が採点する。採点はS3の別ファイル。APIとの一致率を正解率として扱わない。
 
 ## 検証と戻し方
 
@@ -69,3 +69,8 @@ Webの運営一覧で入力/結果を読み、「役立つ回答」「重大誤�
 - Web/mobileは各packageの型チェック、lint、テスト、build/export。Expo Webの確認をiPhone実機確認と扱わない。
 
 停止はまず`SUPPORT_ENABLED=false`。S3の削除設定とworkerを残す。コードrevert後も適用済みテーブル・cron・削除triggerは残り、旧backendのゲーム処理とは互換。旧backendはS3削除workerを持たないため、データ削除完了までは削除workerを別途残す。適用済みmigrationを削除してroll backした扱いにしない。
+
+
+### 履歴のページング
+
+本人の `GET /support/conversations` と運営専用の `GET /support/admin/conversations` は `{conversations,nextCursor}` を返す。次ページは `cursor` にそのままJSONをURLエンコードして渡す。20件、更新時刻降順＋UUID降順で、同じ時刻の境界でも重複・欠落しない。マイクロ秒をDateのミリ秒精度へ変換しない。権限・期限の絞り込みとページングは同じDB helperが所有する。`GET /support/admin` は設定と予算だけを返す。

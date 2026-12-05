@@ -5,7 +5,10 @@ import {
   redactSupportText,
 } from './support-model';
 import { buildSupportInput, validReferences } from './support-knowledge';
-import { parseSupportSubmission } from './support.controller';
+import {
+  parseSupportCursor,
+  parseSupportSubmission,
+} from './support.controller';
 import { safeSupportContent } from './support-safety';
 describe('support model boundary', () => {
   afterEach(() => jest.restoreAllMocks());
@@ -146,6 +149,23 @@ describe('support model boundary', () => {
     expect(body.stream).toBe(false);
     expect(body.max_tokens).toBe(1200);
     expect(body.thinking.type).toBe('disabled');
+  });
+  it('validates paging cursors without truncating PostgreSQL microseconds', () => {
+    const cursor = {
+      id: '10000001-0000-4000-8000-000000000001',
+      updatedAt: '2026-12-06T12:00:00.123456+00:00',
+    };
+    expect(parseSupportCursor(JSON.stringify(cursor))).toEqual(cursor);
+    expect(parseSupportCursor(undefined)).toBeUndefined();
+    for (const value of [
+      '',
+      'null',
+      '[]',
+      '{}',
+      JSON.stringify({ ...cursor, id: 'not-a-uuid' }),
+      JSON.stringify({ ...cursor, updatedAt: 'today' }),
+    ])
+      expect(() => parseSupportCursor(value)).toThrow('Invalid cursor');
   });
   it('validates metadata and never trusts arbitrary route text', () => {
     const value = {

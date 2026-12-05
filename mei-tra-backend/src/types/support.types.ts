@@ -38,6 +38,7 @@ export interface ClaimedMessage {
   }[];
 }
 export interface ArtifactRow {
+  fixture_key?: string | null;
   id: string;
   parent_id: string | null;
   kind: 'input' | 'result' | 'review';

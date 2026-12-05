@@ -4,6 +4,7 @@ import {
   Get,
   Header,
   Param,
+  Query,
   ParseUUIDPipe,
   Post,
   Put,
@@ -12,6 +13,7 @@ import {
   HttpCode,
 } from '@nestjs/common';
 import type {
+  SupportConversationCursor,
   SupportSettings,
   SupportStatus,
   SupportSubmission,
@@ -57,6 +59,31 @@ export function parseSupportSubmission(value: unknown): SupportSubmission {
     },
   };
 }
+export function parseSupportCursor(
+  value: unknown,
+): SupportConversationCursor | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value !== 'string' || value.length > 220)
+    throw new BadRequestException('Invalid cursor');
+  let cursor: Record<string, unknown>;
+  try {
+    cursor = record(JSON.parse(value));
+  } catch {
+    throw new BadRequestException('Invalid cursor');
+  }
+  if (
+    typeof cursor.id !== 'string' ||
+    !SUPPORT_UUID.test(cursor.id) ||
+    typeof cursor.updatedAt !== 'string' ||
+    !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/.test(
+      cursor.updatedAt,
+    ) ||
+    !Number.isFinite(Date.parse(cursor.updatedAt))
+  )
+    throw new BadRequestException('Invalid cursor');
+  // Keep the original microsecond precision for PostgreSQL's tuple comparison.
+  return { id: cursor.id, updatedAt: cursor.updatedAt };
+}
 @Controller('support')
 @UseGuards(AuthGuard)
 export class SupportController {
@@ -68,8 +95,9 @@ export class SupportController {
   }
   @Get('conversations') @Header('Cache-Control', 'private, no-store') list(
     @CurrentUser() user: AuthenticatedUser,
+    @Query('cursor') cursor?: string,
   ) {
-    return this.support.list(user);
+    return this.support.list(user, parseSupportCursor(cursor));
   }
   @Get('conversations/:id') @Header('Cache-Control', 'private, no-store') get(
     @Param('id', new ParseUUIDPipe()) id: string,
@@ -103,6 +131,14 @@ export class SupportController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.support.admin(user);
+  }
+  @Get('admin/conversations')
+  @Header('Cache-Control', 'private, no-store')
+  adminConversations(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query('cursor') cursor?: string,
+  ) {
+    return this.support.adminConversations(user, parseSupportCursor(cursor));
   }
   @Put('admin/settings') @Header('Cache-Control', 'private, no-store') settings(
     @Body() body: unknown,

@@ -29,7 +29,10 @@ async function forward(request: NextRequest, { path }: { path: string[] }) {
     return NextResponse.json({ error: 'Request too large' }, { status: 413 });
   try {
     const response = await fetch(
-      getBackendApiUrl('/support/' + path.join('/')),
+      getBackendApiUrl('/support/' + path.join('/')) +
+        (request.nextUrl.searchParams.has('cursor')
+          ? `?cursor=${encodeURIComponent(request.nextUrl.searchParams.get('cursor') || '')}`
+          : ''),
       {
         method: request.method,
         headers: {

@@ -7,7 +7,8 @@ create table public.support_conversations (
  comparison_allowed boolean not null default false, consent_version integer not null default 0,
  created_at timestamptz not null default now(), updated_at timestamptz not null default now()
 );
-create index support_conversations_user on public.support_conversations(user_id,updated_at desc);
+create index support_conversations_user on public.support_conversations(user_id,updated_at desc,id desc);
+create index support_conversations_activity on public.support_conversations(updated_at desc,id desc);
 create table public.support_messages (
  id uuid primary key, conversation_id uuid not null references public.support_conversations(id) on delete cascade,
  seq bigint generated always as identity unique, body text not null check(length(body) between 1 and 8000), context jsonb not null default '{}',
@@ -90,6 +91,25 @@ create function private.support_conversation_json(p_id uuid,p_detail boolean def
  from public.support_messages m where m.conversation_id=c.id and m.expires_at>now()),'[]')) else '{}'::jsonb end
  from public.support_conversations c where c.id=p_id
 $$;
+-- One keyset paging path for owned history and the operator inbox. Preserve timestamp precision.
+create function private.support_conversation_page(p_actor uuid,p_all boolean,p_cursor jsonb)
+returns jsonb language sql stable security invoker set search_path='' as $$
+ with page as materialized (
+  select c.id,c.updated_at,c.user_id from public.support_conversations c
+  where (p_all or c.user_id=p_actor)
+   and exists(select 1 from public.support_messages m where m.conversation_id=c.id and m.expires_at>now())
+   and (p_cursor is null or p_cursor='null'::jsonb or
+    (c.updated_at,c.id)<((p_cursor->>'updatedAt')::timestamptz,(p_cursor->>'id')::uuid))
+  order by c.updated_at desc,c.id desc limit 21
+ ), visible as (select * from page order by updated_at desc,id desc limit 20)
+ select jsonb_build_object(
+  'conversations',coalesce((select jsonb_agg(private.support_conversation_json(id,false)||jsonb_build_object('owned',user_id=p_actor) order by updated_at desc,id desc) from visible),'[]'::jsonb),
+  'nextCursor',case when (select count(*) from page)>20 then
+   (select jsonb_build_object('updatedAt',updated_at,'id',id) from visible order by updated_at,id limit 1) else null end
+ )
+$$;
+revoke all on function private.support_conversation_page(uuid,boolean,jsonb) from public,anon,authenticated;
+grant execute on function private.support_conversation_page(uuid,boolean,jsonb) to service_role;
 create function private.support_is_operator(p_actor uuid,p_operator uuid) returns boolean language sql stable security definer set search_path='' as $$
  select coalesce(p_actor=p_operator,false) and exists(select 1 from auth.users where id=p_actor and not coalesce(is_anonymous,false))
 $$;
@@ -130,9 +150,7 @@ begin
   if not is_operator then raise exception 'support:forbidden';end if;
   return jsonb_build_object('settings',jsonb_build_object('paused',settings.paused,'provider',settings.provider,'rollout',settings.rollout,'pilotIds',to_jsonb(settings.pilot_ids)),
    'estimatedYen',(select coalesce(sum(coalesce(actual_yen,reserved_yen)),0) from public.support_ai_attempts where period=period_start),
-   'reservedYen',(select coalesce(sum(reserved_yen),0) from public.support_ai_attempts where period=period_start and actual_yen is null),
-   'conversations',coalesce((select jsonb_agg(private.support_conversation_json(x.id,false) order by x.updated_at desc) from
-    (select * from public.support_conversations order by updated_at desc limit 100) x),'[]'));
+   'reservedYen',(select coalesce(sum(reserved_yen),0) from public.support_ai_attempts where period=period_start and actual_yen is null));
  end if;
  if p_action='capabilities' then
   return jsonb_build_object('available',is_operator or settings.rollout='all' or (settings.rollout='pilot' and p_actor=any(settings.pilot_ids)),'operator',is_operator);
@@ -153,9 +171,10 @@ begin
   update public.support_ai_attempts set actual_yen=(p_data->>'actualYen')::numeric,completed_at=now() where id=(p_data->>'attemptId')::uuid;
   return '{}';
  end if;
- if p_action='list' then
-  return coalesce((select jsonb_agg(private.support_conversation_json(x.id,false) order by x.updated_at desc) from
-   (select * from public.support_conversations where user_id=p_actor order by updated_at desc limit 50) x),'[]');
+ if p_action in ('list','admin_list') then
+  if p_actor is null then raise exception 'support:unauthorized';end if;
+  if p_action='admin_list' and not is_operator then raise exception 'support:forbidden';end if;
+  return private.support_conversation_page(p_actor,p_action='admin_list',p_data->'cursor');
  end if;
  if p_action in ('get','submit','consent','status') then
   if p_actor is null then raise exception 'support:unauthorized';end if;
@@ -231,7 +250,7 @@ begin
   if p_action='artifact_delete_done' and p_actor is null then delete from public.support_object_deletions where object_key=p_data->>'key';return '{}';end if;
   if p_action='artifact_known' and p_actor is null then return to_jsonb(exists(select 1 from public.support_artifacts where object_key=p_data->>'key'));end if;
   if p_action='artifact_list' then return coalesce((select jsonb_agg(to_jsonb(x) order by x."createdAt" desc) from
-   (select id,parent_id as "parentId",kind,ready,expires_at as "expiresAt",created_at as "createdAt" from public.support_artifacts where expires_at>now() order by created_at desc limit 1000) x),'[]');end if;
+   (select id,parent_id as "parentId",fixture_key as "fixtureKey",kind,ready,expires_at as "expiresAt",created_at as "createdAt" from public.support_artifacts where expires_at>now() order by created_at desc limit 1000) x),'[]');end if;
   if p_action='artifact_prepare_fixture' then
    mid:=(p_data->>'id')::uuid;
    insert into public.support_artifacts(id,kind,fixture_key,message_ids,consent_version,object_key,expires_at)

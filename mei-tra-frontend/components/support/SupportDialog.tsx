@@ -36,8 +36,11 @@ export function SupportDialog({
       if (event.key === 'Tab') {
         const items = Array.from(
           panel.current?.querySelectorAll<HTMLElement>(
-            'button:not(:disabled),a[href],input:not(:disabled),textarea:not(:disabled),select:not(:disabled),[tabindex="0"]',
+            'button:not(:disabled),a[href],input:not(:disabled),textarea:not(:disabled),select:not(:disabled),summary,[tabindex="0"]',
           ) ?? [],
+        ).filter(
+          (item) =>
+            item.getClientRects().length > 0 && !item.closest('[inert]'),
         );
         if (!items.length) {
           event.preventDefault();
