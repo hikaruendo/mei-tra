@@ -9,7 +9,7 @@ import { describeLeaderboardStanding } from '@meitra/game-client/leaderboard-sta
 
 const leaderboard = (
   me: LeaderboardResponse['me'],
-  minimumGames = 10,
+  minimumGames = 1,
 ): LeaderboardResponse => ({ mode: 'normal', minimumGames, entries: [], me });
 
 const self = (gamesPlayed: number, rank: number | null = null) => ({
@@ -35,7 +35,7 @@ describe('describeLeaderboardStanding', () => {
     });
     expect(describeLeaderboardStanding(leaderboard(null), false)).toEqual({
       key: 'progress',
-      values: { games: 0, remaining: 10 },
+      values: { games: 0, remaining: 1 },
     });
   });
 
@@ -47,13 +47,13 @@ describe('describeLeaderboardStanding', () => {
   });
 
   it('tells a guest to register once they have played enough', () => {
-    expect(describeLeaderboardStanding(leaderboard(self(9)), true)).toEqual({
+    expect(describeLeaderboardStanding(leaderboard(null), true)).toEqual({
       key: 'guestProgress',
-      values: { games: 9, remaining: 1 },
+      values: { games: 0, remaining: 1 },
     });
-    expect(describeLeaderboardStanding(leaderboard(self(10)), true)).toEqual({
+    expect(describeLeaderboardStanding(leaderboard(self(1)), true)).toEqual({
       key: 'guestNote',
-      values: { minimumGames: 10 },
+      values: { minimumGames: 1 },
     });
   });
 });
