@@ -276,6 +276,20 @@
     },
     "back": "Back"
   },
+  "publicProfile": {
+    "title": "Player profile",
+    "open": "View {name}’s profile",
+    "back": "Back to leaderboard",
+    "loading": "Loading player profile…",
+    "notFound": "This player’s profile is unavailable.",
+    "error": "Could not load the player profile. Please try again later.",
+    "recordTitle": "Human match record",
+    "hint": "Results from matches started by four human players.",
+    "matches": "Matches",
+    "wins": "Wins",
+    "losses": "Losses",
+    "winRate": "Win rate"
+  },
   "leaderboard": {
     "title": "Leaderboard",
     "mode": "Mode",

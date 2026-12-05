@@ -1,5 +1,6 @@
 import type { LeaderboardResponse } from '@meitra/contracts/leaderboard';
 import type { GameMode } from '@meitra/contracts/room';
+import { loadAuthenticatedResource } from './authenticated-load';
 
 export class LeaderboardApiError extends Error {
   constructor(readonly status: number) {
@@ -60,18 +61,10 @@ export function loadLeaderboard({
   onLoaded: (leaderboard: LeaderboardResponse) => void;
   onFailed: () => void;
 }): () => void {
-  const controller = new AbortController();
-  void (async () => {
-    try {
-      const token = await getAccessToken();
-      if (!token) throw new LeaderboardApiError(401);
-      const leaderboard = await client.fetchLeaderboard(mode, token, {
-        signal: controller.signal,
-      });
-      if (!controller.signal.aborted) onLoaded(leaderboard);
-    } catch {
-      if (!controller.signal.aborted) onFailed();
-    }
-  })();
-  return () => controller.abort();
+  return loadAuthenticatedResource({
+    getAccessToken,
+    fetchResource: (token, signal) => client.fetchLeaderboard(mode, token, { signal }),
+    onLoaded,
+    onFailed,
+  });
 }
