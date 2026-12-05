@@ -1156,7 +1156,7 @@
   },
   "privacy": {
     "title": "Privacy Policy",
-    "updated": "Last updated: September 2026",
+    "updated": "Last updated: December 2026",
     "backToTop": "Back to top",
     "section1": {
       "title": "1. Introduction",
@@ -1189,6 +1189,13 @@
     "section6": {
       "title": "6. Contact",
       "p1": "For inquiries regarding this Policy, please contact the operating company at https://kando1.com."
+    },
+    "section7": {
+      "title": "AI support",
+      "p1": "AI support processes your messages, screen name, mode, app version, answers and operator review status. It answers general rules questions and collects feedback, not advice on which card to play in an ongoing game.",
+      "p2": "Initial automatic answers use Anthropic’s commercial API. We send messages with detectable emails and similar identifiers removed, plus necessary screen context. Do not include names, contact details or secrets. Anthropic does not use ordinary commercial API inputs and outputs to train general models and normally deletes them within 30 days, with safety, legal and other exceptions. Deletion by Meitra does not mean immediate deletion of the provider’s logs.",
+      "p3": "Use for response comparisons is optional. We remove names and emails from permitted conversations, store comparison inputs and results privately in Amazon S3, and compare responses with an operator-managed local model. This is not a guarantee of complete anonymization and is not used for model training. You can withdraw permission in the support screen; comparison copies and results are deleted while the original support conversation remains.",
+      "p4": "Each message has a 90-day retention limit in Meitra. At expiry, access and comparison use stop and deletion is performed. Account deletion and automatic deletion of inactive guest accounts remove associated messages and comparison copies earlier. Failed S3 deletion is retried. Usage amounts without user references remain for the current month’s budget. Individual replies from the operator are not available."
     }
   },
   "notification": {
@@ -1196,5 +1203,61 @@
     "error": "Error",
     "warning": "Warning",
     "info": "Info"
+  },
+  "support": {
+    "title": "Questions & feedback",
+    "disclosure": "An AI answers general rules questions and passes complaints and suggestions to the operator. AI can make mistakes. For initial automatic answers, messages are also sent to the AI provider, Anthropic. Do not include names, contact details or secrets. Individual replies from the operator are not available.",
+    "retention": "Meitra deletes each message after 90 days, or earlier when your account or inactive guest account is deleted. See the privacy policy for the AI provider’s retention terms.",
+    "consent": "Allow this conversation to be used for response-quality comparisons after removing names and emails (optional and revocable; not used for model training).",
+    "new": "New conversation",
+    "operator": "Operator inbox",
+    "loading": "Loading…",
+    "unavailable": "New support conversations are not currently available.",
+    "error": "The request failed. If saving failed, your draft is still here. You can retry the same submission.",
+    "received": "Received",
+    "aiLabel": "AI answer",
+    "waiting": "Waiting for an AI answer…",
+    "noAnswer": "Your message was received. An automatic answer is currently unavailable.",
+    "message": "Your message (up to 8,000 characters)",
+    "send": "Send",
+    "sending": "Sending…",
+    "budget": "Estimated AI usage this month: ¥{amount} (including reservations)",
+    "budgetWarning": "The budget is nearly used. Automatic answers stop at an estimated ¥900.",
+    "pause": "Pause automatic answers",
+    "resume": "Resume automatic answers",
+    "rollout": "Availability",
+    "operatorsOnly": "Operator only",
+    "pilot": "Pilot members",
+    "all": "All eligible players",
+    "createEvaluation": "Create comparison data in S3",
+    "evaluations": "Comparison data & results",
+    "status": {
+      "unreviewed": "Unreviewed",
+      "planned": "Planned",
+      "done": "Done"
+    },
+    "gameContinues": "The game continues while support is open.",
+    "privacyTitle": "AI support",
+    "privacyParagraphs": [
+      "AI support processes your messages, screen name, mode, app version, answers and operator review status. It answers general rules questions and collects feedback, not advice on which card to play in an ongoing game.",
+      "Initial automatic answers use Anthropic’s commercial API. We send messages with detectable emails and similar identifiers removed, plus necessary screen context. Do not include names, contact details or secrets. Anthropic does not use ordinary commercial API inputs and outputs to train general models and normally deletes them within 30 days, with safety, legal and other exceptions. Deletion by Meitra does not mean immediate deletion of the provider’s logs.",
+      "Use for response comparisons is optional. We remove names and emails from permitted conversations, store comparison inputs and results privately in Amazon S3, and compare responses with an operator-managed local model. This is not a guarantee of complete anonymization and is not used for model training. You can withdraw permission in the support screen; comparison copies and results are deleted while the original support conversation remains.",
+      "Each message has a 90-day retention limit in Meitra. At expiry, access and comparison use stop and deletion is performed. Account deletion and automatic deletion of inactive guest accounts remove associated messages and comparison copies earlier. Failed S3 deletion is retried. Usage amounts without user references remain for the current month’s budget. Individual replies from the operator are not available."
+    ],
+    "pilotIds": "Pilot account IDs (comma separated)",
+    "provider": "Public model endpoint",
+    "save": "Save",
+    "fixtures": "Handcrafted comparison cases (30 total)",
+    "compareApi": "Compare API answer with this input (billable)",
+    "useful": "Useful answer",
+    "majorError": "Major error",
+    "yes": "Yes",
+    "no": "No",
+    "saveReview": "Save review in S3",
+    "privacyUpdated": "Last updated: December 2026",
+    "previewEvaluation": "Preview comparison input",
+    "reviewPrivacy": "I checked that no names or contact details remain in this input.",
+    "screen": "Sent from",
+    "summary": "AI summary"
   }
 }

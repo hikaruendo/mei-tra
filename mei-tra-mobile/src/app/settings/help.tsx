@@ -1,3 +1,4 @@
+import { SupportSettingsEntry } from '@/components/support/SupportSettingsEntry';
 import { Redirect, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text } from 'react-native';
@@ -53,6 +54,7 @@ export default function HelpSettingsScreen() {
       onBack={() => router.replace('/settings')}
       title={t('settings.help')}
     >
+      <SupportSettingsEntry />
       <SettingsCard
         description={t('settings.legalHint')}
         title={t('settings.legal')}

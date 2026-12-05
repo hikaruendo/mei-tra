@@ -1,5 +1,7 @@
 'use client';
 
+import { SupportEntry } from '@/components/support/SupportEntry';
+
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/routing';
 import styles from './Footer.module.scss';
@@ -16,6 +18,7 @@ export function Footer() {
   return (
     <footer className={styles.footer}>
       <nav className={styles.footerLinks}>
+        <SupportEntry />
         {links.map((link) =>
           link.href.startsWith('/') ? (
             // Internal link: the routing Link prepends the active locale.

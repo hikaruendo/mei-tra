@@ -1,0 +1,103 @@
+import React from 'react';
+import TestRenderer, { act } from 'react-test-renderer';
+import { Text, TextInput, Switch } from 'react-native';
+import { Button } from '@/components/ui/Button';
+import { SupportView } from '../SupportView';
+import { supportApi } from '@/lib/support-api';
+import { t } from '@/i18n';
+
+const mockToken = jest.fn().mockResolvedValue('test-session');
+jest.mock('@/context/AuthContext', () => ({
+  useAuth: () => ({ user: { id: 'viewer' }, getAccessToken: mockToken }),
+}));
+jest.mock('@/context/LocaleContext', () => ({ useLocale: jest.fn() }));
+jest.mock('@/lib/support-api', () => ({
+  supportApi: {
+    capabilities: jest.fn(),
+    list: jest.fn(),
+    get: jest.fn(),
+    submit: jest.fn(),
+    consent: jest.fn(),
+  },
+}));
+const api = jest.mocked(supportApi);
+type Node = { props: Record<string, unknown>; children: (Node | string)[] };
+type Renderer = {
+  root: {
+    findByType: (type: unknown) => Node;
+    findAllByType: (type: unknown) => Node[];
+  };
+  unmount: () => void;
+};
+const textOf = (node: Node | string): string =>
+  typeof node === 'string' ? node : node.children.map(textOf).join('');
+let view: Renderer;
+const press = async (label: string) => {
+  const button = view.root
+    .findAllByType(Button)
+    .find((n) => textOf(n).includes(label));
+  expect(button).toBeDefined();
+  await act(async () => {
+    await (button!.props.onPress as () => Promise<void>)();
+  });
+};
+beforeEach(() => {
+  jest.clearAllMocks();
+  api.capabilities.mockResolvedValue({ available: true, operator: false });
+  api.list.mockResolvedValue([]);
+});
+afterEach(async () => {
+  await act(async () => view?.unmount());
+});
+it('preserves an unsaved draft and its retry identity, then separates receipt from unavailable AI', async () => {
+  api.submit.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({
+    id: 'case',
+    owned: true,
+    locale: 'ja',
+    status: 'unreviewed',
+    comparisonAllowed: false,
+    createdAt: '2026-12-01',
+    updatedAt: '2026-12-01',
+    messages: [
+      {
+        id: 'message',
+        body: '操作の要望',
+        answer: null,
+        summary: null,
+        state: 'unavailable',
+        context: { screen: 'room' },
+        createdAt: '2026-12-01',
+        expiresAt: '2027-01-01',
+      },
+    ],
+  });
+  await act(async () => {
+    view = TestRenderer.create(
+      <SupportView screen="room" mode="pro" />,
+    ) as unknown as Renderer;
+  });
+  await act(async () => {
+    (
+      view.root.findByType(TextInput).props.onChangeText as (
+        value: string,
+      ) => void
+    )('操作の要望');
+  });
+  await press(t('support.send'));
+  expect(view.root.findByType(TextInput).props.value).toBe('操作の要望');
+  expect(view.root.findAllByType(Text).map(textOf).join(' ')).not.toContain(
+    t('support.received'),
+  );
+  await press(t('support.send'));
+  expect(api.submit.mock.calls[0][0]).toBe(api.submit.mock.calls[1][0]);
+  expect(api.submit.mock.calls[0][1]).toEqual(api.submit.mock.calls[1][1]);
+  expect(api.submit.mock.calls[1][1].context).toMatchObject({
+    screen: 'room',
+    mode: 'pro',
+  });
+  expect(view.root.findByType(TextInput).props.value).toBe('');
+  const text = view.root.findAllByType(Text).map(textOf).join(' ');
+  expect(text).toContain(t('support.received'));
+  expect(text).toContain(t('support.noAnswer'));
+  expect(view.root.findByType(Switch).props.value).toBe(false);
+});

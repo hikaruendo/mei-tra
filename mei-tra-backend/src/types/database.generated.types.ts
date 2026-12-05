@@ -701,6 +701,238 @@ export type Database = {
           },
         ];
       };
+      support_ai_attempts: {
+        Row: {
+          actual_yen: number | null;
+          completed_at: string | null;
+          id: string;
+          message_id: string | null;
+          model: string;
+          period: string;
+          purpose: string;
+          reserved_yen: number;
+          started_at: string;
+          user_id: string | null;
+        };
+        Insert: {
+          actual_yen?: number | null;
+          completed_at?: string | null;
+          id: string;
+          message_id?: string | null;
+          model: string;
+          period: string;
+          purpose: string;
+          reserved_yen: number;
+          started_at?: string;
+          user_id?: string | null;
+        };
+        Update: {
+          actual_yen?: number | null;
+          completed_at?: string | null;
+          id?: string;
+          message_id?: string | null;
+          model?: string;
+          period?: string;
+          purpose?: string;
+          reserved_yen?: number;
+          started_at?: string;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'support_ai_attempts_message_id_fkey';
+            columns: ['message_id'];
+            isOneToOne: true;
+            referencedRelation: 'support_messages';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      support_artifacts: {
+        Row: {
+          consent_version: number;
+          conversation_id: string | null;
+          created_at: string;
+          expires_at: string;
+          fixture_key: string | null;
+          id: string;
+          kind: string;
+          message_ids: string[];
+          object_key: string;
+          parent_id: string | null;
+          ready: boolean;
+          sha256: string | null;
+        };
+        Insert: {
+          consent_version: number;
+          conversation_id?: string | null;
+          created_at?: string;
+          expires_at: string;
+          fixture_key?: string | null;
+          id: string;
+          kind: string;
+          message_ids: string[];
+          object_key: string;
+          parent_id?: string | null;
+          ready?: boolean;
+          sha256?: string | null;
+        };
+        Update: {
+          consent_version?: number;
+          conversation_id?: string | null;
+          created_at?: string;
+          expires_at?: string;
+          fixture_key?: string | null;
+          id?: string;
+          kind?: string;
+          message_ids?: string[];
+          object_key?: string;
+          parent_id?: string | null;
+          ready?: boolean;
+          sha256?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'support_artifacts_conversation_id_fkey';
+            columns: ['conversation_id'];
+            isOneToOne: false;
+            referencedRelation: 'support_conversations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'support_artifacts_parent_id_fkey';
+            columns: ['parent_id'];
+            isOneToOne: false;
+            referencedRelation: 'support_artifacts';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      support_conversations: {
+        Row: {
+          comparison_allowed: boolean;
+          consent_version: number;
+          created_at: string;
+          id: string;
+          locale: string;
+          status: string;
+          updated_at: string;
+          user_id: string;
+        };
+        Insert: {
+          comparison_allowed?: boolean;
+          consent_version?: number;
+          created_at?: string;
+          id: string;
+          locale: string;
+          status?: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          comparison_allowed?: boolean;
+          consent_version?: number;
+          created_at?: string;
+          id?: string;
+          locale?: string;
+          status?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      support_messages: {
+        Row: {
+          answer: string | null;
+          answer_expires_at: string | null;
+          body: string;
+          context: Json;
+          conversation_id: string;
+          created_at: string;
+          dependencies: string[];
+          expires_at: string;
+          id: string;
+          seq: number;
+          state: string;
+          summary: string | null;
+        };
+        Insert: {
+          answer?: string | null;
+          answer_expires_at?: string | null;
+          body: string;
+          context?: Json;
+          conversation_id: string;
+          created_at?: string;
+          dependencies?: string[];
+          expires_at?: string;
+          id: string;
+          seq?: never;
+          state?: string;
+          summary?: string | null;
+        };
+        Update: {
+          answer?: string | null;
+          answer_expires_at?: string | null;
+          body?: string;
+          context?: Json;
+          conversation_id?: string;
+          created_at?: string;
+          dependencies?: string[];
+          expires_at?: string;
+          id?: string;
+          seq?: never;
+          state?: string;
+          summary?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'support_messages_conversation_id_fkey';
+            columns: ['conversation_id'];
+            isOneToOne: false;
+            referencedRelation: 'support_conversations';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      support_object_deletions: {
+        Row: {
+          created_at: string;
+          object_key: string;
+        };
+        Insert: {
+          created_at?: string;
+          object_key: string;
+        };
+        Update: {
+          created_at?: string;
+          object_key?: string;
+        };
+        Relationships: [];
+      };
+      support_settings: {
+        Row: {
+          paused: boolean;
+          pilot_ids: string[];
+          provider: string;
+          rollout: string;
+          singleton: boolean;
+        };
+        Insert: {
+          paused?: boolean;
+          pilot_ids?: string[];
+          provider?: string;
+          rollout?: string;
+          singleton?: boolean;
+        };
+        Update: {
+          paused?: boolean;
+          pilot_ids?: string[];
+          provider?: string;
+          rollout?: string;
+          singleton?: boolean;
+        };
+        Relationships: [];
+      };
       user_profiles: {
         Row: {
           account_deletion_started_at: string | null;
@@ -913,6 +1145,15 @@ export type Database = {
           p_room_id: string;
           p_transition_id: string;
           p_user_id: string;
+        };
+        Returns: Json;
+      };
+      support_command: {
+        Args: {
+          p_action: string;
+          p_actor?: string;
+          p_data?: Json;
+          p_operator?: string;
         };
         Returns: Json;
       };

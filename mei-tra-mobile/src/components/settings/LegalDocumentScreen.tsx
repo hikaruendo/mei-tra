@@ -33,6 +33,7 @@ const sections: Record<DocumentKind, Section[]> = {
     { key: 'section3', paragraphs: ['p1', 'p2'] },
     { key: 'section4', paragraphs: ['p1', 'p2'] },
     { key: 'section5', paragraphs: ['p1'] },
+    { key: 'section7', paragraphs: ['p1', 'p2', 'p3', 'p4'] },
     { key: 'section6', paragraphs: ['p1'] },
   ],
 };

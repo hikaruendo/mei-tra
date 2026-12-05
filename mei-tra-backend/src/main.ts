@@ -12,6 +12,19 @@ async function bootstrap() {
       environment: process.env.NODE_ENV ?? 'development',
       tracesSampleRate: 1.0,
       profilesSampleRate: 1.0,
+      beforeSend(event) {
+        if (event.request?.url?.includes('/api/support')) {
+          delete event.request.data;
+          delete event.request.cookies;
+          delete event.request.headers;
+          delete event.user;
+          event.breadcrumbs = [];
+          event.extra = { support: true };
+          for (const value of event.exception?.values ?? [])
+            value.value = 'Support operation failed';
+        }
+        return event;
+      },
     });
   }
 

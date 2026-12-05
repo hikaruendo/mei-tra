@@ -1,5 +1,7 @@
 'use client';
 
+import { SupportEntry } from '@/components/support/SupportEntry';
+
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
@@ -222,6 +224,7 @@ export function Navigation({ gameStarted = false, inRoom = false }: NavigationPr
               {renderGameSafeLink('/rooms', styles.navLink, t('rooms'))}
               {renderGameSafeLink('/leaderboard', styles.navLink, t('leaderboard'))}
               {renderGameSafeLink('/docs', styles.navLink, t('tutorial'))}
+              {!gameStarted && <SupportEntry />}
             </div>
 
             <div className={styles.utilityRail}>
@@ -408,6 +411,7 @@ export function Navigation({ gameStarted = false, inRoom = false }: NavigationPr
           {renderGameSafeLink('/rooms', styles.mobileNavLink, t('rooms'), closeMobileMenu)}
           {renderGameSafeLink('/leaderboard', styles.mobileNavLink, t('leaderboard'), closeMobileMenu)}
           {renderGameSafeLink('/docs', styles.mobileNavLink, t('tutorial'), closeMobileMenu)}
+          {!gameStarted && <SupportEntry />}
           <div className={styles.mobileExternalSection} aria-label={t('community')}>
             <span className={styles.mobileSectionLabel}>{t('community')}</span>
             <div className={styles.mobileExternalLinks}>

@@ -1,5 +1,8 @@
 'use client';
 
+import { SupportDialog } from '@/components/support/SupportDialog';
+import { SupportGameButton } from '@/components/support/SupportGameButton';
+
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import type { DevChomboScenarioType } from '@contracts/game';
@@ -43,6 +46,7 @@ export function GameDock({
   const tGame = useTranslations('game');
   const tHistory = useTranslations('gameHistoryDock');
   const tChombo = useTranslations('chomboReport');
+  const [isSupportOpen, setIsSupportOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
@@ -108,6 +112,14 @@ export function GameDock({
 
   const tools = (
     <>
+      <SupportGameButton
+        wrapperClassName={styles.dockItem}
+        className={styles.historyButton}
+        onOpen={() => {
+          setIsMenuOpen(false);
+          setIsSupportOpen(true);
+        }}
+      />
       {gameMode === 'normal' && (
         <div className={styles.dockItem}>
           <StrengthOrderDock currentTrump={currentTrump} placement="topbar" />
@@ -237,6 +249,11 @@ export function GameDock({
           {tools}
         </div>
         {panels}
+        <SupportDialog
+          open={isSupportOpen}
+          onClose={() => setIsSupportOpen(false)}
+          mode={gameMode}
+        />
       </div>
     );
   }
@@ -245,6 +262,11 @@ export function GameDock({
     <div className={styles.container} ref={menuRef}>
       {tools}
       {panels}
+      <SupportDialog
+        open={isSupportOpen}
+        onClose={() => setIsSupportOpen(false)}
+        mode={gameMode}
+      />
     </div>
   );
 }

@@ -1,3 +1,6 @@
+import { Screen } from '@/components/ui/Screen';
+import { SupportView } from '@/components/support/SupportView';
+import { useSupportAccess } from '@/hooks/useSupportAccess';
 import { ChomboReportPanel } from '@/components/game/ChomboReportPanel';
 import { ChomboScenarioPanel } from '@/components/game/ChomboScenarioPanel';
 import { RoundSettlementPanel } from '@/components/game/RoundSettlementPanel';
@@ -136,6 +139,8 @@ export function GameBoard({
   const [showHistory, setShowHistory] = useState(false);
   const [showChat, setShowChat] = useState(false);
   const [showChombo, setShowChombo] = useState(false);
+  const supportAvailable = useSupportAccess();
+  const [showSupport, setShowSupport] = useState(false);
   const [showOptions, setShowOptions] = useState(false);
   const [handDragActive, setHandDragActive] = useState(false);
   // What letting go of the held hand card would do right now.
@@ -883,6 +888,21 @@ export function GameBoard({
       ) : null}
 
       <Modal
+        visible={showSupport}
+        onRequestClose={() => setShowSupport(false)}
+        animationType="slide"
+      >
+        <Screen>
+          <Text style={styles.supportNote}>{t('support.gameContinues')}</Text>
+          <Button variant="ghost" onPress={() => setShowSupport(false)}>
+            {t('settings.back')}
+          </Button>
+          <ScrollView keyboardShouldPersistTaps="handled">
+            <SupportView screen="room" mode={isProMode ? 'pro' : 'normal'} />
+          </ScrollView>
+        </Screen>
+      </Modal>
+      <Modal
         animationType="none"
         onRequestClose={() => setShowOptions(false)}
         transparent
@@ -905,6 +925,14 @@ export function GameBoard({
             >
               <Text style={styles.optionsCloseText}>×</Text>
             </Pressable>
+            {supportAvailable ? (
+              <Button variant="secondary" onPress={() => {
+                setShowOptions(false);
+                setShowSupport(true);
+              }}>
+                {t('support.title')}
+              </Button>
+            ) : null}
             {!isProMode && currentTrump ? (
               <Button
                 onPress={() => {
@@ -1054,6 +1082,7 @@ export function GameBoard({
 const noop = () => {};
 
 const styles = StyleSheet.create({
+  supportNote: { color: colors.textMuted, padding: 12 },
   container: {
     flex: 1,
     backgroundColor: colors.background,

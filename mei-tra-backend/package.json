@@ -14,7 +14,7 @@
     "start:debug": "node scripts/start-watch.js --debug",
     "start:prod": "node dist/main",
     "lint": "npm run check:architecture && eslint \"{src,apps,libs,test}/**/*.ts\" --fix",
-    "lint:ci": "npm run check:architecture && eslint \"{src,apps,libs,test}/**/*.ts\"",
+    "lint:ci": "node ../shared/support-content/sync.mjs --check && npm run support:knowledge:check && npm run check:architecture && eslint \"{src,apps,libs,test}/**/*.ts\"",
     "test": "jest",
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
@@ -29,9 +29,14 @@
     "monitor:health:test": "node --test scripts/health-monitor.test.mjs",
     "db:docs": "bash scripts/generate-db-docs.sh",
     "test:db:seat-concurrency": "bash scripts/test-seat-update-concurrency.sh",
-    "clear:rooms": "ts-node scripts/clear-dev-rooms.ts"
+    "clear:rooms": "ts-node scripts/clear-dev-rooms.ts",
+    "support:knowledge": "node scripts/build-support-knowledge.mjs",
+    "support:knowledge:check": "node scripts/build-support-knowledge.mjs --check",
+    "support:eval": "ts-node scripts/support-eval.ts",
+    "test:db:support": "bash scripts/test-support-db.sh"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1185.0",
     "@nestjs/common": "^11.0.1",
     "@nestjs/config": "^4.0.2",
     "@nestjs/core": "^11.0.1",
