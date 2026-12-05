@@ -33,17 +33,12 @@ begin
   insert into auth.users (id, aud, role, is_anonymous)
   select id, 'authenticated', 'authenticated', false from unnest(players) as id;
 
-  for i in 1..9 loop
-    perform pg_temp.finish_match('normal',
-      array[players[1], players[3]], array[players[2], players[4]], 0);
-  end loop;
-
   result := public.get_win_rate_leaderboard('normal', players[1]);
-  if (result->>'minimum_games')::integer is distinct from 10 then
-    raise exception 'The qualifying match count was not returned: %', result;
+  if (result->>'minimum_games')::integer is distinct from 1 then
+    raise exception 'The first completed match must qualify a player: %', result;
   end if;
-  if jsonb_array_length(result->'entries') <> 0 then
-    raise exception 'Players ranked before 10 matches';
+  if jsonb_array_length(result->'entries') <> 0 or result->'me' <> 'null'::jsonb then
+    raise exception 'Players with no completed matches appeared in the ranking';
   end if;
   if jsonb_array_length(public.get_win_rate_leaderboard('pro', players[1])->'entries') <> 0 then
     raise exception 'Mode results were combined';
@@ -58,6 +53,31 @@ begin
   if jsonb_array_length(public.get_win_rate_leaderboard('normal', players[1])->'entries') <> 0 then
     raise exception 'An unfinished match was counted';
   end if;
+
+  -- One completed match is enough, including a player who has only lost.
+  perform pg_temp.finish_match('normal',
+    array[players[1], players[3]], array[players[2], players[4]], 0);
+  result := public.get_win_rate_leaderboard('normal', players[1]);
+  if jsonb_array_length(result->'entries') <> 4
+     or (result->'me'->>'games_played')::integer <> 1
+     or (result->'me'->>'rank')::integer <> 1 then
+    raise exception 'A first-match winner was not ranked: %', result;
+  end if;
+  result := public.get_win_rate_leaderboard('normal', players[2]);
+  if (result->'me'->>'games_played')::integer <> 1
+     or (result->'me'->>'games_won')::integer <> 0
+     or (result->'me'->>'rank')::integer <> 3 then
+    raise exception 'A first-match loser was not ranked: %', result;
+  end if;
+  for i in 2..9 loop
+    perform pg_temp.finish_match('normal',
+      array[players[1], players[3]], array[players[2], players[4]], 0);
+    result := public.get_win_rate_leaderboard('normal', players[1]);
+    if jsonb_array_length(result->'entries') <> 4
+       or (result->'me'->>'games_played')::integer <> i then
+      raise exception 'A player below ten matches was excluded: %', result;
+    end if;
+  end loop;
 
   perform pg_temp.finish_match('normal',
     array[players[1], players[3]], array[players[2], players[4]], 0);
