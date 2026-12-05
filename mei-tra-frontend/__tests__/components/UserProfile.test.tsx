@@ -1,8 +1,13 @@
 import type React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { UserProfile } from '@/components/profile/UserProfile';
 
 const signOutMock = jest.fn();
+const replaceMock = jest.fn();
+
+jest.mock('@/i18n/routing', () => ({
+  useRouter: () => ({ replace: replaceMock }),
+}));
 
 jest.mock('@/hooks/useAuth', () => ({
   useAuth: () => ({
@@ -54,6 +59,7 @@ jest.mock('@/components/auth/AuthModal', () => ({
 describe('UserProfile', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    signOutMock.mockResolvedValue({ error: null });
   });
 
   it('shows the compact account menu from the avatar trigger', () => {
@@ -71,6 +77,33 @@ describe('UserProfile', () => {
     render(<UserProfile />);
 
     expect(screen.getByRole('link', { name: /プロフィール/ })).toHaveAttribute('href', '/profile');
+  });
+
+  it.each(['default', 'compact'] as const)('returns to the localized landing page after logout from the %s menu', async (variant) => {
+    let finishSignOut!: (value: { error: null }) => void;
+    signOutMock.mockImplementationOnce(() => new Promise((resolve) => {
+      finishSignOut = resolve;
+    }));
+    render(<UserProfile variant={variant} />);
+    if (variant === 'compact') {
+      fireEvent.click(screen.getByRole('button', { name: /プロフィール/ }));
+    }
+    fireEvent.click(screen.getByRole(variant === 'compact' ? 'menuitem' : 'button', { name: 'ログアウト' }));
+    expect(signOutMock).toHaveBeenCalledTimes(1);
+    expect(replaceMock).not.toHaveBeenCalled();
+    finishSignOut({ error: null });
+    await waitFor(() => expect(replaceMock).toHaveBeenCalledWith('/'));
+  });
+
+  it('stays on the current page if logout fails', async () => {
+    const error = new Error('Logout failed');
+    const logError = jest.spyOn(console, 'error').mockImplementation(() => {});
+    signOutMock.mockResolvedValueOnce({ error });
+    render(<UserProfile />);
+    fireEvent.click(screen.getByRole('button', { name: 'ログアウト' }));
+    await waitFor(() => expect(logError).toHaveBeenCalledWith('Sign out error:', error));
+    expect(replaceMock).not.toHaveBeenCalled();
+    logError.mockRestore();
   });
 
   it('uses disabled buttons for profile and logout during a game', () => {
