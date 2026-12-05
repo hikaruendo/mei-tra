@@ -1,6 +1,6 @@
 import { Redirect, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Image, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { GAME_MODES, type GameMode } from '@meitra/contracts/room';
 import {
   describeLeaderboardStanding,
@@ -34,12 +34,13 @@ export default function LeaderboardScreen() {
         : <>
           <Text style={styles.hint}>{t('leaderboard.hint', { minimumGames: leaderboard.minimumGames })}</Text>
           {standing && <Text style={styles.progress}>{t(`leaderboard.${standing.key}`, standing.values)}</Text>}
-          {leaderboard.entries.length ? leaderboard.entries.map((entry) => <View key={entry.userId} style={styles.row}>
+          {leaderboard.entries.length ? leaderboard.entries.map((entry) => <Pressable key={entry.userId} style={({ pressed }) => [styles.row, pressed && styles.pressed]} accessibilityRole="link" accessibilityLabel={t('publicProfile.open', { name: entry.displayName })} onPress={() => router.push({ pathname: '/players/[userId]', params: { userId: entry.userId } })}>
             <Text style={styles.rank}>{entry.rank}</Text>
             {entry.avatarUrl ? <Image source={{ uri: entry.avatarUrl }} style={styles.avatar} /> : <View style={styles.avatarPlaceholder}><Text style={styles.initial}>{entry.displayName.charAt(0)}</Text></View>}
             <Text style={styles.name}>{entry.displayName}</Text>
             <View style={styles.score}><Text style={styles.rate}>{entry.winRate.toFixed(1)}%</Text><Text style={styles.record}>{t('leaderboard.record', { wins: entry.gamesWon, games: entry.gamesPlayed })}</Text></View>
-          </View>) : <Text style={styles.message}>{t('leaderboard.empty')}</Text>}
+            <Text style={styles.chevron} accessibilityElementsHidden>›</Text>
+          </Pressable>) : <Text style={styles.message}>{t('leaderboard.empty')}</Text>}
         </>}
     </View>
   </SettingsScaffold>;
@@ -53,6 +54,8 @@ const styles = StyleSheet.create({
   progress: { backgroundColor: colors.panelStrong, color: colors.text, padding: 14, borderRadius: 10, fontSize: 15 },
   message: { color: colors.textMuted, fontSize: 16, paddingVertical: 20 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, borderBottomWidth: 1, borderBottomColor: colors.border, paddingVertical: 12 },
+  pressed: { backgroundColor: colors.panelStrong },
+  chevron: { color: colors.textMuted, fontSize: 22 },
   rank: { color: colors.text, fontSize: 18, fontWeight: '700', width: 28, textAlign: 'center' },
   avatar: { width: 40, height: 40, borderRadius: 20 },
   avatarPlaceholder: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.panelStrong, alignItems: 'center', justifyContent: 'center' },

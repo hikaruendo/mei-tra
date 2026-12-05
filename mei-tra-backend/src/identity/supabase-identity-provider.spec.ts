@@ -5,6 +5,7 @@ describe('SupabaseIdentityProvider', () => {
   const createProvider = (
     options: {
       getUser?: jest.Mock;
+      getUserById?: jest.Mock;
       deleteUser?: jest.Mock;
     } = {},
   ) => {
@@ -23,16 +24,17 @@ describe('SupabaseIdentityProvider', () => {
     const deleteUser =
       options.deleteUser ??
       jest.fn().mockResolvedValue({ data: {}, error: null });
+    const getUserById = options.getUserById ?? getUser;
     const provider = new SupabaseIdentityProvider({
       client: {
         auth: {
           getUser,
-          admin: { deleteUser },
+          admin: { deleteUser, getUserById },
         },
       },
     } as unknown as SupabaseService);
 
-    return { provider, getUser, deleteUser };
+    return { provider, getUser, deleteUser, getUserById };
   };
 
   it('maps Supabase users to provider-neutral identities', async () => {
@@ -64,6 +66,30 @@ describe('SupabaseIdentityProvider', () => {
       rejected.provider.verifyAccessToken('bad'),
     ).resolves.toBeNull();
     await expect(empty.provider.verifyAccessToken('empty')).resolves.toBeNull();
+  });
+
+  it('reads a target identity through the admin API', async () => {
+    const { provider, getUserById } = createProvider();
+    await expect(provider.findUserById('user-1')).resolves.toEqual({
+      id: 'user-1',
+      email: 'user@example.com',
+      isAnonymous: true,
+    });
+    expect(getUserById).toHaveBeenCalledWith('user-1');
+  });
+
+  it('distinguishes missing users from provider failures', async () => {
+    const missing = createProvider({
+      getUserById: jest
+        .fn()
+        .mockResolvedValue({ data: { user: null }, error: { status: 404 } }),
+    });
+    await expect(missing.provider.findUserById('missing')).resolves.toBeNull();
+    const error = { status: 503, message: 'unavailable' };
+    const failed = createProvider({
+      getUserById: jest.fn().mockResolvedValue({ data: { user: null }, error }),
+    });
+    await expect(failed.provider.findUserById('target')).rejects.toBe(error);
   });
 
   it('maps a successful admin deletion to deleted', async () => {

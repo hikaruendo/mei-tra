@@ -1,3 +1,17 @@
+import type { GameMode } from './room';
+import type { LeaderboardSelf } from './leaderboard';
+
+export type PublicPlayerRecord = Pick<LeaderboardSelf, 'gamesPlayed' | 'gamesWon' | 'winRate'> & {
+  gamesLost: number;
+};
+
+export interface PublicPlayerProfileDto {
+  id: string;
+  displayName: string;
+  avatarUrl: string | null;
+  records: Record<GameMode, PublicPlayerRecord>;
+}
+
 export type FontSizePreset = 'standard' | 'large' | 'xlarge' | 'xxlarge';
 
 export type HandSortDirection = 'strong-right' | 'strong-left';

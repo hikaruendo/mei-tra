@@ -27,6 +27,7 @@ describe('AuthService', () => {
   ): jest.Mocked<IIdentityProvider> =>
     ({
       verifyAccessToken,
+      findUserById: jest.fn(),
       deleteUser: jest.fn(),
     }) as jest.Mocked<IIdentityProvider>;
 

@@ -13,6 +13,8 @@ import { RepositoriesModule } from './repositories/repositories.module';
 import { SentryModule, SentryGlobalFilter } from '@sentry/nestjs/setup';
 import { APP_FILTER } from '@nestjs/core';
 import { PushNotificationModule } from './push/push-notification.module';
+import { PublicPlayerProfileController } from './controllers/public-player-profile.controller';
+import { GetPublicPlayerProfileUseCase } from './use-cases/get-public-player-profile.use-case';
 
 @Module({
   imports: [
@@ -29,13 +31,19 @@ import { PushNotificationModule } from './push/push-notification.module';
     RepositoriesModule,
     PushNotificationModule,
   ],
-  controllers: [AppController, HealthController, UserProfileController],
+  controllers: [
+    AppController,
+    HealthController,
+    UserProfileController,
+    PublicPlayerProfileController,
+  ],
   providers: [
     {
       provide: APP_FILTER,
       useClass: SentryGlobalFilter as unknown as Type<unknown>,
     },
     AppService,
+    GetPublicPlayerProfileUseCase,
   ],
 })
 export class AppModule {}

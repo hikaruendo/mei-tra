@@ -494,6 +494,14 @@ text profile update と preference update も current frontend では `/api/user
 
 ここで重要なのは、対局ログの詳細 read-side は `game_history` にありつつ、entrypoint は profile 側に移っていることです。そのため finished room を即削除せず、recent matches 用に一定期間保持する必要があります。
 
+### 7.7 ランキングからのプレイヤー情報
+
+Web `/players/[userId]` と mobile `players/[userId]` は、認証付きの `GET /api/players/:id` を使います。Web は同名の Next.js route を経由し、mobile は backend に直接アクセスします。
+
+`GetPublicPlayerProfileUseCase` は Auth の登録済みユーザーであることと profile の存在を確認し、ゲスト・削除処理中の対象は 404 にします。レスポンスは `PublicPlayerProfileDto` の表示名・avatar・モード別対人戦績に限定し、メール・preferences・最終アクセス日時は含めません。
+
+戦績は既存の `ILeaderboardRepository.getWinRateLeaderboard(mode, targetUserId).me` を再利用します。ランキングの掲載順位・掲載条件に関係なく対象の集計を取得でき、独自のカウンターや書き込み経路は増やしません。旧アプリとの互換性のため、既存の `/api/user-profile/:id` の挙動はこの導線では変更しません。
+
 ## 8. Supabase Storage の扱い
 
 `20260111100000_create_avatars_bucket.sql` では public bucket `avatars` を作り、allowed mime types と policy を設定しています。

@@ -42,4 +42,20 @@ export class SupabaseIdentityProvider implements IIdentityProvider {
 
     throw error;
   }
+
+  async findUserById(userId: string): Promise<VerifiedIdentity | null> {
+    const { data, error } =
+      await this.supabaseService.client.auth.admin.getUserById(userId);
+    if (error) {
+      if (error.status === 404) return null;
+      throw error;
+    }
+    return data.user
+      ? {
+          id: data.user.id,
+          email: data.user.email,
+          isAnonymous: data.user.is_anonymous ?? false,
+        }
+      : null;
+  }
 }

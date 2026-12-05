@@ -1,0 +1,155 @@
+import type { Server } from 'node:http';
+import { INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import * as request from 'supertest';
+import { PublicPlayerProfileController } from './public-player-profile.controller';
+import { GetPublicPlayerProfileUseCase } from '../use-cases/get-public-player-profile.use-case';
+import { AuthService } from '../auth/auth.service';
+import { AuthGuard } from '../auth/auth.guard';
+
+const id = '00000000-0000-4000-8000-000000000123';
+
+describe('Public player profiles', () => {
+  let app: INestApplication;
+  const findUserById = jest.fn();
+  const findById = jest.fn();
+  const getWinRateLeaderboard = jest.fn();
+  const validateToken = jest.fn();
+
+  beforeAll(async () => {
+    const module = await Test.createTestingModule({
+      controllers: [PublicPlayerProfileController],
+      providers: [
+        GetPublicPlayerProfileUseCase,
+        AuthGuard,
+        { provide: AuthService, useValue: { validateToken } },
+        { provide: 'IIdentityProvider', useValue: { findUserById } },
+        { provide: 'IUserProfileRepository', useValue: { findById } },
+        {
+          provide: 'ILeaderboardRepository',
+          useValue: { getWinRateLeaderboard },
+        },
+      ],
+    }).compile();
+    app = module.createNestApplication();
+    await app.init();
+  });
+  afterAll(async () => {
+    await app.close();
+  });
+  beforeEach(() => {
+    jest.clearAllMocks();
+    validateToken.mockResolvedValue({ id: 'viewer' });
+    findUserById.mockResolvedValue({
+      id,
+      email: 'private@example.test',
+      isAnonymous: false,
+    });
+    findById.mockResolvedValue({
+      id,
+      displayName: 'Sample',
+      avatarUrl: 'https://example.test/avatar.png',
+      preferences: { sound: false },
+      lastSeenAt: new Date(),
+      gamesPlayed: 999,
+      gamesWon: 999,
+    });
+    getWinRateLeaderboard.mockImplementation((mode: string) =>
+      Promise.resolve({
+        minimumGames: 10,
+        entries: [],
+        me:
+          mode === 'normal'
+            ? {
+                userId: id,
+                rank: null,
+                gamesPlayed: 1,
+                gamesWon: 0,
+                winRate: 0,
+              }
+            : null,
+      }),
+    );
+  });
+
+  it('requires an authenticated viewer', async () => {
+    await request(app.getHttpServer() as Server)
+      .get(`/players/${id}`)
+      .expect(401);
+    expect(findById).not.toHaveBeenCalled();
+  });
+
+  it('rejects expired sessions', async () => {
+    validateToken.mockResolvedValueOnce(null);
+    await request(app.getHttpServer() as Server)
+      .get(`/players/${id}`)
+      .auth('expired', { type: 'bearer' })
+      .expect(401);
+    expect(findById).not.toHaveBeenCalled();
+  });
+
+  it('returns only public fields, using the target ranked records even below the publication threshold', async () => {
+    const response = await request(app.getHttpServer() as Server)
+      .get(`/players/${id}`)
+      .auth('viewer-token', { type: 'bearer' })
+      .expect(200);
+    expect(response.headers['cache-control']).toContain('no-store');
+    expect(response.body).toEqual({
+      id,
+      displayName: 'Sample',
+      avatarUrl: 'https://example.test/avatar.png',
+      records: {
+        normal: { gamesPlayed: 1, gamesWon: 0, gamesLost: 1, winRate: 0 },
+        pro: { gamesPlayed: 0, gamesWon: 0, gamesLost: 0, winRate: 0 },
+      },
+    });
+    expect(getWinRateLeaderboard).toHaveBeenCalledTimes(2);
+    expect(getWinRateLeaderboard).toHaveBeenCalledWith('normal', id);
+    expect(getWinRateLeaderboard).toHaveBeenCalledWith('pro', id);
+  });
+
+  it('counts losses from the canonical ranked results rather than legacy profile counters', async () => {
+    getWinRateLeaderboard.mockResolvedValue({
+      me: { userId: id, gamesPlayed: 7, gamesWon: 4, winRate: 57.1 },
+      entries: [],
+    });
+    const response = await request(app.getHttpServer() as Server)
+      .get(`/players/${id}`)
+      .auth('viewer-token', { type: 'bearer' })
+      .expect(200);
+    expect(response.body.records.normal).toEqual({
+      gamesPlayed: 7,
+      gamesWon: 4,
+      gamesLost: 3,
+      winRate: 57.1,
+    });
+  });
+
+  it.each(['guest', 'missing-identity', 'missing-profile', 'deleting'])(
+    'does not publish a %s target',
+    async (kind) => {
+      if (kind === 'guest')
+        findUserById.mockResolvedValue({ id, isAnonymous: true });
+      if (kind === 'missing-identity') findUserById.mockResolvedValue(null);
+      if (kind === 'missing-profile') findById.mockResolvedValue(null);
+      if (kind === 'deleting')
+        findById.mockResolvedValue({
+          id,
+          accountDeletionStartedAt: new Date(),
+        });
+      await request(app.getHttpServer() as Server)
+        .get(`/players/${id}`)
+        .auth('viewer-token', { type: 'bearer' })
+        .expect(404);
+      expect(getWinRateLeaderboard).not.toHaveBeenCalled();
+    },
+  );
+
+  it('rejects malformed IDs before accessing the repositories', async () => {
+    await request(app.getHttpServer() as Server)
+      .get('/players/not-a-uuid')
+      .auth('viewer-token', { type: 'bearer' })
+      .expect(400);
+    expect(findById).not.toHaveBeenCalled();
+  });
+});

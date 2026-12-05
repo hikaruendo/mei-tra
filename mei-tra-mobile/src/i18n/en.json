@@ -251,6 +251,20 @@
     "confirmEmailSent": "Confirmation email sent. Click the link in the email to finish registration.",
     "completed": "Registration complete. You can sign in with this email and password from now on."
   },
+  "publicProfile": {
+    "title": "Player profile",
+    "open": "View {name}’s profile",
+    "back": "Back to leaderboard",
+    "loading": "Loading player profile…",
+    "notFound": "This player’s profile is unavailable.",
+    "error": "Could not load the player profile. Please try again later.",
+    "recordTitle": "Human match record",
+    "hint": "Results from matches started by four human players.",
+    "matches": "Matches",
+    "wins": "Wins",
+    "losses": "Losses",
+    "winRate": "Win rate"
+  },
   "leaderboard": {
     "title": "Leaderboard",
     "modeNormal": "Easy mode",

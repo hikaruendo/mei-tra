@@ -81,6 +81,7 @@ describe('DeleteAccountUseCase', () => {
   ): jest.Mocked<IIdentityProvider> =>
     ({
       verifyAccessToken: jest.fn(),
+      findUserById: jest.fn(),
       deleteUser,
     }) as jest.Mocked<IIdentityProvider>;
 
