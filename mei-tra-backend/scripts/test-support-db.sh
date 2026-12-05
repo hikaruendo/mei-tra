@@ -38,4 +38,25 @@ do $$begin
  assert (select count(*)=1 from public.support_messages where state='limited'),'second concurrent request not limited';
 end $$;
 SQL
-echo 'Support database permissions, lifecycle and concurrent-budget checks passed.'
+# A claim queued behind an operator pause must observe the committed pause.
+psql "$url" -X -v ON_ERROR_STOP=1 -q <<'SQL'
+set role service_role;
+select public.support_command('submit','50000001-0000-4000-8000-000000000001','50000001-0000-4000-8000-000000000001','{"conversationId":"60000003-0000-4000-8000-000000000003","requestId":"70000003-0000-4000-8000-000000000003","body":"pause race","locale":"en","context":{"screen":"help"},"aiAvailable":true,"allowPublic":true}');
+SQL
+psql "$url" -X -v ON_ERROR_STOP=1 -q -c "begin; select pg_advisory_xact_lock(41023,extract(year from now() at time zone 'Asia/Tokyo')::int*100+extract(month from now() at time zone 'Asia/Tokyo')::int); update public.support_settings set paused=true; select pg_sleep(2) /* support_pause_race */; commit;" > "$root/pause" &
+pause_pid=$!
+ready=false
+for _ in {1..50}; do
+  if [[ "$(psql "$url" -X -At -c "select count(*) from pg_stat_activity where pid<>pg_backend_pid() and query like '%support_pause_race%' and wait_event='PgSleep';")" == 1 ]]; then ready=true; break; fi
+  sleep 0.1
+done
+if [[ "$ready" != true ]]; then echo 'Pause test did not acquire its lock' >&2; exit 1; fi
+psql "$url" -X -v ON_ERROR_STOP=1 -q -c "set role service_role; select public.support_command('claim',null,'50000001-0000-4000-8000-000000000001','{\"reservationYen\":1,\"model\":\"test\",\"aiAvailable\":true,\"allowPublic\":true}');" > "$root/paused-claim"
+wait "$pause_pid"
+psql "$url" -X -v ON_ERROR_STOP=1 -q <<'SQL'
+do $$begin
+ assert (select count(*)=1 from public.support_ai_attempts),'queued claim ignored operator pause';
+ assert (select state='limited' from public.support_messages where id='70000003-0000-4000-8000-000000000003'),'queued intake not retained at pause';
+end $$;
+SQL
+echo 'Support database permissions, lifecycle and concurrent-budget/pause checks passed.'

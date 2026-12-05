@@ -119,6 +119,8 @@ begin
  if p_action='settings' then
   if not is_operator then raise exception 'support:forbidden';end if;
   perform pg_catalog.pg_advisory_xact_lock(41023,extract(year from period_start)::int*100+extract(month from period_start)::int);
+  -- Re-read settings after waiting: an operator may have paused while this call was queued.
+  select * into settings from public.support_settings where singleton;
   if not (p_data->>'paused')::boolean and (select coalesce(sum(coalesce(actual_yen,reserved_yen)),0) from public.support_ai_attempts where period=period_start)>=900 then raise exception 'support:rate_limited';end if;
   update public.support_settings set paused=(p_data->>'paused')::boolean,provider=p_data->>'provider',rollout=p_data->>'rollout',
    pilot_ids=array(select jsonb_array_elements_text(p_data->'pilotIds')::uuid) where singleton;
@@ -138,6 +140,8 @@ begin
  if p_action='evaluation_reserve' then
   if not is_operator then raise exception 'support:forbidden';end if;
   perform pg_catalog.pg_advisory_xact_lock(41023,extract(year from period_start)::int*100+extract(month from period_start)::int);
+  -- Re-read settings after waiting: an operator may have paused while this call was queued.
+  select * into settings from public.support_settings where singleton;
   reserve:=(p_data->>'reservationYen')::numeric;
   select coalesce(sum(coalesce(actual_yen,reserved_yen)),0) into cost from public.support_ai_attempts where period=period_start;
   if settings.paused or cost+reserve>900 then raise exception 'support:rate_limited';end if;
@@ -185,6 +189,8 @@ begin
  end if;
  if p_action='claim' and p_actor is null then
   perform pg_catalog.pg_advisory_xact_lock(41023,extract(year from period_start)::int*100+extract(month from period_start)::int);
+  -- Re-read settings after waiting: an operator may have paused while this call was queued.
+  select * into settings from public.support_settings where singleton;
   update public.support_messages set state='unavailable' where state in ('pending','running') and created_at<now()-interval '20 seconds';
   select sm.* into m from public.support_messages sm join public.support_conversations sc on sc.id=sm.conversation_id
    join public.user_profiles u on u.id=sc.user_id where sm.state='pending' and sm.expires_at>now() and u.account_deletion_started_at is null
