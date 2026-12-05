@@ -5,10 +5,10 @@
 .identity h1 { overflow-wrap: anywhere; min-width: 0; }
 .avatar, .placeholder { width: 80px; height: 80px; border-radius: 50%; flex: none; object-fit: cover; }
 .placeholder { display: grid; place-items: center; background: var(--mt-surface-raised-2); font-size: 2rem; }
-.hint { color: var(--mt-text-secondary); }
+.hint { margin: .5rem 0 1.25rem; color: var(--mt-text-secondary); line-height: 1.6; }
 .records { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1rem; }
 .record { border: 1px solid var(--mt-border-hairline); border-radius: var(--radius-md); padding: 1rem; }
-.record h3 { margin-top: 0; }
+.record h3 { margin: 0 0 .5rem; }
 .record dl { margin: 0; }
 .record dl > div { display: flex; justify-content: space-between; gap: 1rem; padding: .5rem 0; }
 .record dt { color: var(--mt-text-secondary); }

@@ -213,7 +213,8 @@
 
 .error {
   color: var(--mt-danger);
-  margin-bottom: 1.25rem;
+  margin: 1rem 0 0;
+  line-height: 1.5;
   padding: 0.75rem;
   background-color: var(--mt-surface-raised-2);
   border: 1px solid var(--mt-border-hairline);
@@ -222,7 +223,8 @@
 
 .connecting {
   color: var(--mt-accent);
-  margin-bottom: 1.25rem;
+  margin: 1rem 0 0;
+  line-height: 1.5;
   padding: 0.75rem;
   background-color: var(--mt-surface-raised-2);
   border: 1px solid var(--mt-border-hairline);
@@ -603,6 +605,7 @@
   border-radius: 4px;
   text-align: center;
   font-size: typography.scale(0.95rem);
+  line-height: 1.5;
   font-weight: bold;
   margin-top: 1rem;
 }
