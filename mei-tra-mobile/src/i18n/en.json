@@ -255,7 +255,7 @@
     "title": "Leaderboard",
     "modeNormal": "Easy mode",
     "modePro": "Pro mode",
-    "hint": "Complete a match started by four human players to appear in that mode’s leaderboard. A match you leave without returning to your starting team counts as a loss. Only matches after launch count.",
+    "hint": "Complete a match started by four human players to appear in that mode’s leaderboard. A match you leave without returning to your starting team counts as a loss.",
     "loading": "Loading leaderboard…",
     "error": "Could not load the leaderboard",
     "empty": "No players qualify yet",
