@@ -6,6 +6,7 @@ import { AuthModal } from '@/components/auth/AuthModal';
 import { ConfirmModal } from '@/components/shared/ConfirmModal';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
+import { useRouter } from '@/i18n/routing';
 import { UserIcon } from '@/components/icons/UIIcons';
 import styles from './UserProfile.module.scss';
 
@@ -16,6 +17,7 @@ interface UserProfileProps {
 
 export function UserProfile({ variant = 'default', isGameInProgress = false }: UserProfileProps) {
   const { user, signOut, loading } = useAuth();
+  const router = useRouter();
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [showGuestSignOutConfirm, setShowGuestSignOutConfirm] = useState(false);
@@ -64,7 +66,12 @@ export function UserProfile({ variant = 'default', isGameInProgress = false }: U
   const handleSignOut = async () => {
     setIsSigningOut(true);
     try {
-      await signOut();
+      const { error } = await signOut();
+      if (error) {
+        console.error('Sign out error:', error);
+        return;
+      }
+      router.replace('/');
     } catch (error) {
       console.error('Sign out error:', error);
     } finally {
