@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import { useTranslations, useLocale } from 'next-intl';
 import { Footer } from '@/components/layout/Footer';
+import { AppDownloadLinks } from './AppDownloadLinks';
 import styles from './LandingPage.module.scss';
 
 interface LandingPageProps {
@@ -10,7 +11,6 @@ interface LandingPageProps {
   onSignupClick: () => void;
   onGuestClick?: () => void;
   guestPending?: boolean;
-  productUrl?: string;
 }
 
 type LandingMetric = {
@@ -47,7 +47,6 @@ export function LandingPage({
   onSignupClick,
   onGuestClick,
   guestPending = false,
-  productUrl = 'https://kando1.com',
 }: LandingPageProps) {
   const t = useTranslations('landing');
   const locale = useLocale();
@@ -106,6 +105,7 @@ export function LandingPage({
             <p className={styles.ctaNote}>{t('hero.guestNote')}</p>
           </div>
         )}
+        <AppDownloadLinks />
         <div className={styles.metrics}>
           {metrics.map((metric) => (
             <div key={metric.label} className={styles.metric}>
@@ -242,14 +242,9 @@ export function LandingPage({
               {t('cta.guest')}
             </button>
           )}
-          <a
-            className={styles.textCta}
-            href={productUrl}
-            target="_blank"
-            rel="noreferrer"
-          >
-            {t('cta.product')}
-          </a>
+        </div>
+        <div className={styles.appDownloads}>
+          <AppDownloadLinks />
         </div>
       </section>
 

@@ -147,31 +147,6 @@ $lp-content-width: min(1200px, 100%);
   color: var(--mt-text-secondary);
 }
 
-// Demoted from a button so the two real choices above stay unambiguous.
-.textCta {
-  display: inline-block;
-  margin-bottom: 32px;
-  padding: 4px 0;
-  border: none;
-  background: none;
-  color: var(--mt-text-secondary);
-  font-size: 0.9375rem;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-  transition: color 0.2s ease;
-
-  &:hover {
-    color: var(--mt-text-primary);
-  }
-
-  &:focus-visible {
-    outline: none;
-    border-radius: var(--mt-radius);
-    box-shadow: 0 0 0 2px var(--mt-focus-ring);
-  }
-}
-
 .primaryCta,
 .secondaryCta {
   border-radius: 999px;
@@ -573,13 +548,15 @@ $lp-content-width: min(1200px, 100%);
   justify-content: center;
   margin-top: 20px;
 
-  .textCta {
-    margin-bottom: 0;
-  }
-
   .guestCta {
     margin-bottom: 0;
   }
+}
+
+.appDownloads {
+  display: flex;
+  justify-content: center;
+  margin-top: 28px;
 }
 
 // ── Responsive ──

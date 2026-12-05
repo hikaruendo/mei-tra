@@ -69,6 +69,11 @@
       "guestCta": "登録せずに試す",
       "guestNote": "戦績は残りませんが、あとから登録すれば引き継げます。"
     },
+    "mobileApp": {
+      "title": "iPhone・Androidアプリでも遊べます",
+      "appStoreLabel": "App StoreでiPhoneアプリを入手（新しいタブで開きます）",
+      "googlePlayLabel": "Google PlayでAndroidアプリを入手（新しいタブで開きます）"
+    },
     "screenshot": {
       "placeholder": "Game Screen Preview",
       "caption": "4人リアルタイム対戦。ビット、ジャックシステム、フルルール実装。"
@@ -175,15 +180,10 @@
       "description": "アカウント登録は無料。登録したら、そのままプレイへ。",
       "login": "アカウントをお持ちの方はログイン",
       "signup": "無料でアカウント登録",
-      "product": "運営会社",
       "guest": "登録せずに試す"
     },
     "footer": {
       "links": [
-        {
-          "label": "運営会社",
-          "href": "https://kando1.com"
-        },
         {
           "label": "利用規約",
           "href": "/terms"

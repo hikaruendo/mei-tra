@@ -69,6 +69,11 @@
       "guestCta": "Try without signing up",
       "guestNote": "Stats are not saved, but you can carry them over by registering later."
     },
+    "mobileApp": {
+      "title": "Also available on iPhone and Android",
+      "appStoreLabel": "Get the iPhone app on the App Store (opens in a new tab)",
+      "googlePlayLabel": "Get the Android app on Google Play (opens in a new tab)"
+    },
     "screenshot": {
       "placeholder": "Game Screen Preview",
       "caption": "Four players, real time. Bids, Jack hierarchy, Broken hands—full rules, nothing cut."
@@ -175,15 +180,10 @@
       "description": "Free to sign up. First hand in under five minutes.",
       "login": "Already have an account? Log in",
       "signup": "Create a free account",
-      "product": "Operating Company",
       "guest": "Try without signing up"
     },
     "footer": {
       "links": [
-        {
-          "label": "Operating Company",
-          "href": "https://kando1.com"
-        },
         {
           "label": "Terms of Service",
           "href": "/terms"
