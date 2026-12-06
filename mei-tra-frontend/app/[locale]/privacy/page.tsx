@@ -8,7 +8,11 @@ export default function PrivacyPage() {
   const t = useTranslations('privacy');
 
   return (
-    <LegalPage title={t('title')} updated={t('updated')} backLabel={t('backToTop')}>
+    <LegalPage
+      title={t('title')}
+      updated={t('updated')}
+      backLabel={t('backToTop')}
+    >
       <LegalSection title={t('section1.title')}>
         <p>{t('section1.p1')}</p>
         <p>{t('section1.p2')}</p>
@@ -37,8 +41,16 @@ export default function PrivacyPage() {
       <LegalSection title={t('section5.title')}>
         <p>{t('section5.p1')}</p>
         <p>
-          <Link href="/account-deletion">{t('section5.accountDeletionLink')}</Link>
+          <Link href="/account-deletion">
+            {t('section5.accountDeletionLink')}
+          </Link>
         </p>
+      </LegalSection>
+
+      <LegalSection title={t('section7.title')}>
+        {[1, 2, 3].map((i) => (
+          <p key={i}>{t(`section7.p${i}`)}</p>
+        ))}
       </LegalSection>
 
       <LegalSection title={t('section6.title')}>

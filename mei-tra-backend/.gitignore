@@ -62,3 +62,6 @@ backups/
 # Tracked schema sources
 !supabase/migrations/*.sql
 !supabase/tests/*.sql
+
+# Reproducible support permission/lifecycle integration tests.
+!scripts/support-db.spec.sql

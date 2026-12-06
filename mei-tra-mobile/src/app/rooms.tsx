@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 
+import { SupportWidget } from '@/components/support/SupportWidget';
 import { BrandHeader } from '@/components/ui/BrandHeader';
 import { Button } from '@/components/ui/Button';
 import { ConnectionBanner } from '@/components/ui/ConnectionBanner';
@@ -52,6 +53,7 @@ export default function RoomsScreen() {
   const [search, setSearch] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [supportOpen, setSupportOpen] = useState(false);
 
   useEffect(() => {
     if (!refreshing) return;
@@ -139,6 +141,9 @@ export default function RoomsScreen() {
         onDismiss={clearFeedback}
       />
       <ScrollView
+        aria-hidden={supportOpen}
+        accessibilityElementsHidden={supportOpen}
+        importantForAccessibility={supportOpen ? 'no-hide-descendants' : 'auto'}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
         refreshControl={
@@ -356,6 +361,7 @@ export default function RoomsScreen() {
           ) : null}
         </View>
       </ScrollView>
+      {!activeRoomId && <SupportWidget onOpenChange={setSupportOpen} />}
     </Screen>
   );
 }

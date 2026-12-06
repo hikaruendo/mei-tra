@@ -4,6 +4,8 @@ import { RoomList } from '@/components/room/RoomList';
 
 const mockCreateRoom = jest.fn();
 
+jest.mock('@/components/support/SupportWidget', () => ({ SupportWidget: () => null }));
+
 jest.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
 }));

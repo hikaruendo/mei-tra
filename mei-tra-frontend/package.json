@@ -7,7 +7,7 @@
     "build": "npm run assets:densho:web && next build",
     "start": "next start",
     "check:architecture": "node --test scripts/check-no-direct-db-access.test.mjs && node scripts/check-no-direct-db-access.mjs",
-    "lint": "npm run check:architecture && npm run assets:brand:check && npm run assets:densho:check && eslint .",
+    "lint": "node ../shared/support-content/sync.mjs --check && npm run check:architecture && npm run assets:brand:check && npm run assets:densho:check && eslint .",
     "test": "jest",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",

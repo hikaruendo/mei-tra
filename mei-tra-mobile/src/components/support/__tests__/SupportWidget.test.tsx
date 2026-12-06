@@ -1,0 +1,88 @@
+import React from 'react';
+import TestRenderer, { act } from 'react-test-renderer';
+import { TextInput } from 'react-native';
+import { SupportWidget } from '../SupportWidget';
+import { t } from '@/i18n';
+let mockUser = { id: 'viewer' };
+let mockAvailable = true;
+jest.mock('@/context/AuthContext', () => ({
+  useAuth: () => ({ user: mockUser }),
+}));
+jest.mock('@/context/LocaleContext', () => ({ useLocale: jest.fn() }));
+jest.mock('@/hooks/useSupportAccess', () => ({
+  useSupportAccess: () => mockAvailable,
+}));
+jest.mock('expo-router', () => ({
+  useFocusEffect: (fn: () => unknown) => {
+    const React = jest.requireActual('react');
+    React.useEffect(fn, [fn]);
+  },
+}));
+jest.mock('../SupportView', () => ({
+  SupportView: ({ onClose }: { onClose: () => void }) => {
+    const React = jest.requireActual('react');
+    const { TextInput, Pressable } = jest.requireActual('react-native');
+    const { t } = jest.requireActual('@/i18n');
+    const [value, setValue] = React.useState('');
+    return (
+      <>
+        <TextInput value={value} onChangeText={setValue} />
+        <Pressable accessibilityLabel={t('settings.back')} onPress={onClose} />
+      </>
+    );
+  },
+}));
+// React-test-renderer v19 types are deliberately isolated, as in nearby mobile tests.
+type Renderer = {
+  root: {
+    findByType: (type: unknown) => { props: Record<string, unknown> };
+    findAllByType: (type: unknown) => { props: Record<string, unknown> }[];
+    findAllByProps: (
+      props: Record<string, unknown>,
+    ) => { props: Record<string, unknown> }[];
+  };
+  update: (node: React.ReactNode) => void;
+  unmount: () => void;
+};
+let view: Renderer;
+const press = async (label: string) => {
+  const b = view.root.findAllByProps({ accessibilityLabel: label })[0];
+  expect(b).toBeDefined();
+  await act(async () => {
+    (b!.props.onPress as () => void)();
+  });
+};
+beforeEach(() => {
+  mockUser = { id: 'viewer' };
+  mockAvailable = true;
+});
+afterEach(async () => {
+  await act(async () => view?.unmount());
+});
+it('opens from the lobby and keeps the draft through closing and reopening', async () => {
+  await act(async () => {
+    view = TestRenderer.create(<SupportWidget />) as unknown as Renderer;
+  });
+  expect(view.root.findAllByType(TextInput)).toHaveLength(0);
+  await press(t('support.launcher'));
+  await act(async () => {
+    (view.root.findByType(TextInput).props.onChangeText as (s: string) => void)(
+      'Draft',
+    );
+  });
+  await press(t('settings.back'));
+  await press(t('support.launcher'));
+  expect(view.root.findByType(TextInput).props.value).toBe('Draft');
+  mockUser = { id: 'another' };
+  await act(async () => view.update(<SupportWidget />));
+  expect(view.root.findAllByType(TextInput)).toHaveLength(0);
+});
+it('does not show the launcher before rollout', async () => {
+  mockAvailable = false;
+  await act(async () => {
+    view = TestRenderer.create(<SupportWidget />) as unknown as Renderer;
+  });
+  expect(
+    view.root.findAllByProps({ accessibilityLabel: t('support.launcher') }),
+  ).toHaveLength(0);
+});

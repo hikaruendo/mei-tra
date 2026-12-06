@@ -15,6 +15,7 @@ import { NegriCard } from '@/components/game/NegriCard';
 
 import { GameBoard } from '../GameBoard';
 
+
 jest.mock('@/components/game/BlowControls', () => ({
   BlowControls: () => null,
 }));

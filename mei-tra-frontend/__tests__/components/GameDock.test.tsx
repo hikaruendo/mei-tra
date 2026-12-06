@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { GameDock } from '@/components/game/GameDock';
 
 jest.mock('next-intl', () => ({
-  useTranslations: () => (key: string) => key,
+  useTranslations: (namespace: string) => (key: string) => namespace === 'support' ? `support.${key}` : key,
 }));
 
 const mockStrengthOrderDock = jest.fn(
@@ -284,4 +284,12 @@ describe('GameDock', () => {
     expect(onSetupChomboScenario).toHaveBeenCalledWith('four-jack');
     expect(screen.queryByText('fourJack')).not.toBeInTheDocument();
   });
+  it('does not offer the lobby chatbot during a game', () => {
+    mockMatchMedia(true);
+    render(<GameDock roomId="room-1" gameStarted currentTrump={null} gameMode="normal" gamePhase="play" />);
+    fireEvent.click(screen.getByRole('button', { name: 'menu' }));
+    expect(screen.queryByRole('button', { name: 'support.title' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
 });
