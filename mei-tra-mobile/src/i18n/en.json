@@ -760,7 +760,7 @@
     "summary": "AI summary",
     "intro": "Hi! Ask me about Meitra’s rules, or tell me what could be better.",
     "shortDisclosure": "AI can make mistakes. Messages are sent to Anthropic. Do not include personal information. There are no individual replies from the team.",
-    "dataUse": "AI use and data retention",
+    "dataUse": "AI & data use",
     "history": "Chat history",
     "write": "New chat",
     "backToHistory": "Back to conversations",
@@ -801,6 +801,21 @@
     "loadError": "Could not load. Check your connection and try again.",
     "retry": "Try loading again",
     "launcher": "Contact us",
-    "chatSettings": "Settings & data use"
+    "chatSettings": "Settings & data use",
+    "readPrivacy": "Read the privacy policy",
+    "dataUseSummary": {
+      "purpose": {
+        "title": "How we use it",
+        "body": "Messages are used for AI answers and reviewed by the team. They are also sent to Anthropic."
+      },
+      "retention": {
+        "title": "How long we keep it",
+        "body": "Meitra deletes each message after 90 days, or earlier when you delete your account."
+      },
+      "comparison": {
+        "title": "Comparison is optional",
+        "body": "Only chats you allow are used, with names and emails removed. You can withdraw permission. They are not used for further model training."
+      }
+    }
   }
 }

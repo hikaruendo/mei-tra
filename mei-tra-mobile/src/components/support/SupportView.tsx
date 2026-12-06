@@ -9,6 +9,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useRouter } from 'expo-router';
 import * as Crypto from 'expo-crypto';
 import Constants from 'expo-constants';
 import type {
@@ -33,6 +34,7 @@ export function SupportView(props: Props) {
 function SupportSession({ active = true }: Props) {
   useLocale();
   const locale = getLocale();
+  const router = useRouter();
   const t = (key: string) => translate(`support.${key}`);
   const { getAccessToken } = useAuth();
   const feed = useRef<ScrollView>(null);
@@ -463,12 +465,24 @@ function SupportSession({ active = true }: Props) {
                     )}
                   </>
                 )}
-                <Text style={styles.hint}>{t('retention')}</Text>
-                {[0, 1, 2, 3].map((i) => (
-                  <Text key={i} style={styles.hint}>
-                    {t(`privacyParagraphs.${i}`)}
-                  </Text>
-                ))}
+                {(['purpose', 'retention', 'comparison'] as const).map(
+                  (item) => (
+                    <View key={item} style={styles.privacyItem}>
+                      <Text style={styles.messageLabel}>
+                        {t(`dataUseSummary.${item}.title`)}
+                      </Text>
+                      <Text style={styles.hint}>
+                        {t(`dataUseSummary.${item}.body`)}
+                      </Text>
+                    </View>
+                  ),
+                )}
+                <Button
+                  variant="ghost"
+                  onPress={() => router.push('/settings/privacy')}
+                >
+                  {t('readPrivacy')}
+                </Button>
               </View>
             )}
           </>
@@ -634,6 +648,7 @@ const styles = StyleSheet.create({
   },
   chevron: { color: colors.textMuted, fontSize: 24 },
   empty: { color: colors.textMuted, paddingVertical: 28, lineHeight: 24 },
+  privacyItem: { gap: 4 },
   privacy: {
     gap: 14,
     padding: 14,

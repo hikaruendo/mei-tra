@@ -69,10 +69,10 @@ it('starts with a focused composer, keeping history and detailed policy off the 
   await screen.findByRole('textbox');
   expect(screen.getByRole('button', { name: 'send' })).toBeDisabled();
   expect(api.list).not.toHaveBeenCalled();
-  expect(screen.getByText('retention')).not.toBeVisible();
+  expect(screen.getByText('dataUseSummary.retention.body')).not.toBeVisible();
   expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
   expect(screen.getByText('shortDisclosure')).toBeVisible();
-  expect(screen.getByText('Long privacy detail')).not.toBeVisible();
+  expect(screen.queryByText('Long privacy detail')).not.toBeInTheDocument();
 });
 it('preserves the draft and retry identity even after visiting history', async () => {
   api.submit
@@ -215,3 +215,27 @@ it('keeps a conversation in place, sends follow-ups on the same thread, and prev
   expect(api.submit.mock.calls[1][1].body).toBe('And then?');
   expect(screen.getByRole('textbox')).toBeInTheDocument();
 });
+
+it.each([false, true])(
+  'shows the operator entry only for the operator capability (%s)',
+  async (operator) => {
+    api.capabilities.mockResolvedValue({ available: true, operator });
+    render(<SupportPanel />);
+    await screen.findByRole('textbox');
+    fireEvent.click(screen.getByText('chatSettings'));
+    if (operator)
+      expect(screen.getByRole('link', { name: /manage/ })).toHaveAttribute(
+        'href',
+        '/support/admin',
+      );
+    else
+      expect(
+        screen.queryByRole('link', { name: /manage/ }),
+      ).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'readPrivacy' })).toHaveAttribute(
+      'href',
+      '/privacy',
+    );
+    expect(screen.queryByText('Long privacy detail')).not.toBeInTheDocument();
+  },
+);

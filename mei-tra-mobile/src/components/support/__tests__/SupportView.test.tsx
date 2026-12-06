@@ -6,6 +6,8 @@ import { SupportView } from '../SupportView';
 import { supportApi } from '@/lib/support-api';
 import { t } from '@/i18n';
 
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
 const mockToken = jest.fn().mockResolvedValue('test-session');
 jest.mock('@/context/AuthContext', () => ({
   useAuth: () => ({ user: { id: 'viewer' }, getAccessToken: mockToken }),
@@ -156,4 +158,16 @@ it('pages to an older conversation and allows withdrawing its permission', async
     );
   });
   expect(api.consent).toHaveBeenCalledWith('old', false, 'test-session');
+});
+
+it('summarizes data use in three points and opens the full policy inside the app', async () => {
+  await act(async () => {
+    view = TestRenderer.create(<SupportView />) as unknown as Renderer;
+  });
+  await press(t('support.chatSettings'));
+  const text = view.root.findAllByType(Text).map(textOf).join(' ');
+  expect(text).toContain(t('support.dataUseSummary.retention.body'));
+  expect(text).not.toContain(t('support.privacyParagraphs.0'));
+  await press(t('support.readPrivacy'));
+  expect(mockPush).toHaveBeenCalledWith('/settings/privacy');
 });
