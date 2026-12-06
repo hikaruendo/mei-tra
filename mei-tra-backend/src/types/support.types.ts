@@ -37,20 +37,3 @@ export interface ClaimedMessage {
     context: Record<string, string>;
   }[];
 }
-export interface ArtifactRow {
-  fixture_key?: string | null;
-  id: string;
-  parent_id: string | null;
-  kind: 'input' | 'result' | 'review';
-  object_key: string;
-  ready: boolean;
-  expires_at: string;
-  created_at: string;
-}
-export interface EvaluationDocument {
-  schemaVersion: 1;
-  generationVersion: string;
-  input: GenerationInput;
-  knowledgeHash: string;
-  promptVersion: string;
-}

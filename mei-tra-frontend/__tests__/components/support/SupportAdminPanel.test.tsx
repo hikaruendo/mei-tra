@@ -25,8 +25,6 @@ jest.mock('@/lib/api/support', () => ({
     status: jest.fn(),
     admin: jest.fn(),
     settings: jest.fn(),
-    fixtures: jest.fn(),
-    evaluations: jest.fn(),
   },
 }));
 const api = jest.mocked(supportApi);
@@ -46,23 +44,18 @@ beforeEach(() => {
     nextCursor: null,
   });
   api.admin.mockResolvedValue({ settings, estimatedYen: 0, reservedYen: 0 });
-  api.fixtures.mockResolvedValue([]);
-  api.evaluations.mockResolvedValue([]);
 });
 it('loads only the selected task instead of combining inbox, settings and comparisons', async () => {
   render(<SupportAdminPanel />);
   await screen.findByText('emptyInbox');
   expect(HTMLElement.prototype.scrollIntoView).not.toHaveBeenCalled();
   expect(api.admin).not.toHaveBeenCalled();
-  expect(api.fixtures).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('tab', { name: 'adminSettings' }));
   await screen.findByRole('button', { name: 'save' });
   expect(screen.queryByText('emptyInbox')).not.toBeInTheDocument();
-  expect(api.fixtures).not.toHaveBeenCalled();
   expect(
     screen.queryByRole('tab', { name: 'comparisonTab' }),
   ).not.toBeInTheDocument();
-  expect(api.evaluations).not.toHaveBeenCalled();
 });
 it('keeps operator data behind the registered operator capability', async () => {
   api.capabilities.mockResolvedValue({ available: true, operator: false });
@@ -71,7 +64,6 @@ it('keeps operator data behind the registered operator capability', async () => 
   expect(screen.queryByText('operator')).not.toBeInTheDocument();
   expect(api.adminConversations).not.toHaveBeenCalled();
   expect(api.admin).not.toHaveBeenCalled();
-  expect(api.fixtures).not.toHaveBeenCalled();
 });
 it('opens older unreviewed inbox conversations through the next page', async () => {
   const cursor = { id: 'boundary', updatedAt: '2026-12-01T00:00:00.123456Z' };
@@ -80,7 +72,6 @@ it('opens older unreviewed inbox conversations through the next page', async () 
     preview: 'Old unreviewed request',
     locale: 'en' as const,
     status: 'unreviewed' as const,
-    comparisonAllowed: false,
     createdAt: '2026-12-01',
     updatedAt: '2026-12-01',
     messages: [],

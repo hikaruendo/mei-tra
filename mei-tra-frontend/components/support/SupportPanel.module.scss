@@ -159,7 +159,7 @@
     margin: 14px 0;
   }
 }
-.consent {
+.checkboxRow {
   display: flex;
   gap: 12px;
   align-items: flex-start;
@@ -318,7 +318,7 @@
     flex-direction: column;
     gap: 8px;
   }
-  label.consent {
+  label.checkboxRow {
     flex-direction: row;
   }
 }
@@ -337,16 +337,6 @@
   border: 0;
   border-top: 1px solid var(--mt-border-hairline);
   margin: 28px 0;
-}
-.evaluation {
-  margin-top: 24px;
-}
-.preview {
-  max-height: 300px;
-  overflow: auto;
-  padding: 12px;
-  background: var(--mt-surface-felt);
-  border-radius: 10px;
 }
 .launcher {
   position: fixed;

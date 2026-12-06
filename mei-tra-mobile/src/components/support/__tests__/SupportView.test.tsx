@@ -1,6 +1,6 @@
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
-import { Text, TextInput, Switch } from 'react-native';
+import { Text, TextInput } from 'react-native';
 import { Button } from '@/components/ui/Button';
 import { SupportView } from '../SupportView';
 import { supportApi } from '@/lib/support-api';
@@ -19,7 +19,6 @@ jest.mock('@/lib/support-api', () => ({
     list: jest.fn(),
     get: jest.fn(),
     submit: jest.fn(),
-    consent: jest.fn(),
   },
 }));
 const api = jest.mocked(supportApi);
@@ -84,7 +83,6 @@ it('preserves an unsaved draft and its retry identity, then separates receipt fr
     owned: true,
     locale: 'ja',
     status: 'unreviewed',
-    comparisonAllowed: false,
     createdAt: '2026-12-01',
     updatedAt: '2026-12-01',
     messages: [
@@ -129,8 +127,9 @@ it('preserves an unsaved draft and its retry identity, then separates receipt fr
   expect(text).toContain(t('support.received'));
   expect(text).toContain(t('support.noAnswer'));
   await press(t('support.chatSettings'));
-  await press(t('support.comparisonSettings'));
-  expect(view.root.findByType(Switch).props.value).toBe(false);
+  expect(view.root.findAllByType(Text).map(textOf).join(' ')).toContain(
+    t('support.dataUseSummary.retention.body'),
+  );
 });
 
 it('keeps the initial screen focused and loads history only when requested', async () => {
@@ -141,11 +140,10 @@ it('keeps the initial screen focused and loads history only when requested', asy
   const text = view.root.findAllByType(Text).map(textOf).join(' ');
   expect(text).toContain(t('support.shortDisclosure'));
   expect(text).not.toContain(t('support.retention'));
-  expect(view.root.findAllByType(Switch)).toHaveLength(0);
   await press(t('support.history'));
   expect(api.list).toHaveBeenCalledWith('test-session', null);
 });
-it('pages to an older conversation and allows withdrawing its permission', async () => {
+it('pages to and opens an older conversation', async () => {
   const cursor = { id: 'boundary', updatedAt: '2026-12-01T00:00:00.123456Z' };
   const older = {
     id: 'old',
@@ -153,7 +151,6 @@ it('pages to an older conversation and allows withdrawing its permission', async
     owned: true,
     locale: 'en' as const,
     status: 'planned' as const,
-    comparisonAllowed: true,
     createdAt: '2026-12-01',
     updatedAt: '2026-12-01',
     messages: [],
@@ -162,7 +159,6 @@ it('pages to an older conversation and allows withdrawing its permission', async
     .mockResolvedValueOnce({ conversations: [], nextCursor: cursor })
     .mockResolvedValueOnce({ conversations: [older], nextCursor: null });
   api.get.mockResolvedValue(older);
-  api.consent.mockResolvedValue({ ...older, comparisonAllowed: false });
   await act(async () => {
     view = TestRenderer.create(<SupportView />) as unknown as Renderer;
   });
@@ -174,17 +170,12 @@ it('pages to an older conversation and allows withdrawing its permission', async
     (row.props.onPress as () => void)();
   });
   await press(t('support.chatSettings'));
-  await press(t('support.comparisonSettings'));
-  expect(view.root.findByType(Switch).props.value).toBe(true);
-  await act(async () => {
-    (view.root.findByType(Switch).props.onValueChange as (v: boolean) => void)(
-      false,
-    );
-  });
-  expect(api.consent).toHaveBeenCalledWith('old', false, 'test-session');
+  expect(view.root.findAllByType(Text).map(textOf).join(' ')).toContain(
+    t('support.dataUseSummary.retention.body'),
+  );
 });
 
-it('summarizes data use in three points and opens the full policy inside the app', async () => {
+it('summarizes data use in two points and opens the full policy inside the app', async () => {
   await act(async () => {
     view = TestRenderer.create(<SupportView />) as unknown as Renderer;
   });

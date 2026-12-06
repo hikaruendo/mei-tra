@@ -4,9 +4,6 @@ import type {
   SupportConversationCursor,
   SupportConversationPage,
   SupportConversation,
-  SupportEvaluation,
-  SupportEvaluationPreview,
-  SupportEvaluationFixture,
   SupportSettings,
   SupportStatus,
   SupportSubmission,
@@ -48,34 +45,6 @@ export function createSupportApiClient({
       ? `${path}?cursor=${encodeURIComponent(JSON.stringify(cursor))}`
       : path;
   return {
-    previewEvaluation: (id: string, token: string) =>
-      request<SupportEvaluationPreview>(
-        `/admin/conversations/${encodeURIComponent(id)}/evaluation-preview`,
-        token,
-      ),
-    fixtures: (token: string) =>
-      request<SupportEvaluationFixture[]>('/admin/fixtures', token),
-    fixture: (key: string, token: string) =>
-      request<SupportEvaluation>(
-        `/admin/fixtures/${encodeURIComponent(key)}`,
-        token,
-        'POST',
-        {},
-      ),
-    review: (id: string, useful: boolean, majorError: boolean, token: string) =>
-      request<SupportEvaluation>(
-        `/admin/evaluations/${encodeURIComponent(id)}/review`,
-        token,
-        'POST',
-        { useful, majorError },
-      ),
-    compareApi: (id: string, token: string) =>
-      request<SupportEvaluation>(
-        `/admin/evaluations/${encodeURIComponent(id)}/api`,
-        token,
-        'POST',
-        {},
-      ),
     capabilities: (token: string) =>
       request<SupportCapabilities>('/capabilities', token),
     list: (
@@ -105,13 +74,6 @@ export function createSupportApiClient({
         'POST',
         body,
       ),
-    consent: (id: string, allowed: boolean, token: string) =>
-      request<SupportConversation>(
-        `/conversations/${encodeURIComponent(id)}/consent`,
-        token,
-        'PUT',
-        { allowed },
-      ),
     adminConversations: (
       token: string,
       cursor?: SupportConversationCursor | null,
@@ -133,26 +95,6 @@ export function createSupportApiClient({
         token,
         'PUT',
         { status },
-      ),
-    evaluations: (token: string) =>
-      request<SupportEvaluation[]>('/admin/evaluations', token),
-    createEvaluation: (
-      conversationId: string,
-      approvedHash: string,
-      token: string,
-    ) =>
-      request<SupportEvaluation>('/admin/evaluations', token, 'POST', {
-        conversationId,
-        approvedHash,
-      }),
-    artifact: (id: string, token: string) =>
-      request<unknown>(`/admin/evaluations/${encodeURIComponent(id)}`, token),
-    saveResult: (id: string, result: unknown, token: string) =>
-      request<SupportEvaluation>(
-        `/admin/evaluations/${encodeURIComponent(id)}/results`,
-        token,
-        'POST',
-        result,
       ),
   };
 }

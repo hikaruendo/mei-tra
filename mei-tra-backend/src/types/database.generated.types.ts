@@ -709,7 +709,6 @@ export type Database = {
           message_id: string | null;
           model: string;
           period: string;
-          purpose: string;
           reserved_yen: number;
           started_at: string;
           user_id: string | null;
@@ -721,7 +720,6 @@ export type Database = {
           message_id?: string | null;
           model: string;
           period: string;
-          purpose: string;
           reserved_yen: number;
           started_at?: string;
           user_id?: string | null;
@@ -733,7 +731,6 @@ export type Database = {
           message_id?: string | null;
           model?: string;
           period?: string;
-          purpose?: string;
           reserved_yen?: number;
           started_at?: string;
           user_id?: string | null;
@@ -748,70 +745,8 @@ export type Database = {
           },
         ];
       };
-      support_artifacts: {
-        Row: {
-          consent_version: number;
-          conversation_id: string | null;
-          created_at: string;
-          expires_at: string;
-          fixture_key: string | null;
-          id: string;
-          kind: string;
-          message_ids: string[];
-          object_key: string;
-          parent_id: string | null;
-          ready: boolean;
-          sha256: string | null;
-        };
-        Insert: {
-          consent_version: number;
-          conversation_id?: string | null;
-          created_at?: string;
-          expires_at: string;
-          fixture_key?: string | null;
-          id: string;
-          kind: string;
-          message_ids: string[];
-          object_key: string;
-          parent_id?: string | null;
-          ready?: boolean;
-          sha256?: string | null;
-        };
-        Update: {
-          consent_version?: number;
-          conversation_id?: string | null;
-          created_at?: string;
-          expires_at?: string;
-          fixture_key?: string | null;
-          id?: string;
-          kind?: string;
-          message_ids?: string[];
-          object_key?: string;
-          parent_id?: string | null;
-          ready?: boolean;
-          sha256?: string | null;
-        };
-        Relationships: [
-          {
-            foreignKeyName: 'support_artifacts_conversation_id_fkey';
-            columns: ['conversation_id'];
-            isOneToOne: false;
-            referencedRelation: 'support_conversations';
-            referencedColumns: ['id'];
-          },
-          {
-            foreignKeyName: 'support_artifacts_parent_id_fkey';
-            columns: ['parent_id'];
-            isOneToOne: false;
-            referencedRelation: 'support_artifacts';
-            referencedColumns: ['id'];
-          },
-        ];
-      };
       support_conversations: {
         Row: {
-          comparison_allowed: boolean;
-          consent_version: number;
           created_at: string;
           id: string;
           locale: string;
@@ -820,8 +755,6 @@ export type Database = {
           user_id: string;
         };
         Insert: {
-          comparison_allowed?: boolean;
-          consent_version?: number;
           created_at?: string;
           id: string;
           locale: string;
@@ -830,8 +763,6 @@ export type Database = {
           user_id: string;
         };
         Update: {
-          comparison_allowed?: boolean;
-          consent_version?: number;
           created_at?: string;
           id?: string;
           locale?: string;
@@ -893,21 +824,6 @@ export type Database = {
             referencedColumns: ['id'];
           },
         ];
-      };
-      support_object_deletions: {
-        Row: {
-          created_at: string;
-          object_key: string;
-        };
-        Insert: {
-          created_at?: string;
-          object_key: string;
-        };
-        Update: {
-          created_at?: string;
-          object_key?: string;
-        };
-        Relationships: [];
       };
       support_settings: {
         Row: {

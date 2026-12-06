@@ -7,7 +7,7 @@ export function SupportPrivacy() {
   return (
     <section className={styles.details}>
       <h2>{t('dataUse')}</h2>
-      {(['purpose', 'retention', 'comparison'] as const).map((item) => (
+      {(['purpose', 'retention'] as const).map((item) => (
         <p key={item}>
           <strong>{t(`dataUseSummary.${item}.title`)}</strong>
           <br />

@@ -27,7 +27,6 @@ export interface SupportConversation {
   id: string;
   locale: SupportLocale;
   status: SupportStatus;
-  comparisonAllowed: boolean;
   createdAt: string;
   updatedAt: string;
   messages?: SupportMessage[];
@@ -60,24 +59,4 @@ export interface SupportAdministration {
   settings: SupportSettings;
   estimatedYen: number;
   reservedYen: number;
-}
-export interface SupportEvaluation {
-  fixtureKey?: string | null;
-  id: string;
-  parentId: string | null;
-  kind: 'input' | 'result' | 'review';
-  ready: boolean;
-  expiresAt: string;
-  createdAt: string;
-}
-export interface SupportEvaluationPreview {
-  document: { input: { messages: { role: string; content: string }[] } };
-  hash: string;
-}
-export interface SupportEvaluationFixture {
-  id: string;
-  locale: string;
-  title: string;
-  message: string;
-  expectation: string;
 }

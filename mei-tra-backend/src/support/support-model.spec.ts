@@ -26,14 +26,14 @@ describe('support model boundary', () => {
       ],
       ['Hikaru'],
     );
-    expect(JSON.stringify(document.input.messages)).not.toMatch(
+    expect(JSON.stringify(document.messages)).not.toMatch(
       /Hikaru|test@example.com|070-1111-2222/,
     );
     expect(redactSupportText('10000001-0000-4000-8000-000000000001')).toBe(
       '[id]',
     );
   });
-  it('replays the final question without leaking its existing answer to either model', () => {
+  it('replays the final question without leaking its existing answer to the model', () => {
     const value = buildSupportInput('en', [
       {
         id: 'x',
@@ -43,8 +43,8 @@ describe('support model boundary', () => {
         context: { screen: 'help' },
       },
     ]);
-    expect(value.input.messages).toHaveLength(1);
-    expect(value.input.messages.at(-1)?.role).toBe('user');
+    expect(value.messages).toHaveLength(1);
+    expect(value.messages.at(-1)?.role).toBe('user');
     expect(JSON.stringify(value)).not.toContain('existing API answer');
   });
   it('does not replay unsafe earlier turns into a later safe question', () => {
@@ -57,7 +57,7 @@ describe('support model boundary', () => {
         context: { screen: 'help' },
       },
     ]);
-    expect(value.input.messages[0].content).not.toContain('sexual abuse');
+    expect(value.messages[0].content).not.toContain('sexual abuse');
   });
   it('does not echo invalid model JSON in errors', () => {
     expect(() => parseGeneration('private user information', 1, 1)).toThrow(

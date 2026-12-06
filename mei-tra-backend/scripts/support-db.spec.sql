@@ -10,6 +10,11 @@ select public.support_command('submit','10000002-0000-4000-8000-000000000002','1
 select public.support_command('submit','10000002-0000-4000-8000-000000000002','10000001-0000-4000-8000-000000000001','{"conversationId":"20000000-0000-4000-8000-000000000001","requestId":"30000000-0000-4000-8000-000000000001","body":"game issue","locale":"ja","context":{"screen":"room"},"aiAvailable":true,"allowPublic":true}');
 do $$begin
  assert (select count(*)=1 from public.support_messages),'duplicate message';
+ assert not (public.support_command('get','10000002-0000-4000-8000-000000000002','10000001-0000-4000-8000-000000000001','{"conversationId":"20000000-0000-4000-8000-000000000001"}') ? 'comparisonAllowed'),'comparison permission exposed';
+ begin
+  perform public.support_command('consent','10000002-0000-4000-8000-000000000002','10000001-0000-4000-8000-000000000001','{"conversationId":"20000000-0000-4000-8000-000000000001","allowed":true}');
+  raise exception 'removed consent action allowed';
+ exception when others then if sqlerrm<>'support:invalid' then raise;end if;end;
  begin
   perform public.support_command('get','10000003-0000-4000-8000-000000000003','10000001-0000-4000-8000-000000000001','{"conversationId":"20000000-0000-4000-8000-000000000001"}');
   raise exception 'foreign conversation exposed';
@@ -29,19 +34,10 @@ do $$begin
  assert (select count(*)=1 from public.support_ai_attempts),'duplicate usage';
  assert not has_function_privilege('authenticated','public.support_command(text,uuid,uuid,jsonb)','EXECUTE'),'authenticated can invoke support';
  assert not has_table_privilege('anon','public.support_messages','SELECT'),'anon can read support';
- assert not has_table_privilege('authenticated','public.support_artifacts','SELECT'),'authenticated can read evaluations';
-end $$;
-select public.support_command('consent','10000002-0000-4000-8000-000000000002','10000001-0000-4000-8000-000000000001','{"conversationId":"20000000-0000-4000-8000-000000000001","allowed":true}');
-select public.support_command('artifact_prepare','10000001-0000-4000-8000-000000000001','10000001-0000-4000-8000-000000000001','{"conversationId":"20000000-0000-4000-8000-000000000001","id":"40000000-0000-4000-8000-000000000001"}');
-select public.support_command('consent','10000002-0000-4000-8000-000000000002','10000001-0000-4000-8000-000000000001','{"conversationId":"20000000-0000-4000-8000-000000000001","allowed":false}');
-do $$begin
- assert (select count(*)=0 from public.support_artifacts),'withdrawal left comparison';
- assert (select count(*)=1 from public.support_messages),'withdrawal deleted original';
- assert (select count(*)=1 from public.support_object_deletions),'deletion not queued';
- begin
-  perform public.support_command('artifact_ready','10000001-0000-4000-8000-000000000001','10000001-0000-4000-8000-000000000001','{"id":"40000000-0000-4000-8000-000000000001","sha256":"late"}');
-  raise exception 'withdrawn comparison resurrected';
- exception when others then if sqlerrm<>'support:not_found' then raise;end if;end;
+ assert not has_table_privilege('authenticated','public.support_conversations','SELECT'),'authenticated can read conversations';
+ assert to_regclass('public.support_artifacts') is null,'comparison artifacts still exist';
+ assert to_regclass('public.support_object_deletions') is null,'comparison deletion queue still exists';
+ assert not exists(select 1 from information_schema.columns where table_schema='public' and table_name='support_conversations' and column_name in ('comparison_allowed','consent_version')),'comparison columns still exist';
 end $$;
 reset role;
 -- The automatic guest deletion path deletes auth.users directly, outside the application use case.
@@ -52,20 +48,9 @@ do $$begin
  assert (select sum(reserved_yen)=1 from public.support_ai_attempts),'user deletion reset budget';
  assert (select user_id is null from public.support_ai_attempts limit 1),'user deletion retained identity';
 end $$;
--- Handcrafted cases have no real user transcript or consent requirement.
-set local role service_role;
-select public.support_command('artifact_prepare_fixture','10000001-0000-4000-8000-000000000001','10000001-0000-4000-8000-000000000001','{"id":"40000002-0000-4000-8000-000000000002","fixtureKey":"ja-01"}');
-select public.support_command('artifact_ready','10000001-0000-4000-8000-000000000001','10000001-0000-4000-8000-000000000001','{"id":"40000002-0000-4000-8000-000000000002","sha256":"test"}');
-select public.support_command('artifact_result','10000001-0000-4000-8000-000000000001','10000001-0000-4000-8000-000000000001','{"id":"40000002-0000-4000-8000-000000000002","resultId":"40000003-0000-4000-8000-000000000003"}');
-select public.support_command('artifact_ready','10000001-0000-4000-8000-000000000001','10000001-0000-4000-8000-000000000001','{"id":"40000003-0000-4000-8000-000000000003","sha256":"test"}');
-select public.support_command('artifact_review','10000001-0000-4000-8000-000000000001','10000001-0000-4000-8000-000000000001','{"id":"40000003-0000-4000-8000-000000000003","resultId":"40000004-0000-4000-8000-000000000004"}');
-reset role;
-set local role service_role;
-do $$begin assert jsonb_array_length(public.support_command('artifact_list','10000001-0000-4000-8000-000000000001','10000001-0000-4000-8000-000000000001'))=3,'operator artifact list failed';end $$;
-reset role;
 -- Daily starts are counted in JST, independently of monthly budget and HTTP retries.
-insert into public.support_ai_attempts(id,user_id,purpose,period,reserved_yen,model)
- select gen_random_uuid(),'10000003-0000-4000-8000-000000000003','public',date_trunc('month',now() at time zone 'Asia/Tokyo')::date,0,'test' from generate_series(1,20);
+insert into public.support_ai_attempts(id,user_id,period,reserved_yen,model)
+ select gen_random_uuid(),'10000003-0000-4000-8000-000000000003',date_trunc('month',now() at time zone 'Asia/Tokyo')::date,0,'test' from generate_series(1,20);
 set local role service_role;
 select public.support_command('submit','10000003-0000-4000-8000-000000000003','10000001-0000-4000-8000-000000000001','{"conversationId":"21000003-0000-4000-8000-000000000003","requestId":"31000003-0000-4000-8000-000000000003","body":"daily limit receipt","locale":"en","context":{"screen":"help"},"aiAvailable":true,"allowPublic":true}');
 do $$begin
@@ -91,20 +76,16 @@ reset role;
 update public.user_profiles set account_deletion_started_at=now() where id='10000003-0000-4000-8000-000000000003';
 do $$begin
  assert not exists(select 1 from public.support_conversations where user_id='10000003-0000-4000-8000-000000000003'),'deletion-start left support';
- assert (select count(*)=3 from public.support_artifacts),'synthetic fixture unexpectedly removed';
 end $$;
 -- Expiring an old source removes its comparison and invalidates derived answers,
 -- without extending it when the conversation receives a newer message.
 insert into public.support_conversations(id,user_id,locale) values('22000001-0000-4000-8000-000000000001','10000001-0000-4000-8000-000000000001','en');
 insert into public.support_messages(id,conversation_id,body,expires_at) values('32000001-0000-4000-8000-000000000001','22000001-0000-4000-8000-000000000001','old source',now()-interval '1 second');
 insert into public.support_messages(id,conversation_id,body,state,answer,summary,answer_expires_at,dependencies) values('32000002-0000-4000-8000-000000000002','22000001-0000-4000-8000-000000000001','new source','answered','derived','derived',now()+interval '1 day',array['32000001-0000-4000-8000-000000000001']::uuid[]);
-insert into public.support_artifacts(id,conversation_id,kind,message_ids,consent_version,object_key,expires_at) values('42000001-0000-4000-8000-000000000001','22000001-0000-4000-8000-000000000001','input',array['32000001-0000-4000-8000-000000000001']::uuid[],0,'support/42000001-0000-4000-8000-000000000001.json',now()+interval '1 day');
 select private.support_expire();
 do $$begin
  assert not exists(select 1 from public.support_messages where id='32000001-0000-4000-8000-000000000001'),'expired source retained';
  assert (select answer is null and summary is null from public.support_messages where id='32000002-0000-4000-8000-000000000002'),'derived text retained';
- assert not exists(select 1 from public.support_artifacts where id='42000001-0000-4000-8000-000000000001'),'source comparison retained';
- assert exists(select 1 from public.support_object_deletions where object_key='support/42000001-0000-4000-8000-000000000001.json'),'expired object not queued';
 end $$;
 -- More than the previous 50/100 cutoffs, including tied microsecond timestamps.
 delete from public.support_conversations;
@@ -113,7 +94,7 @@ do $$declare
  i integer; cid uuid; owner_id uuid;
  actor uuid:='10000001-0000-4000-8000-000000000001';
  other_id uuid:='10000004-0000-4000-8000-000000000004';
- page jsonb; cursor_value jsonb; seen uuid[]; ids uuid[]; n integer; earliest uuid;
+ page jsonb; cursor_value jsonb; seen uuid[]; ids uuid[]; n integer;
 begin
  for i in 1..125 loop
   cid:=gen_random_uuid(); owner_id:=case when i<=65 then actor else other_id end;
@@ -132,10 +113,6 @@ begin
   assert n<10,'history cursor failed to advance';
  end loop;
  assert cardinality(seen)=65,'older owned history disappeared';
- earliest:=seen[65];
- perform public.support_command('consent',actor,actor,jsonb_build_object('conversationId',earliest,'allowed',true));
- perform public.support_command('consent',actor,actor,jsonb_build_object('conversationId',earliest,'allowed',false));
- assert not (select comparison_allowed from public.support_conversations where id=earliest),'cannot revoke oldest history permission';
  seen:='{}'; cursor_value:=null; n:=0;
  loop
   page:=public.support_command('admin_list',actor,actor,jsonb_build_object('cursor',cursor_value));

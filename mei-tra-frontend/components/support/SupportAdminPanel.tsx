@@ -396,7 +396,7 @@ function AdminSettings({ token }: { token: Token }) {
               void save();
             }}
           >
-            <label className={styles.consent}>
+            <label className={styles.checkboxRow}>
               <input
                 type="checkbox"
                 checked={draft.paused}

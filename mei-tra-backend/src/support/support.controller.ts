@@ -115,18 +115,6 @@ export class SupportController {
   ) {
     return this.support.submit(id, parseSupportSubmission(body), user);
   }
-  @Put('conversations/:id/consent')
-  @Header('Cache-Control', 'private, no-store')
-  consent(
-    @Param('id', new ParseUUIDPipe()) id: string,
-    @Body() body: unknown,
-    @CurrentUser() user: AuthenticatedUser,
-  ) {
-    const v = record(body);
-    if (typeof v.allowed !== 'boolean')
-      throw new BadRequestException('Invalid permission');
-    return this.support.consent(id, v.allowed, user);
-  }
   @Get('admin') @Header('Cache-Control', 'private, no-store') admin(
     @CurrentUser() user: AuthenticatedUser,
   ) {
@@ -167,88 +155,5 @@ export class SupportController {
     if (!['unreviewed', 'planned', 'done'].includes(String(v.status)))
       throw new BadRequestException('Invalid status');
     return this.support.status(id, v.status as SupportStatus, user);
-  }
-  @Get('admin/fixtures') @Header('Cache-Control', 'private, no-store') fixtures(
-    @CurrentUser() user: AuthenticatedUser,
-  ) {
-    return this.support.fixtures(user);
-  }
-  @Post('admin/fixtures/:key')
-  @Header('Cache-Control', 'private, no-store')
-  fixture(@Param('key') key: string, @CurrentUser() user: AuthenticatedUser) {
-    return this.support.createFixture(key, user);
-  }
-  @Post('admin/evaluations/:id/review')
-  @Header('Cache-Control', 'private, no-store')
-  review(
-    @Param('id', new ParseUUIDPipe()) id: string,
-    @Body() body: unknown,
-    @CurrentUser() user: AuthenticatedUser,
-  ) {
-    const value = record(body);
-    if (
-      typeof value.useful !== 'boolean' ||
-      typeof value.majorError !== 'boolean'
-    )
-      throw new BadRequestException('Invalid review');
-    return this.support.review(id, value.useful, value.majorError, user);
-  }
-  @Get('admin/conversations/:id/evaluation-preview')
-  @Header('Cache-Control', 'private, no-store')
-  preview(
-    @Param('id', new ParseUUIDPipe()) id: string,
-    @CurrentUser() user: AuthenticatedUser,
-  ) {
-    return this.support.previewEvaluation(id, user);
-  }
-  @Get('admin/evaluations')
-  @Header('Cache-Control', 'private, no-store')
-  evaluations(@CurrentUser() user: AuthenticatedUser) {
-    return this.support.evaluations(user);
-  }
-  @Post('admin/evaluations')
-  @Header('Cache-Control', 'private, no-store')
-  create(@Body() body: unknown, @CurrentUser() user: AuthenticatedUser) {
-    const v = record(body);
-    if (
-      typeof v.conversationId !== 'string' ||
-      !SUPPORT_UUID.test(v.conversationId)
-    )
-      throw new BadRequestException('Invalid conversation');
-    if (
-      typeof v.approvedHash !== 'string' ||
-      !/^[a-f0-9]{64}$/.test(v.approvedHash)
-    )
-      throw new BadRequestException('Review the redacted input first');
-    return this.support.createEvaluation(
-      v.conversationId,
-      user,
-      v.approvedHash,
-    );
-  }
-  @Get('admin/evaluations/:id')
-  @Header('Cache-Control', 'private, no-store')
-  artifact(
-    @Param('id', new ParseUUIDPipe()) id: string,
-    @CurrentUser() user: AuthenticatedUser,
-  ) {
-    return this.support.artifact(id, user);
-  }
-  @Post('admin/evaluations/:id/results')
-  @Header('Cache-Control', 'private, no-store')
-  result(
-    @Param('id', new ParseUUIDPipe()) id: string,
-    @Body() body: unknown,
-    @CurrentUser() user: AuthenticatedUser,
-  ) {
-    return this.support.result(id, body, user);
-  }
-  @Post('admin/evaluations/:id/api')
-  @Header('Cache-Control', 'private, no-store')
-  compareApi(
-    @Param('id', new ParseUUIDPipe()) id: string,
-    @CurrentUser() user: AuthenticatedUser,
-  ) {
-    return this.support.compareApi(id, user);
   }
 }

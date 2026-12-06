@@ -5,7 +5,6 @@ import type {
   GenerationInput,
   GenerationResult,
 } from '../types/support.types';
-export const SUPPORT_GENERATION_VERSION = 'support-generation-v1';
 export const OLLAMA_SUPPORT_OPTIONS = {
   temperature: 0,
   num_ctx: 16384,
@@ -154,19 +153,6 @@ export class OllamaSupportModel implements GenerationAdapter {
     private readonly baseUrl = 'http://127.0.0.1:11434',
     readonly model = 'qwen3:8b',
   ) {}
-  async digest(signal: AbortSignal): Promise<string> {
-    const response = await fetch(`${this.baseUrl}/api/tags`, { signal });
-    if (!response.ok) throw new Error('local_unavailable');
-    const value: unknown = await response.json();
-    if (!object(value) || !Array.isArray(value.models))
-      throw new Error('local_unavailable');
-    const entry = value.models
-      .filter(object)
-      .find((x) => x.name === this.model);
-    if (!entry || typeof entry.digest !== 'string')
-      throw new Error('local_model_missing');
-    return entry.digest;
-  }
   async generate(
     input: GenerationInput,
     signal: AbortSignal,

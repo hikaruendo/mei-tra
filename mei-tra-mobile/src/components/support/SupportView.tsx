@@ -4,7 +4,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Switch,
   Text,
   TextInput,
   View,
@@ -42,7 +41,6 @@ function SupportSession({ active = true, onClose }: Props) {
   const feed = useRef<ScrollView>(null);
   const follow = useRef(true);
   const [privacyOpen, setPrivacyOpen] = useState(false);
-  const [comparisonOpen, setComparisonOpen] = useState(false);
   const [cap, setCap] = useState<SupportCapabilities | null>(null);
   const [view, setView] = useState<'new' | 'history' | 'thread'>('new');
   const [page, setPage] = useState<SupportConversationPage | null>(null);
@@ -52,12 +50,9 @@ function SupportSession({ active = true, onClose }: Props) {
   const [selecting, setSelecting] = useState(false);
   const [text, setText] = useState('');
   const [error, setError] = useState(false);
-  const [notice, setNotice] = useState<'sent' | 'consentSaved' | null>(null);
   const [busy, setBusy] = useState(false);
   const sending = useRef(false);
-  const [consentBusy, setConsentBusy] = useState(false);
   const mutation = useRef(0);
-  const consentPending = useRef(false);
   const selected = useRef<string | null>(null);
   const drafts = useRef(new Map<string, string>());
   const pending = useRef(new Map<string, Pending>());
@@ -89,12 +84,7 @@ function SupportSession({ active = true, onClose }: Props) {
     const id = current.id;
     const controller = new AbortController();
     const refresh = () => {
-      if (
-        consentPending.current ||
-        sending.current ||
-        AppState.currentState !== 'active'
-      )
-        return;
+      if (sending.current || AppState.currentState !== 'active') return;
       const revision = mutation.current;
       void token()
         .then((v) => supportApi.get(id, v, controller.signal))
@@ -162,7 +152,6 @@ function SupportSession({ active = true, onClose }: Props) {
     navigate('new');
     setText(drafts.current.get('new') || '');
     setError(false);
-    setNotice(null);
   };
   const showHistory = () => {
     if (sending.current) return;
@@ -171,7 +160,6 @@ function SupportSession({ active = true, onClose }: Props) {
     setSelecting(false);
     navigate('history');
     setError(false);
-    setNotice(null);
     void loadHistory();
   };
   const choose = async (id: string) => {
@@ -182,7 +170,6 @@ function SupportSession({ active = true, onClose }: Props) {
     navigate('thread');
     setText(drafts.current.get(id) || '');
     setError(false);
-    setNotice(null);
     try {
       const c = await supportApi.get(id, await token());
       if (alive.current && selected.current === id) setCurrent(c);
@@ -209,7 +196,6 @@ function SupportSession({ active = true, onClose }: Props) {
     sending.current = true;
     setBusy(true);
     setError(false);
-    setNotice(null);
     mutation.current++;
     try {
       let request = pending.current.get(draftKey);
@@ -241,43 +227,12 @@ function SupportSession({ active = true, onClose }: Props) {
       drafts.current.delete(draftKey);
       pending.current.delete(draftKey);
       setText('');
-      setNotice('sent');
     } catch {
       if (alive.current) setError(true);
     } finally {
       sending.current = false;
       mutation.current++;
       if (alive.current) setBusy(false);
-    }
-  };
-  const consent = async (allowed: boolean) => {
-    if (!current || consentPending.current) return;
-    const id = current.id;
-    const before = current.comparisonAllowed;
-    consentPending.current = true;
-    mutation.current++;
-    setConsentBusy(true);
-    setNotice(null);
-    setCurrent((value) =>
-      value?.id === id ? { ...value, comparisonAllowed: allowed } : value,
-    );
-    try {
-      const c = await supportApi.consent(id, allowed, await token());
-      if (alive.current && selected.current === id) {
-        setCurrent(c);
-        setNotice('consentSaved');
-      }
-    } catch {
-      if (alive.current && selected.current === id) {
-        setCurrent((value) =>
-          value?.id === id ? { ...value, comparisonAllowed: before } : value,
-        );
-        setError(true);
-      }
-    } finally {
-      mutation.current++;
-      consentPending.current = false;
-      if (alive.current) setConsentBusy(false);
     }
   };
   return (
@@ -357,11 +312,6 @@ function SupportSession({ active = true, onClose }: Props) {
           >
             {t('retry')}
           </Button>
-        )}
-        {notice === 'consentSaved' && (
-          <Text accessibilityRole="alert" style={styles.success}>
-            {t(notice)}
-          </Text>
         )}
         {view === 'history' ? (
           <View style={styles.history}>
@@ -457,40 +407,16 @@ function SupportSession({ active = true, onClose }: Props) {
             </Button>
             {privacyOpen && (
               <View style={styles.privacy}>
-                {current && (
-                  <>
-                    <Button
-                      variant="ghost"
-                      accessibilityState={{ expanded: comparisonOpen }}
-                      onPress={() => setComparisonOpen(!comparisonOpen)}
-                    >
-                      {t('comparisonSettings')} {comparisonOpen ? '−' : '+'}
-                    </Button>
-                    {comparisonOpen && (
-                      <View style={styles.consent}>
-                        <Switch
-                          accessibilityLabel={t('consent')}
-                          value={current.comparisonAllowed}
-                          disabled={consentBusy}
-                          onValueChange={(allowed) => void consent(allowed)}
-                        />
-                        <Text style={styles.text}>{t('consent')}</Text>
-                      </View>
-                    )}
-                  </>
-                )}
-                {(['purpose', 'retention', 'comparison'] as const).map(
-                  (item) => (
-                    <View key={item} style={styles.privacyItem}>
-                      <Text style={styles.messageLabel}>
-                        {t(`dataUseSummary.${item}.title`)}
-                      </Text>
-                      <Text style={styles.hint}>
-                        {t(`dataUseSummary.${item}.body`)}
-                      </Text>
-                    </View>
-                  ),
-                )}
+                {(['purpose', 'retention'] as const).map((item) => (
+                  <View key={item} style={styles.privacyItem}>
+                    <Text style={styles.messageLabel}>
+                      {t(`dataUseSummary.${item}.title`)}
+                    </Text>
+                    <Text style={styles.hint}>
+                      {t(`dataUseSummary.${item}.body`)}
+                    </Text>
+                  </View>
+                ))}
                 <Button
                   variant="ghost"
                   onPress={() => router.push('/settings/privacy')}
@@ -637,7 +563,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  consent: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   badge: {
     color: colors.goldStrong,
     backgroundColor: colors.goldSubtle,

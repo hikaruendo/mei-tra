@@ -1,18 +1,12 @@
-import { createHash } from 'node:crypto';
 import * as knowledge from './knowledge.generated.json';
-import type {
-  ClaimedMessage,
-  EvaluationDocument,
-  GenerationInput,
-} from '../types/support.types';
+import type { ClaimedMessage, GenerationInput } from '../types/support.types';
 import { safeSupportContent } from './support-safety';
-import { SUPPORT_GENERATION_VERSION, redactSupportText } from './support-model';
-export const PROMPT_VERSION = 'support-v2-feedback';
+import { redactSupportText } from './support-model';
 export function buildSupportInput(
   locale: 'ja' | 'en',
   messages: ClaimedMessage['messages'],
   identifiers: string[] = [],
-): EvaluationDocument {
+): GenerationInput {
   const materials = JSON.stringify(knowledge.documents[locale]);
   const system = [
     "You are Meitra's AI feedback assistant, not a human operator.",
@@ -38,23 +32,14 @@ export function buildSupportInput(
           : '[Message omitted for safety; the operator can review the original.]') +
         `\nScreen context: ${JSON.stringify(m.context)}`,
     });
-    // Replay ends at the question being evaluated, never its existing API answer.
+    // End with the latest user message; replay only earlier assistant answers.
     if (m.answer && index < messages.length - 1)
       turns.push({
         role: 'assistant',
         content: redactSupportText(m.answer, identifiers),
       });
   }
-  return {
-    schemaVersion: 1,
-    generationVersion: SUPPORT_GENERATION_VERSION,
-    input: { locale, system, messages: turns },
-    knowledgeHash: knowledge.hash,
-    promptVersion: PROMPT_VERSION,
-  };
-}
-export function supportHash(value: unknown): string {
-  return createHash('sha256').update(JSON.stringify(value)).digest('hex');
+  return { locale, system, messages: turns };
 }
 export function validReferences(
   references: string[],

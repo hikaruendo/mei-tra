@@ -37,12 +37,9 @@ function SupportPanelSession({ active = true }: Props) {
   const [selecting, setSelecting] = useState(false);
   const [text, setText] = useState('');
   const [error, setError] = useState(false);
-  const [notice, setNotice] = useState<'sent' | 'consentSaved' | null>(null);
   const [busy, setBusy] = useState(false);
   const sending = useRef(false);
-  const [consentBusy, setConsentBusy] = useState(false);
   const mutation = useRef(0);
-  const consentPending = useRef(false);
   const selected = useRef<string | null>(null);
   const drafts = useRef(new Map<string, string>());
   const pending = useRef(new Map<string, Pending>());
@@ -74,12 +71,7 @@ function SupportPanelSession({ active = true }: Props) {
     const id = current.id;
     const controller = new AbortController();
     const refresh = () => {
-      if (
-        consentPending.current ||
-        sending.current ||
-        document.visibilityState === 'hidden'
-      )
-        return;
+      if (sending.current || document.visibilityState === 'hidden') return;
       const revision = mutation.current;
       void token()
         .then((v) => supportApi.get(id, v, controller.signal))
@@ -159,7 +151,6 @@ function SupportPanelSession({ active = true }: Props) {
     setView('new');
     setText(drafts.current.get('new') || '');
     setError(false);
-    setNotice(null);
   };
   const showHistory = () => {
     if (sending.current) return;
@@ -168,7 +159,6 @@ function SupportPanelSession({ active = true }: Props) {
     setSelecting(false);
     setView('history');
     setError(false);
-    setNotice(null);
     void loadHistory();
   };
   const choose = async (id: string) => {
@@ -179,7 +169,6 @@ function SupportPanelSession({ active = true }: Props) {
     setView('thread');
     setText(drafts.current.get(id) || '');
     setError(false);
-    setNotice(null);
     try {
       const c = await supportApi.get(id, await token());
       if (alive.current && selected.current === id) setCurrent(c);
@@ -206,7 +195,6 @@ function SupportPanelSession({ active = true }: Props) {
     sending.current = true;
     setBusy(true);
     setError(false);
-    setNotice(null);
     mutation.current++;
     try {
       let request = pending.current.get(draftKey);
@@ -235,43 +223,12 @@ function SupportPanelSession({ active = true }: Props) {
       drafts.current.delete(draftKey);
       pending.current.delete(draftKey);
       setText('');
-      setNotice('sent');
     } catch {
       if (alive.current) setError(true);
     } finally {
       sending.current = false;
       mutation.current++;
       if (alive.current) setBusy(false);
-    }
-  };
-  const consent = async (allowed: boolean) => {
-    if (!current || consentPending.current) return;
-    const id = current.id;
-    const before = current.comparisonAllowed;
-    consentPending.current = true;
-    mutation.current++;
-    setConsentBusy(true);
-    setNotice(null);
-    setCurrent((value) =>
-      value?.id === id ? { ...value, comparisonAllowed: allowed } : value,
-    );
-    try {
-      const c = await supportApi.consent(id, allowed, await token());
-      if (alive.current && selected.current === id) {
-        setCurrent(c);
-        setNotice('consentSaved');
-      }
-    } catch {
-      if (alive.current && selected.current === id) {
-        setCurrent((value) =>
-          value?.id === id ? { ...value, comparisonAllowed: before } : value,
-        );
-        setError(true);
-      }
-    } finally {
-      mutation.current++;
-      consentPending.current = false;
-      if (alive.current) setConsentBusy(false);
     }
   };
   const composer =
@@ -326,11 +283,6 @@ function SupportPanelSession({ active = true }: Props) {
             {t('retry')}
           </button>
         )}
-        {notice === 'consentSaved' && (
-          <p role="status" className={styles.success}>
-            {t(notice)}
-          </p>
-        )}
         {view === 'history' ? (
           <SupportConversationList
             page={page}
@@ -361,17 +313,6 @@ function SupportPanelSession({ active = true }: Props) {
             ) : null}
             <details className={styles.details}>
               <summary>{t('chatSettings')}</summary>
-              {current && (
-                <label className={styles.consent}>
-                  <input
-                    type="checkbox"
-                    checked={current.comparisonAllowed}
-                    disabled={consentBusy}
-                    onChange={(e) => void consent(e.target.checked)}
-                  />
-                  {t('consent')}
-                </label>
-              )}
               <SupportPrivacy />
               {cap?.operator && (
                 <Link href="/support/admin">{t('manage')} →</Link>

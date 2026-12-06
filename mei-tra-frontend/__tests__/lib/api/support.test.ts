@@ -36,29 +36,13 @@ describe('support transport', () => {
     );
     expect(json).not.toHaveBeenCalled();
   });
-  it('uses the operator-reviewed hash when exporting real conversations', async () => {
-    const fetcher = jest
-      .fn()
-      .mockResolvedValue({ ok: true, json: async () => ({ id: 'artifact' }) });
-    const client = createSupportApiClient({
-      baseUrl: '/api/support',
-      fetchImpl: fetcher,
-    });
-    await client.createEvaluation('conversation', 'approved', 'session');
-    expect(JSON.parse(fetcher.mock.calls[0][1].body)).toEqual({
-      conversationId: 'conversation',
-      approvedHash: 'approved',
-    });
-  });
 });
 
 it('forwards the untouched cursor through the owned and operator paging routes', async () => {
-  const fetcher = jest
-    .fn()
-    .mockResolvedValue({
-      ok: true,
-      json: async () => ({ conversations: [], nextCursor: null }),
-    });
+  const fetcher = jest.fn().mockResolvedValue({
+    ok: true,
+    json: async () => ({ conversations: [], nextCursor: null }),
+  });
   const client = createSupportApiClient({
     baseUrl: '/api/support',
     fetchImpl: fetcher,

@@ -24,7 +24,6 @@ jest.mock('@/lib/api/support', () => ({
     list: jest.fn(),
     get: jest.fn(),
     submit: jest.fn(),
-    consent: jest.fn(),
   },
 }));
 const api = jest.mocked(supportApi);
@@ -34,7 +33,6 @@ const conversation = {
   owned: true,
   locale: 'en' as const,
   status: 'unreviewed' as const,
-  comparisonAllowed: false,
   createdAt: '2026-12-01',
   updatedAt: '2026-12-01',
   messages: [
@@ -99,13 +97,12 @@ it('preserves the draft and retry identity even after visiting history', async (
   expect(screen.getByText('noAnswer')).toBeInTheDocument();
   expect(api.submit.mock.calls[0][1].context.screen).toBe('rooms');
 });
-it('loads older history on demand and allows revoking its comparison permission', async () => {
+it('loads older history on demand without comparison controls', async () => {
   const cursor = { id: 'boundary', updatedAt: '2026-12-01T00:00:00.123456Z' };
   const older = {
     ...conversation,
     id: 'older',
     preview: 'Older feedback',
-    comparisonAllowed: true,
   };
   api.list
     .mockResolvedValueOnce({
@@ -114,7 +111,6 @@ it('loads older history on demand and allows revoking its comparison permission'
     })
     .mockResolvedValueOnce({ conversations: [older], nextCursor: null });
   api.get.mockResolvedValue(older);
-  api.consent.mockResolvedValue({ ...older, comparisonAllowed: false });
   render(<SupportPanel />);
   await screen.findByRole('textbox');
   fireEvent.click(screen.getByRole('button', { name: 'history' }));
@@ -128,12 +124,7 @@ it('loads older history on demand and allows revoking its comparison permission'
   fireEvent.click(screen.getByRole('button', { name: /Older feedback/ }));
   await screen.findByText('Saved feedback');
   fireEvent.click(screen.getByText('chatSettings'));
-  const permission = screen.getByRole('checkbox');
-  expect(permission).toBeChecked();
-  fireEvent.click(permission);
-  await waitFor(() =>
-    expect(api.consent).toHaveBeenCalledWith('older', false, 'test-session'),
-  );
+  expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
 });
 it('does not show a composer for a conversation still loading or an unavailable thread', async () => {
   api.list.mockResolvedValue({

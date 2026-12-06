@@ -20,7 +20,10 @@ const sections: Record<DocumentKind, Section[]> = {
   terms: [
     { key: 'section1', paragraphs: ['p1', 'p2'] },
     { key: 'section2', paragraphs: ['p1', 'p2'] },
-    { key: 'section3', items: ['item1', 'item2', 'item3', 'item4', 'item5', 'item6'] },
+    {
+      key: 'section3',
+      items: ['item1', 'item2', 'item3', 'item4', 'item5', 'item6'],
+    },
     { key: 'section4', paragraphs: ['p1', 'p2'] },
     { key: 'section5', paragraphs: ['p1'] },
     { key: 'section6', paragraphs: ['p1', 'p2'] },
@@ -29,11 +32,15 @@ const sections: Record<DocumentKind, Section[]> = {
   ],
   privacy: [
     { key: 'section1', paragraphs: ['p1', 'p2'] },
-    { key: 'section2', paragraphs: ['p1'], items: ['item1', 'item2', 'item3', 'item4'] },
+    {
+      key: 'section2',
+      paragraphs: ['p1'],
+      items: ['item1', 'item2', 'item3', 'item4'],
+    },
     { key: 'section3', paragraphs: ['p1', 'p2'] },
     { key: 'section4', paragraphs: ['p1', 'p2'] },
     { key: 'section5', paragraphs: ['p1'] },
-    { key: 'section7', paragraphs: ['p1', 'p2', 'p3', 'p4'] },
+    { key: 'section7', paragraphs: ['p1', 'p2', 'p3'] },
     { key: 'section6', paragraphs: ['p1'] },
   ],
 };
@@ -52,7 +59,10 @@ export function LegalDocumentScreen({ kind }: { kind: DocumentKind }) {
         title={t(`${kind}.title`)}
       />
       {sections[kind].map((section) => (
-        <SettingsCard key={section.key} title={t(`${kind}.${section.key}.title`)}>
+        <SettingsCard
+          key={section.key}
+          title={t(`${kind}.${section.key}.title`)}
+        >
           {section.paragraphs?.map((paragraph) => (
             <Text key={paragraph} style={styles.paragraph}>
               {t(`${kind}.${section.key}.${paragraph}`)}
