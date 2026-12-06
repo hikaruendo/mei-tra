@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { notFound } from 'next/navigation';
 import type {
   SupportAdministration,
   SupportConversation,
@@ -17,8 +18,9 @@ import styles from './SupportPanel.module.scss';
 
 type Token = () => Promise<string>;
 export function SupportAdminPanel() {
-  const { user } = useAuth();
-  return user ? <AdminSession key={user.id} /> : null;
+  const { user, loading } = useAuth();
+  if (loading) return null;
+  return user ? <AdminSession key={user.id} /> : notFound();
 }
 function AdminSession() {
   const { getAccessToken } = useAuth();
@@ -45,6 +47,13 @@ function AdminSession() {
       active = false;
     };
   }, [token]);
+  if (allowed === false) return notFound();
+  if (allowed === null)
+    return error ? (
+      <p role="alert">{t('loadError')}</p>
+    ) : (
+      <p role="status">{t('loading')}</p>
+    );
   return (
     <section className={styles.panel}>
       <Link className={styles.backLink} href="/rooms">
@@ -58,8 +67,6 @@ function AdminSession() {
           {t('error')}
         </p>
       )}
-      {allowed === null && !error && <p role="status">{t('loading')}</p>}
-      {allowed === false && <p>{t('adminOnly')}</p>}
       {allowed && (
         <>
           <div

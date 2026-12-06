@@ -68,6 +68,9 @@ it('starts with a focused composer, keeping history and detailed policy off the 
   render(<SupportPanel />);
   await screen.findByRole('textbox');
   expect(screen.getByRole('button', { name: 'send' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'send' })).toHaveTextContent(
+    'sendLabel',
+  );
   expect(api.list).not.toHaveBeenCalled();
   expect(screen.getByText('dataUseSummary.retention.body')).not.toBeVisible();
   expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();

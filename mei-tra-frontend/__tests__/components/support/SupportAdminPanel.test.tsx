@@ -2,6 +2,8 @@ import type React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { SupportAdminPanel } from '@/components/support/SupportAdminPanel';
 import { supportApi } from '@/lib/api/support';
+const mockNotFound = jest.fn();
+jest.mock('next/navigation', () => ({ notFound: () => mockNotFound() }));
 const mockToken = jest.fn().mockResolvedValue('session');
 jest.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({ user: { id: 'operator' }, getAccessToken: mockToken }),
@@ -65,7 +67,8 @@ it('loads only the selected task instead of combining inbox, settings and compar
 it('keeps operator data behind the registered operator capability', async () => {
   api.capabilities.mockResolvedValue({ available: true, operator: false });
   render(<SupportAdminPanel />);
-  await screen.findByText('adminOnly');
+  await waitFor(() => expect(mockNotFound).toHaveBeenCalled());
+  expect(screen.queryByText('operator')).not.toBeInTheDocument();
   expect(api.adminConversations).not.toHaveBeenCalled();
   expect(api.admin).not.toHaveBeenCalled();
   expect(api.fixtures).not.toHaveBeenCalled();

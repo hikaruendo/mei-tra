@@ -400,12 +400,26 @@ function SupportPanelSession({ active = true }: Props) {
               disabled={busy}
             />
             <button
-              className={styles.primaryButton}
+              className={styles.sendButton}
               aria-label={t(busy ? 'sending' : 'send')}
               type="submit"
               disabled={busy || !text.trim()}
             >
-              ↑
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m22 2-7 20-4-9L2 9 22 2Z" />
+                <path d="M22 2 11 13" />
+              </svg>
+              <span>{t(busy ? 'sending' : 'sendLabel')}</span>
             </button>
           </div>
           <p className={styles.disclosure}>{t('shortDisclosure')}</p>

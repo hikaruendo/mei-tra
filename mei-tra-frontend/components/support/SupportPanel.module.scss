@@ -474,7 +474,7 @@
 }
 .chatComposer {
   flex: none;
-  padding: 12px 14px;
+  padding: 14px 16px 16px;
   border-top: 1px solid var(--mt-border-hairline);
   background: var(--mt-surface-raised);
 }
@@ -482,26 +482,73 @@
   display: flex;
   gap: 8px;
   align-items: flex-end;
+  padding: 6px;
+  border: 1px solid var(--mt-border-hairline);
+  border-radius: 14px;
+  background: var(--mt-surface-raised-2);
+  transition: border-color 120ms ease;
+  &:focus-within {
+    border-color: var(--mt-accent);
+    box-shadow: 0 0 0 2px var(--mt-accent-subtle);
+  }
   textarea {
     flex: 1;
-    min-height: 48px;
+    min-width: 0;
+    min-height: 58px;
     max-height: 120px;
     resize: none;
-    padding: 10px;
+    padding: 8px 10px;
     font-size: 16px;
+    line-height: 1.5;
+    background: transparent;
+    border: 0;
+    border-radius: 8px;
+    outline: none;
   }
-  .primaryButton {
+}
+.panel .chatInputRow textarea:focus-visible {
+  // The enclosing field supplies the focus ring for the combined composer.
+  outline: none;
+}
+.panel .sendButton {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 84px;
+  min-height: 44px;
+  padding: 10px 13px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--mt-btn-primary-bg);
+  color: var(--mt-btn-primary-text);
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.2;
+  transition:
+    background-color 120ms ease,
+    transform 120ms ease;
+  svg {
     flex: none;
-    width: 44px;
-    min-height: 44px;
-    border-radius: 50%;
-    font-size: 24px;
+  }
+  &:enabled:hover {
+    filter: brightness(1.06);
+  }
+  &:enabled:active {
+    transform: translateY(1px);
+  }
+  &:disabled {
+    background: transparent;
+    color: var(--mt-text-secondary);
+    border-color: var(--mt-border-hairline);
+    opacity: 1;
   }
 }
 .chatComposer .disclosure {
-  font-size: 0.65rem;
-  line-height: 1.5;
-  margin-top: 8px;
+  font-size: 0.75rem;
+  line-height: 1.6;
+  margin-top: 10px;
 }
 .pendingMessage {
   display: flex;

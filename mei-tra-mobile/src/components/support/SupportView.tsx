@@ -23,6 +23,7 @@ import { getLocale, t as translate } from '@/i18n';
 import { supportApi } from '@/lib/support-api';
 import { colors } from '@/theme/colors';
 import { Button } from '@/components/ui/Button';
+import { SupportSendButton } from './SupportSendButton';
 type Props = {
   active?: boolean;
 };
@@ -502,15 +503,13 @@ function SupportSession({ active = true }: Props) {
               placeholderTextColor={colors.textMuted}
               style={styles.input}
             />
-            <Button
-              accessibilityLabel={t(busy ? 'sending' : 'send')}
-              style={styles.sendButton}
+            <SupportSendButton
+              label={t(busy ? 'sending' : 'send')}
+              text={t(busy ? 'sending' : 'sendLabel')}
               loading={busy}
               disabled={busy || !text.trim()}
               onPress={() => void send()}
-            >
-              ↑
-            </Button>
+            />
           </View>
           <Text style={styles.disclosure}>{t('shortDisclosure')}</Text>
         </View>
@@ -530,12 +529,15 @@ const styles = StyleSheet.create({
   },
   feed: { flex: 1 },
   feedContent: { padding: 16, gap: 16 },
-  inputRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
-  sendButton: {
-    width: 44,
-    minHeight: 44,
-    paddingHorizontal: 0,
-    borderRadius: 24,
+  inputRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: 8,
+    padding: 6,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.panelStrong,
   },
   exchange: { gap: 8 },
   userBubble: {
@@ -567,27 +569,26 @@ const styles = StyleSheet.create({
   },
   success: { color: colors.success, fontSize: 15, lineHeight: 23 },
   composer: {
-    gap: 8,
-    padding: 12,
+    gap: 10,
+    padding: 14,
     borderTopWidth: 1,
     borderColor: colors.border,
   },
   input: {
-    minHeight: 44,
-    maxHeight: 100,
+    minHeight: 58,
+    maxHeight: 110,
     flex: 1,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 12,
-    padding: 14,
+    minWidth: 0,
+    borderWidth: 0,
+    padding: 10,
     color: colors.text,
-    backgroundColor: colors.panelStrong,
+    backgroundColor: 'transparent',
     fontSize: 16,
-    lineHeight: 25,
+    lineHeight: 24,
     textAlignVertical: 'top',
   },
   count: { color: colors.textMuted, fontSize: 12, textAlign: 'right' },
-  disclosure: { color: colors.textMuted, fontSize: 10, lineHeight: 15 },
+  disclosure: { color: colors.textMuted, fontSize: 12, lineHeight: 18 },
   message: {
     gap: 10,
     borderWidth: 1,

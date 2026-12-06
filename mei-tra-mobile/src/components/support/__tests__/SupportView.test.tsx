@@ -41,9 +41,14 @@ const press = async (label: string) => {
     .find(
       (n) => n.props.accessibilityLabel === label || textOf(n).includes(label),
     );
-  expect(button).toBeDefined();
+  const control =
+    button ??
+    view.root
+      .findAllByProps({ accessibilityLabel: label })
+      .find((n) => typeof n.props.onPress === 'function');
+  expect(control).toBeDefined();
   await act(async () => {
-    await (button!.props.onPress as () => Promise<void>)();
+    await (control!.props.onPress as () => Promise<void>)();
   });
 };
 beforeEach(() => {
