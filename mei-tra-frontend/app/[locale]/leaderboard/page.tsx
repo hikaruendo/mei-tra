@@ -36,7 +36,7 @@ function LeaderboardContent() {
             onClick={() => setMode(value)}>{t(LEADERBOARD_MODE_LABEL_KEYS[value])}</button>)}
         </div>
         {isLoading ? <p role="status">{t('loading')}</p> : hasError || !leaderboard ? <p role="alert">{t('error')}</p> : <>
-          <p className={styles.hint}>{t('hint', { minimumGames: leaderboard.minimumGames })}</p>
+          <p className={styles.hint}>{t('hint')}</p>
           {standing && <p className={styles.me}>{t(standing.key, standing.values)}</p>}
           {leaderboard.entries.length ? <ol className={styles.list}>
             {leaderboard.entries.map((entry) => <li key={entry.userId}><Link className={styles.row} href={`/players/${encodeURIComponent(entry.userId)}`} aria-label={profileText('open', { name: entry.displayName })}>

@@ -275,10 +275,9 @@
     "empty": "No players qualify yet",
     "record": "{wins} wins / {games} matches",
     "myRank": "Your rank: {rank} ({wins} wins / {games} matches)",
-    "guestNote": "Guest results are saved. Register your account to appear on the leaderboard.",
-    "guestProgress": "Eligible matches: {games}. Play {remaining} more and register to appear.",
-    "progress": "Your eligible matches: {games}. {remaining} more to qualify.",
-    "unlisted": "Eligible matches: {games}. You meet the requirement but are not listed right now."
+    "guestNote": "Register your account to include your saved eligible results on the leaderboard.",
+    "unlisted": "Eligible matches: {games}. You are not listed on the leaderboard right now.",
+    "noGames": "No eligible match results yet."
   },
   "rooms": {
     "loadingAccount": "Loading your account",
