@@ -1,6 +1,5 @@
 'use client';
 
-import { SupportWidget } from '@/components/support/SupportWidget';
 import { Navigation } from '@/components/layout/Navigation';
 import { Footer } from '@/components/layout/Footer';
 import { RoomList } from '@/components/room/RoomList';
@@ -18,7 +17,6 @@ export default function RoomsPage() {
       <main>
         <RoomList onRoomEntered={() => router.push('/')} />
         <Footer />
-        <SupportWidget />
       </main>
     </ProtectedRoute>
   );
