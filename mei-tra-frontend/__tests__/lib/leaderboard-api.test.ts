@@ -28,14 +28,15 @@ describe('describeLeaderboardStanding', () => {
     });
   });
 
-  it('counts down to the qualifying match count from the response', () => {
-    expect(describeLeaderboardStanding(leaderboard(self(3), 8), false)).toEqual({
-      key: 'progress',
-      values: { games: 3, remaining: 5 },
-    });
+  it('shows no-results guidance without a remaining-match target', () => {
     expect(describeLeaderboardStanding(leaderboard(null), false)).toEqual({
-      key: 'progress',
-      values: { games: 0, remaining: 1 },
+      key: 'noGames', values: {},
+    });
+    expect(describeLeaderboardStanding(leaderboard(self(0)), false)).toEqual({
+      key: 'noGames', values: {},
+    });
+    expect(describeLeaderboardStanding(leaderboard(self(3), 8), false)).toEqual({
+      key: 'unlisted', values: { games: 3 },
     });
   });
 
@@ -46,14 +47,14 @@ describe('describeLeaderboardStanding', () => {
     });
   });
 
-  it('tells a guest to register once they have played enough', () => {
+  it('tells a guest to register without a match-count target', () => {
     expect(describeLeaderboardStanding(leaderboard(null), true)).toEqual({
-      key: 'guestProgress',
-      values: { games: 0, remaining: 1 },
+      key: 'guestNote',
+      values: {},
     });
     expect(describeLeaderboardStanding(leaderboard(self(1)), true)).toEqual({
       key: 'guestNote',
-      values: { minimumGames: 1 },
+      values: {},
     });
   });
 });

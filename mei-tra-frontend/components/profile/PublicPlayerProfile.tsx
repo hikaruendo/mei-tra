@@ -28,6 +28,7 @@ export function PublicPlayerProfile({ userId }: { userId: string }) {
           </div>
           <h2>{t('recordTitle')}</h2>
           <p className={styles.hint}>{t('hint')}</p>
+          <p className={styles.hint}>{t('calculation')}</p>
           <div className={styles.records}>{GAME_MODES.map((mode) => {
             const record = profile.records[mode];
             return <section key={mode} className={styles.record} aria-label={ranking(LEADERBOARD_MODE_LABEL_KEYS[mode])}>

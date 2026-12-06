@@ -272,6 +272,8 @@ export function ProfilePage() {
               </div>
             )}
 
+            {profile && <p className={styles.statsExplanation}>{t('statsExplanation')}</p>}
+
             {/* Account Information */}
             <div className={styles.accountSection}>
               <h3 className={styles.sectionTitle}>
