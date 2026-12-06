@@ -531,7 +531,7 @@ const styles = StyleSheet.create({
   feedContent: { padding: 16, gap: 16 },
   inputRow: {
     flexDirection: 'row',
-    alignItems: 'flex-end',
+    alignItems: 'stretch',
     gap: 8,
     padding: 6,
     borderRadius: 14,

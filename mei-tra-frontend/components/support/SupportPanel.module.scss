@@ -481,7 +481,7 @@
 .chatInputRow {
   display: flex;
   gap: 8px;
-  align-items: flex-end;
+  align-items: stretch;
   padding: 6px;
   border: 1px solid var(--mt-border-hairline);
   border-radius: 14px;
@@ -517,7 +517,7 @@
   justify-content: center;
   gap: 7px;
   min-width: 84px;
-  min-height: 44px;
+  min-height: 58px;
   padding: 10px 13px;
   border: 1px solid transparent;
   border-radius: 10px;

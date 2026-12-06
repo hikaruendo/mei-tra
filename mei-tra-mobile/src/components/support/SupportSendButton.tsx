@@ -67,7 +67,7 @@ export function SupportSendButton({
 const styles = StyleSheet.create({
   button: {
     minWidth: 84,
-    minHeight: 44,
+    minHeight: 58,
     paddingHorizontal: 12,
     paddingVertical: 10,
     flexDirection: 'row',
