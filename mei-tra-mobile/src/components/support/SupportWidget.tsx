@@ -67,15 +67,7 @@ function WidgetSession({
           accessibilityElementsHidden={!visible}
           importantForAccessibility={visible ? 'yes' : 'no-hide-descendants'}
         >
-          <SupportView active={visible} />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('settings.back')}
-            style={styles.close}
-            onPress={() => setOpen(false)}
-          >
-            <Text style={styles.closeText}>×</Text>
-          </Pressable>
+          <SupportView active={visible} onClose={() => setOpen(false)} />
         </View>
       )}
     </>
@@ -98,14 +90,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   hidden: { display: 'none' },
-  close: {
-    position: 'absolute',
-    top: 8,
-    right: 8,
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  closeText: { color: colors.text, fontSize: 28 },
 });

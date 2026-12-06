@@ -26,13 +26,14 @@ import { Button } from '@/components/ui/Button';
 import { SupportSendButton } from './SupportSendButton';
 type Props = {
   active?: boolean;
+  onClose?: () => void;
 };
 type Pending = { id: string; requestId: string; body: string };
 export function SupportView(props: Props) {
   const { user } = useAuth();
   return user ? <SupportSession key={user.id} {...props} /> : null;
 }
-function SupportSession({ active = true }: Props) {
+function SupportSession({ active = true, onClose }: Props) {
   useLocale();
   const locale = getLocale();
   const router = useRouter();
@@ -282,9 +283,21 @@ function SupportSession({ active = true }: Props) {
   return (
     <View style={styles.wrap}>
       <View style={styles.chatHeader}>
-        <Text accessibilityRole="header" style={styles.heading}>
-          {t(view === 'history' ? 'history' : 'title')}
-        </Text>
+        <View style={styles.titleRow}>
+          <Text accessibilityRole="header" style={styles.heading}>
+            {t(view === 'history' ? 'history' : 'title')}
+          </Text>
+          {onClose && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={translate('settings.back')}
+              style={styles.close}
+              onPress={onClose}
+            >
+              <Text style={styles.closeText}>×</Text>
+            </Pressable>
+          )}
+        </View>
         <View style={styles.tabs}>
           <Button
             variant="ghost"
@@ -522,8 +535,9 @@ const styles = StyleSheet.create({
   wrap: { flex: 1, minHeight: 0 },
   chatHeader: {
     paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 8,
+    paddingTop: 8,
+    paddingBottom: 12,
+    gap: 8,
     borderBottomWidth: 1,
     borderColor: colors.border,
   },
@@ -533,11 +547,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'stretch',
     gap: 8,
-    padding: 6,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.panelStrong,
   },
   exchange: { gap: 8 },
   userBubble: {
@@ -551,11 +560,24 @@ const styles = StyleSheet.create({
   inGame: { paddingHorizontal: 16, paddingBottom: 24 },
   intro: { color: colors.textMuted, fontSize: 16, lineHeight: 24 },
   heading: {
+    flex: 1,
     color: colors.text,
     fontSize: 18,
     fontWeight: '700',
-    paddingRight: 44,
   },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 44,
+    gap: 8,
+  },
+  close: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  closeText: { color: colors.text, fontSize: 28 },
   tabs: { flexDirection: 'row', gap: 8 },
   tab: { flex: 1, paddingHorizontal: 6 },
   text: { color: colors.text, fontSize: 16, lineHeight: 25, flexShrink: 1 },
@@ -579,10 +601,12 @@ const styles = StyleSheet.create({
     maxHeight: 110,
     flex: 1,
     minWidth: 0,
-    borderWidth: 0,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 10,
     padding: 10,
     color: colors.text,
-    backgroundColor: 'transparent',
+    backgroundColor: colors.panelStrong,
     fontSize: 16,
     lineHeight: 24,
     textAlignVertical: 'top',

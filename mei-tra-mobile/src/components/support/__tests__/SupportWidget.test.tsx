@@ -19,11 +19,17 @@ jest.mock('expo-router', () => ({
   },
 }));
 jest.mock('../SupportView', () => ({
-  SupportView: () => {
+  SupportView: ({ onClose }: { onClose: () => void }) => {
     const React = jest.requireActual('react');
-    const { TextInput } = jest.requireActual('react-native');
+    const { TextInput, Pressable } = jest.requireActual('react-native');
+    const { t } = jest.requireActual('@/i18n');
     const [value, setValue] = React.useState('');
-    return <TextInput value={value} onChangeText={setValue} />;
+    return (
+      <>
+        <TextInput value={value} onChangeText={setValue} />
+        <Pressable accessibilityLabel={t('settings.back')} onPress={onClose} />
+      </>
+    );
   },
 }));
 // React-test-renderer v19 types are deliberately isolated, as in nearby mobile tests.
