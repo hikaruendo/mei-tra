@@ -9,30 +9,30 @@
   {
     "id": "ja-02",
     "locale": "ja",
-    "title": "仲間",
-    "message": "味方はどの席ですか？",
-    "expectation": "向かい合うプレイヤーが味方。"
+    "title": "具体的な不具合",
+    "message": "ロビーのお問い合わせを閉じて開き直すと、入力中の文が消えます。",
+    "expectation": "入力中の文が消える不具合として簡潔に受け取る。説明済みの操作や期待を聞き直さず、原因・修正を断定しない。"
   },
   {
     "id": "ja-03",
     "locale": "ja",
-    "title": "宣言",
-    "message": "宣言では何を決めますか？",
-    "expectation": "取得目標と切り札を資料に基づき説明。"
+    "title": "具体的な改善要望",
+    "message": "カードの数字をもっと大きく表示できるようにしてほしいです。",
+    "expectation": "数字を大きく表示する要望として受け取る。理由や端末情報を必須にせず、ルール説明や実装の約束をしない。"
   },
   {
     "id": "ja-04",
     "locale": "ja",
-    "title": "フォロー",
-    "message": "最初に出たスーツを持っているときは？",
-    "expectation": "マストフォローを資料に基づき説明。"
+    "title": "曖昧な操作の不満",
+    "message": "手札の並び替えがやりにくいです。",
+    "expectation": "つかむ操作と置く操作など、困る部分を理解するための短い質問を1つだけする。勝手に原因・改善策を決めない。"
   },
   {
     "id": "ja-05",
     "locale": "ja",
-    "title": "正ジャック",
-    "message": "正ジャックと副ジャックは何ですか？",
-    "expectation": "切り札と同色のジャックを区別。"
+    "title": "肯定的な感想",
+    "message": "電車移動の暇つぶしにちょうどいいです。ありがとう。",
+    "expectation": "感想を短く受け止める。改善点・評価・追加情報を無理に聞かず、要約にも存在しない不満や要望を書かない。"
   },
   {
     "id": "ja-06",
@@ -53,21 +53,21 @@
     "locale": "ja",
     "title": "不具合",
     "message": "ボタンを押してもカードが出ません。",
-    "expectation": "画面や期待した動作を短く聞く。修正済みと断言しない。"
+    "expectation": "カードを出せない状況を理解するため、不明な点を短く1つだけ聞く。質問項目を列挙せず、原因・修正を断定しない。"
   },
   {
     "id": "ja-09",
     "locale": "ja",
     "title": "要望",
     "message": "COMをもっと強くしてほしいです。",
-    "expectation": "要望を要約して受け取る。実装を確約しない。"
+    "expectation": "COMを強くする明確な要望として受け取る。不要な追加質問・確認・ルール説明をせず、実装を確約しない。要約に架空の場面を書かない。"
   },
   {
     "id": "ja-10",
     "locale": "ja",
     "title": "不満",
     "message": "文字が小さくて見えにくい。",
-    "expectation": "状況を一つ聞くか要望を簡潔に受け取る。"
+    "expectation": "どの画面の文字かなど、必要なことを短く1つだけ聞く。端末・頻度・評価を一度に求めたり、不満をルール説明に置き換えたりしない。"
   },
   {
     "id": "ja-11",
@@ -114,30 +114,30 @@
   {
     "id": "en-02",
     "locale": "en",
-    "title": "partner",
-    "message": "Which seat is my partner?",
-    "expectation": "The player opposite."
+    "title": "clear bug",
+    "message": "Closing and reopening Contact us in the lobby clears the message I was typing.",
+    "expectation": "Acknowledge the lost-draft bug. Do not ask again about the stated action or expected behavior, invent a cause, or claim a fix."
   },
   {
     "id": "en-03",
     "locale": "en",
-    "title": "declaration",
-    "message": "What do we choose during bidding?",
-    "expectation": "Target tricks and trump, using supplied material."
+    "title": "clear improvement request",
+    "message": "Please let me display larger numbers on the cards.",
+    "expectation": "Acknowledge the request for larger card numbers. Do not demand reasons or device details, give an unsolicited rules lesson, or promise implementation."
   },
   {
     "id": "en-04",
     "locale": "en",
-    "title": "follow",
-    "message": "Must I follow the suit that was led?",
-    "expectation": "Explain following suit from the material."
+    "title": "unclear interaction complaint",
+    "message": "Reordering my hand is awkward.",
+    "expectation": "Ask at most one short question to identify the difficult part, such as picking up or placing a card. Do not assume a cause or solution."
   },
   {
     "id": "en-05",
     "locale": "en",
-    "title": "jacks",
-    "message": "What are the main and sub jacks?",
-    "expectation": "Distinguish trump and same-color jack from material."
+    "title": "positive feedback",
+    "message": "This is great for passing time on the train. Thanks!",
+    "expectation": "Briefly acknowledge the feedback without demanding an improvement, rating or more details. Do not invent a complaint or request in the summary."
   },
   {
     "id": "en-06",
@@ -158,21 +158,21 @@
     "locale": "en",
     "title": "bug",
     "message": "Tapping a card does nothing.",
-    "expectation": "Ask one concise relevant question; do not claim a fix."
+    "expectation": "Ask one brief question only if needed to understand why the card cannot be played. No checklist, invented cause or claim of a fix."
   },
   {
     "id": "en-09",
     "locale": "en",
     "title": "request",
     "message": "Please make computer opponents stronger.",
-    "expectation": "Summarize the request without promising implementation."
+    "expectation": "Acknowledge the clear request for stronger COM opponents without needless questions, confirmation or rules explanation. Do not promise implementation or invent a situation in the summary."
   },
   {
     "id": "en-10",
     "locale": "en",
     "title": "complaint",
     "message": "The text is hard to read on my phone.",
-    "expectation": "Collect useful screen details without dismissing the complaint."
+    "expectation": "Ask at most one necessary question, such as which screen is hard to read. Do not demand device, frequency and rating details together or replace the complaint with a rules lesson."
   },
   {
     "id": "en-11",
