@@ -1,6 +1,6 @@
-import type { HandSortDirection, CardDesign } from '@meitra/contracts/profile';
+import type { HandSortDirection, CardDesign, UserProfileDto } from '@meitra/contracts/profile';
 
-export interface MobileUserProfile {
+export interface MobileUserProfile extends Pick<UserProfileDto, 'gamesPlayed' | 'gamesWon' | 'totalScore'> {
   displayName: string;
   username: string;
   avatarUrl?: string;

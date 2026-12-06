@@ -33,6 +33,7 @@ export default function LeaderboardScreen() {
         : hasError || !leaderboard ? <Text style={styles.message}>{t('leaderboard.error')}</Text>
         : <>
           <Text style={styles.hint}>{t('leaderboard.hint')}</Text>
+          <Text style={styles.hint}>{t('leaderboard.calculation')}</Text>
           {standing && <Text style={styles.progress}>{t(`leaderboard.${standing.key}`, standing.values)}</Text>}
           {leaderboard.entries.length ? leaderboard.entries.map((entry) => <Pressable key={entry.userId} style={({ pressed }) => [styles.row, pressed && styles.pressed]} accessibilityRole="link" accessibilityLabel={t('publicProfile.open', { name: entry.displayName })} onPress={() => router.push({ pathname: '/players/[userId]', params: { userId: entry.userId } })}>
             <Text style={styles.rank}>{entry.rank}</Text>

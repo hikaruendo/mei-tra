@@ -37,6 +37,7 @@ function LeaderboardContent() {
         </div>
         {isLoading ? <p role="status">{t('loading')}</p> : hasError || !leaderboard ? <p role="alert">{t('error')}</p> : <>
           <p className={styles.hint}>{t('hint')}</p>
+          <p className={styles.hint}>{t('calculation')}</p>
           {standing && <p className={styles.me}>{t(standing.key, standing.values)}</p>}
           {leaderboard.entries.length ? <ol className={styles.list}>
             {leaderboard.entries.map((entry) => <li key={entry.userId}><Link className={styles.row} href={`/players/${encodeURIComponent(entry.userId)}`} aria-label={profileText('open', { name: entry.displayName })}>

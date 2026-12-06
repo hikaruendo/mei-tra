@@ -1,4 +1,5 @@
-import { Redirect, useRouter } from 'expo-router';
+import { Redirect, useFocusEffect, useRouter } from 'expo-router';
+import { useCallback } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 
 import {
@@ -18,7 +19,11 @@ import { colors } from '@/theme/colors';
 export default function SettingsScreen() {
   useLocale();
   const router = useRouter();
-  const { user, loading } = useAuth();
+  const { user, loading, refreshProfile } = useAuth();
+  const userId = user?.id;
+  useFocusEffect(useCallback(() => {
+    if (userId) void refreshProfile().catch(() => undefined);
+  }, [userId, refreshProfile]));
   const { connectionStatus, refreshRooms } = useGame();
 
   if (!loading && !user) {
@@ -83,6 +88,23 @@ export default function SettingsScreen() {
         ) : null}
       </SettingsCard>
 
+      <SettingsCard title={t('settings.cumulativeTitle')}>
+        {user.profile ? <>
+          <View style={styles.statsGrid}>
+            {([
+              ['gamesPlayed', String(user.profile.gamesPlayed)],
+              ['wins', String(user.profile.gamesWon)],
+              ['winRate', `${user.profile.gamesPlayed ? (user.profile.gamesWon / user.profile.gamesPlayed * 100).toFixed(1) : '0.0'}%`],
+              ['totalScore', String(user.profile.totalScore)],
+            ] as const).map(([key, value]) => <View key={key} style={styles.statCard} testID={`profile-stat-${key}`} accessible accessibilityLabel={`${t(`settings.${key}`)}: ${value}`}>
+              <Text style={styles.statValue}>{value}</Text>
+              <Text style={styles.statLabel}>{t(`settings.${key}`)}</Text>
+            </View>)}
+          </View>
+          <Text style={styles.statsExplanation}>{t('settings.cumulativeExplanation')}</Text>
+        </> : <Text style={styles.statsExplanation}>{t('settings.cumulativeUnavailable')}</Text>}
+      </SettingsCard>
+
       <SettingsCard title={t('settings.settingsAndSupport')}>
         <SettingsLinkRow
           description={t('settings.historyMenuHint')}
@@ -115,6 +137,11 @@ export default function SettingsScreen() {
 }
 
 const styles = StyleSheet.create({
+  statsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  statCard: { flexBasis: '45%', flexGrow: 1, minWidth: 0, alignItems: 'center', padding: 14, gap: 6, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.panelStrong },
+  statValue: { color: colors.text, fontSize: 26, fontWeight: '800' },
+  statLabel: { color: colors.textMuted, fontSize: 14, textAlign: 'center' },
+  statsExplanation: { color: colors.textMuted, fontSize: 13, lineHeight: 21 },
   center: {
     alignItems: 'center',
     justifyContent: 'center',
