@@ -36,7 +36,9 @@ let view: Renderer;
 const press = async (label: string) => {
   const button = view.root
     .findAllByType(Button)
-    .find((n) => textOf(n).includes(label));
+    .find(
+      (n) => n.props.accessibilityLabel === label || textOf(n).includes(label),
+    );
   expect(button).toBeDefined();
   await act(async () => {
     await (button!.props.onPress as () => Promise<void>)();
@@ -73,9 +75,7 @@ it('preserves an unsaved draft and its retry identity, then separates receipt fr
     ],
   });
   await act(async () => {
-    view = TestRenderer.create(
-      <SupportView screen="room" mode="pro" />,
-    ) as unknown as Renderer;
+    view = TestRenderer.create(<SupportView />) as unknown as Renderer;
   });
   await act(async () => {
     (
@@ -96,13 +96,13 @@ it('preserves an unsaved draft and its retry identity, then separates receipt fr
   expect(api.submit.mock.calls[0][0]).toBe(api.submit.mock.calls[1][0]);
   expect(api.submit.mock.calls[0][1]).toEqual(api.submit.mock.calls[1][1]);
   expect(api.submit.mock.calls[1][1].context).toMatchObject({
-    screen: 'room',
-    mode: 'pro',
+    screen: 'rooms',
   });
   expect(view.root.findByType(TextInput).props.value).toBe('');
   const text = view.root.findAllByType(Text).map(textOf).join(' ');
   expect(text).toContain(t('support.received'));
   expect(text).toContain(t('support.noAnswer'));
+  await press(t('support.chatSettings'));
   await press(t('support.comparisonSettings'));
   expect(view.root.findByType(Switch).props.value).toBe(false);
 });
@@ -147,6 +147,7 @@ it('pages to an older conversation and allows withdrawing its permission', async
   await act(async () => {
     (row.props.onPress as () => void)();
   });
+  await press(t('support.chatSettings'));
   await press(t('support.comparisonSettings'));
   expect(view.root.findByType(Switch).props.value).toBe(true);
   await act(async () => {

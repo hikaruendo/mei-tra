@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AppState,
   Pressable,
+  ScrollView,
   StyleSheet,
   Switch,
   Text,
@@ -22,20 +23,20 @@ import { supportApi } from '@/lib/support-api';
 import { colors } from '@/theme/colors';
 import { Button } from '@/components/ui/Button';
 type Props = {
-  screen?: 'help' | 'room';
-  mode?: 'normal' | 'pro';
-  onNavigate?: () => void;
+  active?: boolean;
 };
 type Pending = { id: string; requestId: string; body: string };
 export function SupportView(props: Props) {
   const { user } = useAuth();
   return user ? <SupportSession key={user.id} {...props} /> : null;
 }
-function SupportSession({ screen = 'help', mode, onNavigate }: Props) {
+function SupportSession({ active = true }: Props) {
   useLocale();
   const locale = getLocale();
   const t = (key: string) => translate(`support.${key}`);
   const { getAccessToken } = useAuth();
+  const feed = useRef<ScrollView>(null);
+  const follow = useRef(true);
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [comparisonOpen, setComparisonOpen] = useState(false);
   const [cap, setCap] = useState<SupportCapabilities | null>(null);
@@ -79,8 +80,8 @@ function SupportSession({ screen = 'help', mode, onNavigate }: Props) {
     };
   }, [token]);
   useEffect(() => {
-    if (view !== 'thread' || !current?.id) return;
-    let active = true;
+    if (!active || view !== 'thread' || !current?.id) return;
+    let listening = true;
     const id = current.id;
     const controller = new AbortController();
     const refresh = () => {
@@ -95,7 +96,7 @@ function SupportSession({ screen = 'help', mode, onNavigate }: Props) {
         .then((v) => supportApi.get(id, v, controller.signal))
         .then((c) => {
           if (
-            active &&
+            listening &&
             selected.current === id &&
             mutation.current === revision
           )
@@ -108,12 +109,12 @@ function SupportSession({ screen = 'help', mode, onNavigate }: Props) {
       if (state === 'active') refresh();
     });
     return () => {
-      active = false;
+      listening = false;
       controller.abort();
       clearInterval(timer);
       subscription.remove();
     };
-  }, [view, current?.id, token]);
+  }, [active, view, current?.id, token]);
   const loadHistory = async (more = false) => {
     if (historyFlight.current) return;
     const cursor = more ? page?.nextCursor : null;
@@ -147,7 +148,7 @@ function SupportSession({ screen = 'help', mode, onNavigate }: Props) {
   };
   const navigate = (next: 'new' | 'history' | 'thread') => {
     setView(next);
-    if (next !== view) onNavigate?.();
+    follow.current = true;
   };
   const startNew = () => {
     if (sending.current) return;
@@ -200,6 +201,7 @@ function SupportSession({ screen = 'help', mode, onNavigate }: Props) {
     )
       return;
     const draftKey = selected.current ?? 'new';
+    follow.current = true;
     sending.current = true;
     setBusy(true);
     setError(false);
@@ -222,8 +224,7 @@ function SupportSession({ screen = 'help', mode, onNavigate }: Props) {
           body: request.body,
           locale,
           context: {
-            screen,
-            ...(mode ? { mode } : {}),
+            screen: 'rooms',
             version: Constants.expoConfig?.version || 'mobile',
           },
         },
@@ -276,218 +277,269 @@ function SupportSession({ screen = 'help', mode, onNavigate }: Props) {
     }
   };
   return (
-    <View style={[styles.wrap, screen === 'room' && styles.inGame]}>
-      {view === 'history' ? (
+    <View style={styles.wrap}>
+      <View style={styles.chatHeader}>
         <Text accessibilityRole="header" style={styles.heading}>
-          {t('history')}
+          {t(view === 'history' ? 'history' : 'title')}
         </Text>
-      ) : view === 'new' ? (
-        <Text style={styles.intro}>{t('intro')}</Text>
-      ) : null}
-      <View style={styles.tabs}>
-        <Button
-          variant={view === 'new' ? 'secondary' : 'ghost'}
-          style={styles.tab}
-          disabled={busy}
-          accessibilityState={{ selected: view === 'new', disabled: busy }}
-          onPress={startNew}
-        >
-          {t('write')}
-        </Button>
-        <Button
-          variant={view !== 'new' ? 'secondary' : 'ghost'}
-          style={styles.tab}
-          disabled={busy}
-          accessibilityState={{ selected: view !== 'new', disabled: busy }}
-          onPress={showHistory}
-        >
-          {t('history')}
-        </Button>
+        <View style={styles.tabs}>
+          <Button
+            variant="ghost"
+            style={styles.tab}
+            disabled={busy}
+            onPress={startNew}
+          >
+            {t('write')}
+          </Button>
+          <Button
+            variant="ghost"
+            style={styles.tab}
+            disabled={busy}
+            onPress={showHistory}
+          >
+            {t('history')}
+          </Button>
+        </View>
       </View>
-      {error && (
-        <Text accessibilityRole="alert" style={styles.error}>
-          {t(!cap ? 'loadError' : 'error')}
-        </Text>
-      )}
-      {!cap && error && (
-        <Button
-          variant="secondary"
-          onPress={() => {
-            setError(false);
-            void token()
-              .then((v) => supportApi.capabilities(v))
-              .then((c) => {
-                if (alive.current) setCap(c);
-              })
-              .catch(() => {
-                if (alive.current) setError(true);
-              });
-          }}
-        >
-          {t('retry')}
-        </Button>
-      )}
-      {notice && (
-        <Text accessibilityRole="alert" style={styles.success}>
-          {t(notice)}
-        </Text>
-      )}
-      {view === 'history' ? (
-        <View style={styles.history}>
-          {!page && historyBusy && (
-            <Text style={styles.hint}>{t('loading')}</Text>
-          )}
-          {page?.conversations.length === 0 && (
-            <Text style={styles.empty}>{t('emptyHistory')}</Text>
-          )}
-          {page?.conversations.map((c) => (
-            <Pressable
-              key={c.id}
-              testID={`support-history-${c.id}`}
-              accessibilityRole="button"
-              disabled={historyBusy}
-              onPress={() => void choose(c.id)}
-              style={styles.historyRow}
-            >
-              <View style={styles.historyCopy}>
-                <Text style={styles.rowTitle} numberOfLines={2}>
-                  {c.preview || t('untitled')}
-                </Text>
-                <View style={styles.rowMeta}>
+      <ScrollView
+        ref={feed}
+        style={styles.feed}
+        contentContainerStyle={styles.feedContent}
+        keyboardShouldPersistTaps="handled"
+        scrollEventThrottle={100}
+        onScroll={({ nativeEvent: e }) => {
+          follow.current =
+            e.contentSize.height -
+              e.contentOffset.y -
+              e.layoutMeasurement.height <
+            80;
+        }}
+        onContentSizeChange={() => {
+          if (active && follow.current && view !== 'history')
+            feed.current?.scrollToEnd({ animated: false });
+        }}
+      >
+        {error && (
+          <Text accessibilityRole="alert" style={styles.error}>
+            {t(!cap ? 'loadError' : 'error')}
+          </Text>
+        )}
+        {!cap && error && (
+          <Button
+            variant="secondary"
+            onPress={() => {
+              setError(false);
+              void token()
+                .then((v) => supportApi.capabilities(v))
+                .then((c) => {
+                  if (alive.current) setCap(c);
+                })
+                .catch(() => {
+                  if (alive.current) setError(true);
+                });
+            }}
+          >
+            {t('retry')}
+          </Button>
+        )}
+        {notice === 'consentSaved' && (
+          <Text accessibilityRole="alert" style={styles.success}>
+            {t(notice)}
+          </Text>
+        )}
+        {view === 'history' ? (
+          <View style={styles.history}>
+            {!page && historyBusy && (
+              <Text style={styles.hint}>{t('loading')}</Text>
+            )}
+            {page?.conversations.length === 0 && (
+              <Text style={styles.empty}>{t('emptyHistory')}</Text>
+            )}
+            {page?.conversations.map((c) => (
+              <Pressable
+                key={c.id}
+                testID={`support-history-${c.id}`}
+                accessibilityRole="button"
+                disabled={historyBusy}
+                onPress={() => void choose(c.id)}
+                style={styles.historyRow}
+              >
+                <View style={styles.historyCopy}>
+                  <Text style={styles.rowTitle} numberOfLines={2}>
+                    {c.preview || t('untitled')}
+                  </Text>
                   <Text style={styles.hint}>
                     {new Date(c.updatedAt).toLocaleDateString(locale)}
                   </Text>
-                  <Text style={styles.badge}>{t(`status.${c.status}`)}</Text>
                 </View>
-              </View>
-              <Text style={styles.chevron} accessibilityElementsHidden>
-                ›
-              </Text>
-            </Pressable>
-          ))}
-          {page?.nextCursor && (
-            <Button
-              variant="secondary"
-              disabled={historyBusy}
-              onPress={() => void loadHistory(true)}
-            >
-              {t(historyBusy ? 'loading' : 'loadMore')}
-            </Button>
-          )}
-        </View>
-      ) : (
-        <>
-          {selecting && <Text style={styles.hint}>{t('loading')}</Text>}
-          {current && (
-            <>
-              <Text style={styles.badge}>{t(`status.${current.status}`)}</Text>
-              {current.messages?.map((m, index, messages) => (
-                <View key={m.id} style={styles.message}>
-                  <Text style={styles.messageLabel}>{t('you')}</Text>
-                  <Text style={styles.text}>{m.body}</Text>
-                  <Text style={styles.hint}>
-                    {t('received')} ·{' '}
-                    {new Date(m.createdAt).toLocaleString(locale)}
-                  </Text>
-                  {m.answer ? (
-                    <View style={styles.reply}>
-                      <Text style={styles.messageLabel}>{t('aiLabel')}</Text>
-                      <Text style={styles.text}>{m.answer}</Text>
-                    </View>
-                  ) : index === messages.length - 1 ? (
-                    <Text style={styles.hint}>
-                      {t(
-                        m.state === 'pending' || m.state === 'running'
-                          ? 'waiting'
-                          : 'noAnswer',
-                      )}
-                    </Text>
-                  ) : null}
-                </View>
-              ))}
+                <Text style={styles.chevron}>›</Text>
+              </Pressable>
+            ))}
+            {page?.nextCursor && (
               <Button
-                variant="ghost"
-                accessibilityState={{ expanded: comparisonOpen }}
-                onPress={() => setComparisonOpen(!comparisonOpen)}
+                variant="secondary"
+                disabled={historyBusy}
+                onPress={() => void loadHistory(true)}
               >
-                {t('comparisonSettings')} {comparisonOpen ? '−' : '+'}
+                {t(historyBusy ? 'loading' : 'loadMore')}
               </Button>
-              {comparisonOpen && (
-                <View style={styles.consent}>
-                  <Switch
-                    accessibilityLabel={t('consent')}
-                    value={current.comparisonAllowed}
-                    disabled={consentBusy}
-                    onValueChange={(allowed) => void consent(allowed)}
-                  />
-                  <Text style={styles.text}>{t('consent')}</Text>
-                </View>
-              )}
-            </>
-          )}
-          {!cap && !error ? (
-            <Text style={styles.hint}>{t('loading')}</Text>
-          ) : cap && !cap.available ? (
-            <Text style={styles.hint}>{t('unavailable')}</Text>
-          ) : null}
-          {cap?.available &&
-            !selecting &&
-            (view === 'new' || current?.owned) && (
-              <View style={styles.composer}>
-                <Text style={styles.messageLabel}>
-                  {t(current ? 'followUp' : 'message')}
-                </Text>
-                <TextInput
-                  accessibilityLabel={t(current ? 'followUp' : 'message')}
-                  multiline
-                  maxLength={8000}
-                  value={text}
-                  onChangeText={changeText}
-                  editable={!busy}
-                  placeholder={t('messagePlaceholder')}
-                  placeholderTextColor={colors.textMuted}
-                  style={styles.input}
-                />
-                <Text style={styles.count}>
-                  {text.length.toLocaleString()} / 8,000
-                </Text>
-                <Text style={styles.disclosure}>{t('shortDisclosure')}</Text>
-                <Button
-                  loading={busy}
-                  disabled={busy || !text.trim()}
-                  onPress={() => void send()}
-                >
-                  {t(busy ? 'sending' : 'send')}
-                </Button>
+            )}
+          </View>
+        ) : (
+          <>
+            {view === 'new' && (
+              <View style={styles.reply}>
+                <Text style={styles.messageLabel}>{t('aiLabel')}</Text>
+                <Text style={styles.text}>{t('intro')}</Text>
               </View>
             )}
-          <Button
-            variant="ghost"
-            accessibilityState={{ expanded: privacyOpen }}
-            onPress={() => setPrivacyOpen(!privacyOpen)}
-          >
-            {t('dataUse')} {privacyOpen ? '−' : '+'}
-          </Button>
-          {privacyOpen && (
-            <View style={styles.privacy}>
-              <Text style={styles.hint}>{t('retention')}</Text>
-              {[0, 1, 2, 3].map((i) => (
-                <Text key={i} style={styles.hint}>
-                  {t(`privacyParagraphs.${i}`)}
+            {selecting && <Text style={styles.hint}>{t('loading')}</Text>}
+            {current?.messages?.map((m, index, messages) => (
+              <View key={m.id} style={styles.exchange}>
+                <View style={styles.userBubble}>
+                  <Text style={styles.text}>{m.body}</Text>
+                </View>
+                <Text style={styles.receipt}>
+                  {t('received')} ·{' '}
+                  {new Date(m.createdAt).toLocaleString(locale)}
                 </Text>
-              ))}
-            </View>
-          )}
-        </>
+                {m.answer ? (
+                  <View style={styles.reply}>
+                    <Text style={styles.messageLabel}>{t('aiLabel')}</Text>
+                    <Text style={styles.text}>{m.answer}</Text>
+                  </View>
+                ) : index === messages.length - 1 ? (
+                  <Text accessibilityLiveRegion="polite" style={styles.hint}>
+                    {t(
+                      m.state === 'pending' || m.state === 'running'
+                        ? 'waiting'
+                        : 'noAnswer',
+                    )}
+                  </Text>
+                ) : null}
+              </View>
+            ))}
+            {busy && (
+              <View style={styles.exchange}>
+                <View style={styles.userBubble}>
+                  <Text style={styles.text}>{text}</Text>
+                </View>
+                <Text style={styles.hint}>{t('sending')}</Text>
+              </View>
+            )}
+            {!cap && !error ? (
+              <Text style={styles.hint}>{t('loading')}</Text>
+            ) : cap && !cap.available ? (
+              <Text style={styles.hint}>{t('unavailable')}</Text>
+            ) : null}
+            <Button
+              variant="ghost"
+              accessibilityState={{ expanded: privacyOpen }}
+              onPress={() => setPrivacyOpen(!privacyOpen)}
+            >
+              {t('chatSettings')} {privacyOpen ? '−' : '+'}
+            </Button>
+            {privacyOpen && (
+              <View style={styles.privacy}>
+                {current && (
+                  <>
+                    <Button
+                      variant="ghost"
+                      accessibilityState={{ expanded: comparisonOpen }}
+                      onPress={() => setComparisonOpen(!comparisonOpen)}
+                    >
+                      {t('comparisonSettings')} {comparisonOpen ? '−' : '+'}
+                    </Button>
+                    {comparisonOpen && (
+                      <View style={styles.consent}>
+                        <Switch
+                          accessibilityLabel={t('consent')}
+                          value={current.comparisonAllowed}
+                          disabled={consentBusy}
+                          onValueChange={(allowed) => void consent(allowed)}
+                        />
+                        <Text style={styles.text}>{t('consent')}</Text>
+                      </View>
+                    )}
+                  </>
+                )}
+                <Text style={styles.hint}>{t('retention')}</Text>
+                {[0, 1, 2, 3].map((i) => (
+                  <Text key={i} style={styles.hint}>
+                    {t(`privacyParagraphs.${i}`)}
+                  </Text>
+                ))}
+              </View>
+            )}
+          </>
+        )}
+      </ScrollView>
+      {cap?.available && !selecting && (view === 'new' || current?.owned) && (
+        <View style={styles.composer}>
+          <View style={styles.inputRow}>
+            <TextInput
+              accessibilityLabel={t('message')}
+              multiline
+              maxLength={8000}
+              value={text}
+              onChangeText={changeText}
+              editable={!busy}
+              placeholder={t('messagePlaceholder')}
+              placeholderTextColor={colors.textMuted}
+              style={styles.input}
+            />
+            <Button
+              accessibilityLabel={t(busy ? 'sending' : 'send')}
+              style={styles.sendButton}
+              loading={busy}
+              disabled={busy || !text.trim()}
+              onPress={() => void send()}
+            >
+              ↑
+            </Button>
+          </View>
+          <Text style={styles.disclosure}>{t('shortDisclosure')}</Text>
+        </View>
       )}
     </View>
   );
 }
+
 const styles = StyleSheet.create({
-  wrap: { gap: 18, paddingVertical: 4 },
+  wrap: { flex: 1, minHeight: 0 },
+  chatHeader: {
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 8,
+    borderBottomWidth: 1,
+    borderColor: colors.border,
+  },
+  feed: { flex: 1 },
+  feedContent: { padding: 16, gap: 16 },
+  inputRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
+  sendButton: {
+    width: 44,
+    minHeight: 44,
+    paddingHorizontal: 0,
+    borderRadius: 24,
+  },
+  exchange: { gap: 8 },
+  userBubble: {
+    alignSelf: 'flex-end',
+    maxWidth: '90%',
+    padding: 12,
+    borderRadius: 14,
+    backgroundColor: colors.goldSubtle,
+  },
+  receipt: { color: colors.textMuted, fontSize: 10, textAlign: 'right' },
   inGame: { paddingHorizontal: 16, paddingBottom: 24 },
   intro: { color: colors.textMuted, fontSize: 16, lineHeight: 24 },
-  heading: { color: colors.text, fontSize: 23, fontWeight: '700' },
+  heading: {
+    color: colors.text,
+    fontSize: 18,
+    fontWeight: '700',
+    paddingRight: 44,
+  },
   tabs: { flexDirection: 'row', gap: 8 },
   tab: { flex: 1, paddingHorizontal: 6 },
   text: { color: colors.text, fontSize: 16, lineHeight: 25, flexShrink: 1 },
@@ -500,9 +552,16 @@ const styles = StyleSheet.create({
     lineHeight: 23,
   },
   success: { color: colors.success, fontSize: 15, lineHeight: 23 },
-  composer: { gap: 10 },
+  composer: {
+    gap: 8,
+    padding: 12,
+    borderTopWidth: 1,
+    borderColor: colors.border,
+  },
   input: {
-    minHeight: 144,
+    minHeight: 44,
+    maxHeight: 100,
+    flex: 1,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: 12,
@@ -514,7 +573,7 @@ const styles = StyleSheet.create({
     textAlignVertical: 'top',
   },
   count: { color: colors.textMuted, fontSize: 12, textAlign: 'right' },
-  disclosure: { color: colors.textMuted, fontSize: 13, lineHeight: 21 },
+  disclosure: { color: colors.textMuted, fontSize: 10, lineHeight: 15 },
   message: {
     gap: 10,
     borderWidth: 1,
@@ -531,8 +590,12 @@ const styles = StyleSheet.create({
   },
   reply: {
     gap: 8,
-    paddingTop: 14,
-    borderTopWidth: 1,
+    padding: 12,
+    borderRadius: 14,
+    maxWidth: '90%',
+    alignSelf: 'flex-start',
+    backgroundColor: colors.panel,
+    borderWidth: 1,
     borderColor: colors.border,
   },
   consent: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },

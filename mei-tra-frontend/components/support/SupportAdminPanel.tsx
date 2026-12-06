@@ -5,7 +5,6 @@ import type {
   SupportAdministration,
   SupportConversation,
   SupportConversationPage,
-  SupportEvaluationPreview,
   SupportSettings,
   SupportStatus,
 } from '@contracts/support';
@@ -14,7 +13,6 @@ import { Link } from '@/i18n/routing';
 import { supportApi } from '@/lib/api/support';
 import { SupportConversationList } from './SupportConversationList';
 import { SupportMessages } from './SupportMessages';
-import { SupportEvaluations } from './SupportEvaluations';
 import styles from './SupportPanel.module.scss';
 
 type Token = () => Promise<string>;
@@ -27,9 +25,7 @@ function AdminSession() {
   const t = useTranslations('support');
   const [allowed, setAllowed] = useState<boolean | null>(null);
   const [error, setError] = useState(false);
-  const [tab, setTab] = useState<'inbox' | 'adminSettings' | 'comparisonTab'>(
-    'inbox',
-  );
+  const [tab, setTab] = useState<'inbox' | 'adminSettings'>('inbox');
   const token = useCallback(async () => {
     const v = await getAccessToken();
     if (!v) throw new Error('session');
@@ -51,7 +47,7 @@ function AdminSession() {
   }, [token]);
   return (
     <section className={styles.panel}>
-      <Link className={styles.backLink} href="/support">
+      <Link className={styles.backLink} href="/rooms">
         ← {t('backToSupport')}
       </Link>
       <header className={styles.header}>
@@ -71,20 +67,18 @@ function AdminSession() {
             role="tablist"
             aria-label={t('adminNavigation')}
           >
-            {(['inbox', 'adminSettings', 'comparisonTab'] as const).map(
-              (value) => (
-                <button
-                  key={value}
-                  id={`support-${value}`}
-                  role="tab"
-                  aria-selected={tab === value}
-                  aria-controls="support-admin-content"
-                  onClick={() => setTab(value)}
-                >
-                  {t(value)}
-                </button>
-              ),
-            )}
+            {(['inbox', 'adminSettings'] as const).map((value) => (
+              <button
+                key={value}
+                id={`support-${value}`}
+                role="tab"
+                aria-selected={tab === value}
+                aria-controls="support-admin-content"
+                onClick={() => setTab(value)}
+              >
+                {t(value)}
+              </button>
+            ))}
           </div>
           <div
             id="support-admin-content"
@@ -93,10 +87,8 @@ function AdminSession() {
           >
             {tab === 'inbox' ? (
               <AdminInbox token={token} />
-            ) : tab === 'adminSettings' ? (
-              <AdminSettings token={token} />
             ) : (
-              <SupportEvaluations token={token} />
+              <AdminSettings token={token} />
             )}
           </div>
         </>
@@ -229,8 +221,6 @@ function AdminThread({
   const [error, setError] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [preview, setPreview] = useState<SupportEvaluationPreview | null>(null);
-  const [privacyReviewed, setPrivacyReviewed] = useState(false);
   const alive = useRef(true);
   const flight = useRef(false);
   const revision = useRef(0);
@@ -312,69 +302,6 @@ function AdminThread({
             ))}
           </div>
           <SupportMessages conversation={current} operator />
-          <details className={styles.details}>
-            <summary>{t('comparisonTab')}</summary>
-            {!current.comparisonAllowed ? (
-              <p className={styles.hint}>{t('notPermitted')}</p>
-            ) : (
-              <>
-                <button
-                  disabled={busy}
-                  onClick={() =>
-                    void act(async () => {
-                      const next = await supportApi.previewEvaluation(
-                        id,
-                        await token(),
-                      );
-                      if (alive.current) {
-                        setPreview(next);
-                        setPrivacyReviewed(false);
-                      }
-                    })
-                  }
-                >
-                  {t('previewEvaluation')}
-                </button>
-                {preview && (
-                  <>
-                    <pre className={styles.preview}>
-                      {preview.document.input.messages
-                        .map((m) => `${m.role}: ${m.content}`)
-                        .join('\n\n')}
-                    </pre>
-                    <label className={styles.consent}>
-                      <input
-                        type="checkbox"
-                        checked={privacyReviewed}
-                        onChange={(e) => setPrivacyReviewed(e.target.checked)}
-                      />
-                      {t('reviewPrivacy')}
-                    </label>
-                    <button
-                      className={styles.primaryButton}
-                      disabled={busy || !privacyReviewed}
-                      onClick={() =>
-                        void act(async () => {
-                          await supportApi.createEvaluation(
-                            id,
-                            preview.hash,
-                            await token(),
-                          );
-                          if (alive.current) {
-                            setPreview(null);
-                            setPrivacyReviewed(false);
-                            setNotice('evaluationSaved');
-                          }
-                        })
-                      }
-                    >
-                      {t('createEvaluation')}
-                    </button>
-                  </>
-                )}
-              </>
-            )}
-          </details>
         </>
       )}
     </>

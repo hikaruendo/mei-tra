@@ -15,16 +15,19 @@ export function SupportMessages({
   return (
     <div className={styles.messages} aria-live="polite">
       {conversation.messages?.map((m, index, messages) => (
-        <article key={m.id} className={styles.message}>
+        <article
+          key={m.id}
+          className={operator ? styles.message : styles.chatExchange}
+        >
           <div className={styles.messageMeta}>
             <strong>{t('you')}</strong>
             <span>
               {t('received')} · {new Date(m.createdAt).toLocaleString(locale)}
             </span>
           </div>
-          <p>{m.body}</p>
+          <p className={!operator ? styles.userBubble : undefined}>{m.body}</p>
           {m.answer ? (
-            <div className={styles.reply}>
+            <div className={operator ? styles.reply : styles.botBubble}>
               <strong>{t('aiLabel')}</strong>
               <p>{m.answer}</p>
             </div>

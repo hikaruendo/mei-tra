@@ -348,35 +348,175 @@
   background: var(--mt-surface-felt);
   border-radius: 10px;
 }
+.launcher {
+  position: fixed;
+  right: max(20px, env(safe-area-inset-right));
+  bottom: max(20px, env(safe-area-inset-bottom));
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 20px;
+  border: 1px solid var(--mt-border-hairline);
+  border-radius: 30px;
+  background: var(--mt-btn-primary-bg);
+  color: var(--mt-btn-primary-text);
+  font: inherit;
+  font-weight: 700;
+  box-shadow: 0 8px 24px var(--mt-overlay-scrim);
+  cursor: pointer;
+}
 .overlay {
   position: fixed;
   inset: 0;
   z-index: 2000;
-  background: var(--mt-overlay-scrim);
   display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 12px;
+  background: var(--mt-overlay-scrim);
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 20px;
+}
+.overlay[hidden] {
+  display: none;
 }
 .dialog {
-  color: var(--mt-text-primary);
-  background: var(--mt-surface-felt);
-  border-radius: 16px;
-  padding: 16px;
-  width: min(100%, 820px);
-  max-height: 90dvh;
-  overflow: auto;
+  position: relative;
   box-sizing: border-box;
-  > button {
-    font: inherit;
-    padding: 10px 16px;
-    color: inherit;
-    background: var(--mt-surface-raised);
-    border: 1px solid var(--mt-border-hairline);
-    border-radius: 8px;
+  color: var(--mt-text-primary);
+  background: var(--mt-surface-raised);
+  border-radius: 16px;
+  width: 420px;
+  height: min(700px, calc(100dvh - 40px));
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+  box-shadow: 0 12px 48px var(--mt-overlay-scrim);
+}
+.dialog > .closeChat {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  z-index: 1;
+  font-size: 24px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.chatPanel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  min-height: 0;
+}
+.chatHeader {
+  flex: none;
+  padding: 20px 16px 12px;
+  border-bottom: 1px solid var(--mt-border-hairline);
+  h1 {
+    font-size: 1.1rem;
+    padding-right: 44px;
   }
-  > p {
-    color: var(--mt-text-secondary);
+}
+.chatNavigation {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  button {
+    padding: 6px 10px;
+    min-height: 36px;
     font-size: 0.8rem;
+  }
+}
+.chatFeed {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px;
+}
+.chatExchange {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.botBubble,
+.panel .userBubble {
+  padding: 12px 14px;
+  border-radius: 14px;
+  max-width: 90%;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.botBubble {
+  align-self: flex-start;
+  background: var(--mt-surface-felt);
+  border: 1px solid var(--mt-border-hairline);
+}
+.botBubble strong {
+  font-size: 0.75rem;
+  color: var(--mt-accent);
+}
+.panel .userBubble {
+  align-self: flex-end;
+  margin-left: auto;
+  background: var(--mt-accent-subtle);
+}
+.chatExchange .messageMeta {
+  justify-content: flex-end;
+  font-size: 0.65rem;
+}
+.chatComposer {
+  flex: none;
+  padding: 12px 14px;
+  border-top: 1px solid var(--mt-border-hairline);
+  background: var(--mt-surface-raised);
+}
+.chatInputRow {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+  textarea {
+    flex: 1;
+    min-height: 48px;
+    max-height: 120px;
+    resize: none;
+    padding: 10px;
+    font-size: 16px;
+  }
+  .primaryButton {
+    flex: none;
+    width: 44px;
+    min-height: 44px;
+    border-radius: 50%;
+    font-size: 24px;
+  }
+}
+.chatComposer .disclosure {
+  font-size: 0.65rem;
+  line-height: 1.5;
+  margin-top: 8px;
+}
+.pendingMessage {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+@media (max-width: 520px) {
+  .overlay {
+    padding: 0;
+  }
+  .dialog {
+    width: 100%;
+    height: 100dvh;
+    border-radius: 0;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
   }
 }

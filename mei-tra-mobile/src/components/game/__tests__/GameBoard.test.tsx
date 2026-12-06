@@ -15,8 +15,6 @@ import { NegriCard } from '@/components/game/NegriCard';
 
 import { GameBoard } from '../GameBoard';
 
-jest.mock('@/components/support/SupportView', () => ({ SupportView: () => null }));
-jest.mock('@/hooks/useSupportAccess', () => ({ useSupportAccess: () => false }));
 
 jest.mock('@/components/game/BlowControls', () => ({
   BlowControls: () => null,

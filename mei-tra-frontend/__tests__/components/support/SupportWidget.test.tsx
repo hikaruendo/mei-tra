@@ -1,0 +1,72 @@
+import type React from 'react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { SupportWidget } from '@/components/support/SupportWidget';
+import { supportApi } from '@/lib/api/support';
+const mockToken = jest.fn().mockResolvedValue('session');
+let mockUser = { id: 'viewer' };
+let mockAvailable = true;
+jest.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({ user: mockUser, getAccessToken: mockToken }),
+}));
+jest.mock('@/hooks/useSupportAccess', () => ({
+  useSupportAccess: () => mockAvailable,
+}));
+jest.mock('next-intl', () => ({
+  useLocale: () => 'en',
+  useTranslations: () => Object.assign((key: string) => key, { raw: () => [] }),
+}));
+jest.mock('@/i18n/routing', () => ({
+  Link: ({ children, href }: React.PropsWithChildren<{ href: string }>) => (
+    <a href={href}>{children}</a>
+  ),
+}));
+jest.mock('@/lib/api/support', () => ({
+  supportApi: {
+    capabilities: jest.fn(),
+    get: jest.fn(),
+    submit: jest.fn(),
+    list: jest.fn(),
+  },
+}));
+const api = jest.mocked(supportApi);
+beforeEach(() => {
+  jest.resetAllMocks();
+  mockUser = { id: 'viewer' };
+  mockAvailable = true;
+  mockToken.mockResolvedValue('session');
+  api.capabilities.mockResolvedValue({ available: true, operator: false });
+});
+it('opens in place, preserves the draft after Escape and returns focus to its launcher', async () => {
+  render(<SupportWidget />);
+  const launch = screen.getByRole('button', { name: 'launcher' });
+  launch.focus();
+  fireEvent.click(launch);
+  fireEvent.change(await screen.findByRole('textbox'), {
+    target: { value: 'Still writing' },
+  });
+  expect(screen.getByRole('dialog')).toBeInTheDocument();
+  fireEvent.keyDown(document, { key: 'Escape' });
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(launch).toHaveFocus();
+  fireEvent.click(launch);
+  expect(screen.getByRole('textbox')).toHaveValue('Still writing');
+});
+it('hides when unavailable and clears the previous account draft on account change', async () => {
+  const v = render(<SupportWidget />);
+  fireEvent.click(screen.getByRole('button', { name: 'launcher' }));
+  fireEvent.change(await screen.findByRole('textbox'), {
+    target: { value: 'Private draft' },
+  });
+  mockUser = { id: 'someone-else' };
+  v.rerender(<SupportWidget />);
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'launcher' }));
+  expect(await screen.findByRole('textbox')).toHaveValue('');
+  mockAvailable = false;
+  v.rerender(<SupportWidget />);
+  await waitFor(() =>
+    expect(
+      screen.queryByRole('button', { name: 'launcher' }),
+    ).not.toBeInTheDocument(),
+  );
+});

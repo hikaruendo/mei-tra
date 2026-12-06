@@ -14,18 +14,20 @@ import { SupportMessages } from './SupportMessages';
 import { SupportPrivacy } from './SupportPrivacy';
 import styles from './SupportPanel.module.scss';
 
-type Props = { screen?: 'help' | 'room'; mode?: 'normal' | 'pro' };
+type Props = { active?: boolean };
 type Pending = { id: string; requestId: string; body: string };
 export function SupportPanel(props: Props) {
   const { user } = useAuth();
   return user ? <SupportPanelSession key={user.id} {...props} /> : null;
 }
-function SupportPanelSession({ screen = 'help', mode }: Props) {
+function SupportPanelSession({ active = true }: Props) {
   const { getAccessToken } = useAuth();
   const locale = useLocale() === 'ja' ? 'ja' : 'en';
   const t = useTranslations('support');
   const heading = useRef<HTMLHeadingElement>(null);
   const previousView = useRef('new');
+  const feed = useRef<HTMLDivElement>(null);
+  const follow = useRef(true);
   const [cap, setCap] = useState<SupportCapabilities | null>(null);
   const [view, setView] = useState<'new' | 'history' | 'thread'>('new');
   const [page, setPage] = useState<SupportConversationPage | null>(null);
@@ -67,8 +69,8 @@ function SupportPanelSession({ screen = 'help', mode }: Props) {
     };
   }, [token]);
   useEffect(() => {
-    if (view !== 'thread' || !current?.id) return;
-    let active = true;
+    if (!active || view !== 'thread' || !current?.id) return;
+    let listening = true;
     const id = current.id;
     const controller = new AbortController();
     const refresh = () => {
@@ -83,7 +85,7 @@ function SupportPanelSession({ screen = 'help', mode }: Props) {
         .then((v) => supportApi.get(id, v, controller.signal))
         .then((c) => {
           if (
-            active &&
+            listening &&
             selected.current === id &&
             mutation.current === revision
           )
@@ -94,18 +96,30 @@ function SupportPanelSession({ screen = 'help', mode }: Props) {
     const timer = setInterval(refresh, 2000);
     document.addEventListener('visibilitychange', refresh);
     return () => {
-      active = false;
+      listening = false;
       controller.abort();
       clearInterval(timer);
       document.removeEventListener('visibilitychange', refresh);
     };
-  }, [view, current?.id, token]);
+  }, [active, view, current?.id, token]);
   useEffect(() => {
     if (previousView.current === view) return;
     previousView.current = view;
     heading.current?.focus({ preventScroll: true });
-    heading.current?.scrollIntoView({ block: 'start' });
+    follow.current = true;
   }, [view]);
+  const lastMessage = current?.messages?.at(-1);
+  useEffect(() => {
+    if (active && follow.current && feed.current)
+      feed.current.scrollTop = feed.current.scrollHeight;
+  }, [
+    active,
+    current?.id,
+    lastMessage?.id,
+    lastMessage?.state,
+    lastMessage?.answer,
+    busy,
+  ]);
   const loadHistory = async (more = false) => {
     if (historyFlight.current) return;
     const cursor = more ? page?.nextCursor : null;
@@ -188,6 +202,7 @@ function SupportPanelSession({ screen = 'help', mode }: Props) {
     )
       return;
     const draftKey = selected.current ?? 'new';
+    follow.current = true;
     sending.current = true;
     setBusy(true);
     setError(false);
@@ -209,7 +224,7 @@ function SupportPanelSession({ screen = 'help', mode }: Props) {
           requestId: request.requestId,
           body: request.body,
           locale,
-          context: { screen, ...(mode ? { mode } : {}), version: 'web' },
+          context: { screen: 'rooms', version: 'web' },
         },
         await token(),
       );
@@ -259,77 +274,94 @@ function SupportPanelSession({ screen = 'help', mode }: Props) {
       if (alive.current) setConsentBusy(false);
     }
   };
+  const composer =
+    cap?.available && !selecting && (view === 'new' || current?.owned);
   return (
-    <section className={styles.panel} aria-label={t('title')}>
-      <header className={styles.header}>
+    <section
+      className={`${styles.panel} ${styles.chatPanel}`}
+      aria-label={t('title')}
+    >
+      <header className={styles.chatHeader}>
         <h1 ref={heading} tabIndex={-1}>
           {t(view === 'history' ? 'history' : 'title')}
         </h1>
-        {view === 'new' && <p className={styles.hint}>{t('intro')}</p>}
+        <nav className={styles.chatNavigation} aria-label={t('navigation')}>
+          <button disabled={busy} onClick={startNew}>
+            {t('write')}
+          </button>
+          <button disabled={busy} onClick={showHistory}>
+            {t('history')}
+          </button>
+        </nav>
       </header>
-      <nav className={styles.tabs} aria-label={t('navigation')}>
-        <button
-          aria-pressed={view === 'new'}
-          disabled={busy}
-          onClick={startNew}
-        >
-          {t('write')}
-        </button>
-        <button
-          aria-pressed={view !== 'new'}
-          disabled={busy}
-          onClick={showHistory}
-        >
-          {t('history')}
-        </button>
-      </nav>
-      {error && (
-        <p role="alert" className={styles.error}>
-          {t(!cap ? 'loadError' : 'error')}
-        </p>
-      )}
-      {!cap && error && (
-        <button
-          onClick={() => {
-            setError(false);
-            void token()
-              .then((v) => supportApi.capabilities(v))
-              .then((c) => {
-                if (alive.current) setCap(c);
-              })
-              .catch(() => {
-                if (alive.current) setError(true);
-              });
-          }}
-        >
-          {t('retry')}
-        </button>
-      )}
-      {notice && (
-        <p role="status" className={styles.success}>
-          {t(notice)}
-        </p>
-      )}
-      {view === 'history' ? (
-        <SupportConversationList
-          page={page}
-          loading={historyBusy}
-          onMore={() => void loadHistory(true)}
-          onSelect={(id) => void choose(id)}
-        />
-      ) : (
-        <>
-          {selecting && <p role="status">{t('loading')}</p>}
-          {current && (
-            <>
-              <div className={styles.threadHeader}>
-                <span className={styles.badge}>
-                  {t(`status.${current.status}`)}
-                </span>
+      <div
+        ref={feed}
+        className={styles.chatFeed}
+        onScroll={() => {
+          const el = feed.current;
+          if (el)
+            follow.current =
+              el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+        }}
+      >
+        {error && (
+          <p role="alert" className={styles.error}>
+            {t(!cap ? 'loadError' : 'error')}
+          </p>
+        )}
+        {!cap && error && (
+          <button
+            onClick={() => {
+              setError(false);
+              void token()
+                .then((v) => supportApi.capabilities(v))
+                .then((c) => {
+                  if (alive.current) setCap(c);
+                })
+                .catch(() => {
+                  if (alive.current) setError(true);
+                });
+            }}
+          >
+            {t('retry')}
+          </button>
+        )}
+        {notice === 'consentSaved' && (
+          <p role="status" className={styles.success}>
+            {t(notice)}
+          </p>
+        )}
+        {view === 'history' ? (
+          <SupportConversationList
+            page={page}
+            loading={historyBusy}
+            onMore={() => void loadHistory(true)}
+            onSelect={(id) => void choose(id)}
+          />
+        ) : (
+          <>
+            {view === 'new' && (
+              <div className={styles.botBubble}>
+                <strong>{t('aiLabel')}</strong>
+                <p>{t('intro')}</p>
               </div>
-              <SupportMessages conversation={current} />
-              <details className={styles.details}>
-                <summary>{t('comparisonSettings')}</summary>
+            )}
+            {selecting && <p role="status">{t('loading')}</p>}
+            {current && <SupportMessages conversation={current} />}
+            {busy && (
+              <div className={styles.pendingMessage} aria-live="polite">
+                <div className={styles.userBubble}>{text}</div>
+                <p>{t('sending')}</p>
+              </div>
+            )}
+            {!cap && !error ? (
+              <p role="status">{t('loading')}</p>
+            ) : cap && !cap.available ? (
+              <p className={styles.hint}>{t('unavailable')}</p>
+            ) : null}
+            <details className={styles.details}>
+              <summary>{t('chatSettings')}</summary>
+              {current && (
                 <label className={styles.consent}>
                   <input
                     type="checkbox"
@@ -339,57 +371,45 @@ function SupportPanelSession({ screen = 'help', mode }: Props) {
                   />
                   {t('consent')}
                 </label>
-              </details>
-            </>
-          )}
-          {!cap && !error ? (
-            <p role="status">{t('loading')}</p>
-          ) : cap && !cap.available ? (
-            <p className={styles.hint}>{t('unavailable')}</p>
-          ) : null}
-          {cap?.available &&
-            !selecting &&
-            (view === 'new' || current?.owned) && (
-              <form
-                className={styles.composer}
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void send();
-                }}
-              >
-                <label htmlFor="support-text">
-                  {t(current ? 'followUp' : 'message')}
-                </label>
-                <textarea
-                  id="support-text"
-                  value={text}
-                  onChange={(e) => changeText(e.target.value)}
-                  placeholder={t('messagePlaceholder')}
-                  rows={5}
-                  maxLength={8000}
-                  disabled={busy}
-                />
-                <div className={styles.characterCount}>
-                  {text.length.toLocaleString()} / 8,000
-                </div>
-                <p className={styles.disclosure}>{t('shortDisclosure')}</p>
-                <button
-                  className={styles.primaryButton}
-                  type="submit"
-                  disabled={busy || !text.trim()}
-                >
-                  {t(busy ? 'sending' : 'send')}
-                  <span aria-hidden>→</span>
-                </button>
-              </form>
-            )}
-          <SupportPrivacy />
-        </>
-      )}
-      {cap?.operator && screen !== 'room' && (
-        <div className={styles.operatorLink}>
-          <Link href="/support/admin">{t('manage')} →</Link>
-        </div>
+              )}
+              <SupportPrivacy />
+              {cap?.operator && (
+                <Link href="/support/admin">{t('manage')} →</Link>
+              )}
+            </details>
+          </>
+        )}
+      </div>
+      {composer && (
+        <form
+          className={styles.chatComposer}
+          onSubmit={(e) => {
+            e.preventDefault();
+            void send();
+          }}
+        >
+          <div className={styles.chatInputRow}>
+            <textarea
+              id="support-text"
+              aria-label={t('message')}
+              value={text}
+              onChange={(e) => changeText(e.target.value)}
+              placeholder={t('messagePlaceholder')}
+              rows={2}
+              maxLength={8000}
+              disabled={busy}
+            />
+            <button
+              className={styles.primaryButton}
+              aria-label={t(busy ? 'sending' : 'send')}
+              type="submit"
+              disabled={busy || !text.trim()}
+            >
+              ↑
+            </button>
+          </div>
+          <p className={styles.disclosure}>{t('shortDisclosure')}</p>
+        </form>
       )}
     </section>
   );

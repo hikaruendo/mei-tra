@@ -1,10 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { GameDock } from '@/components/game/GameDock';
 
-let mockSupportAvailable = false;
-jest.mock('@/hooks/useSupportAccess', () => ({ useSupportAccess: () => mockSupportAvailable }));
-jest.mock('@/components/support/SupportPanel', () => ({ SupportPanel: () => <div>support body</div> }));
-
 jest.mock('next-intl', () => ({
   useTranslations: (namespace: string) => (key: string) => namespace === 'support' ? `support.${key}` : key,
 }));
@@ -35,7 +31,6 @@ jest.mock('@/components/game/GameHistoryDock', () => ({
 
 describe('GameDock', () => {
   beforeEach(() => {
-    mockSupportAvailable = false;
     mockStrengthOrderDock.mockClear();
     mockChatDock.mockClear();
     mockGameHistoryDock.mockClear();
@@ -289,17 +284,12 @@ describe('GameDock', () => {
     expect(onSetupChomboScenario).toHaveBeenCalledWith('four-jack');
     expect(screen.queryByText('fourJack')).not.toBeInTheDocument();
   });
-  it('keeps support open after closing the mobile menu and returns to the same game', async () => {
-    mockSupportAvailable = true;
+  it('does not offer the lobby chatbot during a game', () => {
     mockMatchMedia(true);
     render(<GameDock roomId="room-1" gameStarted currentTrump={null} gameMode="normal" gamePhase="play" />);
     fireEvent.click(screen.getByRole('button', { name: 'menu' }));
-    fireEvent.click(screen.getByRole('button', { name: 'support.title' }));
-    expect(screen.getByRole('dialog', { name: 'support.title' })).toBeInTheDocument();
-    expect(screen.getByText('support body')).toBeInTheDocument();
-    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('button', { name: 'support.title' })).not.toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'menu' })).toBeInTheDocument();
   });
 
 });

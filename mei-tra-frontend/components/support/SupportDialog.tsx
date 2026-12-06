@@ -7,11 +7,9 @@ import styles from './SupportPanel.module.scss';
 export function SupportDialog({
   open,
   onClose,
-  mode,
 }: {
   open: boolean;
   onClose: () => void;
-  mode: 'normal' | 'pro';
 }) {
   const panel = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
@@ -63,10 +61,11 @@ export function SupportDialog({
       previous?.focus();
     };
   }, [open]);
-  if (!open) return null;
   return createPortal(
     <div
       className={styles.overlay}
+      hidden={!open}
+      inert={!open}
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -79,9 +78,14 @@ export function SupportDialog({
         aria-label={t('title')}
         className={styles.dialog}
       >
-        <button onClick={onClose}>{common('close')}</button>
-        <p>{t('gameContinues')}</p>
-        <SupportPanel screen="room" mode={mode} />
+        <button
+          className={styles.closeChat}
+          aria-label={common('close')}
+          onClick={onClose}
+        >
+          ×
+        </button>
+        <SupportPanel active={open} />
       </div>
     </div>,
     document.body,

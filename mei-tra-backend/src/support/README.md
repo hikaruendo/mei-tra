@@ -28,7 +28,7 @@ backendの環境変数（UIやMacへ鍵を渡さない）:
 |`SUPPORT_LOCAL_MODEL`|公開ローカル接続のモデル。既定`qwen3:8b`|
 
 1. migration適用後、運営UUID・API・S3を設定して`SUPPORT_ENABLED=true`。DB既定は運営のみ、AI停止中。
-2. Webの相談画面から `/support/admin` を開き、「公開設定」でAI回答の停止を解除して保存。まず自作30ケースを比較し、人が採点する。
+2. Webの相談画面から `/support/admin` を開き、「公開設定」でAI回答の停止を解除して保存。まず内部APIとMac runnerで自作30ケースを比較し、人が採点する。
 3. 重大誤答0、役立つ回答27/30以上、20秒以内27/30以上と、未成年向け保護・providerの現行規約/保持条件を確認する。
 4. S3の削除worker常時稼働と削除失敗の監視を確認し、`SUPPORT_PUBLIC_READY=true`。試用UUIDを指定して試用、その後に全体公開。
 
@@ -48,7 +48,17 @@ APIのモデル仕様・料金は `docs/research/2026-12-05-ai-support-api-imple
 
 OllamaとQwen3:8bは別途導入する。runnerはインストール・モデル取得・学習を行わない。backendもAWSもMacを呼び出さない。
 
-1. 運営一覧の自作ケースをS3へ保存、または比較許可のある実相談で匿名化プレビューを確認して保存する。
+1. 比較専用UIは設けない。以下の内部APIを運営者の認証で使い、自作ケースをS3へ保存する。実相談は比較許可がある場合のみ、除去済みの文面をメモリ上で確認し、返されたhashで保存を承認する。本文・回答・tokenをファイルや通常ログへ出さない。
+
+   |内部操作|API（`/api/support` 以下）|
+   |---|---|
+   |自作ケース一覧・作成|`GET /admin/fixtures`、`POST /admin/fixtures/:key`|
+   |許可済み実相談の文面確認|`GET /admin/conversations/:id/evaluation-preview`|
+   |確認済み文面の保存|`POST /admin/evaluations`、bodyは`{conversationId,approvedHash}`|
+   |比較データ一覧・入力/結果の確認|`GET /admin/evaluations`、`GET /admin/evaluations/:id`|
+   |人の採点|`POST /admin/evaluations/:id/review`、bodyは`{useful,majorError}`|
+
+   内部ツールでAPI応答をメモリ上だけに読み込み、入力/結果を確認して採点する。認可・S3保存・許可撤回・期限の規則は画面の有無にかかわらずbackendで強制する。
 2. ケースのopaque IDを指定し、運営ログインの短期access tokenを標準入力で渡す。tokenを引数・履歴・ファイルへ書かない。例えばzshで以下を実行する（入力は画面に表示しない）。
 
 ```sh
@@ -59,7 +69,7 @@ unset support_session
 
 `SUPPORT_COMPARE_API=true`を明示すると同じ固定入力のAPI回答も要求する（課金対象、公開回答と同じ予算）。runnerはローカルモデルdigestを実行前後で確認し、結果をbackend経由でS3に保存する。本文を標準出力に出さない。Ollama側のdebugログ・リクエスト保存も無効にする。`SUPPORT_LOCAL_RUN_KIND=cold` / `warm` で実測条件を結果に記録できる。未指定は`unspecified`。入力と生成設定の版が合わない過去のケースは再作成する。
 
-Webの運営画面の「回答比較」で入力/結果を読み、「役立つ回答」「重大誤答」を人が採点する。採点はS3の別ファイル。APIとの一致率を正解率として扱わない。
+内部APIで入力/結果を読み、「役立つ回答」「重大誤答」を人が採点する。採点はS3の別ファイル。APIとの一致率を正解率として扱わない。
 
 ## 検証と戻し方
 

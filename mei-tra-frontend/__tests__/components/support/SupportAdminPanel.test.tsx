@@ -57,12 +57,10 @@ it('loads only the selected task instead of combining inbox, settings and compar
   await screen.findByRole('button', { name: 'save' });
   expect(screen.queryByText('emptyInbox')).not.toBeInTheDocument();
   expect(api.fixtures).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole('tab', { name: 'comparisonTab' }));
-  await screen.findByText('noEvaluations');
   expect(
-    screen.queryByRole('button', { name: 'save' }),
+    screen.queryByRole('tab', { name: 'comparisonTab' }),
   ).not.toBeInTheDocument();
-  expect(api.fixtures).toHaveBeenCalledTimes(1);
+  expect(api.evaluations).not.toHaveBeenCalled();
 });
 it('keeps operator data behind the registered operator capability', async () => {
   api.capabilities.mockResolvedValue({ available: true, operator: false });

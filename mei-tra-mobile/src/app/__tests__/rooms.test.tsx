@@ -48,6 +48,8 @@ jest.mock('@/i18n', () => ({
   t: (key: string) => key,
 }));
 
+jest.mock('@/components/support/SupportWidget', () => ({ SupportWidget: () => null }));
+
 jest.mock('@/components/ui/BrandHeader', () => ({
   BrandHeader: () => null,
 }));

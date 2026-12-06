@@ -94,7 +94,7 @@ it('preserves the draft and retry identity even after visiting history', async (
   expect(api.submit.mock.calls[0][0]).toBe(api.submit.mock.calls[1][0]);
   expect(api.submit.mock.calls[0][1]).toEqual(api.submit.mock.calls[1][1]);
   expect(screen.getByText('noAnswer')).toBeInTheDocument();
-  expect(screen.getByRole('status')).toHaveTextContent('sent');
+  expect(api.submit.mock.calls[0][1].context.screen).toBe('rooms');
 });
 it('loads older history on demand and allows revoking its comparison permission', async () => {
   const cursor = { id: 'boundary', updatedAt: '2026-12-01T00:00:00.123456Z' };
@@ -124,7 +124,7 @@ it('loads older history on demand and allows revoking its comparison permission'
   ).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: /Older feedback/ }));
   await screen.findByText('Saved feedback');
-  fireEvent.click(screen.getByText('comparisonSettings'));
+  fireEvent.click(screen.getByText('chatSettings'));
   const permission = screen.getByRole('checkbox');
   expect(permission).toBeChecked();
   fireEvent.click(permission);
@@ -183,4 +183,35 @@ it('offers a recovery action instead of showing an endless loader after an acces
   expect(screen.queryByRole('status')).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'retry' }));
   await screen.findByRole('textbox');
+});
+
+it('keeps a conversation in place, sends follow-ups on the same thread, and prevents rapid duplicate sends', async () => {
+  const answered = {
+    ...conversation,
+    messages: [
+      {
+        ...conversation.messages[0],
+        state: 'answered' as const,
+        answer: 'Here is the rule.',
+      },
+    ],
+  };
+  api.submit.mockResolvedValue(answered);
+  render(<SupportPanel />);
+  fireEvent.change(await screen.findByRole('textbox'), {
+    target: { value: 'First question' },
+  });
+  const send = screen.getByRole('button', { name: 'send' });
+  fireEvent.click(send);
+  fireEvent.click(send);
+  await screen.findByText('Here is the rule.');
+  expect(api.submit).toHaveBeenCalledTimes(1);
+  fireEvent.change(screen.getByRole('textbox'), {
+    target: { value: 'And then?' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'send' }));
+  await waitFor(() => expect(api.submit).toHaveBeenCalledTimes(2));
+  expect(api.submit.mock.calls[1][0]).toBe('case');
+  expect(api.submit.mock.calls[1][1].body).toBe('And then?');
+  expect(screen.getByRole('textbox')).toBeInTheDocument();
 });
