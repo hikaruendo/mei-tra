@@ -15,9 +15,7 @@ export default function RoomsPage() {
     <ProtectedRoute requireAuth={true}>
       <Navigation />
       <main>
-        <RoomList
-          onRoomEntered={() => router.push('/')}
-        />
+        <RoomList onRoomEntered={() => router.push('/')} />
         <Footer />
       </main>
     </ProtectedRoute>

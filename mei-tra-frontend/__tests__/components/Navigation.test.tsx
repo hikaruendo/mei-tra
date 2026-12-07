@@ -2,6 +2,8 @@ import type React from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { Navigation } from '@/components/layout/Navigation';
 
+jest.mock('@/hooks/useSupportAccess', () => ({ useSupportAccess: () => false }));
+
 const replaceMock = jest.fn();
 const setThemePreferenceMock = jest.fn();
 const setFontSizePreferenceMock = jest.fn();

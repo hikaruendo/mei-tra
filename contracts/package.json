@@ -39,6 +39,10 @@
     "./socket": {
       "types": "./socket.ts",
       "default": "./socket.ts"
+    },
+    "./support": {
+      "types": "./support.ts",
+      "default": "./support.ts"
     }
   }
 }

@@ -1,11 +1,10 @@
-import { type PropsWithChildren, type ReactNode, useEffect, useRef } from 'react';
 import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+  type PropsWithChildren,
+  type ReactNode,
+  useEffect,
+  useRef,
+} from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { BrandHeader } from '@/components/ui/BrandHeader';
 import { Button } from '@/components/ui/Button';
@@ -16,6 +15,7 @@ import { colors } from '@/theme/colors';
 interface SettingsScaffoldProps extends PropsWithChildren {
   title: string;
   onBack: () => void;
+  scrollResetKey?: number;
 }
 
 interface SettingsCardProps extends PropsWithChildren {
@@ -34,12 +34,13 @@ export function SettingsScaffold({
   children,
   title,
   onBack,
+  scrollResetKey,
 }: SettingsScaffoldProps) {
   const scrollRef = useRef<ScrollView>(null);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ y: 0, animated: false });
-  }, [title]);
+  }, [title, scrollResetKey]);
 
   return (
     <Screen>

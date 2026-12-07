@@ -18,6 +18,10 @@
     "./profile": {
       "types": "./profile.ts",
       "default": "./profile.ts"
+    },
+    "./support": {
+      "types": "./support.ts",
+      "default": "./support.ts"
     }
   }
 }

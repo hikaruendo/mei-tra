@@ -3,6 +3,7 @@ import { useTranslations } from 'next-intl';
 import { useRoom } from '@/hooks/useRoom';
 import { useBackendStatus } from '@/hooks/useBackendStatus';
 import { useAuth } from '@/hooks/useAuth';
+import { SupportWidget } from '@/components/support/SupportWidget';
 import { RoomStatus } from '@/types/room.types';
 import type { GameMode } from '@contracts/room';
 import { ConnectionUser } from '@/types/game.types';
@@ -298,7 +299,7 @@ export const RoomList: React.FC<RoomListProps> = ({
           </div>
         )}
       </section>
-
+      <SupportWidget />
     </div>
   );
 };

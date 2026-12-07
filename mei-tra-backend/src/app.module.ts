@@ -1,3 +1,4 @@
+import { SupportModule } from './support/support.module';
 import { Module, Type } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { ScheduleModule } from '@nestjs/schedule';
@@ -30,6 +31,7 @@ import { GetPublicPlayerProfileUseCase } from './use-cases/get-public-player-pro
     SocialModule,
     RepositoriesModule,
     PushNotificationModule,
+    SupportModule,
   ],
   controllers: [
     AppController,
