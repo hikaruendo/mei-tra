@@ -4,7 +4,7 @@ import { Text, TextInput } from 'react-native';
 import { Button } from '@/components/ui/Button';
 import { SupportView } from '../SupportView';
 import { supportApi } from '@/lib/support-api';
-import { t } from '@/i18n';
+import { getLocale, setLocale, t } from '@/i18n';
 
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
@@ -22,6 +22,7 @@ jest.mock('@/lib/support-api', () => ({
   },
 }));
 const api = jest.mocked(supportApi);
+const originalLocale = getLocale();
 type Node = { props: Record<string, unknown>; children: (Node | string)[] };
 type Renderer = {
   root: {
@@ -57,6 +58,72 @@ beforeEach(() => {
 });
 afterEach(async () => {
   await act(async () => view?.unmount());
+  setLocale(originalLocale);
+});
+it.each(['ja', 'en'] as const)(
+  'shows each conversation status in %s history',
+  async (locale) => {
+    setLocale(locale);
+    const statuses = ['unreviewed', 'planned', 'done'] as const;
+    const labels =
+      locale === 'ja'
+        ? ['未確認', '対応予定', '対応済み']
+        : ['Unreviewed', 'Planned', 'Done'];
+    api.list.mockResolvedValue({
+      conversations: statuses.map((status) => ({
+        id: status,
+        preview: `Feedback ${status}`,
+        locale,
+        status,
+        createdAt: '2026-12-07',
+        updatedAt: '2026-12-07',
+      })),
+      nextCursor: null,
+    });
+    await act(async () => {
+      view = TestRenderer.create(<SupportView />) as unknown as Renderer;
+    });
+    await press(t('support.history'));
+    statuses.forEach((status, index) => {
+      const row = view.root.findAllByProps({
+        testID: `support-history-${status}`,
+      })[0];
+      expect(textOf(row)).toContain(labels[index]);
+    });
+  },
+);
+
+it('shows an updated operator status when history is reopened', async () => {
+  const conversation = {
+    id: 'feedback',
+    preview: 'My feedback',
+    locale: 'en' as const,
+    createdAt: '2026-12-07',
+    updatedAt: '2026-12-07',
+  };
+  api.list
+    .mockResolvedValueOnce({
+      conversations: [{ ...conversation, status: 'unreviewed' }],
+      nextCursor: null,
+    })
+    .mockResolvedValueOnce({
+      conversations: [{ ...conversation, status: 'done' }],
+      nextCursor: null,
+    });
+  await act(async () => {
+    view = TestRenderer.create(<SupportView />) as unknown as Renderer;
+  });
+  await press(t('support.history'));
+  expect(
+    textOf(view.root.findAllByProps({ testID: 'support-history-feedback' })[0]),
+  ).toContain(t('support.status.unreviewed'));
+  await press(t('support.write'));
+  await press(t('support.history'));
+  const row = view.root.findAllByProps({
+    testID: 'support-history-feedback',
+  })[0];
+  expect(textOf(row)).toContain(t('support.status.done'));
+  expect(textOf(row)).not.toContain(t('support.status.unreviewed'));
 });
 it('does not send before consent or after unchecking it', async () => {
   await act(async () => {

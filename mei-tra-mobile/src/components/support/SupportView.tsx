@@ -347,9 +347,14 @@ function SupportSession({ active = true, onClose }: Props) {
                   <Text style={styles.rowTitle} numberOfLines={2}>
                     {c.preview || t('untitled')}
                   </Text>
-                  <Text style={styles.hint}>
-                    {new Date(c.updatedAt).toLocaleDateString(locale)}
-                  </Text>
+                  <View style={styles.rowMeta}>
+                    <Text style={styles.hint}>
+                      {new Date(c.updatedAt).toLocaleDateString(locale)}
+                    </Text>
+                    <Text style={styles.badge}>
+                      {t(`status.${c.status}`)}
+                    </Text>
+                  </View>
                 </View>
                 <Text style={styles.chevron}>›</Text>
               </Pressable>
