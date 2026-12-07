@@ -446,6 +446,7 @@ function SupportSession({ active = true, onClose }: Props) {
           {current?.aiConsentVersion !== SUPPORT_AI_CONSENT_VERSION && (
             <Pressable
               accessibilityRole="checkbox"
+              aria-checked={consentGranted}
               accessibilityLabel={t('aiConsent')}
               accessibilityState={{ checked: consentGranted, disabled: busy }}
               disabled={busy}
