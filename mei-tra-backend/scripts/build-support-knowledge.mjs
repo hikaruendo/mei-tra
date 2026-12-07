@@ -18,10 +18,10 @@ const data = {
   documents,
 };
 const file = new URL(
-  '../src/support/knowledge.generated.json',
+  '../src/knowledge/support.generated.json',
   import.meta.url,
 );
-await mkdir(new URL('../src/support/', import.meta.url), { recursive: true });
+await mkdir(new URL('../src/knowledge/', import.meta.url), { recursive: true });
 const output = JSON.stringify(data, null, 2) + '\n';
 if (process.argv.includes('--check')) {
   if ((await readFile(file, 'utf8')) !== output)

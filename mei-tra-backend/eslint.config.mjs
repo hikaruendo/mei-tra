@@ -36,6 +36,27 @@ export default tseslint.config(
     },
   },
   {
+    files: ['src/services/support.service.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                '../adapters/**',
+                '../repositories/implementations/**',
+                '../database/**',
+              ],
+              message:
+                'Inject the support repository/model interface; concrete providers belong in module wiring.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ['src/**/*.spec.ts', 'test/**/*.ts'],
     rules: {
       '@typescript-eslint/require-await': 'off',

@@ -1,0 +1,114 @@
+import {
+  BadRequestException,
+  ForbiddenException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
+import { SupabaseSupportRepository } from './supabase-support.repository';
+import { SupabaseService } from '../../database/supabase.service';
+
+const actor = { userId: 'user', operatorId: 'operator' };
+describe('support persistence boundary', () => {
+  const rpc = jest.fn();
+  const repository = new SupabaseSupportRepository({
+    client: { rpc },
+  } as unknown as SupabaseService);
+  beforeEach(() => rpc.mockReset());
+
+  it('keeps consent and verified actor identity on the atomic submit RPC', async () => {
+    const input = {
+      conversationId: 'conversation',
+      requestId: 'message',
+      body: 'COM feels weak.',
+      locale: 'en' as const,
+      context: { screen: 'rooms' },
+      aiConsentVersion: 1,
+      aiAvailable: true,
+      localAvailable: false,
+      allowPublic: false,
+    };
+    rpc.mockResolvedValue({ data: { id: 'conversation' }, error: null });
+    expect(await repository.submitMessage(actor, input)).toEqual({
+      id: 'conversation',
+    });
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(rpc).toHaveBeenCalledWith('support_command', {
+      p_action: 'submit',
+      p_actor: actor.userId,
+      p_operator: actor.operatorId,
+      p_data: input,
+    });
+  });
+
+  it('keeps keyset paging precision and separates own history from the operator inbox', async () => {
+    rpc.mockResolvedValue({
+      data: { conversations: [], nextCursor: null },
+      error: null,
+    });
+    const cursor = {
+      id: 'last',
+      updatedAt: '2026-12-07T12:00:00.123456+00:00',
+    };
+    await repository.listConversations(actor, cursor);
+    await repository.listOperatorConversations(actor);
+    expect(rpc.mock.calls[0][1]).toEqual({
+      p_action: 'list',
+      p_actor: 'user',
+      p_operator: 'operator',
+      p_data: { cursor },
+    });
+    expect(rpc.mock.calls[1][1]).toEqual({
+      p_action: 'admin_list',
+      p_actor: 'user',
+      p_operator: 'operator',
+      p_data: { cursor: null },
+    });
+  });
+
+  it('claims and completes background work without acting as a user or refunding unknown costs', async () => {
+    rpc.mockResolvedValue({ data: null, error: null });
+    await repository.claimMessage('operator', {
+      reservationYen: 1,
+      model: 'api',
+      localModel: 'local',
+      aiAvailable: true,
+      localAvailable: false,
+      allowPublic: false,
+    });
+    await repository.completeMessage('operator', {
+      attemptId: 'attempt',
+      messageId: 'message',
+      state: 'unavailable',
+      dependencies: ['message'],
+      expiresAt: '2090-01-01',
+    });
+    expect(rpc.mock.calls[0][1]).toMatchObject({
+      p_action: 'claim',
+      p_actor: undefined,
+      p_operator: 'operator',
+    });
+    expect(rpc.mock.calls[1][1]).toMatchObject({
+      p_action: 'complete',
+      p_actor: undefined,
+      p_operator: 'operator',
+      p_data: { state: 'unavailable' },
+    });
+    expect(rpc.mock.calls[1][1].p_data).not.toHaveProperty('actualYen');
+  });
+
+  it.each([
+    ['support:consent_required', 'P0001', BadRequestException],
+    ['support:forbidden', 'P0001', ForbiddenException],
+    ['private database detail', 'XX000', ServiceUnavailableException],
+  ])(
+    'maps %s without exposing database text',
+    async (message, code, Exception) => {
+      rpc.mockResolvedValue({ data: null, error: { message, code } });
+      await expect(repository.getCapabilities(actor)).rejects.toThrow(
+        Exception,
+      );
+      await expect(repository.getCapabilities(actor)).rejects.not.toThrow(
+        message,
+      );
+    },
+  );
+});

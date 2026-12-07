@@ -1,4 +1,4 @@
-import { SupportModule } from './support/support.module';
+import { SupportModule } from './support.module';
 import { Module, Type } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { ScheduleModule } from '@nestjs/schedule';

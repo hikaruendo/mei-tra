@@ -1,0 +1,152 @@
+import {
+  Injectable,
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+  ServiceUnavailableException,
+  UnauthorizedException,
+  HttpException,
+} from '@nestjs/common';
+import type {
+  SupportAdministration,
+  SupportCapabilities,
+  SupportConversation,
+  SupportConversationCursor,
+  SupportConversationPage,
+  SupportSettings,
+  SupportStatus,
+} from '@contracts/support';
+import { SupabaseService } from '../../database/supabase.service';
+import type { Json } from '../../types/database.generated.types';
+import type {
+  ClaimedMessage,
+  SupportActor,
+  SupportClaimOptions,
+  SupportCompletion,
+  SupportStoredSubmission,
+} from '../../types/support.types';
+import type { ISupportRepository } from '../interfaces/support.repository.interface';
+
+@Injectable()
+export class SupabaseSupportRepository implements ISupportRepository {
+  constructor(private readonly database: SupabaseService) {}
+
+  getCapabilities(actor: SupportActor): Promise<SupportCapabilities> {
+    return this.command('capabilities', actor.userId, actor.operatorId);
+  }
+
+  listConversations(
+    actor: SupportActor,
+    cursor?: SupportConversationCursor,
+  ): Promise<SupportConversationPage> {
+    return this.command('list', actor.userId, actor.operatorId, {
+      cursor: cursor ?? null,
+    });
+  }
+
+  getConversation(
+    actor: SupportActor,
+    conversationId: string,
+  ): Promise<SupportConversation> {
+    return this.command('get', actor.userId, actor.operatorId, {
+      conversationId,
+    });
+  }
+
+  submitMessage(
+    actor: SupportActor,
+    input: SupportStoredSubmission,
+  ): Promise<SupportConversation> {
+    return this.command('submit', actor.userId, actor.operatorId, { ...input });
+  }
+
+  getAdministration(actor: SupportActor): Promise<SupportAdministration> {
+    return this.command('admin', actor.userId, actor.operatorId);
+  }
+
+  listOperatorConversations(
+    actor: SupportActor,
+    cursor?: SupportConversationCursor,
+  ): Promise<SupportConversationPage> {
+    return this.command('admin_list', actor.userId, actor.operatorId, {
+      cursor: cursor ?? null,
+    });
+  }
+
+  updateSettings(
+    actor: SupportActor,
+    settings: SupportSettings,
+  ): Promise<SupportAdministration> {
+    return this.command('settings', actor.userId, actor.operatorId, {
+      ...settings,
+    });
+  }
+
+  updateStatus(
+    actor: SupportActor,
+    conversationId: string,
+    status: SupportStatus,
+  ): Promise<SupportConversation> {
+    return this.command('status', actor.userId, actor.operatorId, {
+      conversationId,
+      status,
+    });
+  }
+
+  claimMessage(
+    operatorId: string | null,
+    input: SupportClaimOptions,
+  ): Promise<ClaimedMessage | null> {
+    return this.command('claim', null, operatorId, { ...input });
+  }
+
+  async completeMessage(
+    operatorId: string | null,
+    input: SupportCompletion,
+  ): Promise<void> {
+    await this.command('complete', null, operatorId, { ...input });
+  }
+
+  async cleanup(operatorId: string | null): Promise<void> {
+    await this.command('cleanup', null, operatorId);
+  }
+
+  private async command<T>(
+    action: string,
+    actor: string | null,
+    operator: string | null,
+    data: Record<string, unknown> = {},
+  ): Promise<T> {
+    const { data: value, error } = await this.database.client.rpc(
+      'support_command',
+      {
+        p_action: action,
+        p_actor: actor ?? undefined,
+        p_operator: operator ?? undefined,
+        p_data: data as Json,
+      },
+    );
+    if (error) {
+      if (error.message.includes('support:unauthorized'))
+        throw new UnauthorizedException('Account unavailable');
+      if (error.message.includes('support:forbidden'))
+        throw new ForbiddenException('Support access denied');
+      if (error.message.includes('support:not_found'))
+        throw new NotFoundException('Conversation unavailable');
+      if (error.message.includes('support:conflict'))
+        throw new ConflictException('Request id already used');
+      if (error.message.includes('support:rate_limited'))
+        throw new HttpException('Please wait before sending again', 429);
+      if (
+        error.message.includes('support:consent_required') ||
+        error.message.includes('support:invalid') ||
+        ['23514', '22P02'].includes(error.code)
+      )
+        throw new BadRequestException('Invalid support request');
+      // Never put Postgres details (which can contain the submitted text) in error logs.
+      throw new ServiceUnavailableException('Support storage unavailable');
+    }
+    return value as T;
+  }
+}
