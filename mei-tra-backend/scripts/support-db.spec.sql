@@ -5,11 +5,21 @@ insert into auth.users(id,email,is_anonymous,raw_user_meta_data) values
  ('10000003-0000-4000-8000-000000000003','support-user@example.invalid',false,'{"display_name":"player"}');
 set local role service_role;
 select public.support_command('settings','10000001-0000-4000-8000-000000000001','10000001-0000-4000-8000-000000000001','{"paused":false,"provider":"api","rollout":"all","pilotIds":[]}');
-select public.support_command('submit','10000002-0000-4000-8000-000000000002','10000001-0000-4000-8000-000000000001','{"conversationId":"20000000-0000-4000-8000-000000000001","requestId":"30000000-0000-4000-8000-000000000001","body":"game issue","locale":"ja","context":{"screen":"room"},"aiAvailable":true,"allowPublic":true}');
+-- No body or conversation is saved unless the first submission includes consent.
+do $$begin
+ begin
+  perform public.support_command('submit','10000003-0000-4000-8000-000000000003','10000001-0000-4000-8000-000000000001','{"conversationId":"20000009-0000-4000-8000-000000000009","requestId":"30000009-0000-4000-8000-000000000009","body":"not consented","locale":"en","context":{"screen":"rooms"},"aiAvailable":true,"allowPublic":true}');
+  raise exception 'missing AI consent accepted';
+ exception when others then if sqlerrm<>'support:consent_required' then raise;end if;end;
+ assert not exists(select 1 from public.support_conversations where id='20000009-0000-4000-8000-000000000009'),'missing consent persisted a conversation';
+end $$;
+select public.support_command('submit','10000002-0000-4000-8000-000000000002','10000001-0000-4000-8000-000000000001','{"conversationId":"20000000-0000-4000-8000-000000000001","requestId":"30000000-0000-4000-8000-000000000001","body":"game issue","locale":"ja","context":{"screen":"room"},"aiAvailable":true,"aiConsentVersion":1,"allowPublic":true}');
 -- Network retry is idempotent, including the original conversation creation.
-select public.support_command('submit','10000002-0000-4000-8000-000000000002','10000001-0000-4000-8000-000000000001','{"conversationId":"20000000-0000-4000-8000-000000000001","requestId":"30000000-0000-4000-8000-000000000001","body":"game issue","locale":"ja","context":{"screen":"room"},"aiAvailable":true,"allowPublic":true}');
+select public.support_command('submit','10000002-0000-4000-8000-000000000002','10000001-0000-4000-8000-000000000001','{"conversationId":"20000000-0000-4000-8000-000000000001","requestId":"30000000-0000-4000-8000-000000000001","body":"game issue","locale":"ja","context":{"screen":"room"},"aiAvailable":true,"aiConsentVersion":1,"allowPublic":true}');
 do $$begin
  assert (select count(*)=1 from public.support_messages),'duplicate message';
+ assert (select ai_consent_version=1 and ai_consent_at is not null from public.support_conversations limit 1),'AI consent was not recorded';
+ assert (public.support_command('get','10000002-0000-4000-8000-000000000002','10000001-0000-4000-8000-000000000001','{"conversationId":"20000000-0000-4000-8000-000000000001"}')->>'aiConsentVersion')::int=1,'stored consent missing from projection';
  assert not (public.support_command('get','10000002-0000-4000-8000-000000000002','10000001-0000-4000-8000-000000000001','{"conversationId":"20000000-0000-4000-8000-000000000001"}') ? 'comparisonAllowed'),'comparison permission exposed';
  begin
   perform public.support_command('consent','10000002-0000-4000-8000-000000000002','10000001-0000-4000-8000-000000000001','{"conversationId":"20000000-0000-4000-8000-000000000001","allowed":true}');
@@ -52,7 +62,7 @@ end $$;
 insert into public.support_ai_attempts(id,user_id,period,reserved_yen,model)
  select gen_random_uuid(),'10000003-0000-4000-8000-000000000003',date_trunc('month',now() at time zone 'Asia/Tokyo')::date,0,'test' from generate_series(1,20);
 set local role service_role;
-select public.support_command('submit','10000003-0000-4000-8000-000000000003','10000001-0000-4000-8000-000000000001','{"conversationId":"21000003-0000-4000-8000-000000000003","requestId":"31000003-0000-4000-8000-000000000003","body":"daily limit receipt","locale":"en","context":{"screen":"help"},"aiAvailable":true,"allowPublic":true}');
+select public.support_command('submit','10000003-0000-4000-8000-000000000003','10000001-0000-4000-8000-000000000001','{"conversationId":"21000003-0000-4000-8000-000000000003","requestId":"31000003-0000-4000-8000-000000000003","body":"daily limit receipt","locale":"en","context":{"screen":"help"},"aiAvailable":true,"aiConsentVersion":1,"allowPublic":true}');
 do $$begin
  assert public.support_command('claim',null,'10000001-0000-4000-8000-000000000001','{"reservationYen":1,"model":"test","aiAvailable":true,"allowPublic":true}') is null,'daily start limit bypassed';
  assert (select state='limited' from public.support_messages where id='31000003-0000-4000-8000-000000000003'),'daily limit lost intake';
@@ -62,7 +72,7 @@ reset role;
 delete from public.support_ai_attempts where user_id='10000003-0000-4000-8000-000000000003';
 update public.support_ai_attempts set reserved_yen=900;
 set local role service_role;
-select public.support_command('submit','10000003-0000-4000-8000-000000000003','10000001-0000-4000-8000-000000000001','{"conversationId":"20000003-0000-4000-8000-000000000003","requestId":"30000003-0000-4000-8000-000000000003","body":"still receive this","locale":"en","context":{"screen":"help"},"aiAvailable":true,"allowPublic":true}');
+select public.support_command('submit','10000003-0000-4000-8000-000000000003','10000001-0000-4000-8000-000000000001','{"conversationId":"20000003-0000-4000-8000-000000000003","requestId":"30000003-0000-4000-8000-000000000003","body":"still receive this","locale":"en","context":{"screen":"help"},"aiAvailable":true,"aiConsentVersion":1,"allowPublic":true}');
 do $$begin
  assert public.support_command('claim',null,'10000001-0000-4000-8000-000000000001','{"reservationYen":1,"model":"test","aiAvailable":true,"allowPublic":true}') is null,'budget overrun';
  assert (select state='limited' from public.support_messages where id='30000003-0000-4000-8000-000000000003'),'receipt lost at budget stop';
@@ -77,7 +87,7 @@ update public.user_profiles set account_deletion_started_at=now() where id='1000
 do $$begin
  assert not exists(select 1 from public.support_conversations where user_id='10000003-0000-4000-8000-000000000003'),'deletion-start left support';
 end $$;
--- Expiring an old source removes its comparison and invalidates derived answers,
+-- Expiring an old source invalidates derived answers,
 -- without extending it when the conversation receives a newer message.
 insert into public.support_conversations(id,user_id,locale) values('22000001-0000-4000-8000-000000000001','10000001-0000-4000-8000-000000000001','en');
 insert into public.support_messages(id,conversation_id,body,expires_at) values('32000001-0000-4000-8000-000000000001','22000001-0000-4000-8000-000000000001','old source',now()-interval '1 second');
@@ -129,4 +139,18 @@ begin
  exception when others then if sqlerrm<>'support:forbidden' then raise;end if;end;
 end $$;
 
+-- A stale/legacy queued job must not call a provider without recorded consent.
+reset role;
+savepoint no_consent_job;
+update public.support_messages set state='unavailable' where state='pending';
+insert into public.support_conversations(id,user_id,locale) values('22000009-0000-4000-8000-000000000009','10000001-0000-4000-8000-000000000001','en');
+insert into public.support_messages(id,conversation_id,body) values('32000009-0000-4000-8000-000000000009','22000009-0000-4000-8000-000000000009','legacy pending');
+set local role service_role;
+do $$declare old_attempts bigint;begin
+ select count(*) into old_attempts from public.support_ai_attempts;
+ assert public.support_command('claim',null,'10000001-0000-4000-8000-000000000001','{"reservationYen":1,"model":"test","aiAvailable":true,"allowPublic":true}') is null,'unconsented job claimed';
+ assert (select state='unavailable' from public.support_messages where id='32000009-0000-4000-8000-000000000009'),'unconsented pending job not stopped';
+ assert (select count(*)=old_attempts from public.support_ai_attempts),'unconsented job reserved a generation';
+end $$;
+rollback to no_consent_job;
 rollback;

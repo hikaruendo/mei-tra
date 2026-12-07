@@ -40,6 +40,7 @@ export class SupportRepository {
       if (error.message.includes('support:rate_limited'))
         throw new HttpException('Please wait before sending again', 429);
       if (
+        error.message.includes('support:consent_required') ||
         error.message.includes('support:invalid') ||
         ['23514', '22P02'].includes(error.code)
       )

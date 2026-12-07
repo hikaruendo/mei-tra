@@ -6,6 +6,7 @@ import type {
   SupportConversation,
   SupportConversationPage,
 } from '@contracts/support';
+import { SUPPORT_AI_CONSENT_VERSION } from '@contracts/support';
 import { useAuth } from '@/contexts/AuthContext';
 import { Link } from '@/i18n/routing';
 import { supportApi } from '@/lib/api/support';
@@ -38,6 +39,7 @@ function SupportPanelSession({ active = true }: Props) {
   const [text, setText] = useState('');
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [approvedDrafts, setApprovedDrafts] = useState<Set<string>>(new Set());
   const sending = useRef(false);
   const mutation = useRef(0);
   const selected = useRef<string | null>(null);
@@ -182,8 +184,13 @@ function SupportPanelSession({ active = true }: Props) {
     drafts.current.set(selected.current ?? 'new', value);
     setText(value);
   };
+  const draftKey = current?.id ?? 'new';
+  const consentGranted =
+    current?.aiConsentVersion === SUPPORT_AI_CONSENT_VERSION ||
+    approvedDrafts.has(draftKey);
   const send = async () => {
     if (
+      !consentGranted ||
       sending.current ||
       selecting ||
       !text.trim() ||
@@ -209,6 +216,7 @@ function SupportPanelSession({ active = true }: Props) {
       const c = await supportApi.submit(
         request.id,
         {
+          aiConsentVersion: SUPPORT_AI_CONSENT_VERSION,
           requestId: request.requestId,
           body: request.body,
           locale,
@@ -223,6 +231,11 @@ function SupportPanelSession({ active = true }: Props) {
       drafts.current.delete(draftKey);
       pending.current.delete(draftKey);
       setText('');
+      setApprovedDrafts((previous) => {
+        const next = new Set(previous);
+        next.delete(draftKey);
+        return next;
+      });
     } catch {
       if (alive.current) setError(true);
     } finally {
@@ -329,6 +342,25 @@ function SupportPanelSession({ active = true }: Props) {
             void send();
           }}
         >
+          {current?.aiConsentVersion !== SUPPORT_AI_CONSENT_VERSION && (
+            <label className={styles.checkboxRow}>
+              <input
+                type="checkbox"
+                checked={consentGranted}
+                disabled={busy}
+                onChange={(event) => {
+                  const checked = event.target.checked;
+                  setApprovedDrafts((previous) => {
+                    const next = new Set(previous);
+                    if (checked) next.add(draftKey);
+                    else next.delete(draftKey);
+                    return next;
+                  });
+                }}
+              />
+              <span>{t('aiConsent')}</span>
+            </label>
+          )}
           <div className={styles.chatInputRow}>
             <textarea
               id="support-text"
@@ -344,7 +376,7 @@ function SupportPanelSession({ active = true }: Props) {
               className={styles.sendButton}
               aria-label={t(busy ? 'sending' : 'send')}
               type="submit"
-              disabled={busy || !text.trim()}
+              disabled={busy || !text.trim() || !consentGranted}
             >
               <svg
                 width="18"

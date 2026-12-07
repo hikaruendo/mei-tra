@@ -1,11 +1,8 @@
 export type SupportStatus = 'unreviewed' | 'planned' | 'done';
 export type SupportLocale = 'ja' | 'en';
+export const SUPPORT_AI_CONSENT_VERSION = 1;
 export type SupportAnswerState =
-  | 'pending'
-  | 'running'
-  | 'answered'
-  | 'unavailable'
-  | 'limited';
+  'pending' | 'running' | 'answered' | 'unavailable' | 'limited';
 export interface SupportContext {
   screen: string;
   mode?: 'normal' | 'pro';
@@ -22,6 +19,7 @@ export interface SupportMessage {
   expiresAt: string;
 }
 export interface SupportConversation {
+  aiConsentVersion?: number | null;
   preview?: string;
   owned?: boolean;
   id: string;
@@ -44,6 +42,7 @@ export interface SupportConversationPage {
   nextCursor: SupportConversationCursor | null;
 }
 export interface SupportSubmission {
+  aiConsentVersion?: number;
   requestId: string;
   body: string;
   locale: SupportLocale;

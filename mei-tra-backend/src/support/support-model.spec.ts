@@ -175,6 +175,13 @@ describe('support model boundary', () => {
       context: { screen: 'room', token: 'secret' },
     };
     expect(parseSupportSubmission(value).context).toEqual({ screen: 'room' });
+    expect(
+      parseSupportSubmission({ ...value, aiConsentVersion: 1 })
+        .aiConsentVersion,
+    ).toBe(1);
+    expect(() =>
+      parseSupportSubmission({ ...value, aiConsentVersion: 2 }),
+    ).toThrow();
     expect(() =>
       parseSupportSubmission({
         ...value,

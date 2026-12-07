@@ -29,7 +29,7 @@
   },
   "privacyTitle": "AI chat",
   "privacyParagraphs": [
-    "AI chat processes your messages, source screen, app version, AI answers and operator review status. It collects feedback and improvement requests and answers general rules questions, not advice on which card to play in an ongoing game. Conversations are not used for model training.",
+    "AI chat processes your messages, source screen, app version, AI answers and operator review status. It collects feedback and improvement requests and answers general rules questions, not advice on which card to play in an ongoing game. Conversations are not used for model training. We ask for permission before the first message in each conversation and record its time and notice version.",
     "Automatic answers use Anthropic’s commercial API. We send messages with detectable emails and similar identifiers removed, plus necessary screen context. Do not include names, contact details or secrets. Anthropic does not use ordinary commercial API inputs and outputs to train general models and normally deletes them within 30 days, with safety, legal and other exceptions. Deletion by Meitra does not mean immediate deletion of the provider’s logs.",
     "Each message has a 90-day retention limit in Meitra. At expiry, access stops and deletion is performed. Account deletion and automatic deletion of inactive guest accounts remove associated conversations earlier. Current-month usage records remain for budget management, with the user reference removed when the Auth account is deleted. Individual replies from the operator are not available."
   ],
@@ -77,5 +77,6 @@
       "body": "Meitra deletes each message after 90 days, or earlier when you delete your account."
     }
   },
-  "sendLabel": "Send"
+  "sendLabel": "Send",
+  "aiConsent": "I agree to send this conversation’s messages and screen context to Anthropic for AI responses."
 }

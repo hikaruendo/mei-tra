@@ -18,6 +18,7 @@ import type {
   SupportStatus,
   SupportSubmission,
 } from '@contracts/support';
+import { SUPPORT_AI_CONSENT_VERSION } from '@contracts/support';
 import type { AuthenticatedUser } from '../types/user.types';
 import { AuthGuard } from '../auth/auth.guard';
 import { CurrentUser } from '../auth/decorators/user.decorator';
@@ -33,6 +34,8 @@ export function parseSupportSubmission(value: unknown): SupportSubmission {
   const v = record(value);
   const c = record(v.context);
   if (
+    (v.aiConsentVersion !== undefined &&
+      v.aiConsentVersion !== SUPPORT_AI_CONSENT_VERSION) ||
     typeof v.requestId !== 'string' ||
     !SUPPORT_UUID.test(v.requestId) ||
     typeof v.body !== 'string' ||
@@ -49,6 +52,9 @@ export function parseSupportSubmission(value: unknown): SupportSubmission {
   )
     throw new BadRequestException('Invalid support input');
   return {
+    ...(v.aiConsentVersion === undefined
+      ? {}
+      : { aiConsentVersion: SUPPORT_AI_CONSENT_VERSION }),
     requestId: v.requestId,
     body: v.body,
     locale: v.locale as 'ja' | 'en',

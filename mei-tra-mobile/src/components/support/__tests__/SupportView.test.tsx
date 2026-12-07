@@ -58,6 +58,22 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => view?.unmount());
 });
+it('does not send before consent or after unchecking it', async () => {
+  await act(async () => {
+    view = TestRenderer.create(<SupportView />) as unknown as Renderer;
+  });
+  await act(async () => {
+    (view.root.findByType(TextInput).props.onChangeText as (v: string) => void)(
+      'Feedback',
+    );
+  });
+  await press(t('support.send'));
+  expect(api.submit).not.toHaveBeenCalled();
+  await press(t('support.aiConsent'));
+  await press(t('support.aiConsent'));
+  await press(t('support.send'));
+  expect(api.submit).not.toHaveBeenCalled();
+});
 it('keeps closing available after opening history without sending the draft', async () => {
   const onClose = jest.fn();
   await act(async () => {
@@ -80,6 +96,7 @@ it('keeps closing available after opening history without sending the draft', as
 it('preserves an unsaved draft and its retry identity, then separates receipt from unavailable AI', async () => {
   api.submit.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({
     id: 'case',
+    aiConsentVersion: 1,
     owned: true,
     locale: 'ja',
     status: 'unreviewed',
@@ -108,6 +125,7 @@ it('preserves an unsaved draft and its retry identity, then separates receipt fr
       ) => void
     )('操作の要望');
   });
+  await press(t('support.aiConsent'));
   await press(t('support.send'));
   expect(view.root.findByType(TextInput).props.value).toBe('操作の要望');
   expect(view.root.findAllByType(Text).map(textOf).join(' ')).not.toContain(
@@ -122,6 +140,7 @@ it('preserves an unsaved draft and its retry identity, then separates receipt fr
   expect(api.submit.mock.calls[1][1].context).toMatchObject({
     screen: 'rooms',
   });
+  expect(api.submit.mock.calls[1][1].aiConsentVersion).toBe(1);
   expect(view.root.findByType(TextInput).props.value).toBe('');
   const text = view.root.findAllByType(Text).map(textOf).join(' ');
   expect(text).toContain(t('support.received'));

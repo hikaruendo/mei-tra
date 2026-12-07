@@ -21,8 +21,8 @@ psql "$url" -X -v ON_ERROR_STOP=1 -q <<'SQL'
 insert into auth.users(id,email,is_anonymous) values ('50000001-0000-4000-8000-000000000001','race@example.invalid',false);
 set role service_role;
 select public.support_command('settings','50000001-0000-4000-8000-000000000001','50000001-0000-4000-8000-000000000001','{"paused":false,"provider":"api","rollout":"all","pilotIds":[]}');
-select public.support_command('submit','50000001-0000-4000-8000-000000000001','50000001-0000-4000-8000-000000000001','{"conversationId":"60000001-0000-4000-8000-000000000001","requestId":"70000001-0000-4000-8000-000000000001","body":"race one","locale":"en","context":{"screen":"help"},"aiAvailable":true,"allowPublic":true}');
-select public.support_command('submit','50000001-0000-4000-8000-000000000001','50000001-0000-4000-8000-000000000001','{"conversationId":"60000002-0000-4000-8000-000000000002","requestId":"70000002-0000-4000-8000-000000000002","body":"race two","locale":"en","context":{"screen":"help"},"aiAvailable":true,"allowPublic":true}');
+select public.support_command('submit','50000001-0000-4000-8000-000000000001','50000001-0000-4000-8000-000000000001','{"conversationId":"60000001-0000-4000-8000-000000000001","requestId":"70000001-0000-4000-8000-000000000001","body":"race one","locale":"en","context":{"screen":"help"},"aiAvailable":true,"aiConsentVersion":1,"allowPublic":true}');
+select public.support_command('submit','50000001-0000-4000-8000-000000000001','50000001-0000-4000-8000-000000000001','{"conversationId":"60000002-0000-4000-8000-000000000002","requestId":"70000002-0000-4000-8000-000000000002","body":"race two","locale":"en","context":{"screen":"help"},"aiAvailable":true,"aiConsentVersion":1,"allowPublic":true}');
 SQL
 query="set role service_role; select public.support_command('claim',null,'50000001-0000-4000-8000-000000000001','{\"reservationYen\":500,\"model\":\"test\",\"aiAvailable\":true,\"allowPublic\":true}');"
 psql "$url" -X -v ON_ERROR_STOP=1 -q -c "$query" > "$root/race-a" &
@@ -41,7 +41,7 @@ SQL
 # A claim queued behind an operator pause must observe the committed pause.
 psql "$url" -X -v ON_ERROR_STOP=1 -q <<'SQL'
 set role service_role;
-select public.support_command('submit','50000001-0000-4000-8000-000000000001','50000001-0000-4000-8000-000000000001','{"conversationId":"60000003-0000-4000-8000-000000000003","requestId":"70000003-0000-4000-8000-000000000003","body":"pause race","locale":"en","context":{"screen":"help"},"aiAvailable":true,"allowPublic":true}');
+select public.support_command('submit','50000001-0000-4000-8000-000000000001','50000001-0000-4000-8000-000000000001','{"conversationId":"60000003-0000-4000-8000-000000000003","requestId":"70000003-0000-4000-8000-000000000003","body":"pause race","locale":"en","context":{"screen":"help"},"aiAvailable":true,"aiConsentVersion":1,"allowPublic":true}');
 SQL
 psql "$url" -X -v ON_ERROR_STOP=1 -q -c "begin; select pg_advisory_xact_lock(41023,extract(year from now() at time zone 'Asia/Tokyo')::int*100+extract(month from now() at time zone 'Asia/Tokyo')::int); update public.support_settings set paused=true; select pg_sleep(2) /* support_pause_race */; commit;" > "$root/pause" &
 pause_pid=$!

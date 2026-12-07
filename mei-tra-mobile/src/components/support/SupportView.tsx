@@ -16,6 +16,7 @@ import type {
   SupportConversation,
   SupportConversationPage,
 } from '@meitra/contracts/support';
+import { SUPPORT_AI_CONSENT_VERSION } from '@meitra/contracts/support';
 import { useAuth } from '@/context/AuthContext';
 import { useLocale } from '@/context/LocaleContext';
 import { getLocale, t as translate } from '@/i18n';
@@ -51,6 +52,7 @@ function SupportSession({ active = true, onClose }: Props) {
   const [text, setText] = useState('');
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [approvedDrafts, setApprovedDrafts] = useState<Set<string>>(new Set());
   const sending = useRef(false);
   const mutation = useRef(0);
   const selected = useRef<string | null>(null);
@@ -183,8 +185,13 @@ function SupportSession({ active = true, onClose }: Props) {
     drafts.current.set(selected.current ?? 'new', value);
     setText(value);
   };
+  const draftKey = current?.id ?? 'new';
+  const consentGranted =
+    current?.aiConsentVersion === SUPPORT_AI_CONSENT_VERSION ||
+    approvedDrafts.has(draftKey);
   const send = async () => {
     if (
+      !consentGranted ||
       sending.current ||
       selecting ||
       !text.trim() ||
@@ -210,6 +217,7 @@ function SupportSession({ active = true, onClose }: Props) {
       const c = await supportApi.submit(
         request.id,
         {
+          aiConsentVersion: SUPPORT_AI_CONSENT_VERSION,
           requestId: request.requestId,
           body: request.body,
           locale,
@@ -227,6 +235,11 @@ function SupportSession({ active = true, onClose }: Props) {
       drafts.current.delete(draftKey);
       pending.current.delete(draftKey);
       setText('');
+      setApprovedDrafts((previous) => {
+        const next = new Set(previous);
+        next.delete(draftKey);
+        return next;
+      });
     } catch {
       if (alive.current) setError(true);
     } finally {
@@ -430,6 +443,28 @@ function SupportSession({ active = true, onClose }: Props) {
       </ScrollView>
       {cap?.available && !selecting && (view === 'new' || current?.owned) && (
         <View style={styles.composer}>
+          {current?.aiConsentVersion !== SUPPORT_AI_CONSENT_VERSION && (
+            <Pressable
+              accessibilityRole="checkbox"
+              accessibilityLabel={t('aiConsent')}
+              accessibilityState={{ checked: consentGranted, disabled: busy }}
+              disabled={busy}
+              style={styles.consentRow}
+              onPress={() =>
+                setApprovedDrafts((previous) => {
+                  const next = new Set(previous);
+                  if (next.has(draftKey)) next.delete(draftKey);
+                  else next.add(draftKey);
+                  return next;
+                })
+              }
+            >
+              <Text style={styles.consentMark}>
+                {consentGranted ? '☑' : '☐'}
+              </Text>
+              <Text style={styles.consentText}>{t('aiConsent')}</Text>
+            </Pressable>
+          )}
           <View style={styles.inputRow}>
             <TextInput
               accessibilityLabel={t('message')}
@@ -446,7 +481,7 @@ function SupportSession({ active = true, onClose }: Props) {
               label={t(busy ? 'sending' : 'send')}
               text={t(busy ? 'sending' : 'sendLabel')}
               loading={busy}
-              disabled={busy || !text.trim()}
+              disabled={busy || !text.trim() || !consentGranted}
               onPress={() => void send()}
             />
           </View>
@@ -458,6 +493,14 @@ function SupportSession({ active = true, onClose }: Props) {
 }
 
 const styles = StyleSheet.create({
+  consentRow: {
+    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+  },
+  consentMark: { color: colors.gold, fontSize: 22, lineHeight: 24 },
+  consentText: { flex: 1, color: colors.text, fontSize: 14, lineHeight: 21 },
   wrap: { flex: 1, minHeight: 0 },
   chatHeader: {
     paddingHorizontal: 16,

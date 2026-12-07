@@ -747,6 +747,8 @@ export type Database = {
       };
       support_conversations: {
         Row: {
+          ai_consent_at: string | null;
+          ai_consent_version: number | null;
           created_at: string;
           id: string;
           locale: string;
@@ -755,6 +757,8 @@ export type Database = {
           user_id: string;
         };
         Insert: {
+          ai_consent_at?: string | null;
+          ai_consent_version?: number | null;
           created_at?: string;
           id: string;
           locale: string;
@@ -763,6 +767,8 @@ export type Database = {
           user_id: string;
         };
         Update: {
+          ai_consent_at?: string | null;
+          ai_consent_version?: number | null;
           created_at?: string;
           id?: string;
           locale?: string;

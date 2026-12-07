@@ -29,6 +29,7 @@ jest.mock('@/lib/api/support', () => ({
 const api = jest.mocked(supportApi);
 const conversation = {
   id: 'case',
+  aiConsentVersion: 1,
   preview: 'Saved feedback',
   owned: true,
   locale: 'en' as const,
@@ -71,9 +72,30 @@ it('starts with a focused composer, keeping history and detailed policy off the 
   );
   expect(api.list).not.toHaveBeenCalled();
   expect(screen.getByText('dataUseSummary.retention.body')).not.toBeVisible();
-  expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+  expect(screen.getByRole('checkbox', { name: 'aiConsent' })).not.toBeChecked();
   expect(screen.getByText('shortDisclosure')).toBeVisible();
   expect(screen.queryByText('Long privacy detail')).not.toBeInTheDocument();
+});
+it('requires an explicit choice before sending, and asks again for a new conversation', async () => {
+  api.submit.mockResolvedValue(conversation);
+  render(<SupportPanel />);
+  const input = await screen.findByRole('textbox');
+  fireEvent.change(input, { target: { value: 'Feedback' } });
+  expect(screen.getByRole('button', { name: 'send' })).toBeDisabled();
+  fireEvent.submit(input.closest('form')!);
+  expect(api.submit).not.toHaveBeenCalled();
+  const checkbox = screen.getByRole('checkbox', { name: 'aiConsent' });
+  fireEvent.click(checkbox);
+  fireEvent.click(checkbox);
+  fireEvent.submit(input.closest('form')!);
+  expect(api.submit).not.toHaveBeenCalled();
+  fireEvent.click(checkbox);
+  fireEvent.click(screen.getByRole('button', { name: 'send' }));
+  await screen.findByText('Saved feedback');
+  expect(api.submit.mock.calls[0][1].aiConsentVersion).toBe(1);
+  expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'write' }));
+  expect(screen.getByRole('checkbox', { name: 'aiConsent' })).not.toBeChecked();
 });
 it('preserves the draft and retry identity even after visiting history', async () => {
   api.submit
@@ -83,6 +105,7 @@ it('preserves the draft and retry identity even after visiting history', async (
   fireEvent.change(await screen.findByRole('textbox'), {
     target: { value: 'Feedback' },
   });
+  fireEvent.click(screen.getByRole('checkbox', { name: 'aiConsent' }));
   fireEvent.click(screen.getByRole('button', { name: 'send' }));
   await screen.findByRole('alert');
   expect(screen.getByRole('textbox')).toHaveValue('Feedback');
@@ -195,6 +218,7 @@ it('keeps a conversation in place, sends follow-ups on the same thread, and prev
   fireEvent.change(await screen.findByRole('textbox'), {
     target: { value: 'First question' },
   });
+  fireEvent.click(screen.getByRole('checkbox', { name: 'aiConsent' }));
   const send = screen.getByRole('button', { name: 'send' });
   fireEvent.click(send);
   fireEvent.click(send);

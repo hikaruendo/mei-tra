@@ -4,6 +4,8 @@ grant usage on schema private to service_role;
 create table public.support_conversations (
  id uuid primary key, user_id uuid not null references auth.users(id) on delete cascade,
  locale text not null check(locale in ('ja','en')), status text not null default 'unreviewed' check(status in ('unreviewed','planned','done')),
+ ai_consent_version integer check(ai_consent_version=1), ai_consent_at timestamptz,
+ constraint support_ai_consent_pair check((ai_consent_version is null)=(ai_consent_at is null)),
  created_at timestamptz not null default now(), updated_at timestamptz not null default now()
 );
 create index support_conversations_user on public.support_conversations(user_id,updated_at desc,id desc);
@@ -64,7 +66,7 @@ begin
 end $$;
 -- JSON projection never exposes owner IDs or expired answer bodies.
 create function private.support_conversation_json(p_id uuid,p_detail boolean default true) returns jsonb language sql stable security invoker set search_path='' as $$
- select jsonb_build_object('id',c.id,'locale',c.locale,'status',c.status,'createdAt',c.created_at,'updatedAt',c.updated_at,'preview',(select left(coalesce(case when pm.answer_expires_at>now() then pm.summary end,pm.body),100) from public.support_messages pm where pm.conversation_id=c.id and pm.expires_at>now() order by pm.seq desc limit 1))
+ select jsonb_build_object('id',c.id,'locale',c.locale,'status',c.status,'aiConsentVersion',c.ai_consent_version,'createdAt',c.created_at,'updatedAt',c.updated_at,'preview',(select left(coalesce(case when pm.answer_expires_at>now() then pm.summary end,pm.body),100) from public.support_messages pm where pm.conversation_id=c.id and pm.expires_at>now() order by pm.seq desc limit 1))
  || case when p_detail then jsonb_build_object('messages',coalesce((select jsonb_agg(jsonb_build_object(
  'id',m.id,'body',m.body,'context',m.context,'answer',case when m.answer_expires_at>now() then m.answer end,
  'summary',case when m.answer_expires_at>now() then m.summary end,'state',case when m.state in ('pending','running') and m.created_at<now()-interval '20 seconds' then 'unavailable' else m.state end,'createdAt',m.created_at,'expiresAt',m.expires_at) order by m.seq)
@@ -151,6 +153,11 @@ begin
   select * into c from public.support_conversations where id=cid for update;
   if not found or (c.user_id<>p_actor and not (is_operator and p_action in ('get','status'))) then raise exception 'support:not_found';end if;
   if p_action='submit' then
+   if p_data ? 'aiConsentVersion' and p_data->>'aiConsentVersion' is distinct from '1' then raise exception 'support:invalid';end if;
+   if c.ai_consent_version is distinct from 1 then
+    if p_data->>'aiConsentVersion' is distinct from '1' then raise exception 'support:consent_required';end if;
+    update public.support_conversations set ai_consent_version=1,ai_consent_at=now() where id=cid;
+   end if;
    mid:=(p_data->>'requestId')::uuid;
    select * into m from public.support_messages where id=mid;
    if found then
@@ -177,6 +184,9 @@ begin
    order by sm.seq for update of sm skip locked limit 1;
   if not found then return null;end if;
   select * into c from public.support_conversations where id=m.conversation_id;
+  if c.ai_consent_version is distinct from 1 then
+   update public.support_messages set state='unavailable' where id=m.id;return null;
+  end if;
   reserve:=case when settings.provider='local' then 0 else (p_data->>'reservationYen')::numeric end;
   select coalesce(sum(coalesce(actual_yen,reserved_yen)),0) into cost from public.support_ai_attempts where period=period_start;
   if settings.paused or cost>=900 or cost+reserve>900 or (coalesce(c.user_id<>p_operator,true) and not coalesce((p_data->>'allowPublic')::boolean,false)) or not coalesce((p_data->>(case when settings.provider='api' then 'aiAvailable' else 'localAvailable' end))::boolean,false) or not (coalesce(c.user_id=p_operator,false) or settings.rollout='all' or (settings.rollout='pilot' and c.user_id=any(settings.pilot_ids))) then
