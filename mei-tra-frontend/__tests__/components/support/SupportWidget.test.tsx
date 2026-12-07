@@ -9,7 +9,7 @@ jest.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({ user: mockUser, getAccessToken: mockToken }),
 }));
 jest.mock('@/hooks/useSupportAccess', () => ({
-  useSupportAccess: () => mockAvailable,
+  useSupportAccess: () => ({ available: mockAvailable, operator: false }),
 }));
 jest.mock('next-intl', () => ({
   useLocale: () => 'en',
