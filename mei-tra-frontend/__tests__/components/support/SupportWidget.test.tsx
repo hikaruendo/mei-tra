@@ -9,7 +9,7 @@ jest.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({ user: mockUser, getAccessToken: mockToken }),
 }));
 jest.mock('@/hooks/useSupportAccess', () => ({
-  useSupportAccess: () => mockAvailable,
+  useSupportAccess: () => ({ available: mockAvailable, operator: false }),
 }));
 jest.mock('next-intl', () => ({
   useLocale: () => 'en',
@@ -69,4 +69,32 @@ it('hides when unavailable and clears the previous account draft on account chan
       screen.queryByRole('button', { name: 'launcher' }),
     ).not.toBeInTheDocument(),
   );
+});
+
+it('refreshes the retained history when the chat dialog is reopened', async () => {
+  const conversation = {
+    id: 'feedback',
+    preview: 'Feedback',
+    locale: 'en' as const,
+    createdAt: '2026-12-07',
+    updatedAt: '2026-12-07',
+  };
+  api.list
+    .mockResolvedValueOnce({
+      conversations: [{ ...conversation, status: 'unreviewed' }],
+      nextCursor: null,
+    })
+    .mockResolvedValueOnce({
+      conversations: [{ ...conversation, status: 'done' }],
+      nextCursor: null,
+    });
+  render(<SupportWidget />);
+  fireEvent.click(screen.getByRole('button', { name: 'launcher' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'history' }));
+  await screen.findByText('status.unreviewed');
+  fireEvent.keyDown(document, { key: 'Escape' });
+  expect(api.list).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByRole('button', { name: 'launcher' }));
+  await screen.findByText('status.done');
+  expect(api.list).toHaveBeenCalledTimes(2);
 });

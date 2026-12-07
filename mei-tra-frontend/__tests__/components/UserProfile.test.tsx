@@ -4,9 +4,16 @@ import { UserProfile } from '@/components/profile/UserProfile';
 
 const signOutMock = jest.fn();
 const replaceMock = jest.fn();
+let mockSupportAccess = { available: false, operator: false };
+jest.mock('@/hooks/useSupportAccess', () => ({
+  useSupportAccess: () => mockSupportAccess,
+}));
 
 jest.mock('@/i18n/routing', () => ({
   useRouter: () => ({ replace: replaceMock }),
+  Link: ({ children, href, ...props }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => (
+    <a href={href} {...props}>{children}</a>
+  ),
 }));
 
 jest.mock('@/hooks/useAuth', () => ({
@@ -36,6 +43,7 @@ jest.mock('next-intl', () => ({
   useTranslations: () => {
     const labels: Record<string, string> = {
       title: 'プロフィール',
+      operator: '運営画面',
       edit: 'プロフィールを編集',
       profileLink: 'プロフィール',
       loading: 'プロフィールを読み込み中...',
@@ -59,6 +67,7 @@ jest.mock('@/components/auth/AuthModal', () => ({
 describe('UserProfile', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockSupportAccess = { available: false, operator: false };
     signOutMock.mockResolvedValue({ error: null });
   });
 
@@ -126,5 +135,22 @@ describe('UserProfile', () => {
     const profileButton = screen.getByRole('menuitem', { name: 'プロフィール' });
     expect(profileButton).toBeDisabled();
     expect(profileButton).toHaveAttribute('title', '対局中はこの操作を行えません');
+  });
+  it.each(['default', 'compact'] as const)('shows an operator entry in the %s profile menu only for an operator', (variant) => {
+    mockSupportAccess = { available: true, operator: true };
+    const view = render(<UserProfile variant={variant} />);
+    if (variant === 'compact') fireEvent.click(screen.getByRole('button', { name: /プロフィール/ }));
+    const entry = screen.getByRole(variant === 'compact' ? 'menuitem' : 'link', { name: '運営画面' });
+    expect(entry).toHaveAttribute('href', '/support/admin');
+    mockSupportAccess = { available: true, operator: false };
+    view.rerender(<UserProfile variant={variant} />);
+    expect(screen.queryByText('運営画面')).not.toBeInTheDocument();
+  });
+
+  it.each(['default', 'compact'] as const)('hides the operator entry during a game in the %s layout', (variant) => {
+    mockSupportAccess = { available: true, operator: true };
+    render(<UserProfile variant={variant} isGameInProgress />);
+    if (variant === 'compact') fireEvent.click(screen.getByRole('button', { name: /プロフィール/ }));
+    expect(screen.queryByText('運営画面')).not.toBeInTheDocument();
   });
 });

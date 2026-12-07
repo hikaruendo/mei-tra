@@ -1,13 +1,16 @@
-import type { SupportLocale } from '@contracts/support';
+import type { SupportLocale, SupportSubmission } from '@contracts/support';
+
 export interface ModelMessage {
   role: 'user' | 'assistant';
   content: string;
 }
+
 export interface GenerationInput {
   locale: SupportLocale;
   system: string;
   messages: ModelMessage[];
 }
+
 export interface GenerationResult {
   answer: string;
   summary: string;
@@ -15,12 +18,40 @@ export interface GenerationResult {
   inputTokens: number;
   outputTokens: number;
 }
-export interface GenerationAdapter {
-  generate(
-    input: GenerationInput,
-    signal: AbortSignal,
-  ): Promise<GenerationResult>;
+
+export interface SupportActor {
+  userId: string;
+  operatorId: string | null;
 }
+
+export interface SupportGenerationAvailability {
+  aiAvailable: boolean;
+  localAvailable: boolean;
+  allowPublic: boolean;
+}
+
+export interface SupportStoredSubmission
+  extends SupportSubmission,
+    SupportGenerationAvailability {
+  conversationId: string;
+}
+
+export interface SupportClaimOptions extends SupportGenerationAvailability {
+  reservationYen: number;
+  model: string;
+  localModel: string;
+}
+
+export type SupportCompletion = {
+  attemptId: string;
+  messageId: string;
+  dependencies: string[];
+  expiresAt: string;
+} & (
+  | { state: 'answered'; answer: string; summary: string; actualYen: number }
+  | { state: 'unavailable' }
+);
+
 export interface ClaimedMessage {
   redactions?: string[];
   attemptId: string;

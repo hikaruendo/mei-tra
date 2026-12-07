@@ -1,14 +1,28 @@
 # AIチャットの実装と運用
 
-ロビーから感想・不具合・改善要望を受け付ける。機能は既定で無効。現行の範囲は [ADR-0004](../../../docs/adr/0004-limit-ai-support-to-feedback-intake.md) と [設計](../../../docs/architecture/ai-player-support-design.md)。
+ロビーから感想・不具合・改善要望を受け付ける。機能は既定で無効。現行の範囲は [ADR-0004](../../docs/adr/0004-limit-ai-support-to-feedback-intake.md) と [設計](../../docs/architecture/ai-player-support-design.md)。
+
+## コードの読み方
+
+```text
+SupportModule
+  controllers/support.controller.ts → support.validation.ts
+  services/support.service.ts
+    → ISupportRepository → repositories/implementations/supabase-support.repository.ts
+    → ISupportModel → adapters/anthropic-support-model.ts / ollama-support-model.ts
+    → domain/support-prompt.ts / support-content.ts
+```
+
+受付・生成・停止の調整はService、DB操作はRepository、外部AI通信と出力の検証はAdapterが担当する。ServiceはDIされたinterfaceだけを使い、具象のDB・AI実装をimportしない。認可・同意・予算・保持期限の正本は既存のDB関数で、Repositoryの名前付き操作から呼び出す。参照資料は`src/knowledge/support.generated.json`へ生成する。
 
 ## 会話と保存
 
-- 内容が明確なら追加質問をせず受け止め、理解に必要な点が不明なときだけ1返信に短い質問を1つする。ルールは質問されたときに参照資料から説明する。
-- 通常の会話・AI回答・運営向け要約・対応状況・予算管理はDBを正本とする。DBへの入口は既存認証を通した `SupportRepository` のRPC。
+- 抽象的な要望では困った場面や期待する動きを1返信に短い質問1つで聞く。具体的な状況が分かれば聞き取りを終え、改善案や原因の特定はユーザーに求めない。思い出せない・回答を望まない場合も追加質問しない。ルールは質問されたときに参照資料から説明する。
+- 通常の会話・AI回答・運営向け要約・対応状況・予算管理はDBを正本とする。DBへの入口は既存認証を通した `ISupportRepository` のRPC。
 - 本文を保存してから自動回答を処理する。API停止・上限到達・AI失敗でも保存済みの受付を維持する。運営による個別返信機能はない。
 - 各会話の最初の送信前に、会話と画面情報をAnthropicへ送ることへの同意を確認する。同意の版と日時は会話に保存し、未同意の投稿と生成をDBで拒否する。過去の会話へ自動で同意を付与しない。
 - モデル比較用のAPI・S3保存・実会話の二次利用は設けない。会話をモデルの追加学習に使わない。
+- 対応状況は会話単位の`support_conversations.status`（`unreviewed` / `planned` / `done`）。Web・mobileの会話履歴に表示し、履歴を開き直すと最新の状態を取得する。状態を変えても通知・個別返信・会話の終了は行わず、追加投稿があると`unreviewed`へ戻す。
 
 ## 設定
 
@@ -26,7 +40,7 @@
 |`SUPPORT_LOCAL_APPROVED` / `SUPPORT_PUBLIC_LOCAL_URL`|常時稼働・到達性・回答品質を確認したローカルモデルを、公開回答の接続先に設定する場合に使用|
 |`SUPPORT_LOCAL_MODEL`|公開ローカル接続のモデル。既定`qwen3:8b`|
 
-運営画面 `/support/admin` の公開設定で、AI停止、公開範囲、接続先を変更する。非運営には導線を出さず、ページは404。DB既定は運営のみ・AI停止中。API失敗時にローカルへ自動で切り替えない。
+Webのプロフィールメニュー「運営画面」、またはお問い合わせ内「設定・データの取り扱い」から `/support/admin` へ入る。公開設定で、AI停止、公開範囲、接続先を変更する。非運営には導線を出さず、ページは404。DB既定は運営のみ・AI停止中。API失敗時にローカルへ自動で切り替えない。
 
 日本時間の1日20回までの生成、月800円警告・推定900円で新規生成停止、投稿から20秒の生成期限、同じ送信IDによる重複防止を行う。利用量の予約・停止設定の更新はDBロックで直列化する。
 
@@ -43,7 +57,7 @@
 - `npm run test:db:support` は隔離したローカルDBへ全migrationを適用し、本人分離・運営権限・期限・退会・予算・停止の同時実行を確認する。本番DBやlinked projectは使用しない。
 - `npm run db:types:check` で生成型の一致を確認する。
 - Web/mobileは型チェック・lint・関連テスト・build/export。Expo WebをiPhone/Android実機確認と扱わない。
-- 実AIの聞き取りは、明確なCOM強化要望、曖昧な並び替えの不満、追加情報の返答、肯定的な感想、一般ルール質問で確認する。不要な追加質問・実装の約束・要約への推測混入を確認する。
+- 実AIの聞き取りは、抽象的なCOM強化要望、具体的なCOMの挙動、曖昧な並び替えの不満、追加情報の返答、詳細を思い出せない返答、肯定的な感想、一般ルール質問で確認する。抽象的な要望を受付だけで終えず、具体的な状況が分かったら質問を終える。実装の約束・要約への推測混入も確認する。
 
 ## 停止と戻し方
 

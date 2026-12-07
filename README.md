@@ -22,7 +22,7 @@
 - `mei-tra-frontend/`: Next.js App Router の frontend。本番 UI、認証 UI、プロフィール、チュートリアルを持つ。`components/` は `game/`, `room/`, `shared/`, `auth/`, `social/` など feature 単位で整理している
 - `mei-tra-backend/`: NestJS backend。ゲーム進行、Socket.IO、profile API、game-history API、chat API、Supabase 永続化を持つ
 - `contracts/`: frontend / backend が共有する transport 契約。REST DTO と Socket.IO payload のみを置く
-- AI相談窓口（既定で無効）: [構成・設定・保持期限・削除](mei-tra-backend/src/support/README.md)
+- AI相談窓口（既定で無効）: [構成・設定・保持期限・削除](mei-tra-backend/docs/support.md)
 - `docs/developer-guide/`: 現行 `main` を読むための開発者向けドキュメント群
 - `docs/architecture/game-core-design-and-realtime-scaling.md`: domain層を中心にゲームルール周辺を厚く守る設計方針と realtime 接続数の判断ライン
 

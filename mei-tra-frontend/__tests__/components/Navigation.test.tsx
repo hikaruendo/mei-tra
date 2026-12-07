@@ -2,7 +2,9 @@ import type React from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { Navigation } from '@/components/layout/Navigation';
 
-jest.mock('@/hooks/useSupportAccess', () => ({ useSupportAccess: () => false }));
+jest.mock('@/hooks/useSupportAccess', () => ({
+  useSupportAccess: () => ({ available: false, operator: false }),
+}));
 
 const replaceMock = jest.fn();
 const setThemePreferenceMock = jest.fn();

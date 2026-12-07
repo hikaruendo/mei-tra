@@ -1,5 +1,5 @@
-import { safeSupportContent } from './support-safety';
 import {
+  Inject,
   Injectable,
   Logger,
   NotFoundException,
@@ -9,42 +9,40 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { Interval } from '@nestjs/schedule';
 import type {
-  SupportAdministration,
   SupportCapabilities,
   SupportConversationCursor,
-  SupportConversationPage,
-  SupportConversation,
   SupportSettings,
   SupportStatus,
   SupportSubmission,
 } from '@contracts/support';
 import type { AuthenticatedUser } from '../types/user.types';
-import { SupportRepository } from './support.repository';
-import { AnthropicSupportModel, OllamaSupportModel } from './support-model';
-import { buildSupportInput, validReferences } from './support-knowledge';
-import type { ClaimedMessage, GenerationResult } from '../types/support.types';
+import type { ISupportRepository } from '../repositories/interfaces/support.repository.interface';
+import type { ISupportModel } from './interfaces/support-model.interface';
+import { buildSupportInput, validReferences } from '../domain/support-prompt';
+import { safeSupportContent } from '../domain/support-content';
+import type { GenerationResult, SupportActor } from '../types/support.types';
+
 @Injectable()
 export class SupportService {
   private readonly logger = new Logger(SupportService.name);
   private warningAt = 0;
-  private warn() {
-    if (Date.now() - this.warningAt > 300000) {
-      this.warningAt = Date.now();
-      this.logger.warn(
-        'Support background operation unavailable; pending work will be checked again',
-      );
-    }
-  }
   private processing = false;
   private maintaining = false;
+
   constructor(
-    private readonly repository: SupportRepository,
+    @Inject('ISupportRepository')
+    private readonly repository: ISupportRepository,
     private readonly config: ConfigService,
-    private readonly api: AnthropicSupportModel,
+    @Inject('ISupportApiModel')
+    private readonly api: ISupportModel,
+    @Inject('ISupportLocalModel')
+    private readonly local: ISupportModel,
   ) {}
+
   private get enabled() {
     return this.config.get<string>('SUPPORT_ENABLED') === 'true';
   }
+
   private get operator(): string | null {
     const id = this.config.get<string>('SUPPORT_OPERATOR_USER_ID') || '';
     return /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(
@@ -53,65 +51,63 @@ export class SupportService {
       ? id
       : null;
   }
+
   private get rate() {
     const n = Number(this.config.get<string>('SUPPORT_YEN_PER_USD') || '160');
     return Number.isFinite(n) && n >= 100 && n <= 1000 ? n : 1000;
   }
+
   private get modelConfigured() {
     return this.api.configured && this.api.model === 'claude-haiku-5-5';
   }
+
   private get localConfigured() {
-    return (
-      this.config.get<string>('SUPPORT_LOCAL_APPROVED') === 'true' &&
-      Boolean(this.config.get<string>('SUPPORT_PUBLIC_LOCAL_URL'))
-    );
+    return this.local.configured;
   }
+
   private get publicReady() {
     return this.config.get<string>('SUPPORT_PUBLIC_READY') === 'true';
   }
+
   private reservation() {
     return ((16000 * 0.1 + 1200 * 0.5) / 1000000) * this.rate;
   }
+
   private actual(result: GenerationResult) {
     return (
       ((result.inputTokens * 0.1 + result.outputTokens * 0.5) / 1000000) *
       this.rate
     );
   }
-  private call<T>(
-    action: string,
-    user: AuthenticatedUser | null,
-    data: Record<string, unknown> = {},
-  ) {
-    return this.repository.command<T>(
-      action,
-      user?.id ?? null,
-      this.operator,
-      data,
-    );
+
+  private actor(user: AuthenticatedUser): SupportActor {
+    return { userId: user.id, operatorId: this.operator };
   }
+
   private requireOperator(user: AuthenticatedUser) {
     if (user.isAnonymous || !this.operator || user.id !== this.operator)
       throw new ForbiddenException('Operator access required');
   }
+
   async capabilities(user: AuthenticatedUser): Promise<SupportCapabilities> {
     const operator = Boolean(
       this.operator && user.id === this.operator && !user.isAnonymous,
     );
     if (!this.enabled) return { available: false, operator };
-    return this.call('capabilities', user);
+    return this.repository.getCapabilities(this.actor(user));
   }
+
   list(user: AuthenticatedUser, cursor?: SupportConversationCursor) {
-    return this.call<SupportConversationPage>('list', user, {
-      cursor: cursor ?? null,
-    });
+    return this.repository.listConversations(this.actor(user), cursor);
   }
+
   get(id: string, user: AuthenticatedUser) {
-    return this.call<SupportConversation>('get', user, { conversationId: id });
+    return this.repository.getConversation(this.actor(user), id);
   }
+
   async submit(id: string, input: SupportSubmission, user: AuthenticatedUser) {
     if (!this.enabled) throw new NotFoundException('Support unavailable');
-    const result = await this.call<SupportConversation>('submit', user, {
+    const result = await this.repository.submitMessage(this.actor(user), {
       ...input,
       conversationId: id,
       aiAvailable: this.modelConfigured && safeSupportContent(input.body),
@@ -121,19 +117,20 @@ export class SupportService {
     void this.process().catch(() => undefined);
     return result;
   }
+
   admin(user: AuthenticatedUser) {
     this.requireOperator(user);
-    return this.call<SupportAdministration>('admin', user);
+    return this.repository.getAdministration(this.actor(user));
   }
+
   adminConversations(
     user: AuthenticatedUser,
     cursor?: SupportConversationCursor,
   ) {
     this.requireOperator(user);
-    return this.call<SupportConversationPage>('admin_list', user, {
-      cursor: cursor ?? null,
-    });
+    return this.repository.listOperatorConversations(this.actor(user), cursor);
   }
+
   settings(settings: SupportSettings, user: AuthenticatedUser) {
     this.requireOperator(user);
     if (settings.rollout !== 'operators' && !this.publicReady)
@@ -145,25 +142,23 @@ export class SupportService {
         throw new BadRequestException('Local model not approved');
       }
     }
-    return this.call<SupportAdministration>('settings', user, { ...settings });
+    return this.repository.updateSettings(this.actor(user), settings);
   }
+
   status(id: string, status: SupportStatus, user: AuthenticatedUser) {
     this.requireOperator(user);
-    return this.call<SupportConversation>('status', user, {
-      conversationId: id,
-      status,
-    });
+    return this.repository.updateStatus(this.actor(user), id, status);
   }
+
   @Interval(1000)
   async process(): Promise<void> {
     if (!this.enabled || this.processing) return;
     this.processing = true;
     try {
-      const job = await this.call<ClaimedMessage | null>('claim', null, {
+      const job = await this.repository.claimMessage(this.operator, {
         reservationYen: this.reservation(),
         model: this.api.model,
-        localModel:
-          this.config.get<string>('SUPPORT_LOCAL_MODEL') || 'qwen3:8b',
+        localModel: this.local.model,
         aiAvailable: this.modelConfigured,
         localAvailable: this.localConfigured,
         allowPublic: this.publicReady,
@@ -192,7 +187,7 @@ export class SupportService {
           !validReferences(result.references, job.locale)
         )
           throw new Error('invalid_references');
-        await this.call('complete', null, {
+        await this.repository.completeMessage(this.operator, {
           attemptId: job.attemptId,
           messageId: job.messageId,
           state: 'answered',
@@ -204,7 +199,7 @@ export class SupportService {
         });
       } catch {
         // Unknown/invalid provider outcomes retain their reservation; never silently retry.
-        await this.call('complete', null, {
+        await this.repository.completeMessage(this.operator, {
           attemptId: job.attemptId,
           messageId: job.messageId,
           state: 'unavailable',
@@ -218,25 +213,31 @@ export class SupportService {
       this.processing = false;
     }
   }
+
   private localModel() {
-    const url = this.config.get<string>('SUPPORT_PUBLIC_LOCAL_URL');
-    if (!url || this.config.get<string>('SUPPORT_LOCAL_APPROVED') !== 'true')
-      throw new Error('local_not_approved');
-    return new OllamaSupportModel(
-      url,
-      this.config.get<string>('SUPPORT_LOCAL_MODEL') || 'qwen3:8b',
-    );
+    if (!this.local.configured) throw new Error('local_not_approved');
+    return this.local;
   }
+
   @Interval(10000)
   async maintenance(): Promise<void> {
     if (!this.enabled || this.maintaining) return;
     this.maintaining = true;
     try {
-      await this.call('cleanup', null);
+      await this.repository.cleanup(this.operator);
     } catch {
       this.warn();
     } finally {
       this.maintaining = false;
+    }
+  }
+
+  private warn() {
+    if (Date.now() - this.warningAt > 300000) {
+      this.warningAt = Date.now();
+      this.logger.warn(
+        'Support background operation unavailable; pending work will be checked again',
+      );
     }
   }
 }

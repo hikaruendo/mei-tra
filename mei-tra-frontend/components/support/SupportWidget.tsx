@@ -8,7 +8,7 @@ import styles from './SupportPanel.module.scss';
 
 export function SupportWidget() {
   const { user } = useAuth();
-  const available = useSupportAccess();
+  const { available } = useSupportAccess();
   return available && user ? <WidgetSession key={user.id} /> : null;
 }
 function WidgetSession() {

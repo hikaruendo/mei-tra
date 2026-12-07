@@ -10,6 +10,7 @@ import { SupabaseGameHistoryRepository } from './implementations/supabase-game-h
 import { SupabaseRoomMembershipRepository } from './implementations/supabase-room-membership.repository';
 import { SupabaseLeaderboardRepository } from './implementations/supabase-leaderboard.repository';
 import { SupabaseService } from '../database/supabase.service';
+import { SupabaseSupportRepository } from './implementations/supabase-support.repository';
 
 @Module({
   imports: [DatabaseModule],
@@ -55,6 +56,10 @@ import { SupabaseService } from '../database/supabase.service';
       provide: 'ILeaderboardRepository',
       useClass: SupabaseLeaderboardRepository,
     },
+    {
+      provide: 'ISupportRepository',
+      useClass: SupabaseSupportRepository,
+    },
   ],
   exports: [
     'SUPABASE_CLIENT',
@@ -67,6 +72,7 @@ import { SupabaseService } from '../database/supabase.service';
     'IGameHistoryRepository',
     'IRoomMembershipRepository',
     'ILeaderboardRepository',
+    'ISupportRepository',
   ],
 })
 export class RepositoriesModule {}

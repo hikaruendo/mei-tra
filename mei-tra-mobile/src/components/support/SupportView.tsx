@@ -15,6 +15,7 @@ import type {
   SupportCapabilities,
   SupportConversation,
   SupportConversationPage,
+  SupportConversationCursor,
 } from '@meitra/contracts/support';
 import { SUPPORT_AI_CONSENT_VERSION } from '@meitra/contracts/support';
 import { useAuth } from '@/context/AuthContext';
@@ -46,7 +47,7 @@ function SupportSession({ active = true, onClose }: Props) {
   const [view, setView] = useState<'new' | 'history' | 'thread'>('new');
   const [page, setPage] = useState<SupportConversationPage | null>(null);
   const [historyBusy, setHistoryBusy] = useState(false);
-  const historyFlight = useRef(false);
+  const historyRequest = useRef<AbortController | null>(null);
   const [current, setCurrent] = useState<SupportConversation | null>(null);
   const [selecting, setSelecting] = useState(false);
   const [text, setText] = useState('');
@@ -111,37 +112,60 @@ function SupportSession({ active = true, onClose }: Props) {
       subscription.remove();
     };
   }, [active, view, current?.id, token]);
-  const loadHistory = async (more = false) => {
-    if (historyFlight.current) return;
-    const cursor = more ? page?.nextCursor : null;
-    if (more && !cursor) return;
-    historyFlight.current = true;
-    setHistoryBusy(true);
-    setError(false);
-    try {
-      const next = await supportApi.list(await token(), cursor);
-      if (alive.current)
-        setPage((previous) =>
-          more && previous
-            ? {
-                ...next,
-                conversations: [
-                  ...previous.conversations,
-                  ...next.conversations.filter(
-                    (c) =>
-                      !previous.conversations.some((old) => old.id === c.id),
-                  ),
-                ],
-              }
-            : next,
+  const loadHistory = useCallback(
+    async (cursor: SupportConversationCursor | null = null) => {
+      if (historyRequest.current) return;
+      const controller = new AbortController();
+      historyRequest.current = controller;
+      setHistoryBusy(true);
+      setError(false);
+      try {
+        const accessToken = await token();
+        if (controller.signal.aborted) return;
+        const next = await supportApi.list(
+          accessToken,
+          cursor,
+          controller.signal,
         );
-    } catch {
-      if (alive.current) setError(true);
-    } finally {
-      historyFlight.current = false;
+        if (alive.current && !controller.signal.aborted)
+          setPage((previous) =>
+            cursor && previous
+              ? {
+                  ...next,
+                  conversations: [
+                    ...previous.conversations,
+                    ...next.conversations.filter(
+                      (c) =>
+                        !previous.conversations.some(
+                          (old) => old.id === c.id,
+                        ),
+                    ),
+                  ],
+                }
+              : next,
+          );
+      } catch {
+        if (alive.current && !controller.signal.aborted) setError(true);
+      } finally {
+        if (historyRequest.current === controller) {
+          historyRequest.current = null;
+          if (alive.current) setHistoryBusy(false);
+        }
+      }
+    },
+    [token],
+  );
+
+  useEffect(() => {
+    if (!active || view !== 'history') return;
+    void loadHistory();
+    return () => {
+      historyRequest.current?.abort();
+      historyRequest.current = null;
       if (alive.current) setHistoryBusy(false);
-    }
-  };
+    };
+  }, [active, view, loadHistory]);
+
   const navigate = (next: 'new' | 'history' | 'thread') => {
     setView(next);
     follow.current = true;
@@ -162,7 +186,7 @@ function SupportSession({ active = true, onClose }: Props) {
     setSelecting(false);
     navigate('history');
     setError(false);
-    void loadHistory();
+    if (active && view === 'history') void loadHistory();
   };
   const choose = async (id: string) => {
     if (sending.current) return;
@@ -347,9 +371,14 @@ function SupportSession({ active = true, onClose }: Props) {
                   <Text style={styles.rowTitle} numberOfLines={2}>
                     {c.preview || t('untitled')}
                   </Text>
-                  <Text style={styles.hint}>
-                    {new Date(c.updatedAt).toLocaleDateString(locale)}
-                  </Text>
+                  <View style={styles.rowMeta}>
+                    <Text style={styles.hint}>
+                      {new Date(c.updatedAt).toLocaleDateString(locale)}
+                    </Text>
+                    <Text style={styles.badge}>
+                      {t(`status.${c.status}`)}
+                    </Text>
+                  </View>
                 </View>
                 <Text style={styles.chevron}>›</Text>
               </Pressable>
@@ -358,7 +387,7 @@ function SupportSession({ active = true, onClose }: Props) {
               <Button
                 variant="secondary"
                 disabled={historyBusy}
-                onPress={() => void loadHistory(true)}
+                onPress={() => void loadHistory(page?.nextCursor ?? null)}
               >
                 {t(historyBusy ? 'loading' : 'loadMore')}
               </Button>

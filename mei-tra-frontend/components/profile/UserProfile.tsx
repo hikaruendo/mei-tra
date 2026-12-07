@@ -8,6 +8,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useRouter } from '@/i18n/routing';
 import { UserIcon } from '@/components/icons/UIIcons';
+import { SupportAdminLink } from '@/components/support/SupportAdminLink';
 import styles from './UserProfile.module.scss';
 
 interface UserProfileProps {
@@ -244,6 +245,13 @@ export function UserProfile({ variant = 'default', isGameInProgress = false }: U
                   {t('profileLink')}
                 </Link>
               )}
+              {!isGameInProgress && (
+                <SupportAdminLink
+                  className={styles.compactActionLink}
+                  onClick={closeCompactMenu}
+                  role="menuitem"
+                />
+              )}
               <button
                 type="button"
                 role="menuitem"
@@ -281,6 +289,8 @@ export function UserProfile({ variant = 'default', isGameInProgress = false }: U
           {profileEditContent}
         </Link>
       )}
+
+      {!isGameInProgress && <SupportAdminLink className={styles.operatorLink} />}
 
       <button
         onClick={requestSignOut}
