@@ -259,11 +259,12 @@
     "notFound": "This player’s profile is unavailable.",
     "error": "Could not load the player profile. Please try again later.",
     "recordTitle": "Human match record",
-    "hint": "Results from matches started by four human players.",
+    "hint": "Completed matches started by four human players are counted separately for each mode. Leaving without being back on your starting team at match end counts as a loss.",
     "matches": "Matches",
     "wins": "Wins",
     "losses": "Losses",
-    "winRate": "Win rate"
+    "winRate": "Win rate",
+    "calculation": "Win rate = wins ÷ eligible matches × 100, displayed to one decimal place. Losses = eligible matches − wins. With no matches, win rate is shown as “—”."
   },
   "leaderboard": {
     "title": "Leaderboard",
@@ -275,10 +276,10 @@
     "empty": "No players qualify yet",
     "record": "{wins} wins / {games} matches",
     "myRank": "Your rank: {rank} ({wins} wins / {games} matches)",
-    "guestNote": "Guest results are saved. Register your account to appear on the leaderboard.",
-    "guestProgress": "Eligible matches: {games}. Play {remaining} more and register to appear.",
-    "progress": "Your eligible matches: {games}. {remaining} more to qualify.",
-    "unlisted": "Eligible matches: {games}. You meet the requirement but are not listed right now."
+    "guestNote": "Register your account to include your saved eligible results on the leaderboard.",
+    "unlisted": "Eligible matches: {games}. You are not listed on the leaderboard right now.",
+    "noGames": "No eligible match results yet.",
+    "calculation": "Win rate = wins ÷ eligible matches × 100, displayed to one decimal place. The top 100 players are ordered by unrounded win rate; equal rates share a rank."
   },
   "rooms": {
     "loadingAccount": "Loading your account",
@@ -518,7 +519,14 @@
     "language": "Language",
     "languageSystem": "Follow device setting",
     "languageJa": "日本語",
-    "languageEn": "English"
+    "languageEn": "English",
+    "cumulativeTitle": "Overall record",
+    "gamesPlayed": "Matches played",
+    "wins": "Wins",
+    "winRate": "Win rate",
+    "totalScore": "Total score",
+    "cumulativeExplanation": "Completed matches, including COM games, are combined across both modes. A win is counted when your team wins at match end. Win rate = wins ÷ matches × 100. Total score is the sum of your team’s final score in each match.",
+    "cumulativeUnavailable": "Your overall record is not available yet. Please reopen this screen to retry."
   },
   "connection": {
     "connected": "Connected",

@@ -29,6 +29,7 @@ export default function PublicPlayerProfileScreen() {
         </SettingsCard>
         <Text accessibilityRole="header" style={styles.title}>{t('publicProfile.recordTitle')}</Text>
         <Text style={styles.message}>{t('publicProfile.hint')}</Text>
+        <Text style={styles.message}>{t('publicProfile.calculation')}</Text>
         {GAME_MODES.map((mode) => {
           const record = profile.records[mode];
           const rows = [['matches', record.gamesPlayed], ['wins', record.gamesWon], ['losses', record.gamesLost], ['winRate', record.gamesPlayed ? `${record.winRate.toFixed(1)}%` : '—']] as const;

@@ -10,22 +10,15 @@ export const LEADERBOARD_MODE_LABEL_KEYS = {
 /** What the viewer is told about their own standing: a key under `leaderboard.` and its values. */
 export type LeaderboardStandingMessage =
   | { key: 'myRank'; values: { rank: number; wins: number; games: number } }
-  | { key: 'progress'; values: { games: number; remaining: number } }
   | { key: 'unlisted'; values: { games: number } }
-  | { key: 'guestNote'; values: { minimumGames: number } }
-  | { key: 'guestProgress'; values: { games: number; remaining: number } };
+  | { key: 'noGames' | 'guestNote'; values: Record<string, never> };
 
 export function describeLeaderboardStanding(
   leaderboard: LeaderboardResponse,
   isGuest: boolean,
 ): LeaderboardStandingMessage {
+  if (isGuest) return { key: 'guestNote', values: {} };
   const games = leaderboard.me?.gamesPlayed ?? 0;
-  const remaining = Math.max(0, leaderboard.minimumGames - games);
-  if (isGuest) {
-    return remaining === 0
-      ? { key: 'guestNote', values: { minimumGames: leaderboard.minimumGames } }
-      : { key: 'guestProgress', values: { games, remaining } };
-  }
   if (leaderboard.me?.rank) {
     return {
       key: 'myRank',
@@ -36,7 +29,7 @@ export function describeLeaderboardStanding(
       },
     };
   }
-  return remaining === 0
-    ? { key: 'unlisted', values: { games } }
-    : { key: 'progress', values: { games, remaining } };
+  return games === 0
+    ? { key: 'noGames', values: {} }
+    : { key: 'unlisted', values: { games } };
 }

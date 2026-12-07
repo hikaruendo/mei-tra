@@ -84,6 +84,9 @@ const mapProfile = (
     cardDesign: normalizeCardDesign(record.preferences.cardDesign),
     handSortDirection: normalizeHandSortDirection(record.preferences.handSortDirection),
     displayName: record.displayName,
+    gamesPlayed: record.gamesPlayed,
+    gamesWon: record.gamesWon,
+    totalScore: record.totalScore,
     username: record.username,
     avatarUrl: record.avatarUrl,
     sound:
