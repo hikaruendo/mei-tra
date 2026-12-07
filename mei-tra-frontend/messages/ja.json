@@ -1245,6 +1245,8 @@
     "save": "保存",
     "privacyUpdated": "最終更新：2026年12月",
     "screen": "送信元",
+    "sender": "投稿者",
+    "playerProfile": "投稿者のプロフィールを見る",
     "summary": "AIの要約",
     "intro": "遊んでいて気になったことや、こうなったら嬉しいことを教えてください。短い一言でも大丈夫です。",
     "shortDisclosure": "文面はAnthropicに送信します。AIは誤ることがあります。個人情報は入力しないでください。",

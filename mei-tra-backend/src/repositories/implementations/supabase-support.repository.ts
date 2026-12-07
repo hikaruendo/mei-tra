@@ -45,13 +45,19 @@ export class SupabaseSupportRepository implements ISupportRepository {
     });
   }
 
-  getConversation(
+  async getConversation(
     actor: SupportActor,
     conversationId: string,
   ): Promise<SupportConversation> {
-    return this.command('get', actor.userId, actor.operatorId, {
-      conversationId,
-    });
+    const conversation = await this.command<SupportConversation>(
+      'get',
+      actor.userId,
+      actor.operatorId,
+      {
+        conversationId,
+      },
+    );
+    return this.withOperatorAuthor(actor, conversation);
   }
 
   submitMessage(
@@ -83,15 +89,41 @@ export class SupabaseSupportRepository implements ISupportRepository {
     });
   }
 
-  updateStatus(
+  async updateStatus(
     actor: SupportActor,
     conversationId: string,
     status: SupportStatus,
   ): Promise<SupportConversation> {
-    return this.command('status', actor.userId, actor.operatorId, {
-      conversationId,
-      status,
-    });
+    const conversation = await this.command<SupportConversation>(
+      'status',
+      actor.userId,
+      actor.operatorId,
+      {
+        conversationId,
+        status,
+      },
+    );
+    return this.withOperatorAuthor(actor, conversation);
+  }
+
+  private async withOperatorAuthor(
+    actor: SupportActor,
+    conversation: SupportConversation,
+  ): Promise<SupportConversation> {
+    // The RPC above authorizes the account and conversation before this read.
+    // Derive the link from the canonical owner; never copy it into messages or AI input.
+    if (!actor.operatorId || actor.userId !== actor.operatorId)
+      return conversation;
+    const { data, error } = await this.database.client
+      .from('support_conversations')
+      .select('user_id')
+      .eq('id', conversation.id)
+      .maybeSingle();
+    if (error)
+      throw new ServiceUnavailableException('Support storage unavailable');
+    return data
+      ? { ...conversation, authorUserId: data.user_id }
+      : conversation;
   }
 
   claimMessage(

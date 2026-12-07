@@ -10,12 +10,14 @@ import { ConfigService } from '@nestjs/config';
 import { Interval } from '@nestjs/schedule';
 import type {
   SupportCapabilities,
+  SupportConversation,
   SupportConversationCursor,
   SupportSettings,
   SupportStatus,
   SupportSubmission,
 } from '@contracts/support';
 import type { AuthenticatedUser } from '../types/user.types';
+import type { IIdentityProvider } from '../identity/interfaces/identity-provider.interface';
 import type { ISupportRepository } from '../repositories/interfaces/support.repository.interface';
 import type { ISupportModel } from './interfaces/support-model.interface';
 import { buildSupportInput, validReferences } from '../domain/support-prompt';
@@ -37,6 +39,8 @@ export class SupportService {
     private readonly api: ISupportModel,
     @Inject('ISupportLocalModel')
     private readonly local: ISupportModel,
+    @Inject('IIdentityProvider')
+    private readonly identities: IIdentityProvider,
   ) {}
 
   private get enabled() {
@@ -101,8 +105,12 @@ export class SupportService {
     return this.repository.listConversations(this.actor(user), cursor);
   }
 
-  get(id: string, user: AuthenticatedUser) {
-    return this.repository.getConversation(this.actor(user), id);
+  async get(id: string, user: AuthenticatedUser) {
+    const conversation = await this.repository.getConversation(
+      this.actor(user),
+      id,
+    );
+    return this.withPublicProfile(conversation);
   }
 
   async submit(id: string, input: SupportSubmission, user: AuthenticatedUser) {
@@ -145,9 +153,28 @@ export class SupportService {
     return this.repository.updateSettings(this.actor(user), settings);
   }
 
-  status(id: string, status: SupportStatus, user: AuthenticatedUser) {
+  async status(id: string, status: SupportStatus, user: AuthenticatedUser) {
     this.requireOperator(user);
-    return this.repository.updateStatus(this.actor(user), id, status);
+    const conversation = await this.repository.updateStatus(
+      this.actor(user),
+      id,
+      status,
+    );
+    return this.withPublicProfile(conversation);
+  }
+
+  private async withPublicProfile(
+    conversation: SupportConversation,
+  ): Promise<SupportConversation> {
+    if (!conversation.authorUserId) return conversation;
+    const identity = await this.identities.findUserById(
+      conversation.authorUserId,
+    );
+    // Public player profiles are available only for registered, existing accounts.
+    if (identity && !identity.isAnonymous) return conversation;
+    const visible = { ...conversation };
+    delete visible.authorUserId;
+    return visible;
   }
 
   @Interval(1000)
