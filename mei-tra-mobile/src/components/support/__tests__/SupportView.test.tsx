@@ -30,6 +30,7 @@ type Renderer = {
     findAllByType: (type: unknown) => Node[];
     findAllByProps: (props: Record<string, unknown>) => Node[];
   };
+  update: (node: React.ReactNode) => void;
   unmount: () => void;
 };
 const textOf = (node: Node | string): string =>
@@ -227,7 +228,7 @@ it('keeps the initial screen focused and loads history only when requested', asy
   expect(text).toContain(t('support.shortDisclosure'));
   expect(text).not.toContain(t('support.retention'));
   await press(t('support.history'));
-  expect(api.list).toHaveBeenCalledWith('test-session', null);
+  expect(api.list).toHaveBeenCalledWith('test-session', null, expect.any(AbortSignal));
 });
 it('pages to and opens an older conversation', async () => {
   const cursor = { id: 'boundary', updatedAt: '2026-12-01T00:00:00.123456Z' };
@@ -271,4 +272,94 @@ it('summarizes data use in two points and opens the full policy inside the app',
   expect(text).not.toContain(t('support.privacyParagraphs.0'));
   await press(t('support.readPrivacy'));
   expect(mockPush).toHaveBeenCalledWith('/settings/privacy');
+});
+
+it('refreshes history status when the retained chat is closed and reopened', async () => {
+  const conversation = {
+    id: 'feedback',
+    preview: 'My feedback',
+    locale: 'en' as const,
+    createdAt: '2026-12-07',
+    updatedAt: '2026-12-07',
+  };
+  api.list
+    .mockResolvedValueOnce({
+      conversations: [{ ...conversation, status: 'unreviewed' }],
+      nextCursor: null,
+    })
+    .mockResolvedValueOnce({
+      conversations: [{ ...conversation, status: 'done' }],
+      nextCursor: null,
+    });
+  await act(async () => {
+    view = TestRenderer.create(
+      <SupportView active />,
+    ) as unknown as Renderer;
+  });
+  await press(t('support.history'));
+  expect(
+    textOf(
+      view.root.findAllByProps({ testID: 'support-history-feedback' })[0],
+    ),
+  ).toContain(t('support.status.unreviewed'));
+  await act(async () => view.update(<SupportView active={false} />));
+  expect(api.list).toHaveBeenCalledTimes(1);
+  await act(async () => view.update(<SupportView active />));
+  expect(api.list).toHaveBeenCalledTimes(2);
+  expect(
+    textOf(
+      view.root.findAllByProps({ testID: 'support-history-feedback' })[0],
+    ),
+  ).toContain(t('support.status.done'));
+});
+
+it('ignores an old history response that arrives after closing and reopening', async () => {
+  const conversation = {
+    id: 'feedback',
+    locale: 'en' as const,
+    createdAt: '2026-12-07',
+    updatedAt: '2026-12-07',
+  };
+  let finishOld!: (page: Awaited<ReturnType<typeof api.list>>) => void;
+  api.list
+    .mockReturnValueOnce(
+      new Promise((resolve) => {
+        finishOld = resolve;
+      }),
+    )
+    .mockResolvedValueOnce({
+      conversations: [{ ...conversation, status: 'done' }],
+      nextCursor: null,
+    });
+  await act(async () => {
+    view = TestRenderer.create(
+      <SupportView active />,
+    ) as unknown as Renderer;
+  });
+  await press(t('support.history'));
+  await act(async () => view.update(<SupportView active={false} />));
+  await act(async () => view.update(<SupportView active />));
+  expect(api.list).toHaveBeenCalledTimes(2);
+  await act(async () =>
+    finishOld({
+      conversations: [{ ...conversation, status: 'unreviewed' }],
+      nextCursor: null,
+    }),
+  );
+  const row = view.root.findAllByProps({
+    testID: 'support-history-feedback',
+  })[0];
+  expect(textOf(row)).toContain(t('support.status.done'));
+  expect(textOf(row)).not.toContain(t('support.status.unreviewed'));
+});
+
+it('does not fetch history when reopening the composer', async () => {
+  await act(async () => {
+    view = TestRenderer.create(
+      <SupportView active />,
+    ) as unknown as Renderer;
+  });
+  await act(async () => view.update(<SupportView active={false} />));
+  await act(async () => view.update(<SupportView active />));
+  expect(api.list).not.toHaveBeenCalled();
 });

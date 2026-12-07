@@ -5,6 +5,7 @@ import type {
   SupportCapabilities,
   SupportConversation,
   SupportConversationPage,
+  SupportConversationCursor,
 } from '@contracts/support';
 import { SUPPORT_AI_CONSENT_VERSION } from '@contracts/support';
 import { useAuth } from '@/contexts/AuthContext';
@@ -33,7 +34,7 @@ function SupportPanelSession({ active = true }: Props) {
   const [view, setView] = useState<'new' | 'history' | 'thread'>('new');
   const [page, setPage] = useState<SupportConversationPage | null>(null);
   const [historyBusy, setHistoryBusy] = useState(false);
-  const historyFlight = useRef(false);
+  const historyRequest = useRef<AbortController | null>(null);
   const [current, setCurrent] = useState<SupportConversation | null>(null);
   const [selecting, setSelecting] = useState(false);
   const [text, setText] = useState('');
@@ -114,37 +115,60 @@ function SupportPanelSession({ active = true }: Props) {
     lastMessage?.answer,
     busy,
   ]);
-  const loadHistory = async (more = false) => {
-    if (historyFlight.current) return;
-    const cursor = more ? page?.nextCursor : null;
-    if (more && !cursor) return;
-    historyFlight.current = true;
-    setHistoryBusy(true);
-    setError(false);
-    try {
-      const next = await supportApi.list(await token(), cursor);
-      if (alive.current)
-        setPage((previous) =>
-          more && previous
-            ? {
-                ...next,
-                conversations: [
-                  ...previous.conversations,
-                  ...next.conversations.filter(
-                    (c) =>
-                      !previous.conversations.some((old) => old.id === c.id),
-                  ),
-                ],
-              }
-            : next,
+  const loadHistory = useCallback(
+    async (cursor: SupportConversationCursor | null = null) => {
+      if (historyRequest.current) return;
+      const controller = new AbortController();
+      historyRequest.current = controller;
+      setHistoryBusy(true);
+      setError(false);
+      try {
+        const accessToken = await token();
+        if (controller.signal.aborted) return;
+        const next = await supportApi.list(
+          accessToken,
+          cursor,
+          controller.signal,
         );
-    } catch {
-      if (alive.current) setError(true);
-    } finally {
-      historyFlight.current = false;
+        if (alive.current && !controller.signal.aborted)
+          setPage((previous) =>
+            cursor && previous
+              ? {
+                  ...next,
+                  conversations: [
+                    ...previous.conversations,
+                    ...next.conversations.filter(
+                      (c) =>
+                        !previous.conversations.some(
+                          (old) => old.id === c.id,
+                        ),
+                    ),
+                  ],
+                }
+              : next,
+          );
+      } catch {
+        if (alive.current && !controller.signal.aborted) setError(true);
+      } finally {
+        if (historyRequest.current === controller) {
+          historyRequest.current = null;
+          if (alive.current) setHistoryBusy(false);
+        }
+      }
+    },
+    [token],
+  );
+
+  useEffect(() => {
+    if (!active || view !== 'history') return;
+    void loadHistory();
+    return () => {
+      historyRequest.current?.abort();
+      historyRequest.current = null;
       if (alive.current) setHistoryBusy(false);
-    }
-  };
+    };
+  }, [active, view, loadHistory]);
+
   const startNew = () => {
     if (sending.current) return;
     selected.current = null;
@@ -161,7 +185,7 @@ function SupportPanelSession({ active = true }: Props) {
     setSelecting(false);
     setView('history');
     setError(false);
-    void loadHistory();
+    if (active && view === 'history') void loadHistory();
   };
   const choose = async (id: string) => {
     if (sending.current) return;
@@ -300,7 +324,7 @@ function SupportPanelSession({ active = true }: Props) {
           <SupportConversationList
             page={page}
             loading={historyBusy}
-            onMore={() => void loadHistory(true)}
+            onMore={() => void loadHistory(page?.nextCursor ?? null)}
             onSelect={(id) => void choose(id)}
           />
         ) : (

@@ -257,3 +257,31 @@ it.each([false, true])(
     expect(screen.queryByText('Long privacy detail')).not.toBeInTheDocument();
   },
 );
+
+it('discards an old history response after hiding and reactivating the panel', async () => {
+  let finishOld!: (page: Awaited<ReturnType<typeof api.list>>) => void;
+  api.list
+    .mockReturnValueOnce(
+      new Promise((resolve) => {
+        finishOld = resolve;
+      }),
+    )
+    .mockResolvedValueOnce({
+      conversations: [{ ...conversation, status: 'done' }],
+      nextCursor: null,
+    });
+  const panel = render(<SupportPanel active />);
+  await screen.findByRole('textbox');
+  fireEvent.click(screen.getByRole('button', { name: 'history' }));
+  await waitFor(() => expect(api.list).toHaveBeenCalledTimes(1));
+  panel.rerender(<SupportPanel active={false} />);
+  panel.rerender(<SupportPanel active />);
+  await screen.findByText('status.done');
+  finishOld({ conversations: [conversation], nextCursor: null });
+  await waitFor(() =>
+    expect(
+      screen.queryByText('status.unreviewed'),
+    ).not.toBeInTheDocument(),
+  );
+  expect(api.list).toHaveBeenCalledTimes(2);
+});
