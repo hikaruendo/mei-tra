@@ -19,6 +19,8 @@ export interface SupportMessage {
   expiresAt: string;
 }
 export interface SupportConversation {
+  /** Present only in an operator's authorized conversation detail. */
+  authorUserId?: string;
   aiConsentVersion?: number | null;
   preview?: string;
   owned?: boolean;

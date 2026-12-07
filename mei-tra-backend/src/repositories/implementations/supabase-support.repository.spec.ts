@@ -9,10 +9,76 @@ import { SupabaseService } from '../../database/supabase.service';
 const actor = { userId: 'user', operatorId: 'operator' };
 describe('support persistence boundary', () => {
   const rpc = jest.fn();
+  const maybeSingle = jest.fn();
+  const eq = jest.fn(() => ({ maybeSingle }));
+  const select = jest.fn(() => ({ eq }));
+  const from = jest.fn(() => ({ select }));
   const repository = new SupabaseSupportRepository({
-    client: { rpc },
+    client: { rpc, from },
   } as unknown as SupabaseService);
-  beforeEach(() => rpc.mockReset());
+  beforeEach(() => {
+    rpc.mockReset();
+    from.mockClear();
+    select.mockClear();
+    eq.mockClear();
+    maybeSingle.mockReset();
+  });
+
+  it.each(['get', 'status'])(
+    'adds the canonical author only after the operator %s RPC succeeds',
+    async (action) => {
+      rpc.mockResolvedValue({ data: { id: 'conversation' }, error: null });
+      maybeSingle.mockResolvedValue({
+        data: { user_id: 'author' },
+        error: null,
+      });
+      const operator = { userId: 'operator', operatorId: 'operator' };
+      const result =
+        action === 'get'
+          ? await repository.getConversation(operator, 'conversation')
+          : await repository.updateStatus(operator, 'conversation', 'done');
+      expect(result).toEqual({ id: 'conversation', authorUserId: 'author' });
+      expect(from).toHaveBeenCalledWith('support_conversations');
+      expect(select).toHaveBeenCalledWith('user_id');
+      expect(eq).toHaveBeenCalledWith('id', 'conversation');
+      expect(rpc.mock.invocationCallOrder[0]).toBeLessThan(
+        from.mock.invocationCallOrder[0],
+      );
+    },
+  );
+
+  it('does not load or expose author metadata to a regular player', async () => {
+    rpc.mockResolvedValue({ data: { id: 'conversation' }, error: null });
+    expect(await repository.getConversation(actor, 'conversation')).toEqual({
+      id: 'conversation',
+    });
+    expect(from).not.toHaveBeenCalled();
+  });
+
+  it('does not query authors when the database rejects the actor', async () => {
+    rpc.mockResolvedValue({
+      data: null,
+      error: { message: 'support:forbidden' },
+    });
+    await expect(
+      repository.getConversation(
+        { userId: 'operator', operatorId: 'operator' },
+        'conversation',
+      ),
+    ).rejects.toThrow(ForbiddenException);
+    expect(from).not.toHaveBeenCalled();
+  });
+
+  it('omits the profile if the conversation is deleted between the authorized read and author lookup', async () => {
+    rpc.mockResolvedValue({ data: { id: 'conversation' }, error: null });
+    maybeSingle.mockResolvedValue({ data: null, error: null });
+    expect(
+      await repository.getConversation(
+        { userId: 'operator', operatorId: 'operator' },
+        'conversation',
+      ),
+    ).toEqual({ id: 'conversation' });
+  });
 
   it('keeps consent and verified actor identity on the atomic submit RPC', async () => {
     const input = {

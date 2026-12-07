@@ -38,6 +38,8 @@
   "save": "Save",
   "privacyUpdated": "Last updated: December 2026",
   "screen": "Sent from",
+  "sender": "Player",
+  "playerProfile": "View player profile",
   "summary": "AI summary",
   "intro": "Tell us what bothered you while playing, or what would make Meitra better. Even a few words are welcome.",
   "shortDisclosure": "Messages go to Anthropic. AI can make mistakes. Do not include personal information.",

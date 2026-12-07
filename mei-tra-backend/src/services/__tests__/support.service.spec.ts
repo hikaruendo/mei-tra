@@ -5,6 +5,7 @@ import type { ISupportRepository } from '../../repositories/interfaces/support.r
 import type { ISupportModel } from '../interfaces/support-model.interface';
 import type { ClaimedMessage } from '../../types/support.types';
 import type { AuthenticatedUser } from '../../types/user.types';
+import type { IIdentityProvider } from '../../identity/interfaces/identity-provider.interface';
 
 const actor = {
   id: '10000001-0000-4000-8000-000000000001',
@@ -39,6 +40,7 @@ describe('support intake and operator isolation', () => {
   let repository: jest.Mocked<ISupportRepository>;
   let api: jest.Mocked<ISupportModel>;
   let local: jest.Mocked<ISupportModel>;
+  let identities: jest.Mocked<IIdentityProvider>;
   const setup = (extra: Record<string, string> = {}) =>
     new SupportService(
       repository,
@@ -49,6 +51,7 @@ describe('support intake and operator isolation', () => {
       }),
       api,
       local,
+      identities,
     );
   beforeEach(() => {
     repository = {
@@ -66,6 +69,34 @@ describe('support intake and operator isolation', () => {
     };
     api = { configured: true, model: 'claude-haiku-5-5', generate: jest.fn() };
     local = { configured: false, model: 'qwen3:8b', generate: jest.fn() };
+    identities = {
+      findUserById: jest.fn(),
+      verifyAccessToken: jest.fn(),
+      deleteUser: jest.fn(),
+    };
+  });
+
+  it.each([false, true])(
+    'only links an existing registered author (anonymous=%s)',
+    async (isAnonymous) => {
+      const conversation = { ...saved, authorUserId: 'author' };
+      repository.getConversation.mockResolvedValue(conversation);
+      identities.findUserById.mockResolvedValue({ id: 'author', isAnonymous });
+      const result = await setup().get('saved', actor);
+      expect(result.authorUserId).toBe(isAnonymous ? undefined : 'author');
+      expect(identities.findUserById).toHaveBeenCalledWith('author');
+    },
+  );
+
+  it('does not resolve identities for ordinary history responses or expose a deleted author', async () => {
+    repository.getConversation
+      .mockResolvedValueOnce(saved)
+      .mockResolvedValueOnce({ ...saved, authorUserId: 'deleted' });
+    const service = setup();
+    expect(await service.get('saved', actor)).toEqual(saved);
+    expect(identities.findUserById).not.toHaveBeenCalled();
+    identities.findUserById.mockResolvedValue(null);
+    expect(await service.get('saved', actor)).toEqual(saved);
   });
 
   it('returns the saved receipt even when background generation fails', async () => {
