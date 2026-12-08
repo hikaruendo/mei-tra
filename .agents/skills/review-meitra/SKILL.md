@@ -50,6 +50,7 @@ Review before editing. Do not change code, commit, push, or update a PR unless t
    - For mobile, also check AppState background-to-foreground resync, NetInfo offline-to-online recovery, push deep links, keep-awake cleanup, and game-over navigation.
 5. Check that Gateway code remains limited to auth, parsing, room membership, UseCase calls, and event dispatch; keep game rules, recovery policy, and DB merges outside it.
 6. Run the narrowest relevant tests when review scope or user request requires validation. Separate new failures from existing failures.
+   - DBスキーマ・状態表現・復元処理を変更する場合は、[状態変更の検証手順](references/state-change-validation.md)に従い、参照先の判定・復元後の操作・テスト入力を照合する。
    - For mobile, use the package scripts in `mei-tra-mobile/`: `npm run typecheck`, `npm run lint`, and the narrowest relevant `npm test -- <path>` or `npm test`.
    - For mobile UI or lifecycle changes, validate the affected simulator/device viewport, safe areas, and foreground/background path when practical. State clearly when this was not run.
 
