@@ -21,7 +21,7 @@ import {
 } from '../../adapters/player-adapters';
 import type { Database } from '../../types/database.generated.types';
 import { RoomPlayer } from '../../types/room.types';
-import { asRankingMatchId, asSeatId } from '../../types/identity.types';
+import { asMatchId, asSeatId } from '../../types/identity.types';
 import type { SeatId } from '../../types/identity.types';
 import { normalizeGameStateIdentity } from '../../adapters/game-state-identity';
 import { RosterMembershipMutation } from '../../types/room-membership.types';
@@ -44,7 +44,11 @@ type PersistedGameStateRow = Omit<
   | 'created_at'
   | 'updated_at'
 > & {
+  id: string;
   room_id: string;
+  current_seat_id: string | null;
+  /** Read-only projection from game_matches; not a game_states column. */
+  winning_team: 0 | 1 | null;
   state_data: Record<string, unknown>;
   team_scores: Record<0 | 1, { play: number; total: number }>;
   team_score_records: Record<
@@ -91,50 +95,17 @@ export class SupabaseGameStateRepository implements IGameStateRepository {
   }
 
   async create(roomId: string, gameState: GameState): Promise<GameState> {
-    try {
-      const canonicalGameState = normalizeGameStateIdentity(gameState);
-      const { data, error } = await this.supabase
-        .from('game_states')
-        .insert({
-          room_id: roomId,
-          state_data: toJsonObject({
-            identitySchemaVersion: 2,
-            rankingMatchId: canonicalGameState.rankingMatchId ?? null,
-            playerStates: toPersistedPlayerStates(canonicalGameState.players),
-            deck: canonicalGameState.deck,
-            agari: canonicalGameState.agari,
-            blowState: toPersistedBlowState(canonicalGameState.blowState),
-            playState: toPersistedPlayState(canonicalGameState.playState),
-            pendingBrokenHandReveal: toPersistedPendingBrokenHandReveal(
-              canonicalGameState.pendingBrokenHandReveal,
-            ),
-            gameOver: canonicalGameState.gameOver ?? null,
-            roundSettlement: canonicalGameState.roundSettlement ?? null,
-          }),
-          current_seat_id: canonicalGameState.currentSeatId,
-          game_phase: canonicalGameState.gamePhase,
-          round_number: canonicalGameState.roundNumber,
-          points_to_win: canonicalGameState.pointsToWin,
-          team_scores: toJson(canonicalGameState.teamScores),
-          team_score_records: toJson(
-            this.convertScoreRecordsForPersistence(
-              canonicalGameState.teamScoreRecords,
-            ),
-          ),
-        })
-        .select()
-        .single();
-
-      if (error) {
-        this.logger.error('Failed to create game state:', error);
-        throw new Error(`Failed to create game state: ${error.message}`);
-      }
-
-      return { ...canonicalGameState, version: data.version };
-    } catch (error) {
-      this.logger.error('Error creating game state:', error);
-      throw error;
-    }
+    if (!gameState.matchId)
+      return {
+        ...normalizeGameStateIdentity(gameState),
+        version: (await this.findByRoomId(roomId))?.version ?? 0,
+      };
+    const saved = await this.update(
+      roomId,
+      normalizeGameStateIdentity(gameState),
+    );
+    if (!saved) throw new Error(`Room not found: ${roomId}`);
+    return saved;
   }
 
   async findByRoomId(roomId: string): Promise<GameState | null> {
@@ -267,10 +238,6 @@ export class SupabaseGameStateRepository implements IGameStateRepository {
 
     patch.identitySchemaVersion = 2;
 
-    if (gameState.rankingMatchId !== undefined) {
-      patch.rankingMatchId = gameState.rankingMatchId;
-    }
-
     if (gameState.players) {
       patch.playerStates = toPersistedPlayerStates(gameState.players);
     }
@@ -287,9 +254,6 @@ export class SupabaseGameStateRepository implements IGameStateRepository {
         gameState.pendingBrokenHandReveal,
       );
     }
-    if (gameState.gameOver !== undefined) {
-      patch.gameOver = gameState.gameOver;
-    }
     if (gameState.roundSettlement !== undefined) {
       patch.roundSettlement = gameState.roundSettlement;
     }
@@ -299,6 +263,13 @@ export class SupabaseGameStateRepository implements IGameStateRepository {
 
   private buildScalarPatch(gameState: Partial<GameState>): JsonObject {
     const patch: Record<string, unknown> = {};
+    if (gameState.matchId !== undefined) patch.matchId = gameState.matchId;
+    if (gameState.gameOver !== undefined) {
+      const winningTeam = gameState.gameOver?.winningTeam ?? null;
+      if (gameState.gameOver && winningTeam === null)
+        throw new Error('Game result requires a winning team');
+      patch.winningTeam = winningTeam;
+    }
 
     if (gameState.currentSeatId !== undefined) {
       patch.currentSeatId = gameState.currentSeatId;
@@ -355,10 +326,9 @@ export class SupabaseGameStateRepository implements IGameStateRepository {
 
   async delete(roomId: string): Promise<void> {
     try {
-      const { error } = await this.supabase
-        .from('game_states')
-        .delete()
-        .eq('room_id', roomId);
+      const { error } = await this.supabase.rpc('reset_room_match', {
+        p_room_id: roomId,
+      });
 
       if (error) {
         throw new Error(`Failed to delete game state: ${error.message}`);
@@ -410,27 +380,10 @@ export class SupabaseGameStateRepository implements IGameStateRepository {
     }
   }
 
-  async deleteExpiredGameStates(expiryTime: number): Promise<number> {
-    try {
-      const expiryDate = new Date(Date.now() - expiryTime);
-
-      const { data, error } = await this.supabase
-        .from('game_states')
-        .delete()
-        .lt('updated_at', expiryDate.toISOString())
-        .select('id');
-
-      if (error) {
-        throw new Error(
-          `Failed to delete expired game states: ${error.message}`,
-        );
-      }
-
-      return data?.length || 0;
-    } catch (error) {
-      this.logger.error('Error deleting expired game states:', error);
-      throw error;
-    }
+  // Detailed state is pruned only by the verified archive worker, never by age alone.
+  deleteExpiredGameStates(expiryTime: number): Promise<number> {
+    void expiryTime;
+    return Promise.resolve(0);
   }
 
   private parseLoadedRoomGameState(data: unknown): LoadedRoomGameState {
@@ -479,6 +432,9 @@ export class SupabaseGameStateRepository implements IGameStateRepository {
       typeof value.id === 'string' &&
       typeof value.room_id === 'string' &&
       this.isRecord(value.state_data) &&
+      (value.winning_team === null ||
+        value.winning_team === 0 ||
+        value.winning_team === 1) &&
       (typeof value.current_seat_id === 'string' ||
         value.current_seat_id === null) &&
       (value.game_phase === 'deal' ||
@@ -620,9 +576,9 @@ export class SupabaseGameStateRepository implements IGameStateRepository {
     return normalizeGameStateIdentity({
       version: dbGameState.version,
       identitySchemaVersion: 2,
-      rankingMatchId:
-        typeof stateData.rankingMatchId === 'string'
-          ? asRankingMatchId(stateData.rankingMatchId)
+      matchId:
+        typeof dbGameState.match_id === 'string'
+          ? asMatchId(dbGameState.match_id)
           : null,
       players,
       currentSeatId: canonicalCurrentSeatId
@@ -642,7 +598,14 @@ export class SupabaseGameStateRepository implements IGameStateRepository {
       pendingBrokenHandReveal: (stateData.pendingBrokenHandReveal ??
         null) as GameState['pendingBrokenHandReveal'],
       agari: (stateData.agari ?? undefined) as GameState['agari'],
-      gameOver: (stateData.gameOver ?? null) as GameState['gameOver'],
+      gameOver:
+        dbGameState.winning_team === null
+          ? null
+          : {
+              winner: `Team ${dbGameState.winning_team}`,
+              winningTeam: dbGameState.winning_team,
+              finalScores: structuredClone(dbGameState.team_scores),
+            },
       roundSettlement: (stateData.roundSettlement ??
         null) as GameState['roundSettlement'],
       roundNumber: dbGameState.round_number,

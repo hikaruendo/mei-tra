@@ -1,7 +1,8 @@
+import { reconcileRuntimeRoster } from '../../domain/room-roster';
 import { ComSessionService } from '../com-session.service';
 import { IComPlayerService } from '../interfaces/com-player-service.interface';
 import { GameStateService } from '../game-state.service';
-import { Room } from '../../types/room.types';
+import { Room, RoomStatus } from '../../types/room.types';
 import type { VacantSeats } from '../../types/vacant-seat.types';
 import { asSeatId } from '../../types/identity.types';
 
@@ -43,7 +44,8 @@ const createGameStateStub = () => {
     getState: () => liveState,
     registerSeatToken: jest.fn(),
     detachSeatOccupant: jest.fn(),
-    persistRoster: jest.fn().mockImplementation(() => {
+    commitRosterTransition: jest.fn().mockImplementation((room: Room) => {
+      reconcileRuntimeRoster(liveState, room.players);
       const persistedPlayers = liveState.players;
       liveState = makeState();
       liveState.players = persistedPlayers;
@@ -57,6 +59,7 @@ const createGameStateStub = () => {
 
 const createRoom = (): Room =>
   ({
+    status: RoomStatus.PLAYING,
     hostSeatId: asSeatId(HUMAN_ID),
     players: [
       {
@@ -107,7 +110,7 @@ describe('ComSessionService.convertPlayerToCOM', () => {
     expect(vacantSeats['room-1'][asSeatId(HUMAN_ID)].roomPlayer.seatId).toBe(
       asSeatId(HUMAN_ID),
     );
-    expect(gameState.detachSeatOccupant).toHaveBeenCalledWith(HUMAN_ID);
+    expect(gameState.commitRosterTransition).toHaveBeenCalled();
   });
 
   it('keeps the seat owner only for a disconnect-timeout COM replacement', async () => {

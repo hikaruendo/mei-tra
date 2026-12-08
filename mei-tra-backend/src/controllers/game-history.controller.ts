@@ -1,3 +1,4 @@
+import { allowsRoomAction } from '../domain/room-lifecycle';
 import {
   Controller,
   ForbiddenException,
@@ -20,7 +21,7 @@ import {
   GameHistoryReplayView,
   GameHistorySummary,
 } from '../types/game-history.types';
-import { Room, RoomStatus } from '../types/room.types';
+import { Room } from '../types/room.types';
 import { asSeatId, isUuid, type SeatId } from '../types/identity.types';
 import type { GameParticipant } from '../types/game-participant.types';
 import { AuthenticatedUser } from '../types/user.types';
@@ -154,7 +155,7 @@ export class GameHistoryController {
       participants.length !== 1 &&
       !(
         participants.length === 0 &&
-        room.status === RoomStatus.PLAYING &&
+        allowsRoomAction(room, 'run-game') &&
         room.settings.allowSpectators
       )
     ) {

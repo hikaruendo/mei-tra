@@ -7,6 +7,8 @@ import { TextInput, type ViewStyle } from 'react-native';
 import RoomsScreen from '../rooms';
 import { palette } from '@/theme/palette';
 
+jest.mock('@react-native-async-storage/async-storage', () => ({ getItem: jest.fn().mockResolvedValue(null), setItem: jest.fn().mockResolvedValue(undefined) }));
+
 const mockPush = jest.fn();
 const mockButtons: { label: string; onPress: () => unknown; disabled?: boolean; variant?: string; style?: ViewStyle }[] = [];
 let mockGame: Record<string, unknown>;

@@ -1,3 +1,4 @@
+import { allowsRoomAction } from '../domain/room-lifecycle';
 import type {
   GamePlayerJoinedPayload,
   RoomPlayerJoinedPayload,
@@ -13,10 +14,11 @@ import {
 import { resolveTransportPlayers } from '../use-cases/helpers/player-resolution.helper';
 import { DomainPlayer, Team } from '../types/game.types';
 import { SessionUser } from '../types/session.types';
-import { RoomPlayer, RoomStatus } from '../types/room.types';
+import { RoomPlayer } from '../types/room.types';
 import { IRoomService } from './interfaces/room-service.interface';
 import { RoomUpdateGatewayEffectsService } from './room-update-gateway-effects.service';
 import { asSeatId } from '../types/identity.types';
+import { maskHandForViewer } from '../adapters/player-adapters';
 import {
   toBlowStateContract,
   toBlowUpdatedPayload,
@@ -169,7 +171,7 @@ export class JoinRoomGatewayEffectsService {
       }
     }
 
-    if (!joinData.resumeGame && joinData.roomStatus === RoomStatus.WAITING) {
+    if (!joinData.resumeGame && allowsRoomAction(room, 'edit-lobby')) {
       await this.roomService.initCOMPlaceholders(roomId);
       const updatedRoom = await this.roomService.getRoom(roomId);
       if (updatedRoom) {
@@ -222,14 +224,13 @@ export class JoinRoomGatewayEffectsService {
           joinData.resumeGame.gameState.players,
           {
             roomPlayers: room.players,
+            mapHand: (player) => maskHandForViewer(player, resumeSelfSeatId),
           },
-        ).map((player) => ({
-          ...player,
-          hand: player.seatId === resumeSelfSeatId ? player.hand : [],
-        })),
+        ),
         blowState: toBlowStateContract(joinData.resumeGame.gameState.blowState),
         youSeatId: resumeSelfSeatId,
         hostSeatId: asSeatId(room.hostSeatId),
+        gameMode: room.settings.gameMode ?? 'normal',
       };
 
       events.push({

@@ -55,6 +55,7 @@ function mapPreferencesForTransport(
     startPlayerAnimation: preferences.startPlayerAnimation,
     cardDesign: preferences.cardDesign,
     handSortDirection: preferences.handSortDirection,
+    gameLogLearningEnabled: preferences.gameLogLearningEnabled,
   };
 
   const theme = resolveTransportTheme(preferences.theme);

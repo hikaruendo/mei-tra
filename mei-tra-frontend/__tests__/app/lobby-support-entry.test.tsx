@@ -24,7 +24,7 @@ jest.mock('@/hooks/useBackendStatus', () => ({
     isLoading: false,
   }),
 }));
-jest.mock('@/i18n/routing', () => ({ useRouter: () => ({ push: jest.fn() }) }));
+jest.mock('@/i18n/routing', () => ({ useRouter: () => ({ push: jest.fn() }), Link: (props: React.ComponentProps<'a'>) => <a {...props} /> }));
 jest.mock('@/components/support/SupportWidget', () => ({
   SupportWidget: () => <button>Contact us</button>,
 }));

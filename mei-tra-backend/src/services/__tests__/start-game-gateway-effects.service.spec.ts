@@ -32,6 +32,7 @@ describe('StartGameGatewayEffectsService', () => {
         },
       ]),
       getRoomGameState: jest.fn().mockResolvedValue({
+        getState: jest.fn(() => ({ matchId: 'match-1' })),
         getTransportPlayers: jest.fn(() => [
           {
             socketId: 'socket-1',
@@ -125,6 +126,7 @@ describe('StartGameGatewayEffectsService', () => {
         roomId: 'room-1',
         event: 'game-started',
         payload: {
+          matchId: 'match-1',
           roomId: 'room-1',
           players: [
             expect.objectContaining({
@@ -188,6 +190,7 @@ describe('StartGameGatewayEffectsService', () => {
       getRoom: jest.fn().mockResolvedValue(null),
       listRooms: jest.fn().mockResolvedValue([]),
       getRoomGameState: jest.fn().mockResolvedValue({
+        getState: jest.fn(() => ({ matchId: 'match-1' })),
         getTransportPlayers: jest.fn(() => []),
       }),
     } as unknown as IRoomService;

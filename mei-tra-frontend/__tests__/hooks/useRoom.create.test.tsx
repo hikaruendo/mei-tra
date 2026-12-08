@@ -73,3 +73,15 @@ it('releases the create action after an acknowledgement timeout', async () => {
   expect(created).toBe(false);
   expect(result.current.error).toBe('Room creation timed out');
 });
+
+
+it('retains a finished room omitted from the public list until explicit departure', () => {
+  sessionStorage.setItem('roomId', 'finished-room');
+  const { result } = renderHook(() => useRoom());
+  const handler = (name: string) => mockSocket.on.mock.calls.find(([event]) => event === name)?.[1];
+  act(() => handler('rooms-list')([]));
+  expect(sessionStorage.getItem('roomId')).toBe('finished-room');
+  act(() => handler('back-to-lobby')());
+  expect(sessionStorage.getItem('roomId')).toBeNull();
+  expect(result.current.currentRoom).toBeNull();
+});

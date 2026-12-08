@@ -65,3 +65,7 @@ backups/
 
 # Reproducible support permission/lifecycle integration tests.
 !scripts/support-db.spec.sql
+
+# Reviewed coordinated cutovers and reproducible migration fixtures.
+!supabase/cutovers/*.sql
+!scripts/game-match-*.spec.sql

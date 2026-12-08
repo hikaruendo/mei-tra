@@ -16,6 +16,7 @@ import {
   SettingsScaffold,
 } from '@/components/settings/SettingsScaffold';
 import { HandSortSettings } from '@/components/settings/HandSortSettings';
+import { GameLogLearningSettings } from '@/components/settings/GameLogLearningSettings';
 import { CardDesignSettings } from '@/components/settings/CardDesignSettings';
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
@@ -198,6 +199,7 @@ export default function ProfileSettingsScreen() {
       </SettingsCard>
       <CardDesignSettings />
       <HandSortSettings />
+      <GameLogLearningSettings />
     </SettingsScaffold>
   );
 }

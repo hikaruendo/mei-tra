@@ -1,809 +1,212 @@
-# 05. Data, Auth, and Persistence
+# 05. データ・認証・永続化
 
-この章では、現行 `main` が Supabase をどう使っているか、認証と永続化が frontend / backend 間でどう分担されているか、そして型や migration がどこを source of truth にしているかを整理します。
+Supabase Auth、Postgres、Storageの責務と、Web・mobile・バックエンド間のデータの扱いを説明します。対局ログの形式・削除条件・DB切替手順は、[対局記録と非公開ログのS3保存](../architecture/game-log-archive.md)を参照してください。
 
-このプロジェクトで最も誤解しやすいのは、「Supabase を使っている」という一言で片付けてしまうことです。実際には、Supabase は三つの役割を同時に持っています。
+## 1. データの境界
 
-- Auth
-- Postgres
-- Storage
+| 層 | 責務 |
+| --- | --- |
+| Web・mobile | Supabaseの認証セッション、画面表示、ユーザー操作の送信 |
+| Next.jsのAPIルート | Webからバックエンドへのリクエスト転送 |
+| バックエンドの認証・ユースケース | トークンの検証、本人確認、操作の許可判定、状態遷移 |
+| リポジトリ・Storageアダプター | DBや画像保存先との読み書き、保存形式との変換 |
+| Supabase Auth | 認証アカウントとセッションの発行 |
+| Postgres | 部屋・対局・プロフィール・チャットなどの正本 |
+| Supabase Storage | 公開アバター画像 |
+| 非公開S3 | 対局ログと問い合わせ関連の保存データ |
 
-しかも、frontend と backend で使い方が違います。
+通信の型は`contracts/`、Webの画面用型は`mei-tra-frontend/types/`、mobileの画面用型は`mei-tra-mobile/src/types/`、バックエンドの内部型は`mei-tra-backend/src/types/*.types.ts`に置きます。保存形式との変換はバックエンドの`src/adapters/`、ゲーム状態の操作は`src/domain/`で扱います。
 
-- frontend は anon key と session cookie を使って auth client として動く
-- backend は service role key を使って privileged adapter として動く
+## 2. 認証とアクセス権
 
-この分担を理解しないままコードを追うと、「なぜログインは frontend でやるのに profile 更新は backend 経由なのか」「なぜ avatar upload だけ別 route があるのか」「なぜ storage policy があるのに backend upload が通るのか」が見えません。
+### ログインとトークン検証
 
-## 1. データ境界の全体像
+Webの`AuthContext`とSupabaseクライアントは、サインアップ・サインイン・サインアウト・パスワード再設定を扱います。認証コールバックは`app/[locale]/auth/callback/route.ts`で認証コードをセッションへ交換し、Cookieを確定してからリダイレクトします。mobileはアプリの認証プロバイダーでセッションを管理します。
 
-まず、大きな責務分担を図で押さえます。
+バックエンドの`AuthService.validateToken()`は、`supabase.client.auth.getUser(token)`でアクセストークンを検証し、アプリ用のプロフィールを取得します。プロフィールがなければ作成し、最終アクセス日時を更新します。ログインセッションの発行はSupabase Authが担当します。
 
-```text
-Browser
-  ├─ Supabase Auth client
-  ├─ Next.js route handlers
-  └─ Socket.IO client
+ゲーム用Socketは接続時のトークンと`update-auth`を扱います。social用Socketは接続時の認証が必須で、失敗すると切断します。Gatewayはクライアントが送った席IDだけで操作主体を決めず、認証ユーザー・参加状態・Socketセッションから本人の席を解決します。
 
-Backend
-  ├─ AuthService (token validation)
-  ├─ REST controllers
-  ├─ Game / Social gateways
-  └─ Repositories -> SupabaseService
+主な入口:
 
-Supabase
-  ├─ auth.users
-  ├─ user_profiles
-  ├─ rooms / room_players / game_states / game_history
-  ├─ chat_rooms / chat_members / chat_messages
-  └─ storage bucket: avatars
+- Web: `mei-tra-frontend/contexts/AuthContext.tsx`、`mei-tra-frontend/lib/supabase.ts`
+- mobile: `mei-tra-mobile/src/context/AuthContext.tsx`
+- バックエンド: `mei-tra-backend/src/auth/auth.service.ts`
+- 接続: `mei-tra-backend/src/game.gateway.ts`、`mei-tra-backend/src/social.gateway.ts`
+
+### RLSとサービス権限
+
+クライアントに渡す公開キーとユーザーセッションでDBへアクセスする場合は、`anon`・`authenticated`に付与した権限とRLSが適用されます。バックエンドの`SupabaseService`はサービス権限を使うため、API・Socket側で本人確認と操作の許可判定を行います。RLSだけでバックエンド経由の操作を制限できるとは扱いません。
+
+プロフィール更新とアバター更新は`AuthGuard`と本人確認で保護します。運営専用の設定・非公開ログ・削除処理用データは、一般クライアントから直接操作させません。サービスキーを`NEXT_PUBLIC_*`やmobileの公開設定へ入れてはいけません。
+
+## 3. プロフィールと利用設定
+
+認証アカウントの正本は`auth.users.id`、アプリのプロフィールはそれを参照する`user_profiles.id`です。Authへの登録時のトリガーと、バックエンドのプロフィール補完処理が行の作成を扱います。
+
+| フィールド | 内容 |
+| --- | --- |
+| `user_profiles.username`、`user_profiles.display_name` | ユーザー名・表示名 |
+| `user_profiles.avatar_url` | 公開アバター画像のURL |
+| `user_profiles.created_at`、`user_profiles.updated_at`、`user_profiles.last_seen_at` | 登録・更新・最終アクセス日時 |
+| `user_profiles.games_played`、`user_profiles.games_won`、`user_profiles.total_score` | 累計の戦績 |
+| `user_profiles.preferences` | テーマ・音・文字サイズ・カードデザイン・手札の並び順・学習利用などの設定 |
+| `user_profiles.is_support_pilot` | 運営者が管理する問い合わせの限定公開対象フラグ |
+
+Webの`AuthContext`は認証後にプロフィールAPIを呼び、キャッシュ・再試行・タイムアウト・背景更新を扱います。認証セッションの取得とプロフィールの読込完了は、別の状態として扱います。
+
+Webのプロフィール更新は`/api/user-profile/[id]`を経由し、バックエンドの`/api/user-profile/:id`へBearerトークンを転送します。mobileはバックエンドへ直接送信します。表示名と利用設定は同じ本人確認の境界で更新します。
+
+### 設定値の変換
+
+`contracts/profile.ts`がプロフィール通信の型を定義します。Webのテーマ型は`system`を許容し、API送信時に`light`または`dark`へ変換します。Webの補完値はテーマが`dark`、文字サイズが`standard`です。DBのプロフィール作成用既定値はテーマが`light`です。`normalizeUserPreferences()`は未設定の項目を補完します。
+
+`user_profiles.preferences.gameLogLearningEnabled`は明示的なfalseをOFFとし、省略時はONです。学習利用の再開時刻は`user_profiles.preferences.gameLogLearningEnabledSince`としてサーバー側で管理し、`game_matches.started_at`と照合します。既定のONを本人の積極的な同意の記録として扱いません。
+
+### アバター
+
+Webのアップロードは次の経路を通ります。
+
+1. プロフィール編集画面から`/api/user-profile/[id]/avatar`へ画像を送信する。
+2. バックエンドの`/api/user-profile/:id/avatar`で認証と本人確認を行う。
+3. 画像を128×128のWebPへ変換する。
+4. Supabase Storageの`avatars`バケットへ`<userId>/avatar-<timestamp>.webp`として保存する。
+5. 公開URLを`user_profiles.avatar_url`へ保存する。
+
+バケットは公開読取を許可します。アップロードはバックエンドのStorageアダプターで扱います。差し替え時の画像削除には、フォルダーを含むオブジェクトパスを使用します。削除失敗はログへ残し、孤立画像の清掃処理でも扱います。
+
+## 4. 部屋・席・対局のモデル
+
+「対局」は、ゲーム開始から設定した勝利点数への到達などで決着・中断するまでのゲーム単位です。同じ部屋で再戦すると、部屋と席を保持して別の対局を作ります。退出と再接続だけでは対局を増やしません。
+
+| モデル・フィールド | 責務と参照先 |
+| --- | --- |
+| `rooms.id` | 部屋の識別子 |
+| `rooms.status` | 待機・準備完了・対局中・終了など、部屋で許可する操作の判定元 |
+| `rooms.host_seat_id` | 同じ部屋の`room_players.id`を参照するホスト席 |
+| `rooms.roster_version` | 待機・終了した部屋の席更新に使う競合検出値 |
+| `room_players.id` | 部屋が存続する間の席の識別子 |
+| `room_players.user_id` | 席を占有する認証ユーザー。COMなどではNULLを許容 |
+| `room_players.seat_index`、`room_players.team` | 座席順・所属チーム |
+| `room_players.is_ready`、`room_players.is_com` | 準備状態・COMの判定 |
+| `active_room_memberships` | ユーザーの部屋・席への参加状態 |
+| `game_matches.id` | 対局の識別子 |
+| `game_matches.room_id` | 対局を行う部屋。部屋削除時はNULLになり、記録は残る |
+| `game_matches.status`、`game_matches.winning_team` | 対局の進行・完了・中断と勝者 |
+| `game_match_participants.match_id` | 参加期間の親となる`game_matches.id` |
+| `game_match_participants.seat_index`、`game_match_participants.controller_type` | 対局内の席番号と、その期間の操作者の種別 |
+| `game_match_participants.joined_at`、`game_match_participants.left_at` | 操作を担当した期間 |
+| `game_states.match_id` | 状態の主キーで、`game_matches.id`を参照 |
+| `game_states.current_participant_id` | 同じ対局の`game_match_participants.id`を参照する手番 |
+| `game_states.state_data` | 山札・宣言・プレイ状態・席ごとの手札などのJSONB |
+| `game_states.team_scores`、`game_states.team_score_records` | 得点と得点記録 |
+| `game_states.version` | 対局状態の更新に使う競合検出値 |
+| `game_history.match_id`、`game_history.sequence_no` | フレームの対局と順序 |
+| `game_history.actor_participant_id` | 同じ対局の操作主体。システム操作はNULLを許容 |
+
+`room_players`は部屋の席と占有者、`game_match_participants`は対局ごとの操作担当期間です。人間とCOMが交代しても席の行は保持し、参加期間の行を分けて記録します。
+
+### 識別子と外部キー
+
+- `userId`は認証アカウント、`seatId`は`room_players.id`、`socketId`は接続ごとに変わる一時的な識別子です。
+- 同じ部屋の席に限定する参照は、部屋IDと席IDを組み合わせた外部キーを使います。
+- `game_states.match_id`と`game_states.current_participant_id`は、`game_match_participants.match_id`と`game_match_participants.id`を組み合わせて参照します。これにより別対局の参加者を手番に指定できません。履歴の操作主体も同じ制約を使います。
+- 内部の参照IDにはUUIDと外部キーを使います。文字列の識別子は`device_id`・`expo_receipt_id`・`worker_id`など外部システムや実行単位の値に限定し、`supabase/tests/seat_uuid_identity.sql`で検査します。
+
+## 5. 状態の読み書きと再接続
+
+### 待機・開始・再戦
+
+待機室には`game_states`の行を作りません。`load_room_game_state()`が部屋と席から待機状態を投影します。対局開始は`StartGameUseCase`から`atomic_update_game_state()`へ進み、新しい対局と状態を同じトランザクションで作成します。
+
+初回開始と再戦の許可判定は、`domain/room-lifecycle.ts`の`allowsRoomAction()`で共通化します。終了した部屋の再戦は、部屋ID・席ID・チームを維持し、対局ID・得点・手札・ラウンドを初期化します。`ROOM_REMATCH_ENABLED=false`で再戦開始を停止できます。
+
+対局終了時は`game_matches.status`を確定し、DBトリガーで`rooms.status`へ反映します。両者の不整合は遅延制約で拒否します。終了した部屋は接続を保持しますが、公開の部屋一覧には出しません。
+
+### 席変更の共通経路
+
+参加・退出・COM交代・再接続・チーム変更などの席更新は、`GameStateService.commitRosterTransition()`を使います。この入口でホスト選出、ゲーム内の席への投影、宣言済みの席を飛ばす手番調整を行い、`persist_room_roster_atomic()`で席・ホスト・手番・参加状態をまとめて保存します。保存成功後に接続情報とトークンを更新します。
+
+`rooms.host_seat_id`からホストを導出し、席にホストフラグを重複保存しません。手札は`game_states.state_data.playerStates[seatId]`を正本とし、部屋や空席のスナップショットに別の手札を持たせません。接続IDはメモリー上で扱います。
+
+### ゲーム進行と結果
+
+`SupabaseGameStateRepository`は保存形式と内部状態を変換します。`atomic_update_game_state()`は行ロック内でJSONBと各列を更新し、期待するバージョンが一致しない書き込みを拒否します。DBの手番から実行時の席を求める際は、参加記録の席番号を使います。
+
+勝者は`game_matches.winning_team`、得点は`game_states.team_scores`だけを正本とします。読取専用ビューとリポジトリが通信向けの`gameOver`を組み立てます。`game_states.state_data`に`gameOver`・`winningTeam`・`finalScores`を保存することはDB制約で禁止します。
+
+`game_history.action_data.state.winning_team`と`game_history.action_data.state.team_scores`は、各フレームが確定した時点の値です。履歴は状態更新と同じトランザクションで記録します。公開リプレイは操作注釈だけを返し、全員の手札を含む非公開フレームは返しません。
+
+主なコード:
+
+- 判定・状態操作: `mei-tra-backend/src/domain/room-lifecycle.ts`
+- 更新の入口: `mei-tra-backend/src/services/game-state.service.ts`
+- 保存境界: `mei-tra-backend/src/repositories/interfaces/game-state.repository.interface.ts`
+- DB実装: `mei-tra-backend/src/repositories/implementations/supabase-game-state.repository.ts`
+- 部屋の読取: `mei-tra-backend/src/repositories/implementations/supabase-room.repository.ts`
+- 履歴の読取: `mei-tra-backend/src/repositories/implementations/supabase-game-history.repository.ts`
+
+## 6. 戦績・ランキング・プレイヤー情報
+
+`user_profiles`の累計戦績と、`game_matches`から集計する対人戦績は、集計対象の異なる指標です。対人戦績はモード・ランキング対象判定・対局の検証状態・参加記録を使って集計します。表示用に別の戦績カウンターを書き込みません。
+
+Web・mobileのプレイヤー情報は、認証付きの`GET /api/players/:id`を使います。`GetPublicPlayerProfileUseCase`は登録済みユーザーとプロフィールの存在を確認し、ゲスト・削除処理中の対象には404を返します。`PublicPlayerProfileDto`は表示名・アバター・モード別対人戦績に限定し、メール・利用設定・最終アクセス日時を含めません。
+
+プロフィールの「最近の対局」は、本人確認付きの`GET /api/user-profile/:id/game-history`を使います。`GetUserRecentGameHistoryUseCase`は終了した部屋を取得し、`GameEventLogService.summarizeByRoomId()`で要約します。詳細ページの識別子は部屋IDであり、この導線は部屋単位の履歴表示です。
+
+## 7. チャットと問い合わせ
+
+### プレイヤー間チャット
+
+`chat_rooms`はチャットの部屋、`chat_members`はその参加者、`chat_messages`はメッセージを保存します。ゲームの部屋`rooms`とは別のモデルです。対局チャットは`chat_rooms.game_room_id`から`rooms.id`を一意に参照します。
+
+`SocialGateway`から`ChatService`とリポジトリへ処理を渡し、送信者プロフィールはまとめて読み込んで表示用に組み立てます。通信の型は`contracts/social.ts`です。ブロック・通報はサービス側で本人と対象を検証します。
+
+通報の参照元が削除されても、`chat_message_reports.message_id_snapshot`・`chat_message_reports.chat_room_id_snapshot`と本文の写しは監査記録として保持します。写しの識別子には外部キーを設定しません。
+
+### AI問い合わせ
+
+問い合わせは会話・メッセージ・保存物・公開設定を専用のモデルで扱います。メッセージ削除は会話から生成したAI回答と要約を無効化し、並行する生成で削除済みの回答を復活させません。入力と出力の有効期限のうち、早い方を適用します。
+
+限定公開対象の正本は`user_profiles.is_support_pilot`です。管理APIの`pilotIds`はこの列から組み立て、別のID配列として保存しません。運営用の操作はサーバー側の権限判定で保護します。
+
+## 8. 保持・削除・アカウント削除
+
+対局の詳細は5分おきのGitHub ActionsからS3へ保存し、再読み込みで検証します。DBに残す詳細は、完了・中断した対局の全体で直近10件かつ30日以内です。進行中・S3未検証の詳細は古さだけで削除しません。軽量な対局と参加記録は詳細の削除後も保持します。
+
+日次のDB清掃は、30日経過した対局中でない部屋を削除します。`game_matches.room_id`をNULLにして対局記録を保持し、未保存ログを部屋と一緒に削除しません。部屋の対局チャット・メッセージ・メンバーは親参照に従って削除します。チャットの保存期限の清掃は、バックエンドの`ChatCleanupService`とDBの定期処理でも扱います。
+
+アカウント削除は、ユーザーと対局の関連を失う前にS3の削除要求を記録します。匿名化・Auth削除の再試行用対応表は非公開とし、処理が完了するまで保持します。S3の削除完了は対局の保存・削除処理で管理します。通知・再試行・アップロードとの競合の扱いは、[対局ログの運用手順](../architecture/game-log-archive.md)に記載しています。
+
+## 9. ローカル開発とスキーマ管理
+
+`mei-tra-backend/`から`npm run supabase:start`を実行します。`scripts/start-local-supabase.sh`は環境ファイルを読み込んでSupabaseを起動します。標準構成の認証メールは`http://localhost:54324`で確認できます。隔離環境では実際の起動ポートを確認します。
+
+通常のマイグレーションは`mei-tra-backend/supabase/migrations/`で管理します。`supabase db reset`はローカルDBのデータを消して再構築するコマンドです。リモートへの適用と混同せず、対象DBを確認して使います。対局モデルの切替SQLは`supabase/cutovers/`に置き、通常の自動適用から分離します。
+
+```bash
+# バックエンドのディレクトリで実行
+npm run supabase:start
+npm run test:db:match-archive
+npm run db:types:check
+npm run test:db:support
 ```
 
-この図で見ると、Auth と DB と Storage はすべて Supabase 上にありますが、frontend はそのうち「Auth session を扱うこと」に集中し、backend は「アプリケーションデータと storage を扱うこと」に集中していると分かります。
+DBの型は生成スクリプトでスキーマから作成し、`npm run db:types:check`で一致を検査します。移行元データを含むDBテストは、外部キー・競合更新・再接続・再戦・ランキング集計・保持条件・削除処理を隔離DBで検証します。ユニットテストのリポジトリモックだけでは、これらのDB制約は検証できません。
 
-## 2. 認証モデル
+## 10. 環境設定と変更時の確認先
 
-### 2.1 frontend が auth の入口
+WebのSupabase接続は`NEXT_PUBLIC_SUPABASE_URL`と`NEXT_PUBLIC_SUPABASE_ANON_KEY`を使います。バックエンドのSupabase設定は`NODE_ENV`に応じて`SUPABASE_URL_DEV`／`SUPABASE_URL_PROD`と対応するサービスキーを選びます。ログ保存CLIは専用の`SUPABASE_URL`と`SUPABASE_SERVICE_ROLE_KEY`を使います。
 
-サインアップ、サインイン、サインアウト、パスワードリセットは frontend 側の `AuthContext` と Supabase client で行います。主要ファイルは次です。
-
-- `mei-tra-frontend/lib/supabase.ts`
-- `mei-tra-frontend/lib/supabase-server.ts`
-- `mei-tra-frontend/contexts/AuthContext.tsx`
-- `mei-tra-frontend/components/auth/*`
-- `mei-tra-frontend/app/[locale]/auth/callback/route.ts`
-- `mei-tra-frontend/app/[locale]/auth/reset-password/page.tsx`
-
-Auth callback は current `main` では page component ではなく route handler 側で処理されます。Supabase から返る code を server-side で `exchangeCodeForSession()` し、その結果の cookie を確定してから redirect する構成です。
-
-### 2.2 backend は token validator
-
-backend 側の `AuthService` は token を検証し、必要に応じて `user_profiles` を補完する責務を持ちます。主な処理は:
-
-- token cache
-- `supabase.client.auth.getUser(token)` による検証
-- `user_profiles` の取得
-- profile がなければ `createOrUpdateUserProfile()` で作成
-- `updateLastSeen()`
-
-つまり backend は session issuer ではなく、「frontend が持ってきた access token を信頼可能な user に変換する component」です。
-
-### 2.3 socket 認証
-
-socket 認証には二つの経路があります。
-
-- handshake 時の token
-- 後から送る `update-auth`
-
-メイン socket は reconnect や auth 反映の都合で後者も持っています。social socket は接続時 token が必須で、失敗すると切断されます。チャットの方が認証要件は厳密です。
-
-## 3. user profile の扱い
-
-### 3.1 `auth.users` と `user_profiles`
-
-Supabase Auth の canonical user は `auth.users` です。一方、このアプリが UI やゲーム表示で使う profile は `public.user_profiles` にあります。
-
-`20250913083109_add_user_authentication.sql` では:
-
-- `user_profiles` テーブルを作成
-- `room_players.user_id` を追加
-- `auth.users` insert 時に profile を自動作成する trigger を入れる
-
-という形で、認証基盤とアプリ profile を連結しています。
-
-### 3.2 profile row の中身
-
-現行 profile は少なくとも次を持ちます。
-
-- `id`
-- `username`
-- `display_name`
-- `avatar_url`
-- `created_at`
-- `updated_at`
-- `last_seen_at`
-- `games_played`
-- `games_won`
-- `total_score`
-- `preferences`
-
-このため、profile は単なる表示名テーブルではなく、ゲーム実績とユーザー設定のストレージでもあります。
-
-### 3.3 frontend での profile hydration
-
-`AuthContext` は session を得たあと、backend の user-profile API から profile を読みに行きます。ここでは:
-
-- sessionStorage cache
-- timeout
-- retry
-- background refresh
-
-を持っています。frontend は「認証できた瞬間に profile 完全読込済み」とは限りません。このタイミング差は UI 実装で気にする必要があります。
-
-### 3.4 backend での profile 補完
-
-`AuthService.validateToken()` は profile がなければ `createOrUpdateUserProfile()` で作ります。つまり frontend trigger だけに依存せず、backend 側でも「profile がなければ作る」という defensive behavior を持っています。
-
-## 4. preferences と型差異
-
-この repo で見逃しやすいのが、preferences 周りの「frontend と backend のズレ」です。
-
-### 4.1 frontend 側の preference 型
-
-`mei-tra-frontend/types/user.types.ts` では:
-
-- `theme: 'system' | 'light' | 'dark'`
-- `fontSize: 'standard' | 'large' | 'xlarge' | 'xxlarge'`
-
-を持ちます。
-
-`lib/preferences.ts` では:
-
-- default theme: `dark`
-- default font size: `standard`
-
-です。
-
-### 4.2 backend 側の preference 型
-
-`mei-tra-backend/src/types/user.types.ts` では:
-
-- `theme: 'light' | 'dark'`
-- `fontSize` は migration により後から追加
-
-になっています。frontend が持つ `system` は transport 契約に乗せず、API 呼び出し時に concrete な `light` / `dark` へ変換します。
-
-### 4.3 migration の default
-
-`20250913083109_add_user_authentication.sql` の `preferences` default は:
-
-- notifications: true
-- sound: true
-- theme: light
-
-です。さらに `20260411000000_add_font_size_preference.sql` で `fontSize: standard` が追加されます。
-
-つまり現行システムでは、次の差が存在します。
-
-- frontend default theme: dark
-- DB default theme: light
-- frontend UI type は `system` を許す
-- transport / backend は `system` を持たない
-
-実際の UI では `normalizeUserPreferences()`、localStorage bootstrap、`updateUserProfileViaApi()` の transport 変換で吸収しています。新しく preferences を追加するときは、この境界を踏まえて `contracts/profile.ts`、backend 永続化型、frontend UI 型を順に揃える必要があります。
-
-## 5. frontend / backend / DB で見た source of truth
-
-現行 repo では「すべての型を一か所に集める」のではなく、責務ごとに source of truth を分けています。実務的には次のように見るのが安全です。
-
-### 5.1 transport 契約の source of truth
-
-- REST DTO / Socket.IO payload: `contracts/`
-- profile REST: `contracts/profile.ts`
-- social socket: `contracts/social.ts`
-- game socket: `contracts/game.ts`
-
-### 5.2 auth identity の source of truth
-
-- 物理的には `auth.users`
-- frontend 実行時は `AuthContext.user`
-- backend 実行時は `AuthenticatedUser`
-
-### 5.3 profile の source of truth
-
-- DB schema と永続化の source: `user_profiles`
-- frontend 表示 shape の source: `mei-tra-frontend/types/user.types.ts`
-- backend 更新 shape の source: `mei-tra-backend/src/types/user.types.ts`
-
-### 5.4 game room / player の source of truth
-
-- room metadata: `rooms`
-- canonical seat identity / team / ready / occupant: `room_players`
-- host seat: `rooms.host_seat_id`
-- current turn seat: `game_states.current_seat_id`
-- player gameplay state: `game_states.state_data.playerStates`
-- socket 接続情報: `GameStateService` / `PlayerConnectionManager` 内の memory state
-- runtime: room ごとの `GameStateService`
-- frontend 表示: `types/room.types.ts`, `types/game.types.ts`
-
-部屋内の正本 identity は `seatId = room_players.id` です。`seatId` は部屋が削除されるまで変わらず、人間から COM、人間への復帰、再接続では同じ席行の占有情報だけを更新します。
-
-- `userId`: Supabase Auth の認証アカウント
-- `seatId`: ゲーム上の席を表す UUID
-- `socketId`: 接続ごとに変わる一時 transport ID
-
-この区別により、アカウント削除や接続切断が起きても、進行中の席と対局履歴を同じ UUID で追跡できます。Gateway は自分の席を client payload から信用せず、認証済み `userId`、active membership、socket session から解決します。
-
-### 5.5 ID 命名規約
-
-内部 relation の `*_id` は原則として UUID と FK を持たせます。特に席を参照する列は `(room_id, seat_id)` の複合 FK にし、別ルームの席を誤って参照できないようにします。
-
-UUID ではない ID は外部システムまたは実行単位の opaque ID に限定します。現在の許可対象は `device_id`、`expo_receipt_id`、`worker_id` です。新しい内部 text ID を追加すると `supabase/tests/seat_uuid_identity.sql` が失敗します。
-
-JSON と Socket payload でも意味を列名に合わせ、`currentSeatId`、`winnerSeatId`、`dealerSeatId`、`negriSeatId`、`targetSeatId`、`youSeatId` を使用します。
-
-### 5.6 social chat の source of truth
-
-- persistence: `chat_rooms`, `chat_members`, `chat_messages`
-- runtime / domain: `ChatService` と repository 実装
-- transport: `contracts/social.ts`
-
-「どれが唯一の正か」というより、「どの観点の正か」を分けて考える必要があります。transport の正は `contracts/`、UI の正は frontend、永続化の正は DB schema / backend です。
-
-## 6. DB schema の進化
-
-migration を時系列で見ると、システムの進化が分かりやすいです。
-
-### 6.1 `001_initial_schema.sql`
-
-ここで作られる主テーブルは:
-
-- `rooms`
-- `room_players`
-- `game_states`
-- `game_history`
-
-加えて enum, index, updated_at trigger, RLS policy があります。ここがゲーム persistence の最初の核です。
-
-`game_states` は relation fully normalized ではなく、`state_data` JSONB を含む state snapshot 型である点が重要です。現在の backend はこれに加えて `game_history` を補助的 action log として使っており、snapshot だけでは追いづらい `game_started`、`blow_declared`、`card_played`、`field_completed`、`game_over` などを時系列で残します。read-side もあり、backend の `summary` / `replay` endpoint と frontend の audit page はこの `game_history` を直接使います。
-
-### 6.2 `20250913083109_add_user_authentication.sql`
-
-ここで:
-
-- `user_profiles`
-- `room_players.user_id`
-- profile 自動作成 trigger
-
-が追加されます。ゲームが「匿名接続中心」から「認証済みユーザー中心」へ寄った大きな転換点です。
-
-### 6.3 `20250914000000_add_social_chat_tables.sql`
-
-ここで social layer が追加されます。
-
-- `chat_rooms`
-- `chat_members`
-- `chat_messages`
-- pg_cron を使った message cleanup
-- default chat room 作成
-
-チャットは後付け機能ではありますが、現在は UI と密接に結び付いています。
-
-### 6.4 `20260111100000_create_avatars_bucket.sql`
-
-ここで `avatars` bucket が作成されます。public bucket で、select / insert / update / delete policy も定義されています。
-
-ただし backend は service role で書き込むため、RLS だけを見て upload 経路を判断しない方がよいです。
-
-### 6.5 `20260111090000_add_cron_cleanup.sql`
-
-ここでは:
-
-- `cleanup_old_game_data()` function
-- `game_history`, `game_states`, `room_players`, `rooms` の古いデータ削除
-- pg_cron で毎日 03:00 UTC 実行
-
-が追加されます。
-
-### 6.6 最近の profile 拡張
-
-- `20260329050000_change_total_score_to_numeric.sql`: `total_score` を numeric(10,1) に変更
-- `20260411000000_add_font_size_preference.sql`: `fontSize` preference を追加
-
-profile は現在も進化中の schema です。
-
-## 7. 永続化対象ごとの境界
-
-### 7.1 room と room players
-
-room metadata は `rooms`、canonical seat と占有者情報は `room_players` にあります。`room_players.id` が部屋削除まで不変の席 UUID です。認証アカウントは nullable な `user_id` で席を占有し、COM 化や再接続では席行を入れ替えません。`SupabaseRoomRepository` は対象 room 群の player rows をまとめて取得し、memory 上で group 化して `Room` を構築します。ロスター変更は `persist_room_roster_atomic()` が席行を削除・再作成せず、`room_players`、`rooms.host_seat_id`、`game_states.current_seat_id`、membership を一つの transaction で更新します。
-
-room 作成は room UUID と host seat UUID を先に生成し、deferred FK を使う `create_room_with_host_seat_atomic()` で原子的に保存します。COM 置換・再接続・退出でも `seatId` は維持されるため、ゲーム状態や履歴を横断して参照置換する処理は不要です。
-
-この説明が指す主なコードは次です。
-
-- DB schema:
-  - `mei-tra-backend/supabase/migrations/001_initial_schema.sql` の `rooms` / `room_players`
-  - `mei-tra-backend/supabase/migrations/20250913083109_add_user_authentication.sql` の `room_players.user_id`
-  - `mei-tra-backend/supabase/migrations/20260314080000_add_room_players_is_com.sql` の COM player flag
-- repository 境界:
-  - `mei-tra-backend/src/repositories/interfaces/room.repository.interface.ts`
-  - `mei-tra-backend/src/repositories/implementations/supabase-room.repository.ts`
-  - `create()`, `findById()`, `findRecentFinishedByUserId()`
-- application / session 境界:
-  - `mei-tra-backend/src/services/room.service.ts`
-  - `mei-tra-backend/src/services/room-join.service.ts`
-  - `mei-tra-backend/src/use-cases/create-room.use-case.ts`
-  - `mei-tra-backend/src/use-cases/join-room.use-case.ts`
-
-ここで注意すべきこと:
-
-- room に player が複数いるので read path が重い
-- runtime 上の `room.players` と waiting room UI が強く結び付いている
-- `isCOM`, `isReady`, `team`, `userId`, `name` は `room_players` が正である
-- `isHost` は `rooms.host_seat_id === room_players.id` から導出する
-- `socketId` と認証済み接続状態は再接続ごとに変わるため永続化せず、memory 上で管理する
-- application service から `room_players` を個別 CRUD せず、完成したロスターを原子的に保存する
-- finished room も一定期間残し、プロフィールの recent matches から参照する
-
-### 7.2 game state
-
-`game_states` は deck, agari, blowState, playState と player ごとの gameplay state を `state_data` JSONB に持ち、手番の永続 identity は `current_seat_id` に保存します。`identitySchemaVersion: 2` の `playerStates` は `seatId` を key にして hand / pass / broken flags だけを保存します。座席順は `room_players.seat_index` を正本とし、ゲーム進行で必要な index は実行時に座席順から導出します。
-
-この説明が指す主なコードは次です。
-
-- DB schema:
-  - `mei-tra-backend/supabase/migrations/001_initial_schema.sql` の `game_states`
-  - `mei-tra-backend/supabase/migrations/20260719124824_atomic_room_state_persistence.sql` 以降の `version` / atomic RPC
-- repository 境界:
-  - `mei-tra-backend/src/repositories/interfaces/game-state.repository.interface.ts`
-  - `mei-tra-backend/src/repositories/implementations/supabase-game-state.repository.ts`
-  - `create()`, `findByRoomId()`, `update()`, `persistRoomRoster()`
-- runtime state 境界:
-  - `mei-tra-backend/src/services/game-state.service.ts`
-  - `mei-tra-backend/src/services/game-state-manager.service.ts`
-  - `mei-tra-backend/src/services/player-connection-manager.service.ts`
-- state を変更する use-case 例:
-  - `mei-tra-backend/src/use-cases/start-game.use-case.ts`
-  - `mei-tra-backend/src/use-cases/declare-blow.use-case.ts`
-  - `mei-tra-backend/src/use-cases/play-card.use-case.ts`
-  - `mei-tra-backend/src/use-cases/complete-field.use-case.ts`
-- frontend が受け取る場所:
-  - `mei-tra-frontend/hooks/useGame.ts` の `game-state`, `update-turn`, `card-played` handlers
-  - `mei-tra-frontend/types/game.types.ts`
-
-この設計の利点:
-
-- state snapshot をまとめて保存しやすい
-- reconnect 時の復元がしやすい
-- `version` により古い snapshot からの上書きを拒否できる
-- `atomic_update_game_state()` が JSONB merge と scalar 更新を row lock 内で処理する
-
-欠点:
-
-- JSON shape と TypeScript 型がずれると runtime bug になる
-- relation と JSONB を跨ぐロスター更新には transaction が必要
-
-`load_room_game_state()` で room player と game state を同じ snapshot から読み、`atomic_update_game_state()` と `persist_room_roster_atomic()` で更新します。room identity は `room_players.id`、player gameplay は `state_data.playerStates[seatId]`、current turn は `current_seat_id` の各正本だけを参照します。transport / runtimeも`seatId`を正本とします。
-
-### 7.3 chat
-
-chat は二層です。
-
-- room metadata: `chat_rooms`
-- membership: `chat_members`
-- message: `chat_messages`
-
-この説明が指す主なコードは次です。
-
-- DB schema:
-  - `mei-tra-backend/supabase/migrations/20250914000000_add_social_chat_tables.sql`
-- socket entrypoint:
-  - `mei-tra-backend/src/social.gateway.ts`
-  - `chat:post-message`, `chat:list-messages` などの inbound event
-- service / repository 境界:
-  - `mei-tra-backend/src/services/chat.service.ts`
-  - `mei-tra-backend/src/repositories/interfaces/chat-room.repository.interface.ts`
-  - `mei-tra-backend/src/repositories/interfaces/chat-message.repository.interface.ts`
-  - `mei-tra-backend/src/repositories/implementations/supabase-chat-room.repository.ts`
-  - `mei-tra-backend/src/repositories/implementations/supabase-chat-message.repository.ts`
-- transport 契約:
-  - `contracts/social.ts`
-
-`ChatService.listMessages()` は sender profile を batch fetch して join するため、永続化だけで完結せず、presentation-ready shape を組み立てる service 層が必要になっています。
-
-### 7.4 avatar
-
-avatar upload の流れは:
-
-1. browser が Next.js route `/api/user-profile/[id]/avatar` に formData を投げる
-2. route が backend `/api/user-profile/:id/avatar` に転送する
-3. backend が Sharp で 128x128 WebP に最適化する
-4. backend が Supabase Storage `avatars` bucket に upload する
-5. public URL を `user_profiles.avatar_url` に保存する
-
-この説明が指す主なコードは次です。
-
-- Storage schema / policy:
-  - `mei-tra-backend/supabase/migrations/20260111100000_create_avatars_bucket.sql`
-- frontend upload UI:
-  - `mei-tra-frontend/components/profile/ProfileEditForm.tsx`
-  - `uploadAvatar()`, `handleAvatarSelect()`
-- Next.js proxy route:
-  - `mei-tra-frontend/app/api/user-profile/[id]/avatar/route.ts`
-- backend endpoint:
-  - `mei-tra-backend/src/controllers/user-profile.controller.ts`
-  - `uploadAvatar()`, `deleteOldAvatar()`, `extractAvatarObjectPath()`
-- profile row update:
-  - `mei-tra-backend/src/repositories/implementations/supabase-user-profile.repository.ts`
-  - `update()`
-- response contract:
-  - `contracts/profile.ts` の `AvatarUploadResponseDto`
-
-このとき backend endpoint 自体は `AuthGuard` + self-only check で保護されます。したがって、avatar upload は「service role で動く privileged upload」ではありますが、HTTP レベルでは bearer token を持つ本人しか実行できません。
-
-このパスにより、frontend は storage 操作や画像変換を知らなくて済みます。
-
-### 7.5 profile write
-
-text profile update と preference update も current frontend では `/api/user-profile/[id]` を通します。流れは:
-
-1. browser が Next.js route `/api/user-profile/[id]` に JSON を送る
-2. route が bearer token を backend `/api/user-profile/:id` に転送する
-3. backend が `AuthGuard` + self-only check を行う
-4. repository が `user_profiles` row を更新する
-
-この説明が指す主なコードは次です。
-
-- DB schema:
-  - `mei-tra-backend/supabase/migrations/20250913083109_add_user_authentication.sql` の `user_profiles`
-  - `mei-tra-backend/supabase/migrations/20260411000000_add_font_size_preference.sql`
-- frontend profile UI / auth state:
-  - `mei-tra-frontend/components/profile/ProfilePage.tsx`
-  - `mei-tra-frontend/components/profile/ProfileEditForm.tsx`
-  - `mei-tra-frontend/contexts/AuthContext.tsx`
-  - `mei-tra-frontend/lib/api/user-profile.ts`
-- Next.js proxy route:
-  - `mei-tra-frontend/app/api/user-profile/[id]/route.ts`
-- backend endpoint:
-  - `mei-tra-backend/src/controllers/user-profile.controller.ts`
-  - `getProfile()`, `updateProfile()`
-- backend auth / repository:
-  - `mei-tra-backend/src/auth/auth.service.ts`
-  - `validateToken()`, `createOrUpdateUserProfile()`, `updateLastSeen()`
-  - `mei-tra-backend/src/repositories/interfaces/user-profile.repository.interface.ts`
-  - `mei-tra-backend/src/repositories/implementations/supabase-user-profile.repository.ts`
-- transport 契約:
-  - `contracts/profile.ts`
-
-これにより、frontend の profile 編集 UI と Navigation の theme / font size 更新は、最終的に同じ backend 認可境界へ寄ります。
-
-### 7.6 profile recent game history
-
-プロフィール画面の「最近の対局」一覧は `/api/user-profile/[id]/game-history` を通します。流れは:
-
-1. browser が Next.js route `/api/user-profile/[id]/game-history` を叩く
-2. route が bearer token 付きで backend `/api/user-profile/:id/game-history` に転送する
-3. backend が `AuthGuard` + self-only check を行う
-4. `SupabaseRoomRepository.findRecentFinishedByUserId()` が finished room を新着順で取る
-5. `GameEventLogService.summarizeByRoomId()` が room ごとの summary を補完する
-6. frontend は一覧だけ描画し、詳細は `/{locale}/game-history/[roomId]` へ遷移する
-
-この説明が指す主なコードは次です。
-
-- DB schema:
-  - `mei-tra-backend/supabase/migrations/001_initial_schema.sql` の `rooms`, `room_players`, `game_history`
-- frontend entrypoint:
-  - `mei-tra-frontend/components/profile/ProfilePage.tsx`
-  - `mei-tra-frontend/components/profile/ProfileRecentMatchesSection.tsx`
-  - `mei-tra-frontend/hooks/useProfileGameHistory.ts`
-  - `mei-tra-frontend/lib/api/user-profile.ts`
-- Next.js proxy route:
-  - `mei-tra-frontend/app/api/user-profile/[id]/game-history/route.ts`
-- backend endpoint / use-case:
-  - `mei-tra-backend/src/controllers/user-profile.controller.ts` の `GET /user-profile/:id/game-history`
-  - `mei-tra-backend/src/use-cases/get-user-recent-game-history.use-case.ts`
-  - `mei-tra-backend/src/use-cases/interfaces/get-user-recent-game-history.use-case.interface.ts`
-- read-side:
-  - `mei-tra-backend/src/repositories/implementations/supabase-room.repository.ts` の `findRecentFinishedByUserId()`
-  - `mei-tra-backend/src/services/game-event-log.service.ts` の `summarizeByRoomId()`
-  - `mei-tra-backend/src/repositories/implementations/supabase-game-history.repository.ts`
-- detail page:
-  - `mei-tra-frontend/app/[locale]/game-history/[roomId]/page.tsx`
-  - `mei-tra-backend/src/controllers/game-history.controller.ts`
-
-ここで重要なのは、対局ログの詳細 read-side は `game_history` にありつつ、entrypoint は profile 側に移っていることです。そのため finished room を即削除せず、recent matches 用に一定期間保持する必要があります。
-
-### 7.7 ランキングからのプレイヤー情報
-
-Web `/players/[userId]` と mobile `players/[userId]` は、認証付きの `GET /api/players/:id` を使います。Web は同名の Next.js route を経由し、mobile は backend に直接アクセスします。
-
-`GetPublicPlayerProfileUseCase` は Auth の登録済みユーザーであることと profile の存在を確認し、ゲスト・削除処理中の対象は 404 にします。レスポンスは `PublicPlayerProfileDto` の表示名・avatar・モード別対人戦績に限定し、メール・preferences・最終アクセス日時は含めません。
-
-戦績は既存の `ILeaderboardRepository.getWinRateLeaderboard(mode, targetUserId).me` を再利用します。ランキングの掲載順位・掲載条件に関係なく対象の集計を取得でき、独自のカウンターや書き込み経路は増やしません。旧アプリとの互換性のため、既存の `/api/user-profile/:id` の挙動はこの導線では変更しません。
-
-## 8. Supabase Storage の扱い
-
-`20260111100000_create_avatars_bucket.sql` では public bucket `avatars` を作り、allowed mime types と policy を設定しています。
-
-current `main` の backend upload path は `<userId>/avatar-<timestamp>.webp` です。つまり policy が想定している folder-based ownership と object key の形が一致しています。
-
-ただし書き込み主体が backend である点は変わりません。backend は service role で storage を操作するため、最終的な実行権限は依然として特権的です。重要なのは、今は「権限モデルが特権的だから通る」だけでなく、「path 設計も policy の意図と揃っている」ことです。
-
-## 9. repository 実装の役割分担
-
-### 9.1 room repository
-
-`SupabaseRoomRepository` は:
-
-- room CRUD
-- room players の追加 / 更新 / 削除
-- old room 検索
-- activity timestamp 更新
-
-などを持ちます。RoomService が room lifecycle を持つのに対し、repository は DB との対応付けに専念します。
-
-### 9.2 game state repository
-
-主な機能:
-
-- `create(roomId, gameState)`
-- `findByRoomId(roomId)`
-- `update(roomId, partialGameState)`
-- `updatePlayers()`
-- `updatePlayer()`
-- `updateGamePhase()`
-
-runtime service と最も密接にやり取りする repository です。
-
-### 9.3 user profile repository
-
-主な機能:
-
-- `findById`, `findByUsername`
-- `create`, `update`, `delete`
-- `updateLastSeen`
-- `updateGameStats`
-- `findByUserIds`
-
-profile は auth、chat、stats、settings が混ざるため、この repository は想像より横断的です。
-
-### 9.4 chat repositories
-
-chat room と chat message は domain entity ベースです。
-
-- `ChatRoomId`, `UserId` など value object を持つ
-- repository は row <-> domain の変換責務を持つ
-
-ゲーム側より DDD っぽい表現が強いのが social layer の特徴です。
-
-## 10. local Supabase の開発フロー
-
-### 10.1 起動
-
-backend 側には `npm run supabase:start` があり、実体は `scripts/start-local-supabase.sh` です。この script は:
-
-- backend ルートへ移動
-- `.env.development`, `.env.local` を source
-- `supabase start`
-- Mailpit URL を表示
-
-を行います。
-
-このため、local auth メール確認は `http://localhost:54324` が前提です。
-
-### 10.2 テストユーザー作成
-
-`scripts/create-test-users.sh` は local Supabase Admin API に対して 4 ユーザーを作ります。
-
-- `example1@example.com` / `password`
-- `example2@example.com` / `password`
-- `example3@example.com` / `password`
-- `example4@example.com` / `password`
-
-service role key は local dev 用の既知値を script 内にハードコードしています。これはローカル用途の便利ツールであり、本番用 secret の扱いとは別物です。
-
-### 10.3 migration 適用
-
-通常は `supabase start` / `supabase db reset` / `supabase db push` を使います。runbook の詳細は `mei-tra-backend/SUPABASE_OPERATIONS.md` と `mei-tra-backend/SUPABASE_MIGRATION.md` にありますが、現行開発者向け導線としては:
-
-1. `npm run supabase:start`
-2. schema 変更時は `supabase db reset` か `supabase db push`
-3. 必要なら `bash scripts/create-test-users.sh`
-
-の理解で十分です。
-
-## 11. frontend と backend の env 依存
-
-### 11.1 frontend 側
-
-確認できる主な `NEXT_PUBLIC_*` は次です。
-
-- `NEXT_PUBLIC_SUPABASE_URL`
-- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-- `NEXT_PUBLIC_BACKEND_URL`
-- `NEXT_PUBLIC_SOCKET_URL`
-- `NEXT_PUBLIC_SITE_URL`
-- `NEXT_PUBLIC_GA_ID`
-
-frontend はこれらを:
-
-- Supabase client
-- metadata / robots / sitemap
-- backend proxy
-- social socket
-- main socket
-
-に使います。
-
-### 11.2 backend 側
-
-確認できる主な env は次です。
-
-- `SUPABASE_URL_DEV`
-- `SUPABASE_ANON_KEY_DEV`
-- `SUPABASE_SERVICE_ROLE_KEY_DEV`
-- `SUPABASE_URL_PROD`
-- `SUPABASE_ANON_KEY_PROD`
-- `SUPABASE_SERVICE_ROLE_KEY_PROD`
-- `FRONTEND_URL_DEV`
-- `FRONTEND_URL_PROD`
-- `PORT`
-- `NODE_ENV`
-- `SENTRY_DSN`
-- `FLY_API_TOKEN`（script / workflow 側）
-
-Supabase config は `NODE_ENV === 'production'` かどうかで dev/prod を切り替えます。
-
-## 12. テストとデータ層
-
-frontend の `jest.setup.js` は Supabase URL と anon key をモックし、Socket.IO client も mock しています。つまり frontend unit test は real Supabase / real socket を前提にしていません。
-
-backend 側は unit / e2e の両方を持ちますが、データ整合の観点では:
-
-- repository mock で済む層
-- 実際の local Supabase を起動して見るべき層
-
-を分ける必要があります。profile upload, migration, reconnect 永続化のような領域は、unit test だけでは十分ではありません。
-
-## 13. RLS と service role の関係
-
-Supabase を使う project では RLS policy を見れば権限モデルが分かることが多いですが、この repo では backend が service role を使うため、少し事情が違います。
-
-### 13.1 frontend から見た権限
-
-frontend は anon key + user session で動くため、`user_profiles` の self update や public read のように RLS の影響を直接受けます。
-
-### 13.2 backend から見た権限
-
-backend は `SupabaseService` で service role key を使うため、room, game state, chat, avatar upload は特権的に実行されます。ただし profile write 系の HTTP endpoint は別途 `AuthGuard` で守られており、avatar upload / profile update は本人の bearer token を持つ request しか通しません。
-
-### 13.3 実務上の意味
-
-「policy は正しいのに backend 経由操作が通る」「policy と path が合っていないように見えるのに upload できる」といった現象は、この権限モデルを前提に見る必要があります。
-
-## 14. データライフサイクル
-
-永続化されたデータは無期限保持ではありません。現行実装には cleanup が複数あります。
-
-### 14.1 game data
-
-`20260111090000_add_cron_cleanup.sql` により、毎日 03:00 UTC に古い `game_history`, `game_states`, `room_players`, `rooms` が削除されます。
-
-### 14.2 social chat
-
-chat には二種類の cleanup が存在します。
-
-- backend `ChatCleanupService` による毎時 cleanup
-- migration 側 pg_cron による TTL cleanup
-
-### 14.3 avatar
-
-avatar は upload 時に旧ファイル削除を試みますが、削除失敗は warning に留めています。削除対象は file name の末尾ではなく storage object path 全体です。つまり storage 側は絶対に完全清掃される前提ではありませんが、少なくとも folder 付き object key を誤って切り詰めないようになっています。
-
-## 15. 型ずれを防ぐための実践メモ
-
-型共有が未整理な状態では、変更前に更新箇所 checklist を作るのが有効です。例として preference 項目追加時は次を同時に見る必要があります。
-
-1. migration の default / backfill
-2. backend `UserPreferences`
-3. frontend `UserPreferences`
-4. `normalizeUserPreferences()`
-5. UI form
-6. 必要なら profile refresh / `update-auth`
-
-この順で見ないと、DB と UI の fallback が簡単にずれます。
-
-## 16. 本番を意識したデータ変更の考え方
-
-local で通っても、本番では次の問いが増えます。
-
-- 既存 row への backfill が必要か
-- numeric casting で失敗しないか
-- pg_cron job 名が重複しないか
-- storage bucket 作成が idempotent か
-- service role env が揃っているか
-
-DB 変更は SQL だけではなく、運用フローの一部として考える必要があります。
-
-## 17. 既知の設計上の注意点
-
-### 17.1 transport / UI / persistence を混同しない
-
-`contracts/` を入れたことで wire 契約の source of truth は一本化されました。ただし、それで UI 型や DB row 型まで同一化したわけではありません。型を変えるときは:
-
-- `contracts/` の transport 契約
-- frontend UI type
-- backend domain / persistence type
-- migration / DB row shape
-
-のどこを変えているかを意識する必要があります。
-
-### 17.2 preferences の非対称性
-
-前述の通り、`theme` は frontend と backend で完全には一致していません。新しい preference を追加するときは、先に「DB schema でどう持つか」を決め、その後に frontend fallback を揃えるのが安全です。
-
-### 17.3 service role 前提の設計
-
-backend が service role で DB / Storage を叩いているため、RLS policy だけ見て権限を議論するとずれる場面があります。特権操作がどこに集中しているかを意識する必要があります。
-
-### 17.4 game state snapshot は便利だが fragile
-
-JSONB snapshot は reconnect に強い一方で、shape drift に弱いです。field 名や nested structure を変えるときは migration だけでなく復元コードも確認してください。
-
-## 18. 何を source of truth として更新すべきか
-
-変更内容ごとに、まず更新すべき場所は異なります。
-
-| 変更したいもの | 先に見るべき場所 |
+| 変更対象 | 確認する境界 |
 | --- | --- |
-| ログインやセッション | frontend `AuthContext`, backend `AuthService` |
-| profile 項目追加 | `contracts/profile.ts`, migration, backend user types, frontend user types |
-| game state のフィールド追加 | `contracts/game.ts`, backend `src/types/game.types.ts`, game state repository, frontend game types |
-| chat message の項目追加 | `contracts/social.ts`, social migration, chat repository, frontend social types |
-| avatar 処理変更 | backend controller, storage bucket assumptions, frontend proxy route |
+| 認証・セッション | Web／mobileの認証プロバイダー、`AuthService`、Socket認証 |
+| プロフィール・設定 | `contracts/profile.ts`、DBの既定値・制約、バックエンドの型・リポジトリ、両クライアントの補完処理 |
+| ゲーム状態 | `contracts/game.ts`、内部型、保存・復元アダプター、原子的更新RPC、再接続経路 |
+| 席・参加状態 | `commitRosterTransition()`、席更新RPC、参加状態・接続トークンの更新順 |
+| チャット | `contracts/social.ts`、social側サービス・リポジトリ、保存期限と通報の保持 |
+| アバター | 本人確認、画像変換、Storageアダプター、オブジェクトパスと清掃 |
 
-## 19. この章で押さえるべきこと
+DB変更では、正本を持つモデルと書き込み元を一つに定め、外部キー・制約・型・テストで境界を検査します。JSONBの形を変える場合は、部分更新と再接続時の復元も確認します。
 
-- Supabase は Auth / DB / Storage の三役を担う
-- frontend は auth client、backend は privileged persistence adapter である
-- `user_profiles` がアプリの profile / stats / preferences の中心である
-- room / game state / chat は別々の persistence 境界を持つ
-- transport 契約は `contracts/`、UI 型は frontend、永続化型は backend / DB に分けて考える
-- migration の歴史を見ると、認証、social、avatar、cleanup が後から積み上がっている
-
-## 20. テーブルと bucket の早見表
-
-最後に、現行実装で重要な保存先を一覧化しておきます。
-
-| 保存先 | 主な内容 | 主に触るコード |
-| --- | --- | --- |
-| `auth.users` | 認証アカウント本体 | frontend auth, Supabase trigger |
-| `user_profiles` | 表示名、avatar、統計、preferences | AuthContext, AuthService, UserProfileRepository |
-| `rooms` | ルーム本体。finished room は recent matches 用に一定期間保持 | RoomRepository, RoomService |
-| `room_players` | player identity、座席、ready、team、host、user 対応 | RoomRepository, RoomService, atomic roster RPC |
-| `game_states` | ゲーム進行 snapshot、player gameplay state、version | GameStateRepository, GameStateService |
-| `game_history` | action log / audit / replay 補助線 | `SupabaseGameHistoryRepository`, `GameEventLogService`, `GameHistoryController`, `GetUserRecentGameHistoryUseCase` |
-| `chat_rooms` | chat room metadata | ChatRoomRepository, ChatService |
-| `chat_members` | chat membership | migration / policy 前提 |
-| `chat_messages` | message 本体 | ChatMessageRepository, ChatService |
-| `storage.buckets.avatars` | avatar 画像 | UserProfileController, Supabase Storage |
-
-## 21. データ変更時のおすすめ手順
-
-実装者としては、データ変更を次の順で考えると事故が減ります。
-
-1. まず DB で何を保存したいかを決める
-2. wire に出すなら `contracts/` を決める
-3. migration を書く
-4. backend type / repository / service を更新する
-5. frontend type / context / UI を更新する
-6. local Supabase で reset して確認する
-7. docs と runbook を必要に応じて更新する
-
-この順序にしておくと、UI 先行で作って永続化が追いつかない、あるいは migration だけ入って runtime shape が壊れる、という事故を減らせます。
-
-変更種別ごとの補足も置いておきます。
-
-- profile 項目追加:
-  - `user_profiles` migration
-  - backend `UserProfile` / repository
-  - frontend `AuthContext` / profile form
-- chat message 項目追加:
-  - chat migration
-  - `ChatMessageRepository`
-  - social event 型
-  - frontend social UI
-- game state 項目追加:
-  - backend game type
-  - `SupabaseGameStateRepository`
-  - reconnect 復元経路
-  - frontend game state type
-
-特に game state は JSONB snapshot を跨ぐため、DB と TypeScript を両方直しただけでは不十分です。再接続時に復元できるか、部分 update が壊れないかまで確認して初めて完了と考えるべきです。
-
-## 22. 次に読む章
-
-ここまでで認証と永続化の境界が見えたら、最後に開発手順と運用フローを確認してください。
-
-- 起動、テスト、deploy、health、runbook の関係を見る: [06-dev-ops-and-quality.md](./06-dev-ops-and-quality.md)
+開発・デプロイ・復旧の手順は、[06. 開発・運用・品質](./06-dev-ops-and-quality.md)を参照してください。

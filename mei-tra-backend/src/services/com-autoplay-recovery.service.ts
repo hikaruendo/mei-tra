@@ -170,23 +170,21 @@ export class ComAutoPlayRecoveryService {
         return;
       }
       void this.roomGameActionQueueService
-        .run(trigger.roomId, () =>
-          this.completeFieldUseCase.execute({
+        .run(trigger.roomId, async () => {
+          const response = await this.completeFieldUseCase.execute({
             roomId: trigger.roomId,
             field: trigger.field,
             fieldIdentity: trigger.fieldIdentity,
-          }),
-        )
-        .then((response) =>
-          this.handleFieldCompletionResponse(
+          });
+          await this.handleFieldCompletionResponse(
             trigger.roomId,
             response,
             handlers,
             generation,
             trigger.initiatingActorId,
             true,
-          ),
-        )
+          );
+        })
         .catch((error) =>
           this.handleRecoveryError(
             trigger.roomId,
@@ -295,8 +293,8 @@ export class ComAutoPlayRecoveryService {
 
     if (shouldResumeFieldCompletion) {
       if (!this.fieldCompletionTimeouts.has(roomId)) {
-        const response = await this.roomGameActionQueueService.run(roomId, () =>
-          this.completeFieldUseCase.execute({
+        await this.roomGameActionQueueService.run(roomId, async () => {
+          const response = await this.completeFieldUseCase.execute({
             roomId,
             fieldIdentity: getCurrentFieldIdentity(state) ?? undefined,
             field: {
@@ -304,16 +302,16 @@ export class ComAutoPlayRecoveryService {
               cards: [...currentField.cards],
               playedBySeatIds: [...currentField.playedBySeatIds],
             },
-          }),
-        );
-        await this.handleFieldCompletionResponse(
-          roomId,
-          response,
-          handlers,
-          generation,
-          undefined,
-          false,
-        );
+          });
+          await this.handleFieldCompletionResponse(
+            roomId,
+            response,
+            handlers,
+            generation,
+            undefined,
+            false,
+          );
+        });
       }
       return true;
     }

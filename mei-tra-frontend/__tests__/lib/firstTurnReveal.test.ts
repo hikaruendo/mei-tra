@@ -4,6 +4,7 @@ import {
   isFirstTurnRevealStale,
   resolveLastBlowSeatId,
   shouldAbortRevealOnTurn,
+  shouldAbortRevealOnSnapshot,
   type JankenHand,
 } from '@meitra/game-client/first-turn-reveal';
 import { GAME_START_TURN_REVEAL_DELAY_MS } from '@contracts/game';
@@ -161,5 +162,21 @@ describe('hasBlowActivity', () => {
     expect(
       hasBlowActivity({ declarations: [], actionHistory: [{}] }),
     ).toBe(true);
+  });
+});
+
+
+describe('first-turn snapshot progress', () => {
+  const reveal = { roomId: 'r1', seatId: 's1', lastBlowSeatId: 's4', token: 1 };
+  const start = { gamePhase: 'blow', currentTurnSeatId: 's1', blowState: { declarations: [], actionHistory: [] } };
+  it('keeps an unchanged bootstrap and ignores progress without a reveal', () => {
+    expect(shouldAbortRevealOnSnapshot(reveal, start)).toBe(false);
+    expect(shouldAbortRevealOnSnapshot(null, { ...start, gamePhase: 'play' })).toBe(false);
+  });
+  it('ends the reveal for phase, turn, declaration or pass progress', () => {
+    expect(shouldAbortRevealOnSnapshot(reveal, { ...start, gamePhase: 'play' })).toBe(true);
+    expect(shouldAbortRevealOnSnapshot(reveal, { ...start, currentTurnSeatId: 's2' })).toBe(true);
+    expect(shouldAbortRevealOnSnapshot(reveal, { ...start, blowState: { declarations: [{}] } })).toBe(true);
+    expect(shouldAbortRevealOnSnapshot(reveal, { ...start, blowState: { declarations: [], actionHistory: [{}] } })).toBe(true);
   });
 });

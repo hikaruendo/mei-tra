@@ -25,6 +25,8 @@ interface Props {
   result: GameResultSnapshot;
   onClose: () => void;
   onRegister?: () => void;
+  onRematch?: () => Promise<boolean>;
+  waitingForHost?: boolean;
   showTableBackdrop?: boolean;
 }
 
@@ -34,9 +36,28 @@ export function GameResultExperience({
   result,
   onClose,
   onRegister,
+  onRematch,
+  waitingForHost,
   showTableBackdrop = false,
 }: Props) {
   const [revealing, setRevealing] = useState(true);
+  const [starting, setStarting] = useState(false);
+  const [startFailed, setStartFailed] = useState(false);
+  const startingRef = useRef(false);
+  const rematch = async () => {
+    if (!onRematch || startingRef.current) return;
+    startingRef.current = true;
+    setStarting(true);
+    setStartFailed(false);
+    try {
+      if (!(await onRematch())) setStartFailed(true);
+    } catch {
+      setStartFailed(true);
+    } finally {
+      startingRef.current = false;
+      setStarting(false);
+    }
+  };
   const progress = useRef(new Animated.Value(0)).current;
   const winner = result.teams[0];
   const winnerName = getTeamDisplayName(winner.team, result.teamNames);
@@ -76,7 +97,13 @@ export function GameResultExperience({
       transparent
       statusBarTranslucent
       animationType="none"
-      onRequestClose={revealing ? () => setRevealing(false) : onClose}
+      onRequestClose={
+        revealing
+          ? () => setRevealing(false)
+          : () => {
+              if (!startingRef.current) onClose();
+            }
+      }
     >
       <SafeAreaView
         accessibilityViewIsModal
@@ -199,9 +226,7 @@ export function GameResultExperience({
               ))}
               {onRegister ? (
                 <View style={styles.guestBox}>
-                  <Text style={styles.guestText}>
-                    {t("board.guestPrompt")}
-                  </Text>
+                  <Text style={styles.guestText}>{t("board.guestPrompt")}</Text>
                 </View>
               ) : null}
             </ScrollView>
@@ -214,13 +239,40 @@ export function GameResultExperience({
               {onRegister ? (
                 <Button
                   onPress={onRegister}
+                  disabled={starting}
                   testID="result-register"
                   variant="ghost"
                 >
                   {t("board.registerAccount")}
                 </Button>
               ) : null}
-              <Button onPress={onClose} testID="result-close">
+              {onRematch ? (
+                <Button
+                  onPress={() => {
+                    void rematch();
+                  }}
+                  loading={starting}
+                  testID="result-rematch"
+                >
+                  {t("result.rematch")}
+                </Button>
+              ) : null}
+              {waitingForHost ? (
+                <Text style={styles.guestText} accessibilityLiveRegion="polite">
+                  {t("result.waitingForHost")}
+                </Text>
+              ) : null}
+              {startFailed ? (
+                <Text style={styles.guestText} accessibilityRole="alert">
+                  {t("result.rematchFailed")}
+                </Text>
+              ) : null}
+              <Button
+                onPress={onClose}
+                disabled={starting}
+                testID="result-close"
+                variant="secondary"
+              >
                 {t("result.toRooms")}
               </Button>
             </LiquidGlassSurface>

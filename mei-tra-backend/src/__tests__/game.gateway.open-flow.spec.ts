@@ -18,7 +18,13 @@ type Harness = {
   roomGameActionQueueService: RoomGameActionQueueService;
   dispatchEvents: jest.Mock;
   triggerComAutoPlayAfterEvents: jest.Mock;
-  closeFinishedRoom: jest.Mock;
+  roomService: {
+    getRoom: jest.Mock;
+    listRooms: jest.Mock;
+    releaseRoomResources: jest.Mock;
+  };
+  roomUpdateGatewayEffectsService: { buildRoomEvents: jest.Mock };
+  emitRoomsListToAll: jest.Mock;
 };
 
 function createGateway(): Harness {
@@ -59,7 +65,15 @@ function createGateway(): Harness {
   };
   gateway.dispatchEvents = jest.fn();
   gateway.triggerComAutoPlayAfterEvents = jest.fn();
-  gateway.closeFinishedRoom = jest.fn().mockResolvedValue(undefined);
+  gateway.roomService = {
+    getRoom: jest.fn().mockResolvedValue({ id: 'room-1', status: 'finished' }),
+    listRooms: jest.fn().mockResolvedValue([]),
+    releaseRoomResources: jest.fn(),
+  };
+  gateway.roomUpdateGatewayEffectsService = {
+    buildRoomEvents: jest.fn().mockResolvedValue([]),
+  };
+  gateway.emitRoomsListToAll = jest.fn();
   return gateway;
 }
 
@@ -164,7 +178,15 @@ describe('GameGateway open behavior', () => {
     });
     expect(gateway.triggerComAutoPlayAfterEvents).not.toHaveBeenCalled();
     jest.advanceTimersByTime(gameOver.resetDelayMs);
-    expect(gateway.closeFinishedRoom).toHaveBeenCalledWith('room-1');
+    expect(
+      gateway.roomUpdateGatewayEffectsService.buildRoomEvents,
+    ).toHaveBeenCalledWith({
+      room: { id: 'room-1', status: 'finished' },
+      scope: 'room',
+      roomId: 'room-1',
+    });
+    expect(gateway.roomService.releaseRoomResources).not.toHaveBeenCalled();
+    expect(jest.getTimerCount()).toBe(0);
   });
 
   it('wakes COM after a chombo report ends the round', async () => {
@@ -195,5 +217,48 @@ describe('GameGateway open behavior', () => {
       'room-1',
       [],
     );
+  });
+  it('holds queued rematches until the previous completion finishes', async () => {
+    const gateway = createGateway();
+    let finish!: () => void;
+    let entered!: () => void;
+    const finalizing = new Promise<void>((resolve) => {
+      entered = resolve;
+    });
+    gateway.processGameOverUseCase.execute.mockImplementation(() => {
+      entered();
+      return new Promise<void>((resolve) => {
+        finish = resolve;
+      });
+    });
+    gateway.declareOpenUseCase.execute.mockResolvedValue({
+      success: true,
+      events: openEvents,
+      gameOver: { winningTeam: 0, teamScores: {}, resetDelayMs: 5000 },
+    });
+    const completed = gateway.handleDeclareOpen(client(), { roomId: 'room-1' });
+    await finalizing;
+    const startNext = jest.fn(async () => true);
+    const rematch = gateway.roomGameActionQueueService.run('room-1', startNext);
+    await Promise.resolve();
+    expect(startNext).not.toHaveBeenCalled();
+    finish();
+    await completed;
+    expect(await rematch).toBe(true);
+    expect(startNext).toHaveBeenCalledTimes(1);
+  });
+
+  it('still delivers the committed result if completion statistics fail', async () => {
+    const gateway = createGateway();
+    gateway.processGameOverUseCase.execute.mockRejectedValue(
+      new Error('stats unavailable'),
+    );
+    gateway.declareOpenUseCase.execute.mockResolvedValue({
+      success: true,
+      events: openEvents,
+      gameOver: { winningTeam: 0, teamScores: {}, resetDelayMs: 5000 },
+    });
+    await gateway.handleDeclareOpen(client(), { roomId: 'room-1' });
+    expect(gateway.dispatchEvents).toHaveBeenCalledWith(openEvents);
   });
 });

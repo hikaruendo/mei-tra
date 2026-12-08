@@ -1,4 +1,5 @@
 import {
+  maskHandForViewer,
   toPersistedPlayerStates,
   toRuntimePlayer,
   toTransportPlayers,
@@ -6,6 +7,31 @@ import {
 import { asSeatId } from '../types/identity.types';
 
 describe('player-adapters', () => {
+  describe('maskHandForViewer', () => {
+    it('preserves the viewer hand without sharing a mutable array', () => {
+      const player = { seatId: asSeatId('self'), hand: ['A♠', 'K♦'] };
+      const hand = maskHandForViewer(player, player.seatId);
+
+      expect(hand).toEqual(player.hand);
+      expect(hand).not.toBe(player.hand);
+    });
+
+    it.each([0, 1, 9, 10])(
+      'preserves an opponent hand count of %i without exposing cards',
+      (count) => {
+        const player = {
+          seatId: asSeatId('opponent'),
+          hand: Array.from({ length: count }, () => 'A♠'),
+        };
+
+        expect(maskHandForViewer(player, asSeatId('self'))).toEqual(
+          Array.from({ length: count }, () => ''),
+        );
+        expect(player.hand).toEqual(Array.from({ length: count }, () => 'A♠'));
+      },
+    );
+  });
+
   describe('toRuntimePlayer', () => {
     it('uses an explicit fallback team when persisted player team is missing', () => {
       const player = toRuntimePlayer(

@@ -56,6 +56,11 @@ export class GameEventLogService implements IGameEventLogService {
       };
       await this.gameHistoryRepository.create({
         roomId: input.roomId,
+        matchId: input.state?.matchId ?? undefined,
+        sequenceNo:
+          input.state?.version === undefined
+            ? undefined
+            : input.state.version + 1,
         actionType: input.actionType,
         actorSeatId: input.actorSeatId ?? null,
         actionData,

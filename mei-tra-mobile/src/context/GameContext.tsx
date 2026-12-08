@@ -7,7 +7,6 @@ import type {
   TrumpType,
   ChomboViolationType,
   DevChomboScenarioType,
-  GameOverPayload,
 } from '@meitra/contracts/game';
 import type {
   AckableClientEvent,
@@ -23,6 +22,7 @@ import {
   hasBlowActivity,
   resolveLastBlowSeatId,
   shouldAbortRevealOnTurn,
+  shouldAbortRevealOnSnapshot,
   type FirstTurnReveal,
 } from '@meitra/game-client/first-turn-reveal';
 import type {
@@ -58,7 +58,7 @@ import {
 } from '@meitra/game-client/sound-effects';
 import {
   buildGameResultSnapshot,
-  resolveWinningTeam,
+  gameResultKey,
   type GameResultSnapshot,
 } from '@meitra/game-client/game-result';
 
@@ -105,13 +105,6 @@ export type NoticeMessage =
       params?: Record<string, string | number>;
       severity?: NoticeSeverity;
     };
-
-const gameOverKey = (roomId: string, payload: GameOverPayload): string | null => {
-  const winningTeam = resolveWinningTeam(payload);
-  return winningTeam === null
-    ? null
-    : `${roomId}-${winningTeam}-${payload.finalScores[0]?.total}-${payload.finalScores[1]?.total}`;
-};
 
 interface MobileState {
   rooms: MobileRoom[];
@@ -239,7 +232,10 @@ function reducer(state: MobileState, action: Action): MobileState {
         error: null,
         gameResult: game.gameOver ? state.gameResult : null,
         closedRoomId: null,
-        pendingHandCard: settlePendingHandCard(state.pendingHandCard, game),
+        pendingHandCard: state.game?.roomId === game.roomId
+          && state.game.matchId === game.matchId
+          ? settlePendingHandCard(state.pendingHandCard, game)
+          : null,
       };
     }
     case 'patchGame':
@@ -419,7 +415,7 @@ interface GameContextValue extends MobileState {
   leaveRoom: () => Promise<boolean>;
   fillWithCOM: () => void;
   shuffleTeams: () => void;
-  startGame: () => void;
+  startGame: () => Promise<boolean>;
   confirmRoundResults: () => void;
   declareBlow: (trumpType: TrumpType, numberOfPairs: number) => void;
   passBlow: () => void;
@@ -495,6 +491,8 @@ export function GameProvider({ children }: PropsWithChildren) {
   // need it synchronously and would otherwise close over a stale value.
   const firstTurnRevealRef = useRef<MobileFirstTurnReveal | null>(null);
   const gameResultTokenRef = useRef(0);
+  // Socket通知を対局単位で照合する。値は開始通知と状態同期から取得する。
+  const matchIdentityRef = useRef<{ roomId: string; matchId?: string } | null>(null);
   const gameOverKeyRef = useRef<string | null>(null);
   const dealAnimationSequenceRef = useRef(0);
   const pendingNegriCardRef = useRef<string | null>(null);
@@ -607,11 +605,11 @@ export function GameProvider({ children }: PropsWithChildren) {
 
       flight.running = true;
       try {
-        const [token, roomId] = await Promise.all([
+        const [token, recovery] = await Promise.all([
           getAccessToken(),
-          roomStorage.get(),
+          roomStorage.getRecord(),
         ]);
-        const targetRoomId = flight.requestedRoomId ?? roomId;
+        const targetRoomId = flight.requestedRoomId ?? recovery?.roomId ?? null;
 
         if (
           resyncFlightRef.current?.id !== flight.id ||
@@ -637,7 +635,15 @@ export function GameProvider({ children }: PropsWithChildren) {
         socket.emit('list-rooms');
         if (targetRoomId) {
           dispatch({ type: 'connection', status: 'resyncing' });
-          socket.emit('sync-game-state', { roomId: targetRoomId });
+          if (recovery?.roomId === targetRoomId && recovery.isSpectator) {
+            const response = await emitAck('watch-room', { roomId: targetRoomId });
+            if (!response.success && resyncFlightRef.current?.id === flight.id) {
+              dispatch({ type: 'error', message: response.error ?? { key: 'game.watchFailed' } });
+              finishResyncFlight(targetRoomId);
+            }
+          } else {
+            socket.emit('sync-game-state', { roomId: targetRoomId });
+          }
         } else {
           finishResyncFlight(undefined);
         }
@@ -647,6 +653,7 @@ export function GameProvider({ children }: PropsWithChildren) {
     },
     [
       authenticatedUserId,
+      emitAck,
       finishResyncFlight,
       getAccessToken,
       hasSession,
@@ -734,13 +741,13 @@ export function GameProvider({ children }: PropsWithChildren) {
       reconnectionDelayMax: 10000,
       timeout: 30000,
       auth: async (callback) => {
-        const [token, roomId] = await Promise.all([
+        const [token, recovery] = await Promise.all([
           getAccessToken(),
-          roomStorage.get(),
+          roomStorage.getRecord(),
         ]);
         callback({
           token: token ?? undefined,
-          roomId: roomId ?? '',
+          roomId: recovery?.isSpectator ? '' : recovery?.roomId ?? '',
           name:
             userRef.current?.profile?.displayName ||
             userRef.current?.profile?.username ||
@@ -856,6 +863,19 @@ export function GameProvider({ children }: PropsWithChildren) {
       }
     });
     socket.on('game-state', (payload) => {
+      const changedMatch =
+        matchIdentityRef.current?.matchId !== payload.matchId ||
+        matchIdentityRef.current?.roomId !== payload.roomId;
+      matchIdentityRef.current = { roomId: payload.roomId, matchId: payload.matchId };
+      if (
+        changedMatch ||
+        shouldAbortRevealOnSnapshot(firstTurnRevealRef.current, payload) ||
+        (!payload.gameOver && gameOverKeyRef.current)
+      ) {
+        firstTurnRevealRef.current = null;
+        dispatch({ type: 'firstTurnReveal', reveal: null });
+      }
+      if (!payload.gameOver) gameOverKeyRef.current = null;
       pendingNegriCardRef.current = null;
       gameEventStateRef.current = createGameEventStateFromSnapshot(payload);
       const snapshot = normalizeGameStatePayload(payload);
@@ -868,7 +888,7 @@ export function GameProvider({ children }: PropsWithChildren) {
           : snapshot,
       });
       if (payload.gameOver) {
-        const key = gameOverKey(payload.roomId, payload.gameOver);
+        const key = gameResultKey(payload, payload.gameOver);
         if (key && gameOverKeyRef.current !== key) {
           gameResultTokenRef.current += 1;
           const result = buildGameResultSnapshot({
@@ -885,7 +905,7 @@ export function GameProvider({ children }: PropsWithChildren) {
           }
         }
       }
-      void roomStorage.set(payload.roomId);
+      void roomStorage.set(payload.roomId, Date.now(), Boolean(payload.isSpectator));
       finishResyncFlight(payload.roomId);
     });
     socket.on('reconnect-token', (seatId) => {
@@ -895,6 +915,7 @@ export function GameProvider({ children }: PropsWithChildren) {
       });
     });
     socket.on('game-started', (payload) => {
+      matchIdentityRef.current = { roomId: payload.roomId, matchId: payload.matchId };
       pendingNegriCardRef.current = null;
       gameOverKeyRef.current = null;
       startDealAnimation('game-started', payload.players);
@@ -1031,7 +1052,8 @@ export function GameProvider({ children }: PropsWithChildren) {
     socket.on('game-over', (payload) => {
       pendingNegriCardRef.current = null;
       const game = stateRef.current.game;
-      const key = game ? gameOverKey(game.roomId, payload) : null;
+      const identity = matchIdentityRef.current;
+      const key = identity ? gameResultKey(identity, payload) : null;
       if (!game || !key || gameOverKeyRef.current === key) return;
       gameOverKeyRef.current = key;
       gameResultTokenRef.current += 1;
@@ -1047,7 +1069,6 @@ export function GameProvider({ children }: PropsWithChildren) {
         dispatch({ type: 'gameResult', result });
         playSoundEffect(soundEffectForGameResultRole(result.viewerRole));
       }
-      void roomStorage.clear();
     });
     socket.on('game-paused', ({ message }) => {
       dispatch({ type: 'patchGame', patch: { paused: true } });
@@ -1351,7 +1372,7 @@ export function GameProvider({ children }: PropsWithChildren) {
       }
 
       dispatch({ type: 'room', room: response.room });
-      await roomStorage.set(roomId);
+      await roomStorage.set(roomId, Date.now(), true);
       return true;
     },
     [canSendServerAction, emitAck],
@@ -1385,16 +1406,16 @@ export function GameProvider({ children }: PropsWithChildren) {
 
   const withCurrentPlayer = useCallback(
     async (event: CurrentPlayerAckEvent) => {
-      if (!canSendServerAction()) return;
+      if (!canSendServerAction()) return false;
       const roomId =
         stateRef.current.game?.roomId ?? stateRef.current.currentRoom?.id;
       if (!roomId) {
         dispatch({ type: 'error', message: { key: 'game.playerUnknown' } });
-        return;
+        return false;
       }
 
       const actionKey = `${event}:${roomId}`;
-      if (pendingAckActionsRef.current.has(actionKey)) return;
+      if (pendingAckActionsRef.current.has(actionKey)) return false;
       pendingAckActionsRef.current.add(actionKey);
 
       try {
@@ -1406,6 +1427,7 @@ export function GameProvider({ children }: PropsWithChildren) {
             message: response.error ?? { key: 'game.actionFailed' },
           });
         }
+        return response.success;
       } finally {
         pendingAckActionsRef.current.delete(actionKey);
       }
@@ -1422,7 +1444,7 @@ export function GameProvider({ children }: PropsWithChildren) {
   }, [withCurrentPlayer]);
 
   const startGame = useCallback(() => {
-    void withCurrentPlayer('start-game');
+    return withCurrentPlayer('start-game');
   }, [withCurrentPlayer]);
 
   const confirmRoundResults = useCallback(() => {

@@ -1,6 +1,6 @@
+import { allowsRoomAction } from '../domain/room-lifecycle';
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import type { SeatId } from '../types/identity.types';
-import { RoomStatus } from '../types/room.types';
 import { IRoomService } from '../services/interfaces/room-service.interface';
 import { IGameEventLogService } from '../services/interfaces/game-event-log.service.interface';
 import type { GatewayEvent } from './interfaces/gateway-event.interface';
@@ -24,7 +24,7 @@ export class ConfirmRoundResultsUseCase {
     events?: GatewayEvent[];
   }> {
     const room = await this.roomService.getRoom(roomId);
-    if (!room || room.status !== RoomStatus.PLAYING) {
+    if (!room || !allowsRoomAction(room, 'run-game')) {
       return { success: false, error: 'Game is not active' };
     }
     if (room.hostSeatId !== actorSeatId) {

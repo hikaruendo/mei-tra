@@ -113,7 +113,7 @@ describe('DisconnectGatewayEffectsService', () => {
         .fn()
         .mockResolvedValueOnce(initialRoom)
         .mockResolvedValueOnce(updatedRoom),
-      updateRoom: jest.fn().mockResolvedValue(updatedRoom),
+      updatePlayerInRoom: jest.fn().mockResolvedValue(updatedRoom),
       listRooms: jest.fn().mockResolvedValue([updatedRoom]),
     } as unknown as IRoomService;
     const roomUpdateGatewayEffectsService = {
@@ -171,9 +171,11 @@ describe('DisconnectGatewayEffectsService', () => {
       'player-1',
       { socketId: '' },
     );
-    expect(roomService.updateRoom).toHaveBeenCalledWith('room-1', {
-      hostSeatId: asSeatId('player-2'),
-    });
+    expect(roomService.updatePlayerInRoom).toHaveBeenCalledWith(
+      'room-1',
+      'player-1',
+      { socketId: '' },
+    );
     expect(result?.events.map((event) => event.event)).toEqual(
       expect.arrayContaining(['room-sync', 'rooms-list']),
     );
@@ -249,7 +251,7 @@ describe('DisconnectGatewayEffectsService', () => {
     const roomService = {
       getRoomGameState: jest.fn().mockResolvedValue(roomGameState),
       getRoom: jest.fn().mockResolvedValue(room),
-      updateRoom: jest.fn().mockResolvedValue(room),
+      updatePlayerInRoom: jest.fn().mockResolvedValue(room),
       listRooms: jest.fn().mockResolvedValue([room]),
     } as unknown as IRoomService;
     const service = new DisconnectGatewayEffectsService(
@@ -264,9 +266,11 @@ describe('DisconnectGatewayEffectsService', () => {
 
     await service.prepareDisconnect({ roomId: 'room-1', socketId: 'socket-1' });
 
-    expect(roomService.updateRoom).toHaveBeenCalledWith('room-1', {
-      hostSeatId: asSeatId('player-3'),
-    });
+    expect(roomService.updatePlayerInRoom).toHaveBeenCalledWith(
+      'room-1',
+      'player-1',
+      { socketId: '' },
+    );
   });
 
   it('keeps a disconnected round-end seat available for host transfer', () => {

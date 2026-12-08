@@ -1,6 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { DomainPlayer } from '../types/game.types';
 import { PlayerConnectionState, SessionUser } from '../types/session.types';
+import type { RoomPlayer } from '../types/room.types';
 import type { SeatId } from '../types/identity.types';
 
 export class PlayerConnectionManager {
@@ -147,10 +148,45 @@ export class PlayerConnectionManager {
   }
 
   removeSeatToken(seatId: SeatId): void {
-    for (const [token, registeredSeatId] of this.seatIdsByToken.entries()) {
-      if (registeredSeatId === seatId) {
-        this.seatIdsByToken.delete(token);
-        break;
+    for (const [token, registeredSeatId] of this.seatIdsByToken) {
+      if (registeredSeatId === seatId) this.seatIdsByToken.delete(token);
+    }
+  }
+
+  /** Apply committed seat owners; never bind an uncommitted replacement. */
+  reconcileRoster(players: readonly RoomPlayer[]): void {
+    const seatIds = new Set(players.map((p) => p.seatId));
+    for (const user of [...this.users]) {
+      if (user.seatId && !seatIds.has(user.seatId)) {
+        this.detachSeatOccupant(user.seatId);
+        this.removeSeatToken(user.seatId);
+        this.clearDisconnectTimeout(user.seatId);
+      }
+    }
+    for (const player of players) {
+      const previous = this.findSessionUserBySeatId(player.seatId);
+      if (player.isCOM || (previous && previous.userId !== player.userId)) {
+        this.detachSeatOccupant(player.seatId);
+        this.clearDisconnectTimeout(player.seatId);
+      }
+      for (const [token, seatId] of this.seatIdsByToken) {
+        if (
+          seatId === player.seatId &&
+          token !== player.seatId &&
+          (player.isCOM || token !== player.userId)
+        )
+          this.seatIdsByToken.delete(token);
+      }
+      this.registerSeatToken(player.seatId, player.seatId);
+      if (player.isCOM) continue;
+      if (player.userId) this.registerSeatToken(player.userId, player.seatId);
+      if (player.socketId) {
+        this.clearDisconnectTimeout(player.seatId);
+        this.applyConnectionState(player.seatId, player.name, {
+          socketId: player.socketId,
+          userId: player.userId,
+          isAuthenticated: player.isAuthenticated,
+        });
       }
     }
   }

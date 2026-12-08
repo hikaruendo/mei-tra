@@ -43,6 +43,7 @@ export class StartGameGatewayEffectsService {
     );
 
     const gameStartedPayload: GameStartedPayload = {
+      matchId: roomGameState.getState().matchId ?? undefined,
       roomId,
       players: transportPlayers,
       pointsToWin,

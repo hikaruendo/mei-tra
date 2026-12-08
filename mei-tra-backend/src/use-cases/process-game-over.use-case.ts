@@ -30,6 +30,9 @@ export class ProcessGameOverUseCase implements IProcessGameOverUseCase {
       typeof this.roomService.getRoomGameState === 'function'
         ? await this.roomService.getRoomGameState(roomId)
         : null;
+    // Hold the completed snapshot across asynchronous stats writes. A rematch
+    // must never receive the previous match's completion annotation.
+    const completedState = roomGameState?.getState();
 
     const authenticatedPlayers = room.players
       .map((roomPlayer) => {
@@ -93,6 +96,7 @@ export class ProcessGameOverUseCase implements IProcessGameOverUseCase {
       roomId,
       actionType: 'player_stats_updated',
       actorSeatId: null,
+      state: completedState,
       actionData: {
         winningTeam,
         updatedPlayers,

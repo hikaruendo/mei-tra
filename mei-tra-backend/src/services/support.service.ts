@@ -192,7 +192,6 @@ export class SupportService {
       });
       if (!job) return;
       const remaining = new Date(job.deadline).getTime() - Date.now();
-      const dependencies = job.messages.map((m) => m.id);
       const expiresAt = new Date(
         Math.min(...job.messages.map((m) => new Date(m.expires_at).getTime())),
       ).toISOString();
@@ -220,7 +219,6 @@ export class SupportService {
           state: 'answered',
           answer: result.answer,
           summary: result.summary,
-          dependencies,
           expiresAt,
           actualYen,
         });
@@ -230,7 +228,6 @@ export class SupportService {
           attemptId: job.attemptId,
           messageId: job.messageId,
           state: 'unavailable',
-          dependencies,
           expiresAt,
         });
       }

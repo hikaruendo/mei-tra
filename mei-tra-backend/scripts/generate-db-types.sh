@@ -51,6 +51,9 @@ perl -0pi -e \
 
 "${supabase_command[@]}" db start --workdir "$temporary_project_root"
 
+# The matching backend targets this explicitly coordinated schema. Never run this helper against a linked project.
+bash scripts/apply-local-game-match-cutover.sh "$database_port"
+
 "${supabase_command[@]}" gen types \
   --lang typescript \
   --schema public \

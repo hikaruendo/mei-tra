@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { RoomList } from '@/components/room/RoomList';
 
 const mockCreateRoom = jest.fn();
+jest.mock('@/i18n/routing', () => ({ Link: ({ children }: { children: React.ReactNode }) => children }));
 
 jest.mock('@/components/support/SupportWidget', () => ({ SupportWidget: () => null }));
 

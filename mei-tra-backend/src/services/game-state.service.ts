@@ -25,9 +25,9 @@ import {
   toTransportPlayers,
   TransportPlayer,
 } from '../adapters/player-adapters';
-import { RoomPlayer } from '../types/room.types';
+import { Room, RoomPlayer } from '../types/room.types';
 import { RosterMembershipMutation } from '../types/room-membership.types';
-import { asRankingMatchId, asSeatId } from '../types/identity.types';
+import { asMatchId, asSeatId } from '../types/identity.types';
 import type { SeatId } from '../types/identity.types';
 import {
   resolveCurrentPlayer,
@@ -35,7 +35,9 @@ import {
   resolveCurrentSeatId,
   setCurrentSeat,
 } from '../domain/current-turn';
-import { reconcileRuntimeRoster } from './runtime-seat-roster';
+import { reconcileRuntimeRoster } from '../domain/room-roster';
+import { reconcileRoomHost } from '../domain/host-election';
+import { advanceBlowTurnPastActedPlayer } from '../domain/blow-turn';
 
 @Injectable()
 export class GameStateService implements IGameStateService {
@@ -70,7 +72,7 @@ export class GameStateService implements IGameStateService {
   private initializeState(pointsToWin: number = 10): void {
     this.state = {
       version: 0,
-      rankingMatchId: null,
+      matchId: null,
       identitySchemaVersion: 2,
       players: [],
       deck: [],
@@ -266,45 +268,51 @@ export class GameStateService implements IGameStateService {
   }
 
   async saveState(): Promise<void> {
-    this.state = await this.enqueuePersistence(() =>
-      this.stateManager.saveState(this.roomId, this.state),
-    );
+    this.state = await this.enqueuePersistence(async () => {
+      const committed = this.state;
+      const persisted = await this.stateManager.saveState(
+        this.roomId,
+        committed,
+      );
+      // Event callers hold getState() references across saveState(). Keep that
+      // snapshot tied to the exact committed frame, including a new match's v0.
+      committed.version = persisted.version;
+      return persisted;
+    });
   }
 
-  async persistRoster(
-    roomPlayers: RoomPlayer[],
-    hostSeatId?: SeatId,
+  /** Single commit path for roster, host, gameplay projection and connection identity. */
+  async commitRosterTransition(
+    room: Room,
     membershipMutation?: RosterMembershipMutation,
   ): Promise<void> {
-    this.state = await this.enqueuePersistence(() =>
-      this.stateManager.persistRoster(
-        this.roomId,
-        roomPlayers,
-        this.state,
-        hostSeatId,
-        membershipMutation,
-      ),
-    );
-  }
-
-  async reconcileWaitingRoomPlayers(roomPlayers: RoomPlayer[]): Promise<void> {
-    const previousPlayers = this.state.players;
-    reconcileRuntimeRoster(this.state, roomPlayers);
-
-    roomPlayers.forEach((player) => {
-      this.connectionManager.registerSeatToken(player.seatId, player.seatId);
-      if (player.userId) {
-        this.connectionManager.registerSeatToken(player.userId, player.seatId);
+    await this.enqueuePersistence(async () => {
+      if (
+        new Set(room.players.map((p) => p.seatId)).size !==
+          room.players.length ||
+        room.players.length > (room.settings.maxPlayers ?? 4)
+      ) {
+        throw new Error('Invalid room roster');
       }
+      reconcileRoomHost(room, (seatId) =>
+        Boolean(
+          room.players.find((p) => p.seatId === seatId)?.socketId ||
+            this.connectionManager.getPlayerConnectionState(seatId)?.socketId,
+        ),
+      );
+      const nextState = structuredClone(this.state);
+      reconcileRuntimeRoster(nextState, room.players);
+      advanceBlowTurnPastActedPlayer(nextState);
+      const committed = await this.stateManager.persistRoster(
+        this.roomId,
+        room.players,
+        nextState,
+        room.hostSeatId,
+        membershipMutation,
+      );
+      this.state = committed;
+      this.connectionManager.reconcileRoster(room.players);
     });
-
-    const hostSeatId = roomPlayers.find((player) => player.isHost)?.seatId;
-    try {
-      await this.persistRoster(roomPlayers, hostSeatId);
-    } catch (error) {
-      this.state.players = previousPlayers;
-      throw error;
-    }
   }
 
   addPlayer(
@@ -529,15 +537,19 @@ export class GameStateService implements IGameStateService {
     this.initializeState();
 
     // Clear persisted state
-    await this.enqueuePersistence(() =>
-      this.stateManager.resetState(this.roomId, this.state),
-    );
+    await this.enqueuePersistence(async () => {
+      const persisted = await this.stateManager.resetState(
+        this.roomId,
+        this.state,
+      );
+      if (persisted) this.state.version = persisted.version;
+    });
   }
 
   resetRoundState(): void {
     // Keep the current players, scores, and game settings
     const version = this.state.version;
-    const rankingMatchId = this.state.rankingMatchId;
+    const matchId = this.state.matchId;
     const players = [...this.state.players];
     const teamScores = { ...this.state.teamScores };
     const teamScoreRecords = { ...this.state.teamScoreRecords };
@@ -548,7 +560,7 @@ export class GameStateService implements IGameStateService {
 
     // Restore players and scores
     this.state.version = version;
-    this.state.rankingMatchId = rankingMatchId;
+    this.state.matchId = matchId;
     this.state.players = players;
     this.state.teamScores = teamScores;
     this.state.teamScoreRecords = teamScoreRecords;
@@ -571,10 +583,20 @@ export class GameStateService implements IGameStateService {
   }
 
   startGame(): void {
+    const previous = this.state;
+    this.initializeState(previous.pointsToWin);
+    this.state.version = previous.version;
+    this.state.players = previous.players.map((player) => ({
+      ...player,
+      hand: [],
+      isPasser: false,
+      hasBroken: false,
+      hasRequiredBroken: false,
+    }));
     this.transitionPhase('blow');
     let state = this.getState();
     // The database takes this match's participants when this ID is first saved.
-    state.rankingMatchId = asRankingMatchId(randomUUID());
+    state.matchId = asMatchId(randomUUID());
     state.gameOver = null;
 
     // Initialize game state

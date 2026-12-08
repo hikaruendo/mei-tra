@@ -30,22 +30,31 @@ export function isHostSeatPlayedByCom(room: {
   );
 }
 
-/**
- * Once every human had gone the host stayed on a COM seat. The first human to
- * take a seat back becomes host, so round results wait on a person again.
- */
-export function returnHostToHuman(
+/** All roster transitions use the same host election and derived flags. */
+export function reconcileRoomHost(
   room: {
     hostSeatId: SeatId;
     players: (HostCandidate & { isHost: boolean })[];
   },
-  seatId: SeatId,
+  isConnected: (seatId: SeatId) => boolean,
 ): void {
-  if (!isHostSeatPlayedByCom(room)) {
-    return;
+  const current = room.players.find(
+    (player) => player.seatId === room.hostSeatId,
+  );
+  const connectedHuman = room.players.some(
+    (p) => !p.isCOM && isConnected(p.seatId),
+  );
+  if (
+    !current ||
+    current.isCOM ||
+    (!isConnected(current.seatId) && connectedHuman)
+  ) {
+    room.hostSeatId =
+      electHost(room.players, isConnected) ??
+      current?.seatId ??
+      room.players[0]?.seatId ??
+      room.hostSeatId;
   }
-  room.hostSeatId = seatId;
-  room.players.forEach((player) => {
-    player.isHost = player.seatId === seatId;
-  });
+  for (const player of room.players)
+    player.isHost = player.seatId === room.hostSeatId;
 }

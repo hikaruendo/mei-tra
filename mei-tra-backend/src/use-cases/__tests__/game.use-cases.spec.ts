@@ -1,3 +1,4 @@
+import { reconcileRuntimeRoster } from '../../domain/room-roster';
 /* eslint-disable @typescript-eslint/no-unsafe-assignment */
 import { JoinRoomUseCase } from '../join-room.use-case';
 import { CreateRoomUseCase } from '../create-room.use-case';
@@ -55,7 +56,6 @@ describe('Game Use Cases', () => {
       getRoom: jest.fn(),
       listRooms: jest.fn(),
       getRoomGameState: jest.fn(),
-      updateRoomStatus: jest.fn(),
       fillVacantSeatsWithCOM: jest.fn(),
       updatePlayerInRoom: jest.fn(),
       updatePlayersInRoom: jest.fn().mockResolvedValue(true),
@@ -773,7 +773,7 @@ describe('Game Use Cases', () => {
           1: { play: 0, total: 0 },
         },
         pointsToWin: 0,
-        gamePhase: 'blow',
+        gamePhase: 'waiting',
       };
 
       const roomGameState = {
@@ -781,14 +781,13 @@ describe('Game Use Cases', () => {
         startGame: jest.fn(() => {
           state.currentSeatId = asSeatId('player-1');
         }),
-        persistRoster: jest.fn().mockResolvedValue(undefined),
+        commitRosterTransition: jest.fn().mockResolvedValue(undefined),
         saveState: jest.fn().mockResolvedValue(undefined),
       } as unknown as GameStateService;
 
       roomService.getRoom.mockResolvedValue(room);
       roomService.getRoomGameState.mockResolvedValue(roomGameState);
       roomService.canStartGame.mockResolvedValue({ canStart: true });
-      roomService.updateRoomStatus.mockResolvedValue(true);
 
       const result = await useCase.execute({
         actorSeatId: asSeatId('player-1'),
@@ -801,11 +800,7 @@ describe('Game Use Cases', () => {
       // Without a profile repository the reveal keeps its delay by default.
       expect(result.data?.firstTurnRevealEnabled).toBe(true);
 
-      const updateRoomStatusMock = roomService.updateRoomStatus as jest.Mock;
-      expect(updateRoomStatusMock).toHaveBeenCalledWith(
-        room.id,
-        RoomStatus.PLAYING,
-      );
+      expect(roomGameState.saveState).toHaveBeenCalled();
     });
 
     describe('firstTurnRevealEnabled', () => {
@@ -869,19 +864,18 @@ describe('Game Use Cases', () => {
             1: { play: 0, total: 0 },
           },
           pointsToWin: 0,
-          gamePhase: 'blow' as GamePhase,
+          gamePhase: 'waiting' as GamePhase,
         };
         const roomGameState = {
           getState: jest.fn(() => state),
           startGame: jest.fn(),
-          persistRoster: jest.fn().mockResolvedValue(undefined),
+          commitRosterTransition: jest.fn().mockResolvedValue(undefined),
           saveState: jest.fn().mockResolvedValue(undefined),
         } as unknown as GameStateService;
 
         roomService.getRoom.mockResolvedValue(room);
         roomService.getRoomGameState.mockResolvedValue(roomGameState);
         roomService.canStartGame.mockResolvedValue({ canStart: true });
-        roomService.updateRoomStatus.mockResolvedValue(true);
 
         const result = await useCase.execute({
           actorSeatId: asSeatId('player-1'),
@@ -963,14 +957,14 @@ describe('Game Use Cases', () => {
           1: { play: 0, total: 0 },
         } as TeamScores,
         pointsToWin: 0,
-        gamePhase: 'blow' as GamePhase,
+        gamePhase: 'waiting' as GamePhase,
       };
       const roomGameState = {
         getState: jest.fn(() => state),
         startGame: jest.fn(() => {
           state.currentSeatId = asSeatId('player-2');
         }),
-        persistRoster: jest.fn().mockResolvedValue(undefined),
+        commitRosterTransition: jest.fn().mockResolvedValue(undefined),
         saveState: jest.fn().mockResolvedValue(undefined),
         updateState: jest.fn(async (updates) => {
           state.currentSeatId = updates.currentSeatId ?? state.currentSeatId;
@@ -981,7 +975,6 @@ describe('Game Use Cases', () => {
       roomService.getRoom.mockResolvedValue(room);
       roomService.getRoomGameState.mockResolvedValue(roomGameState);
       roomService.canStartGame.mockResolvedValue({ canStart: true });
-      roomService.updateRoomStatus.mockResolvedValue(true);
 
       const result = await useCase.execute({
         actorSeatId: asSeatId('player-1'),
@@ -1094,11 +1087,15 @@ describe('Game Use Cases', () => {
           1: { play: 0, total: 0 },
         } as TeamScores,
         pointsToWin: 0,
-        gamePhase: 'blow' as GamePhase,
+        gamePhase: 'waiting' as GamePhase,
       };
 
       const registerSeatTokenMock = jest.fn();
-      const persistRosterMock = jest.fn().mockResolvedValue(undefined);
+      const persistRosterMock = jest
+        .fn()
+        .mockImplementation(async (nextRoom: Room) => {
+          reconcileRuntimeRoster(state, nextRoom.players);
+        });
       const startGameMock = jest.fn(() => {
         state.players = [
           state.players[0],
@@ -1112,7 +1109,7 @@ describe('Game Use Cases', () => {
         getState: jest.fn(() => state),
         registerSeatToken: registerSeatTokenMock,
         startGame: startGameMock,
-        persistRoster: persistRosterMock,
+        commitRosterTransition: persistRosterMock,
         saveState: jest.fn().mockResolvedValue(undefined),
       } as unknown as GameStateService;
 
@@ -1120,7 +1117,6 @@ describe('Game Use Cases', () => {
       roomService.getRoomGameState.mockResolvedValue(roomGameState);
       roomService.canStartGame.mockResolvedValue({ canStart: true });
       roomService.fillVacantSeatsWithCOM.mockResolvedValue(undefined);
-      roomService.updateRoomStatus.mockResolvedValue(true);
 
       const result = await useCase.execute({
         actorSeatId: asSeatId('player-1'),
@@ -1147,12 +1143,7 @@ describe('Game Use Cases', () => {
         'player-3': 1,
         'player-4': 1,
       });
-      expect(registerSeatTokenMock).toHaveBeenCalledWith(
-        'player-3',
-        'player-3',
-      );
-      expect(registerSeatTokenMock).toHaveBeenCalledTimes(1);
-      const persistedPlayers = persistRosterMock.mock.calls[0]?.[0] as
+      const persistedPlayers = persistRosterMock.mock.calls[0]?.[0]?.players as
         | RoomPlayer[]
         | undefined;
       expect(persistedPlayers?.map((player) => player.seatId)).toEqual([
@@ -1173,8 +1164,10 @@ describe('Game Use Cases', () => {
         { seatId: 'player-4', seatIndex: 3 },
       ]);
       expect(persistRosterMock).toHaveBeenCalledWith(
-        expect.any(Array),
-        room.hostSeatId,
+        expect.objectContaining({
+          players: room.players,
+          hostSeatId: room.hostSeatId,
+        }),
       );
       expect(persistRosterMock.mock.invocationCallOrder[0]).toBeLessThan(
         startGameMock.mock.invocationCallOrder[0],
@@ -1189,6 +1182,7 @@ describe('Game Use Cases', () => {
       roomService.getRoom.mockResolvedValue(failureRoom);
       roomService.getRoomGameState.mockResolvedValue({
         getState: jest.fn(() => ({
+          gamePhase: 'waiting',
           players: [
             {
               socketId: 'socket-1',
@@ -1213,63 +1207,6 @@ describe('Game Use Cases', () => {
 
       expect(result.success).toBe(false);
       expect(result.errorMessage).toBe('Need more players');
-    });
-
-    it('does not start when the room status cannot be updated', async () => {
-      const roomService = createRoomServiceMock();
-      const useCase = new StartGameUseCase(roomService);
-      const room: Room = {
-        ...baseRoom,
-        status: RoomStatus.READY,
-        players: baseRoom.players.map((player) => ({
-          ...player,
-          isReady: true,
-        })) as RoomPlayer[],
-      };
-      const state = {
-        players: room.players.map((player) => ({
-          ...player,
-          hand: [],
-        })) as DomainPlayer[],
-        currentPlayerIndex: 0,
-        blowState: {
-          currentBlowIndex: 0,
-          currentTrump: null,
-          currentHighestDeclaration: null,
-          declarations: [],
-          lastPasserSeatId: null,
-          isRoundCancelled: false,
-        },
-        teamScores: {
-          0: { play: 0, total: 0 },
-          1: { play: 0, total: 0 },
-        } as TeamScores,
-        pointsToWin: 0,
-        gamePhase: null,
-      };
-      const startGame = jest.fn().mockResolvedValue(undefined);
-      const roomGameState = {
-        getState: jest.fn(() => state),
-        startGame,
-        persistRoster: jest.fn().mockResolvedValue(undefined),
-      } as unknown as GameStateService;
-
-      roomService.getRoom.mockResolvedValue(room);
-      roomService.getRoomGameState.mockResolvedValue(roomGameState);
-      roomService.canStartGame.mockResolvedValue({ canStart: true });
-      roomService.fillVacantSeatsWithCOM.mockResolvedValue(undefined);
-      roomService.updateRoomStatus.mockResolvedValue(false);
-
-      const result = await useCase.execute({
-        actorSeatId: room.hostSeatId,
-        roomId: room.id,
-      });
-
-      expect(result).toEqual({
-        success: false,
-        errorMessage: 'Failed to mark room as playing',
-      });
-      expect(startGame).not.toHaveBeenCalled();
     });
 
     it('rejects starting a full room with unbalanced teams', async () => {
@@ -1320,6 +1257,7 @@ describe('Game Use Cases', () => {
       roomService.getRoom.mockResolvedValue(room);
       roomService.getRoomGameState.mockResolvedValue({
         getState: jest.fn(() => ({
+          gamePhase: 'waiting',
           players: [],
         })),
       } as unknown as GameStateService);
@@ -1335,7 +1273,6 @@ describe('Game Use Cases', () => {
       expect(result.errorMessage).toBe(
         'Teams must be balanced before starting the game',
       );
-      expect(roomService.updateRoomStatus).not.toHaveBeenCalled();
     });
   });
 
@@ -1374,7 +1311,6 @@ describe('Game Use Cases', () => {
         ),
       } as unknown as GameStateService);
       roomService.updatePlayerInRoom.mockResolvedValue(true);
-      roomService.updateRoomStatus.mockResolvedValue(true);
 
       const result = await useCase.execute({
         roomId: room.id,
@@ -4474,10 +4410,7 @@ describe('Game Use Cases', () => {
         winner: 'Team 0',
         winningTeam: 0,
       });
-      expect(roomService.updateRoomStatus).toHaveBeenCalledWith(
-        'room-1',
-        RoomStatus.FINISHED,
-      );
+      expect(roomGameState.saveState).toHaveBeenCalled();
     });
 
     it('awards successful play points to declaring team one', async () => {
@@ -4763,6 +4696,7 @@ describe('Game Use Cases', () => {
         ],
       });
       roomService.getRoomGameState.mockResolvedValue({
+        getState: jest.fn(),
         findSessionUserBySeatId: jest.fn().mockReturnValue({
           seatId: asSeatId('player-1'),
           socketId: 'socket-1',

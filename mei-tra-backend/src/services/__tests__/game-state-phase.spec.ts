@@ -45,29 +45,90 @@ describe('GameStateService phase transitions', () => {
     }));
   };
 
+  it('keeps held snapshots tied to the saved frame when a new match starts at v0', async () => {
+    seatFourPlayers();
+    service.startGame();
+    const held = service.getState();
+    held.version = 7; // waiting roster concurrency version
+    repository.update.mockResolvedValue({ ...held, version: 0 });
+    await service.saveState();
+    expect(held.version).toBe(0);
+    expect(service.getState().version).toBe(0);
+  });
+
   it('creates a fresh ranking identity for each game', () => {
     seatFourPlayers();
     service.startGame();
-    const firstId = service.getState().rankingMatchId;
+    const firstId = service.getState().matchId;
     expect(firstId).toMatch(/^[0-9a-f-]{36}$/);
 
     service.getState().gamePhase = 'waiting';
     service.startGame();
-    expect(service.getState().rankingMatchId).not.toBe(firstId);
+    expect(service.getState().matchId).not.toBe(firstId);
+  });
+
+  it('resets the completed match without changing its held snapshot or the seats', () => {
+    // Each fresh hand has one complete suit: no random broken hand can obscure
+    // whether flags from the completed match were cleared.
+    const deck = ['5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'].flatMap(
+      (rank) => ['♠', '♣', '♥', '♦'].map((suit) => rank + suit),
+    );
+    jest
+      .spyOn(CardService.prototype, 'generateDeck')
+      .mockReturnValue([...deck, 'JOKER']);
+    seatFourPlayers();
+    service.startGame();
+    const previous = service.getState();
+    previous.gameOver = {
+      winningTeam: 0,
+      winner: 'Team 0',
+      finalScores: previous.teamScores,
+    };
+    previous.teamScores[0].total = 17;
+    previous.roundNumber = 8;
+    previous.version = 125;
+    previous.pointsToWin = 5;
+    previous.playState!.negriCard = 'A♠';
+    previous.players[0].hasBroken = true;
+    const before = JSON.parse(JSON.stringify(previous)) as unknown;
+
+    service.startGame();
+
+    const fresh = service.getState();
+    expect(fresh.matchId).not.toBe(previous.matchId);
+    expect(fresh.version).toBe(125);
+    expect(fresh.pointsToWin).toBe(5);
+    expect(fresh.roundNumber).toBe(1);
+    expect(fresh.teamScores).toEqual({
+      0: { play: 0, total: 0 },
+      1: { play: 0, total: 0 },
+    });
+    expect(fresh.gameOver).toBeNull();
+    expect(fresh.roundSettlement).toBeNull();
+    expect(fresh.playState?.negriCard).toBeNull();
+    expect(fresh.players.map((p) => [p.seatId, p.team])).toEqual(
+      previous.players.map((p) => [p.seatId, p.team]),
+    );
+    expect(
+      fresh.players.every(
+        (p) => p.hand.length === 10 && !p.hasBroken && !p.isPasser,
+      ),
+    ).toBe(true);
+    expect(JSON.parse(JSON.stringify(previous))).toEqual(before);
   });
 
   it('keeps the ranking identity through later rounds and redeals', async () => {
     seatFourPlayers();
     service.startGame();
-    const matchId = service.getState().rankingMatchId;
+    const matchId = service.getState().matchId;
 
     service.resetRoundState();
-    expect(service.getState().rankingMatchId).toBe(matchId);
+    expect(service.getState().matchId).toBe(matchId);
 
     await service.saveState();
     expect(repository.update).toHaveBeenLastCalledWith(
       'room-1',
-      expect.objectContaining({ rankingMatchId: matchId }),
+      expect.objectContaining({ matchId: matchId }),
       expect.any(Number),
     );
   });

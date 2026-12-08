@@ -1,7 +1,7 @@
 import { SupabaseService } from '../../database/supabase.service';
 import { GameState } from '../../types/game.types';
 import { RoomPlayer } from '../../types/room.types';
-import { asRankingMatchId, asSeatId } from '../../types/identity.types';
+import { asMatchId, asSeatId } from '../../types/identity.types';
 import { SupabaseGameStateRepository } from './supabase-game-state.repository';
 
 describe('SupabaseGameStateRepository', () => {
@@ -50,16 +50,9 @@ describe('SupabaseGameStateRepository', () => {
           },
         ],
       },
-      gameOver: {
-        winner: 'Team 0',
-        winningTeam: 0,
-        finalScores: {
-          0: { play: 5, total: 5 },
-          1: { play: 0, total: 0 },
-        },
-      },
     },
     current_seat_id: firstSeatId,
+    winning_team: 0 as const,
     game_phase: 'waiting' as const,
     round_number: 1,
     points_to_win: 8,
@@ -167,7 +160,12 @@ describe('SupabaseGameStateRepository', () => {
         hasBroken: true,
       }),
     ]);
-    expect(state?.gameOver).toEqual(gameStateRow.state_data.gameOver);
+    expect(state?.gameOver).toEqual({
+      winner: 'Team 0',
+      winningTeam: 0,
+      finalScores: gameStateRow.team_scores,
+    });
+    expect(state?.gameOver?.finalScores).not.toBe(state?.teamScores);
     expect(state?.playState?.chomboViolations).toEqual(
       gameStateRow.state_data.playState.chomboViolations,
     );
@@ -179,9 +177,9 @@ describe('SupabaseGameStateRepository', () => {
         gameState: {
           ...gameStateRow,
           game_phase: 'round-end',
+          winning_team: null,
           state_data: {
             ...gameStateRow.state_data,
-            gameOver: null,
             roundSettlement: {
               roundNumber: 1,
               kind: 'failed-open',
@@ -505,7 +503,7 @@ describe('SupabaseGameStateRepository', () => {
     expect(state?.version).toBe(5);
   });
 
-  it('writes the state keys the ranking trigger reads', async () => {
+  it('passes canonical match identity separately from state JSON', async () => {
     const order = jest.fn().mockResolvedValue({
       data: [roomPlayerRow],
       error: null,
@@ -522,12 +520,10 @@ describe('SupabaseGameStateRepository', () => {
         from: jest.fn().mockReturnValue({ select }),
       },
     } as unknown as SupabaseService);
-    const rankingMatchId = asRankingMatchId(
-      '00000000-0000-4000-8000-000000009001',
-    );
+    const matchId = asMatchId('00000000-0000-4000-8000-000000009001');
 
     await repository.update(gameStateRow.room_id, {
-      rankingMatchId,
+      matchId,
       gameOver: {
         winner: 'Team 1',
         winningTeam: 1,
@@ -540,13 +536,17 @@ describe('SupabaseGameStateRepository', () => {
 
     const [functionName, args] = rpc.mock.calls[0] as [
       string,
-      { p_state_patch: Record<string, unknown> },
+      {
+        p_state_patch: Record<string, unknown>;
+        p_scalar_patch: Record<string, unknown>;
+      },
     ];
     expect(functionName).toBe('atomic_update_game_state');
-    expect(args.p_state_patch.rankingMatchId).toBe(rankingMatchId);
-    expect(
-      (args.p_state_patch.gameOver as { winningTeam?: number }).winningTeam,
-    ).toBe(1);
+    expect(args.p_scalar_patch.matchId).toBe(matchId);
+    expect(args.p_state_patch).not.toHaveProperty('matchId');
+    expect(args.p_scalar_patch.winningTeam).toBe(1);
+    expect(args.p_state_patch).not.toHaveProperty('gameOver');
+    expect(args.p_state_patch).not.toHaveProperty('finalScores');
   });
 
   it('persists the canonical current seat id', async () => {

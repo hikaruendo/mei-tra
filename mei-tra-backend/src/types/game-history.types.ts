@@ -326,6 +326,8 @@ export type GameHistoryReplayEvent =
     >;
 
 export interface CreateGameHistoryEntry {
+  matchId?: string;
+  sequenceNo?: number;
   roomId: string;
   gameStateId?: string;
   actionType: GameHistoryActionType;

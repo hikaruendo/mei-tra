@@ -8,7 +8,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "check:architecture": "node --test scripts/check-no-direct-db-access.test.mjs && node scripts/check-no-direct-db-access.mjs",
-    "lint": "node ../shared/support-content/sync.mjs --check && npm run check:architecture && npm run assets:brand:check && expo lint",
+    "lint": "node ../shared/support-content/sync.mjs --check && node ../shared/game-log-content/sync.mjs --check && npm run check:architecture && npm run assets:brand:check && expo lint",
     "typecheck": "tsc --noEmit",
     "doctor": "npx --yes expo-doctor",
     "export:ios": "expo export --platform ios",

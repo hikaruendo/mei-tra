@@ -2,7 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { GameStatePayload } from '@contracts/game';
 import { IRoomService } from '../services/interfaces/room-service.interface';
 import { toDomainPlayer } from '../adapters/player-adapters';
-import { Room, RoomStatus } from '../types/room.types';
+import { Room } from '../types/room.types';
 import {
   IWatchRoomUseCase,
   WatchRoomRequest,
@@ -11,6 +11,7 @@ import {
 import { resolveTransportPlayers } from './helpers/player-resolution.helper';
 import { asSeatId } from '../types/identity.types';
 import { resolveCurrentSeatId } from '../domain/current-turn';
+import { allowsRoomAction } from '../domain/room-lifecycle';
 import {
   toBlowStateContract,
   toCompletedFieldContract,
@@ -67,10 +68,7 @@ export class WatchRoomUseCase implements IWatchRoomUseCase {
   ): Promise<GameStatePayload | null> {
     const roomGameState = await this.roomService.getRoomGameState(room.id);
     const state = roomGameState.getState();
-    const isActive =
-      room.status === RoomStatus.PLAYING || state.gamePhase !== null;
-
-    if (!isActive) {
+    if (!allowsRoomAction(room, 'watch')) {
       return null;
     }
 
@@ -88,6 +86,7 @@ export class WatchRoomUseCase implements IWatchRoomUseCase {
     );
 
     return {
+      matchId: state.matchId ?? undefined,
       players: spectatorPlayers,
       gamePhase: state.gamePhase ?? 'waiting',
       currentField: state.playState?.currentField
@@ -108,6 +107,7 @@ export class WatchRoomUseCase implements IWatchRoomUseCase {
       openResolved: state.playState?.openResolved ?? false,
       gameOver: state.gameOver
         ? {
+            matchId: state.matchId ?? undefined,
             winner: state.gameOver.winner,
             winningTeam: state.gameOver.winningTeam,
             finalScores: state.gameOver.finalScores,

@@ -1,267 +1,94 @@
 import { SupabaseGameHistoryRepository } from './supabase-game-history.repository';
-import { SupabaseService } from '../../database/supabase.service';
+import type { SupabaseService } from '../../database/supabase.service';
 import { asSeatId } from '../../types/identity.types';
-
-describe('SupabaseGameHistoryRepository', () => {
-  it('resolves game_state_id before inserting a history entry', async () => {
-    const actorSeatId = '00000000-0000-0000-0000-000000000101';
-    const gameStateSingle = jest.fn().mockResolvedValue({
-      data: { id: 'state-1' },
-      error: null,
-    });
-    const gameStateEq = jest.fn().mockReturnValue({ single: gameStateSingle });
-    const gameStateSelect = jest.fn().mockReturnValue({ eq: gameStateEq });
-
-    const insertSingle = jest.fn().mockResolvedValue({
-      data: {
-        id: 'history-1',
-        room_id: 'room-1',
-        game_state_id: 'state-1',
-        action_type: 'card_played',
-        actor_seat_id: actorSeatId,
-        actor_key_snapshot: null,
-        action_data: { card: 'A' },
-        timestamp: '2026-04-16T00:00:00.000Z',
-      },
-      error: null,
-    });
-    const insertSelect = jest.fn().mockReturnValue({ single: insertSingle });
-    const insert = jest.fn().mockReturnValue({ select: insertSelect });
-
-    const from = jest.fn((table: string) => {
-      if (table === 'game_states') {
-        return { select: gameStateSelect };
-      }
-
-      if (table === 'game_history') {
-        return { insert };
-      }
-
-      throw new Error(`Unexpected table: ${table}`);
-    });
-
-    const supabaseService = {
-      client: { from },
-    } as unknown as SupabaseService;
-
-    const repository = new SupabaseGameHistoryRepository(supabaseService);
-    const entry = await repository.create({
+const seat = '20000001-0000-4000-8000-000000000001';
+const row = {
+  id: 'event-1',
+  room_id: 'room-1',
+  game_state_id: 'match-1',
+  action_type: 'card_played',
+  actor_seat_id: seat,
+  action_data: { context: { roundNumber: 1 }, card: 'A♠' },
+  timestamp: '2026-12-08T00:00:00Z',
+};
+const setup = (data: unknown) => {
+  const rpc = jest.fn().mockResolvedValue({ data, error: null });
+  return {
+    rpc,
+    repository: new SupabaseGameHistoryRepository({
+      client: { rpc },
+    } as unknown as SupabaseService),
+  };
+};
+describe('public game history projection', () => {
+  it('attaches a semantic event to the exact committed match/version instead of inserting a second state log', async () => {
+    const { rpc, repository } = setup(row);
+    const saved = await repository.create({
       roomId: 'room-1',
+      matchId: 'match-1',
+      sequenceNo: 3,
       actionType: 'card_played',
-      actorSeatId: asSeatId(actorSeatId),
-      actionData: { card: 'A' },
+      actorSeatId: asSeatId(seat),
+      actionData: { card: 'A♠' },
     });
-
-    expect(insert).toHaveBeenCalledWith({
-      room_id: 'room-1',
-      game_state_id: 'state-1',
-      action_type: 'card_played',
-      actor_seat_id: actorSeatId,
-      actor_key_snapshot: null,
-      action_data: { card: 'A' },
-    });
-    expect(entry.gameStateId).toBe('state-1');
-    expect(entry.timestamp).toEqual(new Date('2026-04-16T00:00:00.000Z'));
-  });
-
-  it('writes a UUID actor to the canonical seat column', async () => {
-    const gameStateSingle = jest.fn().mockResolvedValue({
-      data: { id: 'state-1' },
-      error: null,
-    });
-    const gameStateEq = jest.fn().mockReturnValue({ single: gameStateSingle });
-    const gameStateSelect = jest.fn().mockReturnValue({ eq: gameStateEq });
-    const insertSingle = jest.fn().mockResolvedValue({
-      data: {
-        id: 'history-1',
-        room_id: 'room-1',
-        game_state_id: 'state-1',
-        action_type: 'card_played',
-        actor_seat_id: '00000000-0000-0000-0000-000000000101',
-        actor_key_snapshot: null,
-        action_data: {},
-        timestamp: '2026-04-16T00:00:00.000Z',
-      },
-      error: null,
-    });
-    const insertSelect = jest.fn().mockReturnValue({ single: insertSingle });
-    const insert = jest.fn().mockReturnValue({ select: insertSelect });
-    const from = jest.fn((table: string) =>
-      table === 'game_states' ? { select: gameStateSelect } : { insert },
-    );
-    const repository = new SupabaseGameHistoryRepository({
-      client: { from },
-    } as unknown as SupabaseService);
-    const actorSeatId = '00000000-0000-0000-0000-000000000101';
-
-    await repository.create({
-      roomId: 'room-1',
-      actionType: 'card_played',
-      actorSeatId: asSeatId(actorSeatId),
-    });
-
-    expect(insert).toHaveBeenCalledWith(
+    expect(rpc).toHaveBeenCalledWith(
+      'append_match_event',
       expect.objectContaining({
-        actor_seat_id: actorSeatId,
-        actor_key_snapshot: null,
+        p_match_id: 'match-1',
+        p_sequence_no: 3,
+        p_actor_seat_id: seat,
       }),
     );
+    expect(saved.gameStateId).toBe('match-1');
+    expect(saved.timestamp).toEqual(new Date(row.timestamp));
   });
-
-  it('rejects a non-UUID actor instead of creating a legacy snapshot', async () => {
-    const gameStateSingle = jest.fn().mockResolvedValue({
-      data: { id: 'state-1' },
-      error: null,
-    });
-    const gameStateEq = jest.fn().mockReturnValue({ single: gameStateSingle });
-    const gameStateSelect = jest.fn().mockReturnValue({ eq: gameStateEq });
-    const insert = jest.fn();
-    const from = jest.fn((table: string) =>
-      table === 'game_states' ? { select: gameStateSelect } : { insert },
-    );
-    const repository = new SupabaseGameHistoryRepository({
-      client: { from },
-    } as unknown as SupabaseService);
-
+  it('rejects connection IDs as game actors before persistence', async () => {
+    const { rpc, repository } = setup(row);
     await expect(
       repository.create({
         roomId: 'room-1',
         actionType: 'card_played',
-        actorSeatId: asSeatId('legacy-player'),
+        actorSeatId: asSeatId('socket-123'),
       }),
-    ).rejects.toThrow('Game history actor must be a canonical seat UUID');
-    expect(insert).not.toHaveBeenCalled();
+    ).rejects.toThrow('canonical seat UUID');
+    expect(rpc).not.toHaveBeenCalled();
   });
-
-  it('filters history entries by roundNumber after loading rows', async () => {
-    const order = jest.fn().mockResolvedValue({
-      data: [
-        {
-          id: 'history-1',
-          room_id: 'room-1',
-          game_state_id: 'state-1',
-          action_type: 'card_played',
-          actor_seat_id: null,
-          actor_key_snapshot: 'player-1',
-          action_data: { context: { roundNumber: 1 } },
-          timestamp: '2026-04-16T00:00:00.000Z',
-        },
-        {
-          id: 'history-2',
-          room_id: 'room-1',
-          game_state_id: 'state-1',
-          action_type: 'field_completed',
-          actor_seat_id: null,
-          actor_key_snapshot: 'player-2',
-          action_data: { context: { roundNumber: 2 } },
-          timestamp: '2026-04-16T00:01:00.000Z',
-        },
-      ],
-      error: null,
+  it('filters replay events by round and actor while reading only the dedicated public projection', async () => {
+    const { rpc, repository } = setup([
+      row,
+      {
+        ...row,
+        id: 'event-2',
+        action_data: { context: { roundNumber: 2 }, card: 'K♠' },
+      },
+    ]);
+    const events = await repository.findByRoomId('room-1', {
+      roundNumber: 2,
+      actorSeatId: asSeatId(seat),
+      limit: 1,
     });
-    const eq = jest.fn().mockReturnValue({ order });
-    const select = jest.fn().mockReturnValue({ eq });
-    const from = jest.fn(() => ({ select }));
-
-    const supabaseService = {
-      client: { from },
-    } as unknown as SupabaseService;
-
-    const repository = new SupabaseGameHistoryRepository(supabaseService);
-    const entries = await repository.findByRoomId('room-1', { roundNumber: 2 });
-
-    expect(entries).toHaveLength(1);
-    expect(entries[0]?.id).toBe('history-2');
+    expect(rpc).toHaveBeenCalledWith('read_room_game_events', {
+      p_room_id: 'room-1',
+    });
+    expect(events.map((e) => e.id)).toEqual(['event-2']);
+    expect(events[0].actorKeySnapshot).toBeNull();
   });
-
-  it('filters by the canonical actor seat', async () => {
-    const order = jest.fn().mockResolvedValue({ data: [], error: null });
-    const request = {
-      eq: jest.fn(),
-      or: jest.fn(),
-      order,
-    };
-    request.eq.mockReturnValue(request);
-    request.or.mockReturnValue(request);
-    const select = jest.fn().mockReturnValue(request);
-    const supabaseService = {
-      client: { from: jest.fn(() => ({ select })) },
-    } as unknown as SupabaseService;
-    const repository = new SupabaseGameHistoryRepository(supabaseService);
-
-    await repository.findByRoomId('room-1', {
-      actorSeatId: asSeatId('com-timeout-a'),
-    });
-
-    expect(request.eq).toHaveBeenCalledWith('actor_seat_id', 'com-timeout-a');
-    expect(request.or).not.toHaveBeenCalled();
+  it('does not expose or accept a raw private state frame as a replay event', async () => {
+    const { repository } = setup([
+      {
+        state: { playerStates: { secret: { hand: ['A♠'] } } },
+        sequence_no: 1,
+      },
+    ]);
+    await expect(repository.findByRoomId('room-1')).rejects.toThrow(
+      'Invalid game event fields',
+    );
   });
-
-  it('does not query the legacy actor snapshot column', async () => {
-    const order = jest.fn().mockResolvedValue({ data: [], error: null });
-    const request = {
-      eq: jest.fn(),
-      or: jest.fn(),
-      order,
-    };
-    request.eq.mockReturnValue(request);
-    request.or.mockReturnValue(request);
-    const select = jest.fn().mockReturnValue(request);
-    const supabaseService = {
-      client: { from: jest.fn(() => ({ select })) },
-    } as unknown as SupabaseService;
-    const repository = new SupabaseGameHistoryRepository(supabaseService);
-    const actorSeatId = asSeatId('00000000-0000-0000-0000-000000000101');
-
-    await repository.findByRoomId('room-1', { actorSeatId });
-
-    expect(request.eq).toHaveBeenCalledWith('actor_seat_id', actorSeatId);
-    expect(request.or).not.toHaveBeenCalled();
-  });
-
-  it('deletes game history for finished rooms outside the recent limit', async () => {
-    const roomsOrder = jest.fn().mockResolvedValue({
-      data: [
-        { id: 'room-1' },
-        { id: 'room-2' },
-        { id: 'room-3' },
-        { id: 'room-4' },
-      ],
-      error: null,
-    });
-    const roomsEq = jest.fn().mockReturnValue({ order: roomsOrder });
-    const roomsSelect = jest.fn().mockReturnValue({ eq: roomsEq });
-
-    const historyIn = jest.fn().mockResolvedValue({ count: 2, error: null });
-    const historyDelete = jest.fn().mockReturnValue({ in: historyIn });
-
-    const from = jest.fn((table: string) => {
-      if (table === 'rooms') {
-        return { select: roomsSelect };
-      }
-
-      if (table === 'game_history') {
-        return { delete: historyDelete };
-      }
-
-      throw new Error(`Unexpected table: ${table}`);
-    });
-
-    const supabaseService = {
-      client: { from },
-    } as unknown as SupabaseService;
-
-    const repository = new SupabaseGameHistoryRepository(supabaseService);
-
-    await expect(
-      repository.deleteForFinishedRoomsOutsideRecentLimit(2),
-    ).resolves.toBe(2);
-
-    expect(roomsEq).toHaveBeenCalledWith('status', 'finished');
-    expect(roomsOrder).toHaveBeenCalledWith('last_activity_at', {
-      ascending: false,
-    });
-    expect(historyDelete).toHaveBeenCalledWith({ count: 'exact' });
-    expect(historyIn).toHaveBeenCalledWith('room_id', ['room-3', 'room-4']);
+  it('does not prune detailed logs without verified archive progress', async () => {
+    const { rpc, repository } = setup([]);
+    expect(await repository.deleteForFinishedRoomsOutsideRecentLimit(10)).toBe(
+      0,
+    );
+    expect(rpc).not.toHaveBeenCalled();
   });
 });

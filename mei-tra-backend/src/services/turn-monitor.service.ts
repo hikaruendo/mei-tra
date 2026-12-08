@@ -1,7 +1,7 @@
+import { allowsRoomAction } from '../domain/room-lifecycle';
 import { Inject, Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { Server } from 'socket.io';
 import { IRoomService } from './interfaces/room-service.interface';
-import { RoomStatus } from '../types/room.types';
 import { resolveCurrentPlayer } from '../domain/current-turn';
 import type { SeatId } from '../types/identity.types';
 
@@ -65,7 +65,7 @@ export class TurnMonitorService implements OnModuleDestroy {
     this.clearMonitor(roomId);
 
     const room = await this.roomService.getRoom(roomId);
-    if (room?.status !== RoomStatus.PLAYING) {
+    if (!room || !allowsRoomAction(room, 'run-game')) {
       return;
     }
 
@@ -153,7 +153,7 @@ export class TurnMonitorService implements OnModuleDestroy {
     }
 
     const room = await this.roomService.getRoom(roomId);
-    if (room?.status !== RoomStatus.PLAYING) {
+    if (!room || !allowsRoomAction(room, 'run-game')) {
       this.clearMonitor(roomId);
       return;
     }
@@ -190,7 +190,7 @@ export class TurnMonitorService implements OnModuleDestroy {
     seatId: SeatId,
   ): Promise<boolean> {
     const room = await this.roomService.getRoom(roomId);
-    if (room?.status !== RoomStatus.PLAYING) {
+    if (!room || !allowsRoomAction(room, 'run-game')) {
       return false;
     }
 

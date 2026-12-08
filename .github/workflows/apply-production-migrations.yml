@@ -2,12 +2,30 @@ name: Apply production Supabase migrations
 
 on:
   workflow_dispatch:
+    inputs:
+      backup_only:
+        description: 暗号化バックアップだけを取得する
+        type: boolean
+        default: false
+      coordinated_cutover:
+        description: 書き込み停止とバックアップ確認を伴う対局モデル切替
+        type: boolean
+        default: false
+      abandoned_room_ids:
+        description: 中断を承認した部屋IDのJSON配列
+        type: string
+        default: '[]'
+      backup_recipient:
+        description: バックアップ暗号化用RSA公開鍵のBase64
+        type: string
+        default: ''
 
 permissions:
   contents: read
 
 jobs:
   apply-production-migrations:
+    if: ${{ !inputs.backup_only }}
     runs-on: ubuntu-latest
     environment: production
 
@@ -35,6 +53,15 @@ jobs:
           test -n "$SUPABASE_PROJECT_REF"
           test -n "$SUPABASE_DB_PASSWORD"
 
+      - name: Require a stopped backend for coordinated cutover
+        if: ${{ inputs.coordinated_cutover }}
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error https://api.machines.dev/v1/apps/mei-tra-backend/machines \
+            -H "Authorization: Bearer $FLY_API_TOKEN" > "$RUNNER_TEMP/machines.json"
+          node -e 'const m=require(process.argv[1]);if(!Array.isArray(m)||!m.length||m.some(x=>x.state!=="stopped"||!x.cordoned)){throw new Error("All backend machines must be stopped and cordoned")}' "$RUNNER_TEMP/machines.json"
       - name: Apply and verify production migrations
         working-directory: mei-tra-backend
         env:
@@ -52,3 +79,69 @@ jobs:
           supabase db push --linked --password "$SUPABASE_DB_PASSWORD" --skip-vault --yes
           supabase migration list --linked --password "$SUPABASE_DB_PASSWORD" > migration-list.txt
           node scripts/check-production-migrations.mjs migration-list.txt
+
+      - name: Apply coordinated match cutover
+        if: ${{ inputs.coordinated_cutover }}
+        working-directory: mei-tra-backend
+        env:
+          PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          ABANDONED_ROOM_IDS: ${{ inputs.abandoned_room_ids }}
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client
+          node scripts/prepare-match-cutover.mjs > "$RUNNER_TEMP/approved-cutover.sql"
+          psql "$(cat supabase/.temp/pooler-url)" -X -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/approved-cutover.sql"
+          psql "$(cat supabase/.temp/pooler-url)" -X -v ON_ERROR_STOP=1 <<'SQL'
+          select count(*) as game_matches from public.game_matches;
+          select status, count(*) from public.game_matches group by status;
+          select count(*) as unresolved_states from public.game_states s left join public.game_matches m on m.id=s.match_id where m.id is null;
+          SQL
+
+  encrypted-backup:
+    if: ${{ inputs.backup_only }}
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Read Supabase CLI version
+        id: cli
+        working-directory: mei-tra-backend
+        run: echo "version=$(cat .supabase-cli-version)" >> "$GITHUB_OUTPUT"
+      - uses: supabase/setup-cli@v2
+        with:
+          version: ${{ steps.cli.outputs.version }}
+      - name: Export and encrypt production backup
+        working-directory: mei-tra-backend
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          BACKUP_RECIPIENT: ${{ inputs.backup_recipient }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$BACKUP_RECIPIENT"
+          raw="$(mktemp -d)"
+          trap 'rm -rf "$raw"' EXIT
+          node -e 'require("fs").writeFileSync(process.argv[1], Buffer.from(process.env.BACKUP_RECIPIENT,"base64"))' "$raw/recipient.pem"
+          node -e 'const k=require("crypto").createPublicKey(require("fs").readFileSync(process.argv[1]));if(k.asymmetricKeyType!=="rsa"||k.asymmetricKeyDetails.modulusLength<3072)process.exit(1)' "$raw/recipient.pem"
+          node scripts/check-production-pooler-access.mjs
+          supabase link --project-ref "$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
+          supabase db dump --linked --password "$SUPABASE_DB_PASSWORD" --schema public,auth,private,meitra_private,supabase_migrations --file "$raw/schema.sql"
+          supabase db dump --linked --password "$SUPABASE_DB_PASSWORD" --role-only --file "$raw/roles.sql"
+          supabase db dump --linked --password "$SUPABASE_DB_PASSWORD" --data-only --use-copy --schema public,auth,private,meitra_private,supabase_migrations --file "$raw/data.sql"
+          printf '%s\n' "$GITHUB_SHA" > "$raw/code-sha.txt"
+          tar -czf "$raw/backup.tgz" -C "$raw" schema.sql roles.sql data.sql code-sha.txt
+          mkdir -p ../encrypted-backup
+          node scripts/encrypted-backup.mjs encrypt "$raw/recipient.pem" "$raw/backup.tgz" ../encrypted-backup/production
+      - uses: actions/upload-artifact@v4
+        with:
+          name: encrypted-production-backup
+          path: encrypted-backup/
+          retention-days: 1
+          if-no-files-found: error

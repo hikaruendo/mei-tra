@@ -12,6 +12,8 @@ interface Props {
   result: GameResultSnapshot;
   onClose: () => void;
   onRegister?: () => void;
+  onRematch?: () => Promise<boolean>;
+  waitingForHost?: boolean;
 }
 
 const SUITS = ["♠", "♥", "♦", "♣", "♠", "♦", "♣", "♥"];
@@ -24,10 +26,33 @@ const FOCUSABLE_SELECTOR = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(",");
 
-export function GameResultExperience({ result, onClose, onRegister }: Props) {
+export function GameResultExperience({
+  result,
+  onClose,
+  onRegister,
+  onRematch,
+  waitingForHost,
+}: Props) {
   const t = useTranslations("game.gameOver");
   const gameT = useTranslations("game");
   const [revealing, setRevealing] = useState(true);
+  const [starting, setStarting] = useState(false);
+  const [startFailed, setStartFailed] = useState(false);
+  const startingRef = useRef(false);
+  const rematch = async () => {
+    if (!onRematch || startingRef.current) return;
+    startingRef.current = true;
+    setStarting(true);
+    setStartFailed(false);
+    try {
+      if (!(await onRematch())) setStartFailed(true);
+    } catch {
+      setStartFailed(true);
+    } finally {
+      startingRef.current = false;
+      setStarting(false);
+    }
+  };
   const overlayRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const winner = result.teams[0];
@@ -179,11 +204,29 @@ export function GameResultExperience({ result, onClose, onRegister }: Props) {
               </section>
             ))}
           </div>
-          {onRegister && <GuestUpgradePrompt onRegisterClick={onRegister} />}
+          {onRegister && !starting && (
+            <GuestUpgradePrompt onRegisterClick={onRegister} />
+          )}
+          {onRematch && (
+            <button
+              className={styles.closeButton}
+              type="button"
+              disabled={starting}
+              aria-busy={starting}
+              onClick={() => {
+                void rematch();
+              }}
+            >
+              {t(starting ? "startingRematch" : "rematch")}
+            </button>
+          )}
+          {waitingForHost && <p role="status">{t("waitingForHost")}</p>}
+          {startFailed && <p role="alert">{t("rematchFailed")}</p>}
           <button
-            className={styles.closeButton}
+            className={`${styles.closeButton} ${onRematch ? styles.secondaryButton : ""}`}
             type="button"
             onClick={onClose}
+            disabled={starting}
           >
             {t("toRooms")}
           </button>

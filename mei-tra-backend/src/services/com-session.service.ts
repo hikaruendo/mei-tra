@@ -1,14 +1,14 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { DomainPlayer, Team } from '../types/game.types';
-import { toDomainPlayer, toRoomPlayer } from '../adapters/player-adapters';
+import { Team } from '../types/game.types';
+import { toRoomPlayer } from '../adapters/player-adapters';
 import { Room, RoomPlayer } from '../types/room.types';
 import { IComPlayerService } from './interfaces/com-player-service.interface';
 import { GameStateService } from './game-state.service';
 import { randomUUID } from 'crypto';
 import { asSeatId } from '../types/identity.types';
 import { RosterMembershipMutation } from '../types/room-membership.types';
-import { upsertRuntimeSeat } from './runtime-seat-roster';
-import { electHost } from '../domain/host-election';
+import { stageRoomSeat } from '../domain/room-roster';
+import { allowsRoomAction } from '../domain/room-lifecycle';
 import { holdSeatFor, isLastPersonAtTable } from '../domain/absent-owner';
 import type { VacantSeats } from '../types/vacant-seat.types';
 import type { SeatId } from '../types/identity.types';
@@ -70,17 +70,10 @@ export class ComSessionService {
     };
   }
 
-  private cloneGamePlayer(player: DomainPlayer): DomainPlayer {
-    return toDomainPlayer(player);
-  }
-
   async initCOMPlaceholders(
-    roomId: string,
     room: Room,
     gameState: GameStateService,
   ): Promise<void> {
-    void roomId;
-    const state = gameState.getState();
     const capacity = room.settings?.maxPlayers ?? 4;
     const actualCount = room.players.filter((player) => !player.isCOM).length;
     const placeholderCount = room.players.filter(
@@ -99,39 +92,30 @@ export class ComSessionService {
       ).length;
       const team = (team0Count <= team1Count ? 0 : 1) as Team;
       const placeholder = this.createCOMPlaceholder(idx, team);
-      upsertRuntimeSeat(room, state, placeholder);
-      gameState.registerSeatToken(placeholder.seatId, placeholder.seatId);
+      stageRoomSeat(room, placeholder);
       rosterChanged = true;
     }
 
     if (rosterChanged) {
-      await gameState.persistRoster(room.players, room.hostSeatId);
+      await gameState.commitRosterTransition(room);
     }
   }
 
   async fillVacantSeatsWithCOM(
-    roomId: string,
     room: Room,
     gameState: GameStateService,
   ): Promise<void> {
-    void roomId;
-    const state = gameState.getState();
     room.players.forEach((roomPlayer) => {
       if (!roomPlayer.isCOM) {
         return;
       }
       roomPlayer.isReady = true;
-      const statePlayer = state.players.find(
-        (player) => player.seatId === roomPlayer.seatId,
-      );
-      upsertRuntimeSeat(room, state, roomPlayer, {
-        gameplaySource: statePlayer ? { ...statePlayer, isCOM: true } : null,
-      });
+      stageRoomSeat(room, roomPlayer);
     });
 
     const maxPlayers = room.settings?.maxPlayers ?? 4;
     if (room.players.length >= maxPlayers) {
-      await gameState.persistRoster(room.players, room.hostSeatId);
+      await gameState.commitRosterTransition(room);
       return;
     }
 
@@ -165,11 +149,10 @@ export class ComSessionService {
         joinedAt: new Date(),
       });
 
-      upsertRuntimeSeat(room, state, roomComPlayer);
-      gameState.registerSeatToken(roomComPlayer.seatId, roomComPlayer.seatId);
+      stageRoomSeat(room, roomComPlayer);
     }
 
-    await gameState.persistRoster(room.players, room.hostSeatId);
+    await gameState.commitRosterTransition(room);
   }
 
   async convertPlayerToCOM(
@@ -187,62 +170,25 @@ export class ComSessionService {
       return false;
     }
 
-    if (!vacantSeats[roomId]) {
-      vacantSeats[roomId] = {};
-    }
-
-    const state = gameState.getState();
-    const gsIndex = state.players.findIndex(
-      (player) => player.seatId === seatId,
-    );
-
-    const uniqueIdx = `timeout-${playerIndex}-${Date.now()}`;
+    const original = room.players[playerIndex];
     const comPlayer = this.createActiveCOMReplacement(
-      uniqueIdx,
-      room.players[playerIndex],
+      `replacement-${playerIndex}`,
+      original,
     );
-    const timedOut = membershipMutation?.type === 'complete-disconnect-timeout';
-    if (timedOut || isLastPersonAtTable(room.players, seatId)) {
-      holdSeatFor(comPlayer, room.players[playerIndex]);
+    comPlayer.isReady = !allowsRoomAction(room, 'lobby');
+    if (
+      allowsRoomAction(room, 'run-game') &&
+      (membershipMutation?.type === 'complete-disconnect-timeout' ||
+        isLastPersonAtTable(room.players, seatId))
+    ) {
+      holdSeatFor(comPlayer, original);
     }
-
-    const resolvedSeatId = room.players[playerIndex].seatId;
-    vacantSeats[roomId][resolvedSeatId] = {
-      roomPlayer: this.cloneRoomPlayer(room.players[playerIndex]),
-      gamePlayer:
-        gsIndex !== -1
-          ? this.cloneGamePlayer(state.players[gsIndex])
-          : undefined,
-    };
-
-    upsertRuntimeSeat(room, state, comPlayer, {
-      replaceSeatId: seatId,
-      gameplaySource: gsIndex === -1 ? null : state.players[gsIndex],
-    });
-
-    // A COM never presses "next round", so hand the host to a human who can.
-    // With no human left the seat keeps it and COM confirms the round itself.
-    if (room.hostSeatId === resolvedSeatId) {
-      const nextHostSeatId = electHost(room.players, (candidate) =>
-        Boolean(gameState.getPlayerConnectionState(candidate)?.socketId),
-      );
-      if (nextHostSeatId) {
-        room.hostSeatId = nextHostSeatId;
-        room.players.forEach((player) => {
-          player.isHost = player.seatId === nextHostSeatId;
-        });
-      }
-    }
-
-    await gameState.persistRoster(
-      room.players,
-      room.hostSeatId,
-      membershipMutation,
-    );
-    if (!timedOut) {
-      // The old occupant can no longer act for this seat. If COM is holding it
-      // for them, they take it back by rejoining from the lobby.
-      gameState.detachSeatOccupant(seatId);
+    const snapshot = this.cloneRoomPlayer(original);
+    stageRoomSeat(room, comPlayer);
+    await gameState.commitRosterTransition(room, membershipMutation);
+    if (allowsRoomAction(room, 'watch')) {
+      vacantSeats[roomId] ??= {};
+      vacantSeats[roomId][seatId] = { roomPlayer: snapshot };
     }
     return true;
   }

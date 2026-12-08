@@ -1,3 +1,4 @@
+import { allowsRoomAction } from '../domain/room-lifecycle';
 import { Injectable, Inject, Logger, Optional } from '@nestjs/common';
 import {
   IComAutoPlayUseCase,
@@ -45,7 +46,7 @@ import {
 } from './helpers/round-completion.helper';
 import { isHostSeatPlayedByCom } from '../domain/host-election';
 import { isWaitingForAbsentOwner } from '../domain/absent-owner';
-import { Room, RoomStatus } from '../types/room.types';
+import { Room } from '../types/room.types';
 
 type ResponseWithDelayed<T> = T & {
   delayedEvents?: GatewayEvent[];
@@ -187,7 +188,7 @@ export class ComAutoPlayUseCase implements IComAutoPlayUseCase {
   ): Promise<ComAutoPlayResponse> {
     if (
       !room ||
-      room.status !== RoomStatus.PLAYING ||
+      !allowsRoomAction(room, 'run-game') ||
       !isHostSeatPlayedByCom(room)
     ) {
       return { success: true, events: [], shouldContinue: false };

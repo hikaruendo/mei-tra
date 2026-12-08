@@ -1,4 +1,9 @@
-import { GameMode, Room, RoomPlayer, RoomStatus } from '../../types/room.types';
+import {
+  GameMode,
+  Room,
+  RoomMetadataUpdates,
+  RoomPlayerUpdates,
+} from '../../types/room.types';
 import { RosterMembershipMutation } from '../../types/room-membership.types';
 import { GameStateService } from '../game-state.service';
 import { SessionUser } from '../../types/session.types';
@@ -6,7 +11,10 @@ import type { SeatId } from '../../types/identity.types';
 
 export interface IRoomService {
   getRoom(roomId: string): Promise<Room | null>;
-  updateRoom(roomId: string, updates: Partial<Room>): Promise<Room | null>;
+  updateRoom(
+    roomId: string,
+    updates: RoomMetadataUpdates,
+  ): Promise<Room | null>;
   deleteRoom(roomId: string): Promise<void>;
   releaseRoomResources(roomId: string): Promise<void>;
   listRooms(): Promise<Room[]>;
@@ -26,15 +34,16 @@ export interface IRoomService {
     },
   ): Promise<boolean>;
   joinRoom(roomId: string, user: SessionUser): Promise<boolean>;
-  updateRoomStatus(roomId: string, status: RoomStatus): Promise<boolean>;
   updatePlayerInRoom(
     roomId: string,
     seatId: SeatId,
-    updates: Partial<RoomPlayer>,
+    updates: RoomPlayerUpdates,
+    membershipMutation?: RosterMembershipMutation,
   ): Promise<boolean>;
   updatePlayersInRoom(
     roomId: string,
-    updatesBySeatId: Partial<Record<SeatId, Partial<RoomPlayer>>>,
+    updatesBySeatId: Partial<Record<SeatId, RoomPlayerUpdates>>,
+    membershipMutation?: RosterMembershipMutation,
   ): Promise<boolean>;
   canStartGame(roomId: string): Promise<{ canStart: boolean; reason?: string }>;
   getRoomGameState(roomId: string): Promise<GameStateService>;

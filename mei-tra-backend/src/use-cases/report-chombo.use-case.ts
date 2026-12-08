@@ -105,7 +105,6 @@ export class ReportChomboUseCase implements IReportChomboUseCase {
         roomGameState,
         state,
         room,
-        roomService: this.roomService,
         gameEventLogService: this.gameEventLogService,
       },
       {

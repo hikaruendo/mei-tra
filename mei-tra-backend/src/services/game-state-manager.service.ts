@@ -38,6 +38,12 @@ export class GameStateManager {
 
     if (roomId) {
       const persistencePatch: Partial<GameState> = { ...newState };
+      if (
+        currentState.matchId !== undefined &&
+        !Object.prototype.hasOwnProperty.call(newState, 'matchId')
+      ) {
+        persistencePatch.matchId = currentState.matchId;
+      }
       if (Object.prototype.hasOwnProperty.call(newState, 'currentSeatId')) {
         persistencePatch.currentSeatId = nextState.currentSeatId;
       }
@@ -102,7 +108,12 @@ export class GameStateManager {
 
     const persistedState = await this.repository.update(
       roomId,
-      { pointsToWin },
+      {
+        pointsToWin,
+        ...(currentState.matchId === undefined
+          ? {}
+          : { matchId: currentState.matchId }),
+      },
       currentState.version,
     );
     if (!persistedState) {
@@ -153,14 +164,17 @@ export class GameStateManager {
     return persistedState;
   }
 
-  async resetState(roomId: string | null, state: GameState): Promise<void> {
+  async resetState(
+    roomId: string | null,
+    state: GameState,
+  ): Promise<GameState | void> {
     if (!roomId) {
       return;
     }
 
     try {
       await this.repository.delete(roomId);
-      await this.repository.create(roomId, state);
+      return await this.repository.create(roomId, state);
     } catch (error) {
       this.logger.error('Failed to reset persisted state:', error);
     }

@@ -43,6 +43,7 @@ import type {
   GamePlayerJoinedPayload,
   RoomSyncPayload,
 } from '@contracts/room';
+import type { GatewayAck } from '@contracts/socket';
 import { useSocket } from './useSocket';
 import { useAuth } from './useAuth';
 import {
@@ -83,6 +84,7 @@ import {
   hasBlowActivity,
   resolveLastBlowSeatId,
   shouldAbortRevealOnTurn,
+  shouldAbortRevealOnSnapshot,
 } from '@meitra/game-client/first-turn-reveal';
 import type {
   DealAnimationCue,
@@ -98,7 +100,7 @@ import {
 import { useSoundEffects } from './useSoundEffects';
 import {
   buildGameResultSnapshot,
-  resolveWinningTeam,
+  gameResultKey,
   type GameResultSnapshot,
 } from '@meitra/game-client/game-result';
 
@@ -243,6 +245,8 @@ export const useGame = () => {
   const playHandReorderSound = useCallback(() => {
     playSoundEffect('handReorder');
   }, [playSoundEffect]);
+  // Socket通知を対局単位で照合する。値は開始通知と状態同期から取得する。
+  const matchIdentityRef = useRef<{ roomId: string; matchId?: string } | null>(null);
   const gameOverShownRef = useRef<string | null>(null);
   const gameResultTokenRef = useRef(0);
   const gameEventStateRef = useRef(createEmptyGameEventState());
@@ -422,6 +426,7 @@ export const useGame = () => {
     setPendingHandCard(null);
     gameEventStateRef.current = createEmptyGameEventState();
     gameOverShownRef.current = null;
+    matchIdentityRef.current = null;
     agariRequestKeyRef.current = null;
     gameStateSyncKeyRef.current = null;
     setGameStarted(false);
@@ -795,6 +800,18 @@ export const useGame = () => {
         }
       },
       'game-state': (payload: GameStatePayload) => {
+        const changedMatch =
+          matchIdentityRef.current?.matchId !== payload.matchId ||
+          matchIdentityRef.current?.roomId !== payload.roomId;
+        matchIdentityRef.current = { roomId: payload.roomId, matchId: payload.matchId };
+        if (
+          changedMatch ||
+          shouldAbortRevealOnSnapshot(firstTurnRevealRef.current, payload) ||
+          (!payload.gameOver && gameOverShownRef.current)
+        ) {
+          updateFirstTurnReveal(null);
+          setPendingHandCard(null);
+        }
         const {
           players: playerContracts,
           gamePhase,
@@ -857,17 +874,24 @@ export const useGame = () => {
         setPointsToWin(pointsToWin);
         setTeamNames(teamNames);
         if (gameOver) {
-          gameResultTokenRef.current += 1;
-          setGameResult(buildGameResultSnapshot({
-            payload: gameOver,
-            players: nextPlayers,
-            viewerSeatId: youSeatId,
-            isSpectator: Boolean(isSpectator),
-            teamNames,
-            token: gameResultTokenRef.current,
-          }));
+          const key = gameResultKey(payload, gameOver);
+          if (key && gameOverShownRef.current !== key) {
+            gameOverShownRef.current = key;
+            gameResultTokenRef.current += 1;
+            setGameResult(buildGameResultSnapshot({
+              payload: gameOver,
+              players: nextPlayers,
+              viewerSeatId: youSeatId,
+              isSpectator: Boolean(isSpectator),
+              teamNames,
+              token: gameResultTokenRef.current,
+            }));
+          }
           setGameStarted(false);
           setGamePhase(null);
+        } else {
+          gameOverShownRef.current = null;
+          setGameResult(null);
         }
         setIdleSeatIds((prev) =>
           prev.filter((seatId) =>
@@ -932,11 +956,13 @@ export const useGame = () => {
       },
       'game-started': ({
         roomId,
+        matchId,
         players: playerContracts,
         pointsToWin,
         teamNames,
         currentTurnSeatId,
       }: GameStartedPayload) => {
+        matchIdentityRef.current = { roomId, matchId };
         pendingNegriCardRef.current = null;
         startDealAnimation('game-started', playerContracts);
         gameEventStateRef.current = createGameEventStateFromStartedGame({
@@ -1068,10 +1094,9 @@ export const useGame = () => {
         }
       },
       'game-over': (payload: GameOverPayload) => {
-        // Prevent replaying the result and viewpoint-specific sound for the same game.
-        const winningTeam = resolveWinningTeam(payload);
-        const gameOverKey = `${winningTeam}-${payload.finalScores[0]?.total}-${payload.finalScores[1]?.total}`;
-        if (gameOverShownRef.current === gameOverKey) {
+        const identity = matchIdentityRef.current;
+        const gameOverKey = identity ? gameResultKey(identity, payload) : null;
+        if (!gameOverKey || gameOverShownRef.current === gameOverKey) {
           return;
         }
         gameOverShownRef.current = gameOverKey;
@@ -1092,10 +1117,8 @@ export const useGame = () => {
         setGamePhase(null);
         setTeamScores(createEmptyTeamScores());
 
-        // ゲーム終了後、古いroomIdでの再接続ループを防ぐ
-        sessionStorage.removeItem('roomId');
+        // Keep room identity for result reconnection and same-room rematches.
 
-        // Keep ref set until the next game starts (game-started handler clears it)
       },
       'blow-updated': (payload: BlowUpdatedPayload) => {
         // A player whose reveal is disabled can declare before our animation
@@ -1389,10 +1412,27 @@ export const useGame = () => {
     user?.id,
   ]);
 
-  const startGame = () => {
+  const pendingStartRef = useRef(false);
+  const pendingRoundConfirmRef = useRef<string | null>(null);
+  const startGame = async (): Promise<boolean> => {
     const selfSeatId = getCurrentUserSeatId();
-    if (!currentRoomId || !selfSeatId) return;
-    socket?.emit('start-game', { roomId: currentRoomId });
+    if (!socket?.connected || !currentRoomId || !selfSeatId || pendingStartRef.current) {
+      return false;
+    }
+    pendingStartRef.current = true;
+    try {
+      return await new Promise<boolean>((resolve) => {
+        socket.timeout(15_000).emit(
+          'start-game',
+          { roomId: currentRoomId },
+          (error: Error | null, response?: GatewayAck) => {
+            resolve(!error && response?.success === true);
+          },
+        );
+      });
+    } finally {
+      pendingStartRef.current = false;
+    }
   };
 
   const removePlayerFromRoom = (targetSeatId: string) => {
@@ -1434,12 +1474,28 @@ export const useGame = () => {
 
   const gameActions = {
     confirmRoundResults: () => {
-      if (!socket || !currentRoomId || !isHost || gamePhase !== 'round-end') return;
-      socket.emit('confirm-round-results', { roomId: currentRoomId }, (response: { success: boolean; error?: string }) => {
-        if (!response.success) {
-          setNotification({ message: response.error ?? 'Failed to continue the game', type: 'error' });
-        }
-      });
+      if (!socket?.connected || !currentRoomId || !isHost || gamePhase !== 'round-end') return;
+      const roundNumber = gameEventStateRef.current.roundSettlement?.roundNumber;
+      const actionKey = JSON.stringify([currentRoomId, matchIdentityRef.current?.matchId, roundNumber]);
+      if (pendingRoundConfirmRef.current === actionKey) return;
+      pendingRoundConfirmRef.current = actionKey;
+      socket.timeout(15_000).emit(
+        'confirm-round-results',
+        { roomId: currentRoomId },
+        (error: Error | null, response?: GatewayAck) => {
+          if (pendingRoundConfirmRef.current === actionKey) pendingRoundConfirmRef.current = null;
+          // 次ラウンドへ進行済みの応答や、退出した部屋の応答でエラーを出さない。
+          const latestActionKey = JSON.stringify([
+            matchIdentityRef.current?.roomId,
+            matchIdentityRef.current?.matchId,
+            gameEventStateRef.current.roundSettlement?.roundNumber,
+          ]);
+          if (gameEventStateRef.current.gamePhase !== 'round-end' || latestActionKey !== actionKey) return;
+          if (error || !response?.success) {
+            setNotification({ message: response?.error ?? 'Failed to continue the game', type: 'error' });
+          }
+        },
+      );
     },
     declareBlow: () => {
       if (!currentSeatId || whoseTurn !== currentSeatId) {

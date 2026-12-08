@@ -1,3 +1,4 @@
+import type { RoundSettlement } from '@contracts/game';
 import { AuthenticatedUser } from '../../types/user.types';
 import {
   DomainPlayer,
@@ -29,12 +30,14 @@ export interface PreviousRoomNotification {
 export interface ResumeGamePayload {
   message: string;
   gameState: {
+    matchId?: string;
     players: DomainPlayer[];
     gamePhase: GamePhase;
     currentField: Field | null;
     currentTurnSeatId: SeatId | null;
     blowState: BlowState;
     teamScores: TeamScores;
+    roundSettlement: RoundSettlement | null;
     negriCard: string | null;
     negriSeatId: SeatId | null;
     fields: CompletedField[] | undefined;

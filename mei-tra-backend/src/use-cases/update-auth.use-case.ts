@@ -1,3 +1,4 @@
+import { randomUUID } from 'crypto';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
   IUpdateAuthUseCase,
@@ -134,19 +135,11 @@ export class UpdateAuthUseCase implements IUpdateAuthUseCase {
       return undefined;
     }
 
-    const state = roomGameState.getState();
     const displayName =
       authenticatedUser.profile?.displayName ||
       authenticatedUser.email ||
       currentPlayer.name;
-    currentPlayer.name = displayName;
-    roomGameState.applyPlayerConnectionState(currentPlayer.seatId, {
-      socketId,
-      userId: authenticatedUser.id,
-      isAuthenticated: true,
-    });
-
-    await this.roomService.updatePlayerInRoom(
+    const updated = await this.roomService.updatePlayerInRoom(
       currentRoomId,
       currentPlayer.seatId,
       {
@@ -155,13 +148,20 @@ export class UpdateAuthUseCase implements IUpdateAuthUseCase {
         userId: authenticatedUser.id,
         isAuthenticated: true,
       },
+      {
+        type: 'claim',
+        userId: authenticatedUser.id,
+        transitionId: randomUUID(),
+      },
     );
+    if (!updated)
+      throw new Error('Failed to persist authenticated room player');
     const updatedRoom = await this.roomService.getRoom(currentRoomId);
 
     const roomEvents: GatewayEvent[] = buildPlayerSyncEvents(
       roomGameState,
       currentRoomId,
-      state.players,
+      roomGameState.getState().players,
       { room: updatedRoom },
     );
 

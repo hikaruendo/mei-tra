@@ -201,4 +201,25 @@ describe("GameResultExperience", () => {
     ).toMatchObject({ backgroundColor: colors.background });
     await act(async () => renderer.unmount());
   });
+  it("deduplicates rematch taps and shows a retry message on failure", async () => {
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
+    let complete!: (success: boolean) => void;
+    const onRematch = jest.fn(() => new Promise<boolean>(resolve => { complete = resolve; }));
+    let renderer!: RendererHandle;
+    await act(async () => {
+      renderer = TestRenderer.create(<GameResultExperience result={result} onClose={jest.fn()} onRematch={onRematch} />) as unknown as RendererHandle;
+    });
+    await act(async () => {
+      renderer.root.findByProps({ testID: "result-rematch" }).props.onPress();
+      renderer.root.findByProps({ testID: "result-rematch" }).props.onPress();
+    });
+    expect(onRematch).toHaveBeenCalledTimes(1);
+    await act(async () => complete(false));
+    expect(renderedText(renderer)).toContain("再戦を開始できませんでした");
+    await act(async () => renderer.root.findByProps({ testID: "result-rematch" }).props.onPress());
+    expect(onRematch).toHaveBeenCalledTimes(2);
+    await act(async () => complete(true));
+    await act(async () => renderer.unmount());
+  });
+
 });

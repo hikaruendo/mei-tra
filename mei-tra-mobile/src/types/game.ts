@@ -16,6 +16,7 @@ export type MobilePlayer = PlayerContract;
 export type MobileRoom = RoomContract;
 
 export interface MobileGameSnapshot {
+  matchId?: string;
   roomId: string;
   players: MobilePlayer[];
   gamePhase: TransportGamePhase;

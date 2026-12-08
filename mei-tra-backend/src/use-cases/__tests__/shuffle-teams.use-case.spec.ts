@@ -26,7 +26,7 @@ describe('ShuffleTeamsUseCase', () => {
       ],
     };
     const roomGameState = {
-      reconcileWaitingRoomPlayers: jest.fn().mockResolvedValue(undefined),
+      commitRosterTransition: jest.fn().mockResolvedValue(undefined),
     };
     const roomService = {
       getRoom: jest
@@ -49,13 +49,19 @@ describe('ShuffleTeamsUseCase', () => {
 
     expect(result.success).toBe(true);
     expect(fillWithComUseCase.execute).toHaveBeenCalled();
-    expect(roomGameState.reconcileWaitingRoomPlayers).toHaveBeenCalledWith(
-      expect.arrayContaining([
-        expect.objectContaining({ seatId: 'host', team: 1, seatIndex: 3 }),
-      ]),
+    expect(roomGameState.commitRosterTransition).toHaveBeenCalledWith(
+      expect.objectContaining<{ players: unknown }>({
+        players: expect.arrayContaining([
+          expect.objectContaining<Partial<RoomPlayer>>({
+            seatId: asSeatId('host'),
+            team: 1,
+            seatIndex: 3,
+          }),
+        ]),
+      }),
     );
-    const [shuffledPlayers] = roomGameState.reconcileWaitingRoomPlayers.mock
-      .calls[0] as [RoomPlayer[]];
+    const [{ players: shuffledPlayers }] = roomGameState.commitRosterTransition
+      .mock.calls[0] as [{ players: RoomPlayer[] }];
     expect(
       shuffledPlayers.map((player: RoomPlayer) => player.seatIndex),
     ).toEqual([0, 1, 2, 3]);
@@ -138,7 +144,7 @@ describe('ShuffleTeamsUseCase', () => {
       updatedAt: new Date(),
     };
     const roomGameState = {
-      reconcileWaitingRoomPlayers: jest.fn().mockRejectedValue(new Error('db')),
+      commitRosterTransition: jest.fn().mockRejectedValue(new Error('db')),
     };
     const roomService = {
       getRoom: jest.fn().mockResolvedValue(room),
@@ -158,7 +164,7 @@ describe('ShuffleTeamsUseCase', () => {
       success: false,
       error: 'Failed to change teams',
     });
-    expect(roomGameState.reconcileWaitingRoomPlayers).toHaveBeenCalledTimes(1);
+    expect(roomGameState.commitRosterTransition).toHaveBeenCalledTimes(1);
     expect(roomService.getRoom).toHaveBeenCalledTimes(1);
   });
 });

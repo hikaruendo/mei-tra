@@ -1,7 +1,8 @@
+import { allowsRoomAction } from '../domain/room-lifecycle';
 import { Inject, Injectable } from '@nestjs/common';
 import { IRoomService } from '../services/interfaces/room-service.interface';
 import { IFillWithComUseCase } from './interfaces/fill-with-com.use-case.interface';
-import { Room, RoomStatus } from '../types/room.types';
+import { Room } from '../types/room.types';
 import { Team } from '../types/game.types';
 import type { SeatId } from '../types/identity.types';
 
@@ -22,7 +23,7 @@ export class ShuffleTeamsUseCase {
       return { success: false, error: 'Room not found' };
     }
 
-    if (room.status !== RoomStatus.WAITING) {
+    if (!allowsRoomAction(room, 'edit-lobby')) {
       return {
         success: false,
         error: 'Teams can only be shuffled while waiting',
@@ -63,7 +64,10 @@ export class ShuffleTeamsUseCase {
       const roomGameState = await this.roomService.getRoomGameState(
         request.roomId,
       );
-      await roomGameState.reconcileWaitingRoomPlayers(shuffledPlayers);
+      await roomGameState.commitRosterTransition({
+        ...room,
+        players: shuffledPlayers,
+      });
     } catch {
       return { success: false, error: 'Failed to change teams' };
     }

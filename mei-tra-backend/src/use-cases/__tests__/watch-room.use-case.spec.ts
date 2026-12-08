@@ -121,6 +121,20 @@ describe('WatchRoomUseCase', () => {
     return new WatchRoomUseCase(roomService);
   };
 
+  it('projects the canonical match identity into a completed spectator snapshot', async () => {
+    const useCase = createUseCase(room(), (state) => {
+      state.matchId = 'match-1' as NonNullable<GameState['matchId']>;
+      state.gameOver = {
+        winner: 'Team 0',
+        winningTeam: 0,
+        finalScores: state.teamScores,
+      };
+    });
+    const result = await useCase.execute({ roomId: 'room-1' });
+    expect(result.data?.gameState.matchId).toBe('match-1');
+    expect(result.data?.gameState.gameOver?.matchId).toBe('match-1');
+  });
+
   it('returns a spectator snapshot with hands for perspective switching', async () => {
     const roomValue = room();
     const useCase = createUseCase(roomValue);
@@ -138,6 +152,23 @@ describe('WatchRoomUseCase', () => {
       ['A♣', 'K♣'],
     ]);
   });
+
+  it.each([null, 'waiting'] as const)(
+    'rejects a waiting room whose phase is %s',
+    async (gamePhase) => {
+      const roomValue = room({ status: RoomStatus.WAITING });
+      const useCase = createUseCase(roomValue, (state) => {
+        state.gamePhase = gamePhase;
+        state.currentSeatId = null;
+      });
+
+      expect(await useCase.execute({ roomId: roomValue.id })).toEqual({
+        success: false,
+        error: 'Game is not active',
+      });
+      expect(await useCase.buildSnapshot(roomValue.id)).toBeNull();
+    },
+  );
 
   it('rejects rooms that do not allow spectators', async () => {
     const roomValue = room({

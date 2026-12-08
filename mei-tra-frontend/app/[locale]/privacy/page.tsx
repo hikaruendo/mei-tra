@@ -47,6 +47,10 @@ export default function PrivacyPage() {
         </p>
       </LegalSection>
 
+      <LegalSection title={t('section8.title')}>
+        {[1,2,3].map(i=><p key={i}>{t(`section8.p${i}`)}</p>)}
+      </LegalSection>
+
       <LegalSection title={t('section7.title')}>
         {[1, 2, 3].map((i) => (
           <p key={i}>{t(`section7.p${i}`)}</p>

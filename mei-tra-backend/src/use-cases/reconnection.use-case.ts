@@ -3,16 +3,18 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { IRoomService } from '../services/interfaces/room-service.interface';
 import { IGameStateService } from '../services/interfaces/game-state-service.interface';
 import { GameStateService } from '../services/game-state.service';
-import { RoomPlayer, RoomStatus } from '../types/room.types';
+import { RoomPlayer } from '../types/room.types';
 import { AuthenticatedUser } from '../types/user.types';
 import {
   resolvePlayerByActorId,
   resolveTransportPlayers,
 } from './helpers/player-resolution.helper';
-import { DomainPlayer, GamePhase, Team } from '../types/game.types';
+import { DomainPlayer, Team } from '../types/game.types';
 import { RoomMembershipService } from '../services/room-membership.service';
 import { asSeatId, type SeatId } from '../types/identity.types';
 import { resolveCurrentSeatId } from '../domain/current-turn';
+import { allowsRoomAction } from '../domain/room-lifecycle';
+import { maskHandForViewer } from '../adapters/player-adapters';
 import type { GameStatePayload } from '@contracts/game';
 import {
   toBlowStateContract,
@@ -107,14 +109,15 @@ export class ReconnectionUseCase {
             'Your previous room session is no longer available. Please join or create a room again.',
         };
       }
+      if (!allowsRoomAction(room, 'reconnect'))
+        return this.buildMembershipConflict(roomId);
       const roomGameState = await this.roomService.getRoomGameState(roomId);
 
       const state = roomGameState.getState();
-      const isActiveGame = this.isActiveGame(room, state.gamePhase);
+      const isActiveGame = allowsRoomAction(room, 'watch');
 
       if (!isActiveGame) {
         try {
-          await roomGameState.reconcileWaitingRoomPlayers(room.players);
           await this.roomService.initCOMPlaceholders(roomId);
         } catch (error) {
           this.logger.error(
@@ -154,13 +157,7 @@ export class ReconnectionUseCase {
           };
         }
 
-        if (
-          !(await this.claimMembership(
-            authenticatedUser.id,
-            roomId,
-            existingWaitingPlayer.seatId,
-          ))
-        ) {
+        if (!(await this.canClaimMembership(authenticatedUser.id, roomId))) {
           return this.buildMembershipConflict(roomId);
         }
 
@@ -239,13 +236,7 @@ export class ReconnectionUseCase {
         };
       }
 
-      if (
-        !(await this.claimMembership(
-          authenticatedUser.id,
-          roomId,
-          existingPlayer.seatId,
-        ))
-      ) {
+      if (!(await this.canClaimMembership(authenticatedUser.id, roomId))) {
         return this.buildMembershipConflict(roomId);
       }
 
@@ -332,8 +323,7 @@ export class ReconnectionUseCase {
       }
       const roomGameState = await this.roomService.getRoomGameState(roomId);
 
-      const state = roomGameState.getState();
-      const isActiveGame = this.isActiveGame(room, state.gamePhase);
+      const isActiveGame = allowsRoomAction(room, 'watch');
       if (!isActiveGame) {
         return null;
       }
@@ -376,9 +366,7 @@ export class ReconnectionUseCase {
         return null;
       }
       const roomGameState = await this.roomService.getRoomGameState(roomId);
-      const state = roomGameState.getState();
-      const isActiveGame = this.isActiveGame(room, state.gamePhase);
-      if (isActiveGame) {
+      if (!allowsRoomAction(room, 'lobby')) {
         return null;
       }
 
@@ -437,15 +425,6 @@ export class ReconnectionUseCase {
     return linkedPlayer?.isCOM ? null : linkedPlayer;
   }
 
-  private isActiveGame(room: ActiveRoom, gamePhase: GamePhase): boolean {
-    return (
-      (room.status === RoomStatus.PLAYING ||
-        room.status === RoomStatus.FINISHED) &&
-      gamePhase !== null &&
-      gamePhase !== 'waiting'
-    );
-  }
-
   private buildActiveGameSnapshot(
     roomId: string,
     room: ActiveRoom,
@@ -460,12 +439,11 @@ export class ReconnectionUseCase {
       reconnectToken: player.seatId,
       currentTurnSeatId: currentTurnSeatId ? asSeatId(currentTurnSeatId) : null,
       gameState: {
+        matchId: state.matchId ?? undefined,
         players: resolveTransportPlayers(roomGameState, state.players, {
           roomPlayers: room.players,
           mapHand: (transportPlayer) =>
-            transportPlayer.seatId === asSeatId(player.seatId)
-              ? transportPlayer.hand
-              : [],
+            maskHandForViewer(transportPlayer, player.seatId),
         }),
         gamePhase: state.gamePhase || 'waiting',
         currentField: state.playState?.currentField
@@ -493,6 +471,7 @@ export class ReconnectionUseCase {
         openResolved: state.playState?.openResolved ?? false,
         gameOver: state.gameOver
           ? {
+              matchId: state.matchId ?? undefined,
               winner: state.gameOver.winner,
               winningTeam: state.gameOver.winningTeam,
               finalScores: state.gameOver.finalScores,
@@ -532,17 +511,12 @@ export class ReconnectionUseCase {
     );
   }
 
-  private async claimMembership(
+  private async canClaimMembership(
     userId: string,
     roomId: string,
-    seatId: SeatId,
   ): Promise<boolean> {
-    const transition = await this.roomMembershipService.claim(
-      userId,
-      roomId,
-      seatId,
-    );
-    return transition.result !== 'conflict';
+    const membership = await this.roomMembershipService.get(userId);
+    return !membership || membership.roomId === roomId;
   }
 
   private buildMembershipConflict(roomId: string): ReconnectionResult {

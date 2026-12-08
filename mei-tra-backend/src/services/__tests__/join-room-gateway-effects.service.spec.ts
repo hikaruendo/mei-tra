@@ -22,7 +22,6 @@ describe('JoinRoomGatewayEffectsService', () => {
       createNewRoom: jest.fn(),
       leaveRoom: jest.fn(),
       joinRoom: jest.fn(),
-      updateRoomStatus: jest.fn(),
       updatePlayerInRoom: jest.fn(),
       canStartGame: jest.fn(),
       getRoomGameState: jest.fn(),
@@ -175,7 +174,8 @@ describe('JoinRoomGatewayEffectsService', () => {
     ).toBe(true);
   });
 
-  it('masks other player hands for resume payloads', async () => {
+  it('preserves pro mode and hidden hand counts for active joins', async () => {
+    const gameMode = 'pro';
     const room = {
       id: 'room-1',
       name: 'Room',
@@ -200,6 +200,7 @@ describe('JoinRoomGatewayEffectsService', () => {
         isPrivate: false,
         password: null,
         pointsToWin: 10,
+        gameMode,
         allowSpectators: false,
       },
       createdAt: new Date(),
@@ -239,6 +240,8 @@ describe('JoinRoomGatewayEffectsService', () => {
         resumeGame: {
           message: 'resume',
           gameState: {
+            roundSettlement: null,
+            matchId: 'match-1',
             players: [
               {
                 seatId: asSeatId('player-1'),
@@ -250,7 +253,7 @@ describe('JoinRoomGatewayEffectsService', () => {
               {
                 seatId: asSeatId('player-2'),
                 name: 'Other',
-                hand: ['B'],
+                hand: ['K♠', '7♦'],
                 team: 1 as const,
                 isPasser: false,
               },
@@ -304,8 +307,14 @@ describe('JoinRoomGatewayEffectsService', () => {
     const gameStateEvent = result.events.find(
       (event) => event.event === 'game-state',
     );
+    expect((gameStateEvent?.payload as { matchId?: string }).matchId).toBe(
+      'match-1',
+    );
     expect(gameStateEvent).toBeDefined();
-    expect((gameStateEvent?.payload as any).players[1].hand).toEqual([]);
+    expect((gameStateEvent?.payload as any).gameMode).toBe(
+      gameMode ?? 'normal',
+    );
+    expect((gameStateEvent?.payload as any).players[1].hand).toEqual(['', '']);
     expect((gameStateEvent?.payload as any).players[0].hand).toEqual(['A']);
     expect(result.events).toContainEqual({
       scope: 'room',
@@ -498,6 +507,7 @@ describe('JoinRoomGatewayEffectsService', () => {
         resumeGame: {
           message: 'resume',
           gameState: {
+            roundSettlement: null,
             players: [
               {
                 seatId: asSeatId('actual-seat'),
@@ -545,13 +555,14 @@ describe('JoinRoomGatewayEffectsService', () => {
     );
 
     expect((gameStateEvent?.payload as any).youSeatId).toBe('actual-seat');
+    expect((gameStateEvent?.payload as any).gameMode).toBe('normal');
     expect((gameStateEvent?.payload as any).players).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
           seatId: asSeatId('actual-seat'),
           hand: ['A'],
         }),
-        expect.objectContaining({ seatId: asSeatId('other-seat'), hand: [] }),
+        expect.objectContaining({ seatId: asSeatId('other-seat'), hand: [''] }),
       ]),
     );
   });
@@ -691,6 +702,7 @@ describe('JoinRoomGatewayEffectsService', () => {
       roomId: 'room-1',
       room: room as never,
       gameState: {
+        roundSettlement: null,
         players: [],
         gamePhase: 'play',
         currentField: null,

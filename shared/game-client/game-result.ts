@@ -42,6 +42,33 @@ export const resolveWinningTeam = (
   return null;
 };
 
+/** 同じ点数の再戦を区別し、別対局から遅れて届いた終了通知を除外する。 */
+export const gameResultKey = (
+  identity: { roomId: string; matchId?: string },
+  payload: GameOverPayload,
+): string | null => {
+  if (
+    identity.matchId &&
+    payload.matchId &&
+    identity.matchId !== payload.matchId
+  ) {
+    return null;
+  }
+  const winner = resolveWinningTeam(payload);
+  if (winner === null) return null;
+  const matchId = identity.matchId ?? payload.matchId;
+  return JSON.stringify(
+    matchId
+      ? [identity.roomId, matchId]
+      : [
+          identity.roomId,
+          winner,
+          payload.finalScores[0]?.total,
+          payload.finalScores[1]?.total,
+        ],
+  );
+};
+
 const initialFor = (name: string): string =>
   Array.from(name.trim())[0]?.toLocaleUpperCase() ?? "?";
 

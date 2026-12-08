@@ -75,27 +75,19 @@ const createGameState = (): TestGameState => {
 };
 
 describe('RoomService join rollback', () => {
-  it('reloads cached game state and restores vacant seats when join persistence rejects', async () => {
+  it('refreshes state without discarding existing connections when join persistence rejects', async () => {
     const room = createRoom();
     const roomRepository = {
       findById: jest.fn().mockResolvedValue(room),
       findAll: jest.fn().mockResolvedValue([]),
     };
     const initialGameState = createGameState();
-    const reloadedGameState = createGameState();
     const gameStateFactory = {
-      createGameState: jest
-        .fn()
-        .mockReturnValueOnce(initialGameState)
-        .mockReturnValueOnce(reloadedGameState),
+      createGameState: jest.fn().mockReturnValue(initialGameState),
     };
     const roomJoinService = {
       joinRoom: jest.fn(
-        async ({
-          room: mutableRoom,
-          gameState,
-          vacantSeats,
-        }: TestJoinRoomParams) => {
+        async ({ room: mutableRoom, vacantSeats }: TestJoinRoomParams) => {
           mutableRoom.players.push(
             createRoomPlayer({
               socketId: 'ghost-socket',
@@ -106,15 +98,6 @@ describe('RoomService join rollback', () => {
               team: 1 as Team,
             }),
           );
-          gameState.getState().players.push({
-            seatId: asSeatId('ghost-player'),
-            name: 'Ghost',
-            hand: [],
-            team: 1,
-            isPasser: false,
-            hasBroken: false,
-            hasRequiredBroken: false,
-          });
           vacantSeats['room-1'] = {};
           throw new Error('account_deletion_in_progress user=ghost-user');
         },
@@ -164,7 +147,7 @@ describe('RoomService join rollback', () => {
       roomGameStates: Map<string, unknown>;
       vacantSeats: VacantSeats;
     };
-    expect(internals.roomGameStates.get('room-1')).toBe(reloadedGameState);
+    expect(internals.roomGameStates.get('room-1')).toBe(initialGameState);
     expect(
       internals.vacantSeats['room-1'][vacantSeatId].roomPlayer,
     ).toMatchObject({
@@ -174,8 +157,9 @@ describe('RoomService join rollback', () => {
     expect(internals.vacantSeats['room-1'][vacantSeatId].roomPlayer).not.toBe(
       originalVacantSeat,
     );
-    expect(reloadedGameState.loadState).toHaveBeenCalledWith('room-1');
-    expect(gameStateFactory.createGameState).toHaveBeenCalledTimes(2);
+    expect(initialGameState.loadState).toHaveBeenCalledTimes(2);
+    expect(initialGameState.getState().players).toEqual([]);
+    expect(gameStateFactory.createGameState).toHaveBeenCalledTimes(1);
 
     service.onModuleDestroy();
   });

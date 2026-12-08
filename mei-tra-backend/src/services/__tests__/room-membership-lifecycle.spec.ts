@@ -214,16 +214,9 @@ describe('RoomService active membership lifecycle', () => {
     expect(membershipService.release).not.toHaveBeenCalled();
   });
 
-  it('releases all memberships when a room becomes inactive', async () => {
-    roomRepository.update.mockResolvedValue({
-      ...room,
-      status: RoomStatus.ABANDONED,
-    });
-
-    await expect(
-      service.updateRoomStatus('room-1', RoomStatus.ABANDONED),
-    ).resolves.toBe(true);
-
+  it('releases memberships when deleting the room', async () => {
+    await service.deleteRoom('room-1');
     expect(membershipService.releaseRoom).toHaveBeenCalledWith('room-1');
+    expect(roomRepository.delete).toHaveBeenCalledWith('room-1');
   });
 });

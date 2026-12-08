@@ -1,7 +1,8 @@
+import { allowsRoomAction } from '../domain/room-lifecycle';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { GatewayEvent } from '../use-cases/interfaces/gateway-event.interface';
 import { DomainPlayer, GamePhase } from '../types/game.types';
-import { Room, RoomStatus } from '../types/room.types';
+import { Room } from '../types/room.types';
 import { IRoomService } from './interfaces/room-service.interface';
 import { RoomUpdateGatewayEffectsService } from './room-update-gateway-effects.service';
 import { RoomMembershipService } from './room-membership.service';
@@ -9,7 +10,6 @@ import { ActiveRoomMembership } from '../types/room-membership.types';
 import { asSeatId } from '../types/identity.types';
 import type { SeatId } from '../types/identity.types';
 import { toBlowUpdatedPayload } from '../adapters/game-contract-adapters';
-import { electHost } from '../domain/host-election';
 
 export type DisconnectTimeoutMode = 'convert-to-com' | 'remove-player';
 
@@ -187,7 +187,7 @@ export class DisconnectGatewayEffectsService {
         ];
       }
 
-      if (room.status !== RoomStatus.PLAYING) {
+      if (!allowsRoomAction(room, 'run-game')) {
         return [];
       }
 
@@ -307,15 +307,12 @@ export class DisconnectGatewayEffectsService {
     const events: GatewayEvent[] = [];
 
     if (room?.hostSeatId === player.seatId) {
-      const nextHostSeatId = electHost(
-        room.players.filter((candidate) => candidate.seatId !== player.seatId),
-        (candidate) =>
-          Boolean(roomGameState.getPlayerConnectionState(candidate)?.socketId),
+      const updated = await this.roomService.updatePlayerInRoom(
+        roomId,
+        player.seatId,
+        { socketId: '' },
       );
-      if (nextHostSeatId) {
-        await this.roomService.updateRoom(roomId, {
-          hostSeatId: nextHostSeatId,
-        });
+      if (updated) {
         room = await this.roomService.getRoom(roomId);
         if (room) {
           events.push(
