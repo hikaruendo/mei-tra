@@ -27,6 +27,10 @@ on:
         description: 品質検証後に本番OTAを公開する
         type: boolean
         default: false
+      update_base_sha:
+        description: OTAの差分判定を開始する祖先コミット（省略時は直前コミット）
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -80,6 +84,9 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: package-lock.json
+
+      - name: Verify OTA native-input guard
+        run: node --test scripts/check-ota-native-inputs.test.mjs
 
       - name: Install dependencies
         run: npm ci
@@ -205,18 +212,21 @@ jobs:
         working-directory: .
         env:
           BEFORE_SHA: ${{ github.event.before }}
+          REQUESTED_BASE_SHA: ${{ inputs.update_base_sha }}
         run: |
           set -euo pipefail
 
-          base_sha="$BEFORE_SHA"
+          base_sha="${REQUESTED_BASE_SHA:-$BEFORE_SHA}"
           if [ -z "$base_sha" ] || [ "$base_sha" = 0000000000000000000000000000000000000000 ]; then
             base_sha="$(git rev-parse "$GITHUB_SHA^")"
           fi
 
+          git merge-base --is-ancestor "$base_sha" "$GITHUB_SHA"
+
           changed_files="$(git diff --name-only "$base_sha" "$GITHUB_SHA")"
           printf '%s\n' "$changed_files"
 
-          native_changes="$(printf '%s\n' "$changed_files" | grep -E '^(package\.json|package-lock\.json|mei-tra-mobile/(app\.json|eas\.json|package\.json|ios/.*|android/.*|plugins/.*))$' || true)"
+          native_changes="$(node mei-tra-mobile/scripts/check-ota-native-inputs.mjs "$base_sha" "$GITHUB_SHA")"
           if [ -n "$native_changes" ]; then
             {
               echo '### EAS Update was not published'
