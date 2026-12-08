@@ -1,79 +1,108 @@
-# Match identity and private game-log archive
+# 対局記録と非公開ログのS3保存
 
-Approved design, 2026-12-08. This change is developed and tested locally; no production migration is authorized by this document.
+対局の状態・参加記録・結果をDBで管理し、学習用の非公開ログをS3へ保存する仕組みを説明します。モデルの責務と認証の境界は、[データ・認証・永続化](../developer-guide/05-data-auth-persistence.md)を参照してください。
 
-## Canonical ownership
+## 保存する情報と正本
 
-- `game_matches` generalizes `ranked_matches` to all human/COM, normal/pro matches. It owns result, ranking eligibility and archive progress/work/lease/revision. Archive status and S3 prefix are derived, not separate columns/tables.
-- `game_match_participants` replaces `game_participants` and `ranked_match_participants`. Each human/COM control interval is immutable history. `room_players` remains the current roster. Match and actor references are relational, with same-match composite FKs.
-- `game_states` is created at match start, keyed by `match_id`. Waiting rooms use `rooms` and `room_players`. It keeps optimistic `version`. Waiting/closed-room roster mutations use the independent canonical `rooms.roster_version`; finishing a match hands off the runtime concurrency token without mutating the archived state. Room and current-seat fields are derived at persistence boundaries.
-- `load_room_game_state` reads the private `room_game_states` view: a room without a match projects `game_phase = waiting`, empty hands and no match ID without creating a `game_states` row. Runtime room actions share `allowsRoomAction` in `domain/room-lifecycle.ts`, derived only from `rooms.status`; trick phases are not fallback room statuses. `GameStateService.commitRosterTransition` is the single roster/host/membership commit: it projects gameplay by stable seat, advances past an already-acted blow seat, persists atomically and binds connections/tokens only after success. Room/vacant metadata never stores a second hand snapshot.
-- Match results have one live owner: `game_matches.winning_team` and `game_states.team_scores`. The read-only room view projects the winner; the repository derives the existing `gameOver` response. Live state JSON cannot contain `gameOver`, `winningTeam` or `finalScores`. Completion and the terminal state commit atomically; archived frames capture the canonical winner plus their scalar scores, without another nested result object. Valid legacy COM results are migrated before removing their JSON copies.
-- Same-room rematches retain `rooms.id` and `room_players.id`/teams. The host reuses `start-game` after completion; the SQL save creates a fresh `game_matches.id`/`game_states.match_id`, resets the match state and sets `rooms.status` atomically. Completion changes `game_matches.status`; its database trigger projects `rooms.status` in the same transaction. Deferred constraints reject inconsistent room/match lifecycle writes. Waiting readiness is derived from `room_players.is_ready`/`room_players.is_com` in the roster transaction. Finished rooms keep their members/sockets until explicit departure. A per-room action queue covers completion effects before another match starts. `ROOM_REMATCH_ENABLED=false` disables new rematches without stopping initial starts.
-- `game_history` records one committed state frame per version, ordered by `(match_id, sequence_no)`; system actors are nullable. Initial/redeal private snapshots include all hands/deck. Exported later frames can encode differences. Missing frames fail validation; they are never silently treated as complete.
-- Only validated, completed normal matches are initially eligible training material. COM inclusion alone does not disqualify a match. The full unredacted DB state is never a public API DTO.
+| 保存先 | 責務 |
+| --- | --- |
+| `rooms`、`room_players` | 部屋と、その部屋の席・占有者・チーム・準備状態 |
+| `game_matches` | 通常／pro、人間／COMを含む各対局の結果、ランキング対象判定、S3保存・削除処理の進捗 |
+| `game_match_participants` | 対局中に各席を人間またはCOMが操作した期間 |
+| `game_states` | 対局の進行状態・手札・得点・更新バージョン |
+| `game_history` | コミット済み状態のフレームと操作注釈 |
 
-## Reference cleanup
+`game_matches.id`が対局の識別子です。`game_states.match_id`はその主キーを参照し、対局開始時に状態行を作成します。待機室では`rooms`と`room_players`だけを保存します。読取専用ビュー`meitra_private.room_game_states`と`load_room_game_state()`は、対局のない部屋を待機フェーズ・空の手札・対局IDなしの状態として返します。
 
-- Chat reports keep renamed `message_id_snapshot` / `chat_room_id_snapshot` and content snapshots after original deletion, with no FK on snapshot identifiers.
-- `chat_rooms.game_room_id` uniquely references `rooms`, mandatory only for table chat. Deleting a room cascades its table chat/messages/members; reports and match results survive.
-- `user_profiles.is_support_pilot` is operator-only, default false. No pilot-user table. Existing `pilotIds` administration DTO remains a projection for client compatibility, never a second persisted list.
-- No message-dependency table or ID array: deletion invalidates AI answers/summaries for the conversation. Generation keeps the earliest input/output expiration and cannot resurrect an answer after concurrent deletion.
-- Account-deletion mappings are private retry records, not anonymous analytics. Persist match archive purge intent before losing user association, scrub DB names, delete Auth identity, then remove mappings. The match job owns completion of S3 deletion. Retry unfinished cleanup; never expire incomplete mapping rows by time alone.
+席の識別子は`room_players.id`です。人間からCOMへの交代や再接続でも同じ席を使います。`game_match_participants.match_id`と参加記録のIDを組み合わせた外部キーにより、手番・操作主体が別の対局の参加者を参照することを防ぎます。システム操作では`game_history.actor_participant_id`をNULLにできます。
 
-## S3 and retention
+勝者の正本は`game_matches.winning_team`、得点の正本は`game_states.team_scores`です。画面用の`gameOver`は読取時に組み立てます。`game_states.state_data`への`gameOver`・`winningTeam`・`finalScores`の保存はDB制約で拒否します。終了処理と最終状態は同じトランザクションで確定し、履歴フレームにはその時点の勝者と得点を記録します。
 
-Private S3 objects live under `matches/{match_id}/`. JSON/manifest carry format version, file checksums, actual and expected sequence ranges and validation information. No names, email, authenticated user UUIDs, socket/token identifiers, room names, team names or chat are exported. Keep raw/derived S3 objects indefinitely unless deletion is requested. Preserve anonymous outcomes for other players.
+## 席の更新と同じ部屋での再戦
 
-DB detailed state/history retention is the global most recent 10 completed/abandoned matches AND at most 30 days. Purge older details only after verified S3 persistence, or after a privacy purge intent takes precedence. Active and unverified data are protected. Lightweight match/participant rows remain.
+部屋で許可する操作は、`rooms.status`を参照する`allowsRoomAction()`に集約します。ゲーム進行のフェーズを部屋の状態の代わりに使いません。
 
-Web/mobile learning preference defaults ON; explicit OFF is retained. Default ON is not recorded as affirmative consent. New collection starts after rollout; opt-out excludes existing unused training material. Resolve trained-model withdrawal before starting model training.
+`GameStateService.commitRosterTransition()`は、席の変更・ホスト選出・ゲーム内の席への投影・宣言済み手番の調整をまとめて扱います。DBへの原子的な保存が成功してから接続情報・トークンを更新します。手札はゲーム状態から取得し、部屋や空席情報に別の手札を保持しません。
 
-## Execution and cutover
+終了した部屋は参加者と接続を保持し、公開の部屋一覧からは除外します。ホストが`start-game`を実行すると、`rooms.id`、`room_players.id`、チームを保持して新しい対局を作り、得点・手札・ラウンドを初期化します。`ROOM_REMATCH_ENABLED=false`は再戦だけを停止します。
 
-A GitHub Actions cron runs the archive CLI directly every five minutes with bounded work/time and leases. No backend polling, Lambda or EventBridge. Schedule delays are accepted. S3 and Supabase costs are separate from runner billing. Notify `contact@kando1.com` for prolonged failure/lag, recovery or budget issues.
+`game_matches.status`の変更はDBトリガーで`rooms.status`へ反映し、遅延制約で両者の不整合を拒否します。待機室の準備状態は、席更新のトランザクション内で`room_players.is_ready`と`room_players.is_com`から判定します。部屋単位の処理キューは、終了処理と次の開始処理を直列に実行します。
 
-The ordinary migration expands the compatible support/chat reference changes. The match storage contract is an explicitly coordinated cutover, not an automatic destructive migration during rolling deployment. This is the narrow exception to the previous-backend compatibility rule: stop writers, check both live and reconnectable games/jobs, back up, run the cutover and matching backend together. Without active players no prebooked maintenance slot is needed, but guard new starts during the check. Do not run it against production from a developer command. Restore backup before any new writes if cutover verification fails; after new writes, reconcile rather than blindly reverting the schema.
+対局中の競合は`game_states.version`、待機・終了した部屋の席更新の競合は`rooms.roster_version`で検出します。終了時には競合検出用の値を引き継ぎ、保存済みの対局状態を席操作で更新しません。
 
-## Required evidence
+## ログの形式と公開範囲
 
-Local migration/backfill with legacy ranked and COM data; unchanged ranking totals; waiting/start/rematch/roster/reconnect tests; state optimistic-lock races; gap/duplicate/corrupt/truncated log rejection; S3 retry between object/manifest/watermark commits; privacy deletion racing upload; service-only DB access; Web/mobile type/lint/tests; no credentials or raw frames in CI output.
+`game_history`は状態の保存と同じトランザクションでフレームを記録し、`game_history.match_id`と`game_history.sequence_no`で順序を管理します。開始・配り直しの非公開フレームには全員の手札と山札を含み、S3への出力では後続フレームを差分で表現できます。欠番・重複・破損があるログは完全な記録として扱いません。
 
-## Deployment runbook (not yet executed against production)
+S3の保存先は非公開の`matches/{match_id}/`です。圧縮JSONとマニフェストには、形式のバージョン、チェックサム、実際の連番範囲、期待する連番範囲、検証情報を含めます。出力項目は許可リストで限定し、表示名・メール・認証ユーザーUUID・接続ID・トークン・部屋名・チーム名・チャット本文は出力しません。
 
-1. Verify a restorable Supabase backup and record exact code/schema versions. Check live sockets, `rooms.status='playing'`, reconnectable games, pending membership transitions and active archive leases. Temporarily guard new joins/starts and stop **all** writers before the final check. The cutover refuses a playing room, but SQL alone cannot detect live app work.
-2. Apply the ordinary migration using the normal reviewed migration pipeline. Backfill `is_support_pilot`; check table-chat orphans before validating the parent constraint. Unresolved legacy participants or malformed ranking IDs stop the cutover for reconciliation; never silently discard them.
-3. While writers remain stopped, apply `supabase/cutovers/20261208013836_canonical_game_matches.sql` with session setting `meitra.allow_match_cutover=on`. This file is intentionally outside automatic migration deployment. The numeric-loopback helper only supports isolated developer databases. Verify row counts, unchanged leaderboard totals, same-match actor FKs, waiting/start/reconnect/rematch and account deletion before reopening traffic. Set repository variable `GAME_MATCH_CUTOVER_COMPLETED=true` only after this and release the matching backend. `deploy.yml` refuses the new backend until that flag exists.
-4. Review/provision `infra/game-log-archive/stack.yml`. It needs an existing AWS GitHub OIDC provider. The role trusts only this repository's main branch, can list only `matches/*`, and can read/write/delete only that prefix. The bucket is private, encrypted, unversioned and retained when the infrastructure stack is removed. Do not enable replication, Object Lock or versioning; the CLI rejects versioned/suspended buckets to avoid retaining hidden deleted versions. See [AWS bucket configuration](https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-s3-bucket.html) and [S3 IAM actions](https://docs.aws.amazon.com/service-authorization/latest/reference/list_s3.html).
-5. Configure GitHub variables `GAME_LOG_ARCHIVE_ROLE_ARN`, `GAME_LOG_ARCHIVE_REGION`, `GAME_LOG_ARCHIVE_BUCKET`, `GAME_LOG_ARCHIVE_ALERT_FROM`; secrets `GAME_LOG_SUPABASE_URL`, `GAME_LOG_SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`. Verify the sender and delivery to `contact@kando1.com`. Run the workflow manually against non-personal staging data first, inspect manifest/checksum/watermark and deletion, then set `GAME_LOG_ARCHIVE_ENABLED=true`. Never print service keys, hands or raw payloads in workflow logs.
-6. Measure actual runner usage, S3 bytes/requests and Supabase traffic before enabling scheduled production runs. Configure an AWS budget notification to `contact@kando1.com` for an agreed spending threshold and GitHub workflow-failure notifications. No new monthly budget amount is assumed by code. AWS budget notification setup and an independent workflow-down monitor remain operational prerequisites, not checks performed by this branch. A cron schedule is best-effort, not a five-minute delivery SLA.
-7. Release Web/mobile setting and privacy notice together with the collection rollout. Test native profile settings after the mobile update. Training is a separate operation: enumerate `list_game_training_candidates` and recheck its current revision immediately before consuming any match. A manifest's `learning_allowed` is a snapshot, not durable permission. This branch performs **no model training**.
+公開の要約・リプレイAPIは操作注釈の投影だけを返します。非公開の状態フレームを公開用DTOとして返しません。操作注釈は状態保存後にも付与できますが、正本の状態や非公開フレームのシリアライズ内容を変更しません。
 
-## Failure and privacy semantics
+学習候補は、検証済みで完了した通常モードの対局です。COMの参加だけでは除外しません。`list_game_training_candidates()`は利用設定・アカウント状態・削除要求を確認します。マニフェストの`learning_allowed`は出力時点の値なので、利用時は候補の改訂番号を再確認します。この仕組みにモデルの学習処理は含みません。
 
-- S3 chunks are immutable per revision; manifest updates use ETags. If publishing succeeds but the DB watermark commit fails, a retry replaces that exact manifest range and cannot duplicate it. A conflicting partial range fails closed. Only read-back verified bytes advance the watermark.
-- A state frame is written in the gameplay transaction. Semantic replay annotations can arrive afterward and are excluded from private frame serialization. They do not change the authoritative snapshot. An archive failure never authorizes age-only DB deletion.
-- Opt-out invalidates leases, removes derived artifacts and resumes any unfinished raw archive. Enabling uses a server-owned timestamp, so already-started matches remain excluded. The candidate RPC also checks **current** preferences/account status.
-- Account deletion requests `purge_all` while match/user associations still exist. S3 deletion is asynchronous. A tombstone blocks republication, and a daily sweep removes late objects from a timed-out PUT. `archive_deleted_at` is the last verified-empty time, not a guarantee that remote requests cannot finish late. Do not train a tombstoned or revision-mismatched match.
-- Worker batches are bounded (10 jobs / 50-second admission window, 2-minute lease, 10-second S3 request timeout). A single admitted job can finish beyond that window; the workflow itself has a three-minute limit. Backoff is capped at one hour. Repeated job failures notify the agreed address; configuration failure and a workflow that never starts need external monitoring. No guarantee of entirely free operation is made.
+## 保持期間と削除
 
-## Local verification — 2026-12-08
+- S3の原本・派生データは、削除要求がない限り無期限に保持します。
+- DBの詳細状態・履歴は、完了・中断した対局の全体で直近10件かつ30日以内を保持します。範囲外でも、S3保存の再読み込み検証が済んでいないデータや進行中のデータは古さだけで削除しません。
+- 詳細を削除しても、軽量な対局・参加記録は保持します。プライバシーに基づく削除要求はS3保存の進捗より優先します。
 
-- Backend: 108 suites / 731 tests; architecture and content checks, TypeScript, lint and production build passed. The disabled archive CLI exits without making requests.
-- Web: 68 suites / 378 tests, TypeScript, lint and production build passed. Browser checks used a separate local Supabase: default ON, OFF saved through the actual API and restored after reopening, and a dismissed notice did not reappear on lobby return.
-- Mobile: 70 suites / 449 tests, TypeScript and lint passed; iOS and Android export passed. Expo Web at 390px also saved OFF and restored it after reloading. These exports/browser checks are **not** native device or store-build validation.
-- Isolated Postgres tests apply all ordinary migrations, seed pre-cutover ranked/COM data, apply the explicit cutover, then check ranking totals, relational identity, waiting/start/rematch, controller intervals, stale match IDs at reused versions, two concurrent roster writers, retention count/age, worker ACLs, opt-out/erasure, atomic chat creation/cascade and support invalidation. Generated types are checked against a freshly built local database using the pinned CLI.
-- Review regressions: unfinished legacy normal/pro matches and newly abandoned all-human matches stay out of leaderboard totals. Account erasure (before or after its first sweep) and a pending opt-out purge survive both completion and room cleanup; worker claims retain the privacy operation, daily erasure sweeps continue, and derived-data purges resume raw archiving without restoring training eligibility. Both reported failures were reproduced before their fixes and the isolated DB suite passed afterward.
-- A browser COM match produced 41 real committed state frames. Private serialization verified a contiguous range with no gaps; the compressed chunk was 5,242 bytes for that particular sample. This is a format check on one partial match, **not** a production cost estimate or full-game certification.
-- Lifecycle/roster refactor: Web and Expo Web joined the same room, transferred host on disconnect, started a normal match, played cards, left to COM and rejoined with the current hand. Backend restart restored the seated Web player and accepted another card. Mobile also shuffled, started and played a pro match. DB tests additionally cover readiness, direct status-write rejection, completion, rematch, abandonment, reset and deletion. Failed roster commits preserve the previous owner, tokens, state and pending disconnect timeout; successful reconnect clears that timeout.
-- Result normalization: Web completed a 10-field/40-card match and Expo Web completed another through midgame join. Their winners/scores (2–0 and 3–0) survived reload; both rematches reset scores to zero. DB inspection confirmed no live `gameOver` JSON, preserved terminal frame winners and ten fields/40 cards per result. The isolated DB suite also rejects duplicate result writes and rolls back a winner when the terminal state write fails.
-- Reviewed dependency direction, canonical writers, replay projection, service-only access, deletion/upload races, conditional S3 publication and bounded pruning. Risk is **High** because schema ownership, account deletion, reconnect persistence and workflows change together. The coordinated cutover is the explicit narrow compatibility exception; do not use a rolling schema/backend rollout.
-- Not performed: production migration/deployment, end-to-end GitHub OIDC/worker execution, independent lag monitoring, native builds/device tests or model training. Scheduled archiving stays disabled until these deployment prerequisites are verified.
+Web・mobileの学習利用設定は既定でONとし、明示的なOFFを保持します。既定値は本人による積極的な同意の記録として扱いません。OFFへの変更は処理の取得権を無効化し、未使用の派生データを削除します。ONへの変更時刻はサーバーで記録し、その時刻より前に開始した対局を対象に戻しません。学習済みモデルからの取り消しは、このログ保存機能の処理範囲に含みません。
 
-## AWS setup verification — 2026-12-08
+アカウント削除では、ユーザーと対局の関連が残っている間に`game_matches.archive_operation='purge_all'`を記録します。DBの名前を匿名化し、Authアカウントを削除してから、削除処理用の非公開対応表を除去します。未完了の対応表は日数だけで削除せず、再試行に使います。
 
-- Created the `meitra-game-log-archive` CloudFormation stack in Tokyo (`ap-northeast-1`) using the committed template, plus the GitHub OIDC provider. No long-lived AWS access keys were created. The account is on the active paid plan; actual storage/request charges still depend on usage and credits.
-- Verified all four public-access blocks, bucket-owner-enforced ownership in the template, AES256 encryption, no versioning, non-public bucket policy and the HTTPS-only deny policy. The role trusts only `hikaruendo/mei-tra` on `main`. IAM policy simulation allowed object operations and listing under `matches/`, and denied the tested paths outside it.
-- An authenticated CloudShell session uploaded a 53-byte synthetic JSON/gzip object, read it back, checked its SHA-256 and decoded contents, and verified conditional manifest replacement. A stale ETag returned HTTP 412. Both disposable test objects were deleted and an empty prefix was verified. This verifies S3 behavior; it does **not** establish that the GitHub OIDC workflow or database worker has run.
-- Configured the four archive connection/sender variables and the three required GitHub secrets. The production Supabase credential passed a read-only request returning no rows before it was stored as a secret. No production schema or game data was changed. `GAME_LOG_ARCHIVE_ENABLED=false`; `GAME_MATCH_CUTOVER_COMPLETED` was not enabled.
-- Created a monthly USD 1 AWS budget with actual/forecast alerts to `contact@kando1.com`. This is a notification, not a spending cap. The verification email from `email-verification@aws.com` arrived in Spam; its AWS console link was completed, and the budget details now show **Verified (1/1 email verified)**. The separate Cost Anomaly Detection welcome email requires no verification. A Resend test from `Meitra <noreply@kando1.com>` to that address was accepted with HTTP 200 and its receipt was confirmed. The existing Resend key is send-only, so domain-list access is unavailable; no broader key was issued.
+S3の削除は非同期です。削除要求を残した対局は再公開を禁止し、日次の再確認でタイムアウト後に到着したアップロードも除去します。`game_matches.archive_deleted_at`は最後に空を確認した日時です。通信中のリクエストが後から完了しないことを保証する値ではありません。
+
+## ワーカーと再試行
+
+[GitHub Actions](../../.github/workflows/game-log-archive.yml)は5分おきにCLIを起動します。アプリのバックエンドからのポーリングは行いません。実行遅延を許容するスケジュールであり、5分以内の保存を保証しません。
+
+処理の種類・進捗・改訂番号・取得権の期限は`game_matches`で管理します。別の保存ジョブテーブルは設けません。1回の実行は10ジョブ・受付時間50秒、取得権は2分、S3リクエストのタイムアウトは10秒、ワークフローの上限は3分です。受付済みの1ジョブは受付時間を超えて処理できます。再試行の待機時間は最大1時間です。
+
+S3の分割ファイルは改訂番号ごとに固定し、マニフェストはETagを使って条件付き更新します。S3への公開後にDBの進捗保存が失敗しても、再試行は同じ範囲を置き換え、重複を作りません。部分的に競合する範囲はエラーにし、再読み込みで検証できた範囲だけ進捗を進めます。
+
+繰り返すジョブ失敗と復旧は`contact@kando1.com`へ通知します。設定不備やワークフロー自体の停止は、外部からの監視が必要です。S3・Supabase・GitHub Actionsの利用量はそれぞれの課金対象であり、完全な無料運用は保証しません。
+
+## 関連データの参照と削除
+
+- `chat_rooms.game_room_id`は`rooms.id`を一意に参照し、対局チャットでは必須です。部屋削除はチャット・メッセージ・メンバーへ連鎖しますが、通報と対局結果は保持します。
+- 通報の`chat_message_reports.message_id_snapshot`と`chat_message_reports.chat_room_id_snapshot`は、参照元削除後も残す監査用の値です。本文の写しとともに保持し、外部キーは設定しません。
+- 問い合わせの限定公開対象は`user_profiles.is_support_pilot`で管理します。既定値はfalseで、運営者だけが更新できます。管理APIの`pilotIds`はこの列から組み立てる値です。
+- 問い合わせのメッセージ削除は、会話から生成したAI回答・要約を無効化します。生成処理は入力と出力のうち最も早い有効期限を使い、並行削除後に回答を復活させません。
+
+## 環境設定とDB切替手順
+
+対局モデルの切替SQLは、[専用の切替ファイル](../../mei-tra-backend/supabase/cutovers/20261208013836_canonical_game_matches.sql)にあります。自動適用するマイグレーションの対象外です。通常のsupport・chat関連マイグレーションとは分けて適用します。
+
+この切替は、バックエンドとDBを同時に切り替える運用を必要とする、互換性規則の限定的な例外です。文書や開発用コマンドは、本番DBへの実行許可を与えません。
+
+1. 復元可能なバックアップとコード・スキーマの識別子を記録します。接続中・再接続可能な対局、保留中の参加状態更新、ログ保存の取得権を確認します。新規参加・開始を止め、すべての書き込み処理を停止して最終確認します。SQLは対局中の部屋を拒否しますが、アプリ内で処理中の操作までは検出できません。
+2. 通常のマイグレーションを適用し、限定公開設定と対局チャットの親参照を検証します。移行元の参加記録やランキングIDに未解決の値があれば、切替を止めて整合させます。
+3. 書き込み停止中に`meitra.allow_match_cutover=on`をセッションへ設定し、切替SQLを適用します。ローカル補助スクリプトは数値のループバックアドレスを使う隔離DBに限定します。
+4. 行数・ランキング集計・対局内の参加者参照・待機／開始／再接続／再戦・アカウント削除を検証します。リポジトリ変数`GAME_MATCH_CUTOVER_COMPLETED=true`を設定し、対応するバックエンドをデプロイしてから通信を再開します。デプロイ処理はこの変数を必須とします。
+5. [CloudFormationテンプレート](../../infra/game-log-archive/stack.yml)でS3とIAMを設定します。GitHub OIDCプロバイダーを使用し、ロールの信頼先は対象リポジトリの`main`、オブジェクト操作は`matches/`配下に限定します。バケットは非公開・暗号化・バージョニング無効で、スタック削除時も保持します。CLIはバージョニングが有効または一時停止のバケットを拒否します。複製・Object Lockは使用しません。
+6. 次の変数とシークレットを設定し、通知メールの到達を確認します。個人情報を含まない検証データで手動実行し、マニフェスト・チェックサム・DBの保存進捗・削除を確認してから`GAME_LOG_ARCHIVE_ENABLED=true`にします。サービスキー・手札・生のログは実行ログへ出力しません。
+7. 保存量・リクエスト数・Supabase通信量・ワークフロー実行時間を確認し、費用とワークフロー停止の通知を設定します。予算通知は課金の上限ではありません。
+8. 利用設定とプライバシー説明をWeb・mobileへ反映し、ネイティブアプリでも設定の保存を確認します。
+
+| 種類 | 名前 |
+| --- | --- |
+| GitHub変数 | `GAME_LOG_ARCHIVE_ROLE_ARN`、`GAME_LOG_ARCHIVE_REGION`、`GAME_LOG_ARCHIVE_BUCKET`、`GAME_LOG_ARCHIVE_ALERT_FROM` |
+| GitHubシークレット | `GAME_LOG_SUPABASE_URL`、`GAME_LOG_SUPABASE_SERVICE_ROLE_KEY`、`RESEND_API_KEY` |
+
+切替後のスキーマは対応するバックエンドと組み合わせます。書き込み再開前の検証で失敗した場合はバックアップとコードを一緒に戻します。書き込み再開後は新しいデータを退避・照合し、スキーマだけを戻しません。
+
+## 検証の入口
+
+`mei-tra-backend/`で次のコマンドを実行します。
+
+```bash
+npm run test:db:match-archive
+npm run db:types:check
+npm test -- --runInBand
+npm run lint:ci
+npm run build
+```
+
+DBテストは隔離DBにマイグレーション・移行元データ・切替SQLを適用します。ランキング集計、同一対局の外部キー、待機・開始・再戦、競合する席更新、状態保存失敗時のロールバック、保持件数・期間、削除とアップロードの競合、サービス専用権限を検証します。
+
+画面の確認では、Web・Expo Webの設定保存、終了結果の再読込、同じ部屋での再戦、COM交代からの再接続を扱います。Expo Webの動作確認とiOS／Androidの書き出しは、ネイティブ実機・ストア配信ビルドの動作確認とは別に行います。本番切替、OIDC経由のワーカー実行、通知の到達もそれぞれ独立した確認対象です。
