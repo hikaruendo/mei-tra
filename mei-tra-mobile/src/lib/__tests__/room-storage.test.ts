@@ -34,6 +34,13 @@ describe('roomStorage', () => {
     await expect(roomStorage.get()).resolves.toBe('room-1');
   });
 
+  it('persists the spectator role and can replace it with a player recovery', async () => {
+    await roomStorage.set('room-1', 10_000, true);
+    expect((await roomStorage.getRecord(10_001))?.isSpectator).toBe(true);
+    await roomStorage.set('room-1', 10_002);
+    expect((await roomStorage.getRecord(10_003))?.isSpectator).toBeUndefined();
+  });
+
   it('removes expired recovery records', async () => {
     await roomStorage.set('room-1', 10_000);
 

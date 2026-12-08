@@ -240,6 +240,7 @@ describe('JoinRoomGatewayEffectsService', () => {
         resumeGame: {
           message: 'resume',
           gameState: {
+            matchId: 'match-1',
             players: [
               {
                 seatId: asSeatId('player-1'),
@@ -304,6 +305,9 @@ describe('JoinRoomGatewayEffectsService', () => {
 
     const gameStateEvent = result.events.find(
       (event) => event.event === 'game-state',
+    );
+    expect((gameStateEvent?.payload as { matchId?: string }).matchId).toBe(
+      'match-1',
     );
     expect(gameStateEvent).toBeDefined();
     expect((gameStateEvent?.payload as any).gameMode).toBe(

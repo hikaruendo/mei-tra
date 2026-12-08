@@ -143,7 +143,7 @@ async function endRound(
       scope: 'room',
       roomId,
       event: 'game-over',
-      payload: gameOverPayload,
+      payload: { ...gameOverPayload, matchId: state.matchId ?? undefined },
     });
 
     await gameEventLogService?.log({

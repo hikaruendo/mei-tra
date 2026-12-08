@@ -429,6 +429,7 @@ describe('ReconnectionUseCase', () => {
     const roomGameState = {
       findPlayerByActorId: jest.fn().mockReturnValue(null),
       getState: () => ({
+        matchId: 'match-1',
         players: [
           {
             seatId: asSeatId('seat-1'),
@@ -541,6 +542,7 @@ describe('ReconnectionUseCase', () => {
       },
     });
 
+    expect(snapshot?.gameState.matchId).toBe('match-1');
     expect(snapshot?.reconnectToken).toBe('seat-1');
     expect(snapshot?.currentTurnSeatId).toBe('player-2');
     expect(snapshot?.gameState.currentTurnSeatId).toBe('player-2');

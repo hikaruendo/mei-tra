@@ -86,6 +86,7 @@ export class WatchRoomUseCase implements IWatchRoomUseCase {
     );
 
     return {
+      matchId: state.matchId ?? undefined,
       players: spectatorPlayers,
       gamePhase: state.gamePhase ?? 'waiting',
       currentField: state.playState?.currentField
@@ -106,6 +107,7 @@ export class WatchRoomUseCase implements IWatchRoomUseCase {
       openResolved: state.playState?.openResolved ?? false,
       gameOver: state.gameOver
         ? {
+            matchId: state.matchId ?? undefined,
             winner: state.gameOver.winner,
             winningTeam: state.gameOver.winningTeam,
             finalScores: state.gameOver.finalScores,

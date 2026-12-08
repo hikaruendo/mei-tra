@@ -93,6 +93,7 @@ export const createStartedGameSnapshot = (
   const hostSeatId = hostSeatIdValue ? asSeatId(hostSeatIdValue) : null;
   return {
     roomId: payload.roomId,
+    matchId: payload.matchId,
     players: payload.players,
     gamePhase: 'blow',
     roundSettlement: null,

@@ -8,6 +8,7 @@ import { asSeatId } from '@meitra/contracts/ids';
 import { PENDING_HAND_CARD_TIMEOUT_MS } from '@meitra/game-client/pending-hand-card';
 import type { RoomContract, RoomPlayerContract } from '@meitra/contracts/room';
 import React, { useEffect } from 'react';
+import { io } from 'socket.io-client';
 import type { StyleProp, TextStyle, ViewStyle } from 'react-native';
 import { AppState, StyleSheet } from 'react-native';
 import TestRenderer, { act } from 'react-test-renderer';
@@ -23,10 +24,12 @@ let mockAuthValue: unknown;
 const mockPlaySoundEffect = jest.fn();
 let mockSocket: ReturnType<typeof createMockSocket>;
 let mockStoredRoomId: string | null = null;
+let mockStoredIsSpectator = false;
 let mockAckResponses: Map<string, { success: boolean; error?: string }>;
 let mockRoomStorage: {
   get: jest.Mock<Promise<string | null>, []>;
-  set: jest.Mock<Promise<boolean>, [string]>;
+  getRecord: jest.Mock;
+  set: jest.Mock<Promise<boolean>, [string, number?, boolean?]>;
   clear: jest.Mock<Promise<void>, []>;
 };
 
@@ -45,8 +48,10 @@ jest.mock('@/lib/config', () => ({
 jest.mock('@/lib/room-storage', () => ({
   roomStorage: (mockRoomStorage = {
     get: jest.fn(async () => mockStoredRoomId),
-    set: jest.fn(async (roomId: string) => {
+    getRecord: jest.fn(async () => mockStoredRoomId ? { roomId: mockStoredRoomId, isSpectator: mockStoredIsSpectator } : null),
+    set: jest.fn(async (roomId: string, _now?: number, isSpectator = false) => {
       mockStoredRoomId = roomId;
+      mockStoredIsSpectator = isSpectator;
       return true;
     }),
     clear: jest.fn(async () => {
@@ -326,6 +331,7 @@ describe('GameProvider realtime resync safety', () => {
     jest.clearAllMocks();
     mockAppStateHandlers.length = 0;
     mockStoredRoomId = null;
+    mockStoredIsSpectator = false;
     mockAckResponses = new Map();
     mockSocket = createMockSocket();
     mockPlaySoundEffect.mockClear();
@@ -568,6 +574,70 @@ describe('GameProvider realtime resync safety', () => {
     await screen.unmount();
   });
 
+  it('restores progress received during the first-turn reveal without hiding the turn', async () => {
+    const screen = await renderProvider();
+    try {
+      const active = createGameState();
+      await act(async () => { mockSocket.trigger('game-state', active); await flushPromises(); });
+      await act(async () => {
+        mockSocket.trigger('game-started', {
+          roomId: active.roomId, players: active.players, pointsToWin: 5,
+          currentTurnSeatId: active.players[0].seatId,
+        });
+        await flushPromises();
+      });
+      expect(screen.latestGame.firstTurnReveal).not.toBeNull();
+      await act(async () => {
+        mockSocket.trigger('game-state', { ...active, gamePhase: 'blow', currentTurnSeatId: active.players[0].seatId });
+        await flushPromises();
+      });
+      expect(screen.latestGame.firstTurnReveal).not.toBeNull();
+      await act(async () => { mockSocket.trigger('game-state', active); await flushPromises(); });
+      expect(screen.latestGame.firstTurnReveal).toBeNull();
+      expect(screen.latestGame.game?.currentTurnSeatId).toBe(active.currentTurnSeatId);
+    } finally { await screen.unmount(); }
+  });
+
+  it.each(['normal', 'pro'] as const)('restores a %s rematch result without game-started', async (gameMode) => {
+    const screen = await renderProvider();
+    try {
+      const active = { ...createGameState(), gameMode };
+      const outcome = {
+        winner: 'Team 0', winningTeam: 0 as const,
+        finalScores: { 0: { play: 2, total: 5 }, 1: { play: 1, total: 3 } },
+      };
+      await act(async () => { mockSocket.trigger('game-state', active); await flushPromises(); });
+      await act(async () => { mockSocket.trigger('game-over', outcome); await flushPromises(); });
+      const firstToken = screen.latestGame.gameResult?.token;
+      await act(async () => { mockSocket.trigger('game-state', { ...active, gameOver: null }); await flushPromises(); });
+      expect(screen.latestGame.gameResult).toBeNull();
+      await act(async () => { mockSocket.trigger('game-over', outcome); await flushPromises(); });
+      expect(screen.latestGame.gameResult?.token).toBeGreaterThan(firstToken!);
+    } finally { await screen.unmount(); }
+  });
+
+  it.each([false, true])('distinguishes identical final scores by match identity (spectator=%s)', async (isSpectator) => {
+    const screen = await renderProvider();
+    try {
+      const outcome = {
+        winner: 'Team 0', winningTeam: 0 as const,
+        finalScores: { 0: { play: 2, total: 5 }, 1: { play: 1, total: 3 } },
+      };
+      const finalState = { ...createGameState(), isSpectator, matchId: 'match-1', gameOver: outcome };
+      await act(async () => { mockSocket.trigger('game-state', finalState); await flushPromises(); });
+      const firstToken = screen.latestGame.gameResult?.token;
+      await act(async () => { mockSocket.trigger('game-state', finalState); await flushPromises(); });
+      expect(screen.latestGame.gameResult?.token).toBe(firstToken);
+      await act(async () => { mockSocket.trigger('game-state', { ...finalState, matchId: 'match-2' }); await flushPromises(); });
+      const nextToken = screen.latestGame.gameResult?.token;
+      expect(nextToken).toBeGreaterThan(firstToken!);
+      await act(async () => { mockSocket.trigger('game-over', { ...outcome, matchId: 'match-1' }); await flushPromises(); });
+      expect(screen.latestGame.gameResult?.token).toBe(nextToken);
+      await act(async () => { mockSocket.trigger('game-over', { ...outcome, matchId: 'match-2' }); await flushPromises(); });
+      expect(screen.latestGame.gameResult?.token).toBe(nextToken);
+    } finally { await screen.unmount(); }
+  });
+
   it('captures a live result once and preserves it through room teardown', async () => {
     const screen = await renderProvider();
     const gameState = createGameState();
@@ -766,6 +836,24 @@ describe('GameProvider realtime resync safety', () => {
       return screen;
     };
 
+    it('clears a pending card across match boundaries even when the next hand includes it', async () => {
+      const screen = await renderProvider();
+      try {
+        await act(async () => {
+          mockSocket.trigger('connect');
+          mockSocket.trigger('game-state', { ...createGameState(), matchId: 'm1' });
+          await flushPromises();
+        });
+        await act(async () => { screen.latestGame.playCard('S-3'); await flushPromises(); });
+        expect(screen.latestGame.pendingHandCard).toBe('S-3');
+        await act(async () => {
+          mockSocket.trigger('game-state', { ...createGameState(), matchId: 'm2' });
+          await flushPromises();
+        });
+        expect(screen.latestGame.pendingHandCard).toBeNull();
+      } finally { await screen.unmount(); }
+    });
+
     it('holds a played card until the server takes it out of the hand', async () => {
       const screen = await startAtOwnTurn();
 
@@ -917,6 +1005,30 @@ describe('GameProvider realtime resync safety', () => {
 
     expect(mockPlaySoundEffect).not.toHaveBeenCalled();
     await screen.unmount();
+  });
+
+  it('restores a persisted spectator without attempting to claim a player seat', async () => {
+    mockStoredRoomId = 'room-1';
+    mockStoredIsSpectator = true;
+    const screen = await renderProvider();
+    try {
+      const options = jest.mocked(io).mock.calls.at(-1)?.[1];
+      const authorize = options?.auth;
+      if (typeof authorize !== 'function') throw new Error('socket auth callback missing');
+      const auth = await new Promise<object>((resolve) => authorize(resolve));
+      expect(auth).toMatchObject({ roomId: '' });
+      await act(async () => { mockSocket.trigger('connect'); await flushPromises(); });
+      expect(mockSocket.timeout().emit).toHaveBeenCalledWith('watch-room', { roomId: 'room-1' }, expect.any(Function));
+      expect(mockSocket.emit.mock.calls.some(([event]) => event === 'sync-game-state')).toBe(false);
+      await act(async () => {
+        mockSocket.trigger('game-state', { ...createGameState(), youSeatId: null, isSpectator: true });
+        await flushPromises();
+      });
+      expect(screen.latestGame.game?.isSpectator).toBe(true);
+      expect(screen.latestGame.game?.youSeatId).toBeNull();
+      expect(screen.latestGame.connectionStatus).toBe('connected');
+      expect(mockStoredIsSpectator).toBe(true);
+    } finally { await screen.unmount(); }
   });
 
   it('coalesces duplicate foreground resync triggers into one server sync', async () => {

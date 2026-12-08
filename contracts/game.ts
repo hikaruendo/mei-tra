@@ -80,6 +80,8 @@ export interface TransportTeamScores {
 }
 
 export interface GameStatePayload {
+  /** game_matches.id。未指定は対局IDを送らないサーバーとの互換用。 */
+  matchId?: string;
   players: PlayerContract[];
   gamePhase: TransportGamePhase;
   currentField: FieldContract | null;
@@ -234,12 +236,16 @@ export interface NewRoundStartedPayload {
 }
 
 export interface GameOverPayload {
+  /** game_matches.id。未指定は対局IDを送らないサーバーとの互換用。 */
+  matchId?: string;
   winner: string;
   winningTeam?: Team;
   finalScores: TransportTeamScores;
 }
 
 export interface GameStartedPayload {
+  /** game_matches.id。未指定は対局IDを送らないサーバーとの互換用。 */
+  matchId?: string;
   roomId: string;
   players: PlayerContract[];
   pointsToWin: number;

@@ -218,6 +218,59 @@ describe('useGame rematch', () => {
     mockSocket.timeout.mockReturnValue(mockSocket);
   });
 
+  it('restores progress received during the first-turn reveal without hiding the turn', () => {
+    const { result } = renderHook(() => useGame());
+    const active = snapshot(false);
+    act(() => mockHandlers.get('game-state')?.(active));
+    act(() => mockHandlers.get('game-started')?.({
+      roomId: active.roomId, players: active.players, pointsToWin: 5,
+      currentTurnSeatId: active.players[0].seatId,
+    }));
+    expect(result.current.firstTurnReveal).not.toBeNull();
+    act(() => mockHandlers.get('game-state')?.({ ...active, gamePhase: 'blow', currentTurnSeatId: active.players[0].seatId }));
+    expect(result.current.firstTurnReveal).not.toBeNull();
+    act(() => mockHandlers.get('game-state')?.(active));
+    expect(result.current.firstTurnReveal).toBeNull();
+    expect(result.current.whoseTurn).toBe(active.currentTurnSeatId);
+  });
+
+  it.each(['normal', 'pro'] as const)('restores a %s rematch without game-started', (gameMode) => {
+    const { result } = renderHook(() => useGame());
+    const active = { ...snapshot(false), gameMode };
+    const outcome = {
+      winner: 'Team 1', winningTeam: 1 as const,
+      finalScores: { 0: { play: 0, total: 0 }, 1: { play: 5, total: 5 } },
+    };
+    act(() => mockHandlers.get('game-state')?.(active));
+    act(() => mockHandlers.get('game-over')?.(outcome));
+    const firstToken = result.current.gameResult?.token;
+    act(() => mockHandlers.get('game-state')?.({ ...active, gameOver: null }));
+    expect(result.current.gameResult).toBeNull();
+    expect(result.current.gameStarted).toBe(true);
+    act(() => mockHandlers.get('game-over')?.(outcome));
+    expect(result.current.gameResult?.token).toBeGreaterThan(firstToken!);
+  });
+
+  it.each([false, true])('distinguishes identical final scores by match identity (spectator=%s)', (isSpectator) => {
+    const { result } = renderHook(() => useGame());
+    const outcome = {
+      winner: 'Team 1', winningTeam: 1 as const,
+      finalScores: { 0: { play: 0, total: 0 }, 1: { play: 5, total: 5 } },
+    };
+    const finalState = { ...snapshot(isSpectator), matchId: 'match-1', gameOver: outcome };
+    act(() => mockHandlers.get('game-state')?.(finalState));
+    const firstToken = result.current.gameResult?.token;
+    act(() => mockHandlers.get('game-state')?.(finalState));
+    expect(result.current.gameResult?.token).toBe(firstToken);
+    act(() => mockHandlers.get('game-state')?.({ ...finalState, matchId: 'match-2' }));
+    const nextToken = result.current.gameResult?.token;
+    expect(nextToken).toBeGreaterThan(firstToken!);
+    act(() => mockHandlers.get('game-over')?.({ ...outcome, matchId: 'match-1' }));
+    expect(result.current.gameResult?.token).toBe(nextToken);
+    act(() => mockHandlers.get('game-over')?.({ ...outcome, matchId: 'match-2' }));
+    expect(result.current.gameResult?.token).toBe(nextToken);
+  });
+
   it('keeps room identity after completion, clears the result on a new start and deduplicates starts', async () => {
     const { result } = renderHook(() => useGame());
     sessionStorage.setItem('roomId', 'pro-room');

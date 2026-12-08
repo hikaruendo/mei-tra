@@ -439,6 +439,7 @@ export class ReconnectionUseCase {
       reconnectToken: player.seatId,
       currentTurnSeatId: currentTurnSeatId ? asSeatId(currentTurnSeatId) : null,
       gameState: {
+        matchId: state.matchId ?? undefined,
         players: resolveTransportPlayers(roomGameState, state.players, {
           roomPlayers: room.players,
           mapHand: (transportPlayer) =>
@@ -470,6 +471,7 @@ export class ReconnectionUseCase {
         openResolved: state.playState?.openResolved ?? false,
         gameOver: state.gameOver
           ? {
+              matchId: state.matchId ?? undefined,
               winner: state.gameOver.winner,
               winningTeam: state.gameOver.winningTeam,
               finalScores: state.gameOver.finalScores,

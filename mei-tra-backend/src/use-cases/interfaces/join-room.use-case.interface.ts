@@ -29,6 +29,7 @@ export interface PreviousRoomNotification {
 export interface ResumeGamePayload {
   message: string;
   gameState: {
+    matchId?: string;
     players: DomainPlayer[];
     gamePhase: GamePhase;
     currentField: Field | null;

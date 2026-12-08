@@ -2,6 +2,7 @@ import { asSeatId } from '@contracts/ids';
 import {
   buildGameResultSnapshot,
   resolveWinningTeam,
+  gameResultKey,
 } from '@meitra/game-client/game-result';
 
 const players = [
@@ -47,5 +48,20 @@ describe('game result snapshot', () => {
     expect(resolveWinningTeam({ winner: 'Team 0' })).toBe(0);
     expect(resolveWinningTeam({ winner: 'Team 1', winningTeam: 0 })).toBe(0);
     expect(resolveWinningTeam({ winner: 'red team' })).toBeNull();
+  });
+});
+
+
+describe('game result identity', () => {
+  const result = { winner: 'Team 0', finalScores: { 0: { play: 5, total: 5 }, 1: { play: 0, total: 0 } } };
+  it('uses the canonical match id and separates rooms', () => {
+    expect(gameResultKey({ roomId: 'r1', matchId: 'm1' }, result)).not.toBe(gameResultKey({ roomId: 'r1', matchId: 'm2' }, result));
+    expect(gameResultKey({ roomId: 'r1', matchId: 'm1' }, result)).not.toBe(gameResultKey({ roomId: 'r2', matchId: 'm1' }, result));
+    expect(gameResultKey({ roomId: 'r1', matchId: 'm1' }, { ...result, matchId: 'm0' })).toBeNull();
+  });
+  it('accepts a result-only match id and falls back for legacy payloads', () => {
+    expect(gameResultKey({ roomId: 'r1' }, { ...result, matchId: 'm1' })).toBe(gameResultKey({ roomId: 'r1', matchId: 'm1' }, result));
+    expect(gameResultKey({ roomId: 'r1' }, result)).not.toBeNull();
+    expect(gameResultKey({ roomId: 'r1' }, { ...result, winner: 'unknown' })).toBeNull();
   });
 });

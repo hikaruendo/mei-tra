@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export interface RoomRecoveryRecord {
   roomId: string;
+  isSpectator?: boolean;
   savedAt: number;
   expiresAt: number;
 }
@@ -16,6 +17,7 @@ const isValidRecord = (value: unknown): value is RoomRecoveryRecord => {
 
   const record = value as Partial<RoomRecoveryRecord>;
   return (
+    (record.isSpectator === undefined || typeof record.isSpectator === 'boolean') &&
     typeof record.roomId === 'string' &&
     record.roomId.trim().length > 0 &&
     typeof record.savedAt === 'number' &&
@@ -30,8 +32,9 @@ const removeInvalidRecord = async () => {
   await AsyncStorage.removeItem(ROOM_RECOVERY_KEY).catch(() => undefined);
 };
 
-const createRecord = (roomId: string, savedAt: number): RoomRecoveryRecord => ({
+const createRecord = (roomId: string, savedAt: number, isSpectator = false): RoomRecoveryRecord => ({
   roomId: roomId.trim(),
+  ...(isSpectator ? { isSpectator: true } : {}),
   savedAt,
   expiresAt: savedAt + ROOM_RECOVERY_TTL_MS,
 });
@@ -81,11 +84,11 @@ export const roomStorage = {
     return (await roomStorage.getRecord())?.roomId ?? null;
   },
 
-  async set(roomId: string, now = Date.now()): Promise<boolean> {
+  async set(roomId: string, now = Date.now(), isSpectator = false): Promise<boolean> {
     const normalizedRoomId = roomId.trim();
     if (!normalizedRoomId) return false;
 
-    const record = createRecord(normalizedRoomId, now);
+    const record = createRecord(normalizedRoomId, now, isSpectator);
 
     try {
       await AsyncStorage.setItem(ROOM_RECOVERY_KEY, JSON.stringify(record));

@@ -60,6 +60,26 @@ export function hasBlowActivity(payload: {
   );
 }
 
+/** 開始直後の同期では演出を保ち、進行済みの同期では手番を即座に表示する。 */
+export function shouldAbortRevealOnSnapshot(
+  reveal: FirstTurnReveal | null,
+  snapshot: {
+    gamePhase: string | null;
+    currentTurnSeatId: string | null;
+    blowState: {
+      declarations: readonly unknown[];
+      actionHistory?: readonly unknown[];
+    };
+  },
+): boolean {
+  return (
+    reveal !== null &&
+    (snapshot.gamePhase !== 'blow' ||
+      snapshot.currentTurnSeatId !== reveal.seatId ||
+      hasBlowActivity(snapshot.blowState))
+  );
+}
+
 export type FirstTurnRevealStepKind =
   | 'chant'
   | 'ready'

@@ -198,6 +198,7 @@ export class JoinRoomUseCase implements IJoinRoomUseCase {
     return {
       message: 'Joined active game.',
       gameState: {
+        matchId: state.matchId ?? undefined,
         players: state.players,
         gamePhase: state.gamePhase,
         currentField: state.playState?.currentField ?? null,

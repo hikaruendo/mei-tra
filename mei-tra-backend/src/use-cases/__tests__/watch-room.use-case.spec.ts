@@ -121,6 +121,20 @@ describe('WatchRoomUseCase', () => {
     return new WatchRoomUseCase(roomService);
   };
 
+  it('projects the canonical match identity into a completed spectator snapshot', async () => {
+    const useCase = createUseCase(room(), (state) => {
+      state.matchId = 'match-1' as NonNullable<GameState['matchId']>;
+      state.gameOver = {
+        winner: 'Team 0',
+        winningTeam: 0,
+        finalScores: state.teamScores,
+      };
+    });
+    const result = await useCase.execute({ roomId: 'room-1' });
+    expect(result.data?.gameState.matchId).toBe('match-1');
+    expect(result.data?.gameState.gameOver?.matchId).toBe('match-1');
+  });
+
   it('returns a spectator snapshot with hands for perspective switching', async () => {
     const roomValue = room();
     const useCase = createUseCase(roomValue);
