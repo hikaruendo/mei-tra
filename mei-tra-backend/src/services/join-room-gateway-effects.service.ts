@@ -17,6 +17,7 @@ import { RoomPlayer, RoomStatus } from '../types/room.types';
 import { IRoomService } from './interfaces/room-service.interface';
 import { RoomUpdateGatewayEffectsService } from './room-update-gateway-effects.service';
 import { asSeatId } from '../types/identity.types';
+import { maskHandForViewer } from '../adapters/player-adapters';
 import {
   toBlowStateContract,
   toBlowUpdatedPayload,
@@ -222,14 +223,13 @@ export class JoinRoomGatewayEffectsService {
           joinData.resumeGame.gameState.players,
           {
             roomPlayers: room.players,
+            mapHand: (player) => maskHandForViewer(player, resumeSelfSeatId),
           },
-        ).map((player) => ({
-          ...player,
-          hand: player.seatId === resumeSelfSeatId ? player.hand : [],
-        })),
+        ),
         blowState: toBlowStateContract(joinData.resumeGame.gameState.blowState),
         youSeatId: resumeSelfSeatId,
         hostSeatId: asSeatId(room.hostSeatId),
+        gameMode: room.settings.gameMode ?? 'normal',
       };
 
       events.push({

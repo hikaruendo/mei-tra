@@ -27,6 +27,16 @@ export type PersistedPlayerStates = Record<
 
 export type TransportPlayer = PlayerContract;
 
+/** Hide card identities while preserving the public hand count. */
+export function maskHandForViewer(
+  player: Pick<TransportPlayer, 'seatId' | 'hand'>,
+  viewerSeatId: SeatId,
+): string[] {
+  return player.seatId === viewerSeatId
+    ? [...player.hand]
+    : player.hand.map(() => '');
+}
+
 export function toDomainPlayer(
   player: Pick<
     RoomPlayer | DomainPlayer,

@@ -175,7 +175,8 @@ describe('JoinRoomGatewayEffectsService', () => {
     ).toBe(true);
   });
 
-  it('masks other player hands for resume payloads', async () => {
+  it('preserves pro mode and hidden hand counts for active joins', async () => {
+    const gameMode = 'pro';
     const room = {
       id: 'room-1',
       name: 'Room',
@@ -200,6 +201,7 @@ describe('JoinRoomGatewayEffectsService', () => {
         isPrivate: false,
         password: null,
         pointsToWin: 10,
+        gameMode,
         allowSpectators: false,
       },
       createdAt: new Date(),
@@ -250,7 +252,7 @@ describe('JoinRoomGatewayEffectsService', () => {
               {
                 seatId: asSeatId('player-2'),
                 name: 'Other',
-                hand: ['B'],
+                hand: ['K♠', '7♦'],
                 team: 1 as const,
                 isPasser: false,
               },
@@ -305,7 +307,10 @@ describe('JoinRoomGatewayEffectsService', () => {
       (event) => event.event === 'game-state',
     );
     expect(gameStateEvent).toBeDefined();
-    expect((gameStateEvent?.payload as any).players[1].hand).toEqual([]);
+    expect((gameStateEvent?.payload as any).gameMode).toBe(
+      gameMode ?? 'normal',
+    );
+    expect((gameStateEvent?.payload as any).players[1].hand).toEqual(['', '']);
     expect((gameStateEvent?.payload as any).players[0].hand).toEqual(['A']);
     expect(result.events).toContainEqual({
       scope: 'room',
@@ -545,13 +550,14 @@ describe('JoinRoomGatewayEffectsService', () => {
     );
 
     expect((gameStateEvent?.payload as any).youSeatId).toBe('actual-seat');
+    expect((gameStateEvent?.payload as any).gameMode).toBe('normal');
     expect((gameStateEvent?.payload as any).players).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
           seatId: asSeatId('actual-seat'),
           hand: ['A'],
         }),
-        expect.objectContaining({ seatId: asSeatId('other-seat'), hand: [] }),
+        expect.objectContaining({ seatId: asSeatId('other-seat'), hand: [''] }),
       ]),
     );
   });

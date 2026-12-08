@@ -548,7 +548,7 @@ describe('ReconnectionUseCase', () => {
     expect(snapshot?.gameState.players).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ seatId: 'seat-1', hand: ['A♠'] }),
-        expect.objectContaining({ seatId: 'player-2', hand: [] }),
+        expect.objectContaining({ seatId: 'player-2', hand: [''] }),
       ]),
     );
     expect(roomService.handlePlayerReconnection).not.toHaveBeenCalled();

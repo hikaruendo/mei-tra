@@ -13,6 +13,7 @@ import { DomainPlayer, GamePhase, Team } from '../types/game.types';
 import { RoomMembershipService } from '../services/room-membership.service';
 import { asSeatId, type SeatId } from '../types/identity.types';
 import { resolveCurrentSeatId } from '../domain/current-turn';
+import { maskHandForViewer } from '../adapters/player-adapters';
 import type { GameStatePayload } from '@contracts/game';
 import {
   toBlowStateContract,
@@ -463,9 +464,7 @@ export class ReconnectionUseCase {
         players: resolveTransportPlayers(roomGameState, state.players, {
           roomPlayers: room.players,
           mapHand: (transportPlayer) =>
-            transportPlayer.seatId === asSeatId(player.seatId)
-              ? transportPlayer.hand
-              : [],
+            maskHandForViewer(transportPlayer, player.seatId),
         }),
         gamePhase: state.gamePhase || 'waiting',
         currentField: state.playState?.currentField
