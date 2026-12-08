@@ -244,7 +244,9 @@ begin
  round_number=excluded.round_number,points_to_win=excluded.points_to_win,state_data=game_states.state_data||patch,
  team_scores=excluded.team_scores,team_score_records=excluded.team_score_records,version=game_states.version+1;
  if (patch#>>'{gameOver,winningTeam}')::integer in (0,1) then
-  update public.game_matches set status='completed',completed_at=now(),winning_team=(patch#>>'{gameOver,winningTeam}')::smallint,archive_operation='upload',next_attempt_at=now() where id=mid;
+  -- Completion must not replace pending opt-out/erasure work with an upload.
+  update public.game_matches set status='completed',completed_at=now(),winning_team=(patch#>>'{gameOver,winningTeam}')::smallint,
+   archive_operation=coalesce(archive_operation,'upload'),next_attempt_at=now() where id=mid;
   update public.rooms set roster_version=(select version from public.game_states where match_id=mid) where id=p_room_id;
   update public.game_match_participants p set forfeited=true where p.match_id=mid and p.started_match and p.user_id is not null
    and not exists(select 1 from public.room_players rp where rp.room_id=p_room_id and rp.user_id=p.user_id and rp.team=p.team);
@@ -262,7 +264,9 @@ create function public.abandon_room_match(p_room_id uuid) returns void
 language plpgsql security invoker set search_path='' as $$
 begin
  perform 1 from public.rooms where id=p_room_id for update;
- update public.game_matches set status='abandoned',completed_at=now(),archive_operation='upload',next_attempt_at=now() where room_id=p_room_id and status='in_progress';
+ -- Room cleanup must preserve pending privacy work and daily erasure sweeps.
+ update public.game_matches set status='abandoned',completed_at=now(),
+  archive_operation=coalesce(archive_operation,'upload'),next_attempt_at=now() where room_id=p_room_id and status='in_progress';
  update public.game_match_participants p set left_at=now() from public.game_matches m where p.match_id=m.id and m.room_id=p_room_id and p.left_at is null;
 end $$;
 
@@ -815,7 +819,7 @@ begin
            )::integer as games_won
     from public.game_match_participants p
     join public.game_matches m on m.id = p.match_id
-    where m.mode = p_mode and m.completed_at is not null and m.ranking_eligible and p.started_match and p.user_id is not null
+    where m.mode = p_mode and m.status = 'completed' and m.completed_at is not null and m.ranking_eligible and p.started_match and p.user_id is not null
     group by p.user_id
   ), eligible as (
     select t.*, pr.display_name, pr.avatar_url

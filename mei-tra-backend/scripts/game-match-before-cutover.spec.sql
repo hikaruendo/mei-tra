@@ -10,9 +10,18 @@ insert into public.room_players(id,room_id,user_id,name,team,seat_index)
 select ('2000000'||i||'-0000-4000-8000-000000000001')::uuid,'40000009-0000-4000-8000-000000000001',('9000000'||i||'-0000-4000-8000-000000000001')::uuid,'legacy player',mod(i,2),i-1 from generate_series(1,4) i;
 insert into public.ranked_matches(match_id,mode,started_at,completed_at,winning_team) values
  ('50000001-0000-4000-8000-000000000001','normal',now()-interval '3 days',now()-interval '2 days',0),
- ('50000002-0000-4000-8000-000000000001','normal',now()-interval '1 day',now(),1);
+ ('50000002-0000-4000-8000-000000000001','normal',now()-interval '1 day',now(),1),
+ ('50000011-0000-4000-8000-000000000001','normal',now()-interval '1 day',null,null),
+ ('50000012-0000-4000-8000-000000000001','pro',now()-interval '1 day',now(),1),
+ ('50000013-0000-4000-8000-000000000001','pro',now()-interval '1 day',null,null);
 insert into public.ranked_match_participants(match_id,user_id,team)
 select m.match_id,('9000000'||i||'-0000-4000-8000-000000000001')::uuid,mod(i,2) from public.ranked_matches m cross join generate_series(1,4) i;
+do $$declare ranked jsonb;begin
+ ranked:=public.get_win_rate_leaderboard('normal','90000001-0000-4000-8000-000000000001');
+ assert (ranked#>>'{me,games_played}')::int=2,'legacy normal fixture includes unfinished matches';
+ ranked:=public.get_win_rate_leaderboard('pro','90000001-0000-4000-8000-000000000001');
+ assert (ranked#>>'{me,games_played}')::int=1,'legacy pro fixture includes unfinished matches';
+end $$;
 insert into public.game_states(room_id,state_data,game_phase,version)
 values('40000009-0000-4000-8000-000000000001','{"identitySchemaVersion":2,"rankingMatchId":"50000002-0000-4000-8000-000000000001","playerStates":{},"gameOver":{"winningTeam":1}}','round-end',3);
 insert into public.game_history(room_id,game_state_id,action_type,actor_seat_id,action_data)
