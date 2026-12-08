@@ -297,3 +297,97 @@ describe('useGame rematch', () => {
     expect(result.current.gameResult).toBeNull();
   });
 });
+
+
+describe('useGame round confirmation recovery', () => {
+  beforeEach(() => {
+    mockHandlers.clear();
+    sessionStorage.clear();
+    mockSocket.emit.mockClear();
+    mockSocket.timeout.mockReturnValue(mockSocket);
+  });
+
+  it('sends one round confirmation while awaiting an acknowledgement and permits retry', () => {
+    mockSocket.timeout.mockReturnValue(mockSocket);
+    let acknowledge!: (error: Error | null, response?: { success: boolean; error?: string }) => void;
+    mockSocket.emit.mockImplementation((event, _payload, callback) => {
+      if (event === 'confirm-round-results') acknowledge = callback;
+    });
+    const { result } = renderHook(() => useGame());
+    act(() => mockHandlers.get('game-state')?.({ ...snapshot(false), gamePhase: 'round-end' }));
+    act(() => {
+      result.current.gameActions?.confirmRoundResults();
+      result.current.gameActions?.confirmRoundResults();
+    });
+    expect(mockSocket.emit.mock.calls.filter(([event]) => event === 'confirm-round-results')).toHaveLength(1);
+    act(() => acknowledge(new Error('timeout')));
+    act(() => result.current.gameActions?.confirmRoundResults());
+    expect(mockSocket.emit.mock.calls.filter(([event]) => event === 'confirm-round-results')).toHaveLength(2);
+    act(() => acknowledge(null, { success: true }));
+  });
+
+  it.each(['match', 'phase', 'round'] as const)('ignores a delayed confirmation failure after changing %s', (boundary) => {
+    let acknowledge!: (error: Error | null, response?: { success: boolean }) => void;
+    mockSocket.emit.mockImplementation((event, _payload, callback) => {
+      if (event === 'confirm-round-results') acknowledge = callback;
+    });
+    const { result } = renderHook(() => useGame());
+    const waiting = {
+      ...snapshot(false), matchId: 'match-1', gamePhase: 'round-end',
+      roundSettlement: { roundNumber: 1, kind: 'chombo-correct', awardedTeam: 0, pointsAwarded: 5 },
+    };
+    act(() => mockHandlers.get('game-state')?.(waiting));
+    act(() => result.current.gameActions?.confirmRoundResults());
+    const next = boundary === 'match'
+      ? { ...waiting, matchId: 'match-2' }
+      : boundary === 'phase'
+        ? { ...waiting, gamePhase: 'blow', roundSettlement: null }
+        : { ...waiting, roundSettlement: { ...waiting.roundSettlement, roundNumber: 2 } };
+    act(() => mockHandlers.get('game-state')?.(next));
+    act(() => acknowledge(new Error('timeout')));
+    expect(result.current.notification).toBeNull();
+  });
+
+  it.each([
+    ['normal', 'host'], ['normal', 'player'], ['normal', 'spectator'],
+    ['pro', 'host'], ['pro', 'player'], ['pro', 'spectator'],
+  ] as const)('restores %s round-end for %s and clears it on next-round sync', (gameMode, role) => {
+    const { result } = renderHook(() => useGame());
+    const base = snapshot(role === 'spectator');
+    const scores = { 0: { play: 0, total: 0 }, 1: { play: 3, total: 3 } };
+    const settlement = {
+      roundNumber: 1, kind: 'play' as const, declaringTeam: 0 as const,
+      declaredPairs: 6, playedFieldsWon: 3, awardedUnplayedFields: 0,
+      wonFields: 3, calculatedPoints: -3, awardedTeam: 1 as const, pointsAwarded: 3,
+    };
+    const waiting: GameStatePayload = {
+      ...base, matchId: 'round-match', gameMode, gamePhase: 'round-end',
+      hostSeatId: asSeatId(role === 'host' ? 'viewer' : 'opponent'),
+      teamScores: scores, roundSettlement: settlement,
+      currentTurnSeatId: null, gameOver: null,
+      players: base.players.map((p) => ({ ...p, hand: [] })),
+    };
+    act(() => mockHandlers.get('game-state')?.(waiting));
+    act(() => mockHandlers.get('game-state')?.(waiting));
+    expect(result.current.gamePhase).toBe('round-end');
+    expect(result.current.gameStarted).toBe(true);
+    expect(result.current.gameResult).toBeNull();
+    expect(result.current.roundSettlement).toEqual(settlement);
+    expect(result.current.teamScores).toMatchObject(scores);
+    expect(result.current.isHost).toBe(role === 'host');
+    act(() => result.current.gameActions?.confirmRoundResults());
+    expect(mockSocket.emit.mock.calls.filter(([event]) => event === 'confirm-round-results')).toHaveLength(role === 'host' ? 1 : 0);
+    // 次ラウンドの通知を受け取らず、保存した状態だけで復帰する。
+    act(() => mockHandlers.get('game-state')?.({
+      ...waiting, gamePhase: 'blow', roundSettlement: null,
+      teamScores: scores,
+      currentTurnSeatId: asSeatId('opponent'),
+      players: base.players.map((p) => ({ ...p, hand: ['A♠', 'K♥'] })),
+    }));
+    expect(result.current.roundSettlement).toBeNull();
+    expect(result.current.gamePhase).toBe('blow');
+    expect(result.current.gameResult).toBeNull();
+    expect(result.current.teamScores[1].total).toBe(3);
+    expect(result.current.firstTurnReveal).toBeNull();
+  });
+});

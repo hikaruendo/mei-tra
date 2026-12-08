@@ -1413,6 +1413,7 @@ export const useGame = () => {
   ]);
 
   const pendingStartRef = useRef(false);
+  const pendingRoundConfirmRef = useRef<string | null>(null);
   const startGame = async (): Promise<boolean> => {
     const selfSeatId = getCurrentUserSeatId();
     if (!socket?.connected || !currentRoomId || !selfSeatId || pendingStartRef.current) {
@@ -1473,12 +1474,28 @@ export const useGame = () => {
 
   const gameActions = {
     confirmRoundResults: () => {
-      if (!socket || !currentRoomId || !isHost || gamePhase !== 'round-end') return;
-      socket.emit('confirm-round-results', { roomId: currentRoomId }, (response: { success: boolean; error?: string }) => {
-        if (!response.success) {
-          setNotification({ message: response.error ?? 'Failed to continue the game', type: 'error' });
-        }
-      });
+      if (!socket?.connected || !currentRoomId || !isHost || gamePhase !== 'round-end') return;
+      const roundNumber = gameEventStateRef.current.roundSettlement?.roundNumber;
+      const actionKey = JSON.stringify([currentRoomId, matchIdentityRef.current?.matchId, roundNumber]);
+      if (pendingRoundConfirmRef.current === actionKey) return;
+      pendingRoundConfirmRef.current = actionKey;
+      socket.timeout(15_000).emit(
+        'confirm-round-results',
+        { roomId: currentRoomId },
+        (error: Error | null, response?: GatewayAck) => {
+          if (pendingRoundConfirmRef.current === actionKey) pendingRoundConfirmRef.current = null;
+          // 次ラウンドへ進行済みの応答や、退出した部屋の応答でエラーを出さない。
+          const latestActionKey = JSON.stringify([
+            matchIdentityRef.current?.roomId,
+            matchIdentityRef.current?.matchId,
+            gameEventStateRef.current.roundSettlement?.roundNumber,
+          ]);
+          if (gameEventStateRef.current.gamePhase !== 'round-end' || latestActionKey !== actionKey) return;
+          if (error || !response?.success) {
+            setNotification({ message: response?.error ?? 'Failed to continue the game', type: 'error' });
+          }
+        },
+      );
     },
     declareBlow: () => {
       if (!currentSeatId || whoseTurn !== currentSeatId) {

@@ -205,6 +205,7 @@ export class JoinRoomUseCase implements IJoinRoomUseCase {
         currentTurnSeatId,
         blowState: state.blowState,
         teamScores: state.teamScores,
+        roundSettlement: state.roundSettlement ?? null,
         negriCard: state.playState?.negriCard ?? null,
         negriSeatId: state.playState?.negriSeatId
           ? asSeatId(state.playState.negriSeatId)

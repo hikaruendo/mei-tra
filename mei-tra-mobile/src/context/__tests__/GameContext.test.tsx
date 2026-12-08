@@ -1007,6 +1007,65 @@ describe('GameProvider realtime resync safety', () => {
     await screen.unmount();
   });
 
+  it.each([
+    ['normal', 'host'], ['normal', 'player'], ['normal', 'spectator'],
+    ['pro', 'host'], ['pro', 'player'], ['pro', 'spectator'],
+  ] as const)('restores %s round-end for %s and clears it on next-round sync', async (gameMode, role) => {
+    const screen = await renderProvider();
+    try {
+      const base = createGameState();
+      const scores = { 0: { play: 0, total: 0 }, 1: { play: 3, total: 3 } };
+      const settlement = {
+        roundNumber: 1, kind: 'play' as const, declaringTeam: 0 as const,
+        declaredPairs: 6, playedFieldsWon: 3, awardedUnplayedFields: 0,
+        wonFields: 3, calculatedPoints: -3, awardedTeam: 1 as const, pointsAwarded: 3,
+      };
+      const waiting: GameStatePayload = {
+        ...base, matchId: 'round-match', gameMode, gamePhase: 'round-end',
+        youSeatId: role === 'spectator' ? null : base.youSeatId,
+        isSpectator: role === 'spectator',
+        hostSeatId: asSeatId(role === 'host' ? 'player-1' : 'player-2'),
+        teamScores: scores, roundSettlement: settlement,
+        currentTurnSeatId: null, gameOver: null,
+        players: base.players.map((p) => ({ ...p, hand: [] })),
+      };
+      await act(async () => {
+        mockSocket.trigger('connect'); mockSocket.trigger('game-state', waiting);
+        await flushPromises();
+      });
+      await act(async () => { mockSocket.trigger('game-state', waiting); await flushPromises(); });
+      expect(screen.latestGame.game?.gamePhase).toBe('round-end');
+      expect(screen.latestGame.game?.roundSettlement).toEqual(settlement);
+      expect(screen.latestGame.game?.teamScores).toEqual(scores);
+      expect(screen.latestGame.gameResult).toBeNull();
+      expect(screen.latestGame.isHost).toBe(role === 'host');
+      if (role === 'host') {
+        await act(async () => {
+          screen.latestGame.confirmRoundResults();
+          screen.latestGame.confirmRoundResults();
+          await flushPromises();
+        });
+        expect(mockSocket.timeout().emit.mock.calls.filter(([event]) => event === 'confirm-round-results')).toHaveLength(1);
+        expect(mockSocket.timeout().emit).toHaveBeenCalledWith('confirm-round-results', { roomId: 'room-1' }, expect.any(Function));
+      }
+      // 次ラウンドの通知を受け取らず、保存した状態だけで復帰する。
+      await act(async () => {
+        mockSocket.trigger('game-state', {
+          ...waiting, gamePhase: 'blow', roundSettlement: null,
+          teamScores: scores,
+          currentTurnSeatId: asSeatId('player-2'),
+          players: base.players.map((p) => ({ ...p, hand: ['A♠', 'K♥'] })),
+        });
+        await flushPromises();
+      });
+      expect(screen.latestGame.game?.gamePhase).toBe('blow');
+      expect(screen.latestGame.game?.roundSettlement).toBeNull();
+      expect(screen.latestGame.game?.teamScores[1].total).toBe(3);
+      expect(screen.latestGame.gameResult).toBeNull();
+      expect(screen.latestGame.firstTurnReveal).toBeNull();
+    } finally { await screen.unmount(); }
+  });
+
   it('restores a persisted spectator without attempting to claim a player seat', async () => {
     mockStoredRoomId = 'room-1';
     mockStoredIsSpectator = true;

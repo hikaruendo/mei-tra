@@ -240,6 +240,7 @@ describe('JoinRoomGatewayEffectsService', () => {
         resumeGame: {
           message: 'resume',
           gameState: {
+            roundSettlement: null,
             matchId: 'match-1',
             players: [
               {
@@ -506,6 +507,7 @@ describe('JoinRoomGatewayEffectsService', () => {
         resumeGame: {
           message: 'resume',
           gameState: {
+            roundSettlement: null,
             players: [
               {
                 seatId: asSeatId('actual-seat'),
@@ -700,6 +702,7 @@ describe('JoinRoomGatewayEffectsService', () => {
       roomId: 'room-1',
       room: room as never,
       gameState: {
+        roundSettlement: null,
         players: [],
         gamePhase: 'play',
         currentField: null,

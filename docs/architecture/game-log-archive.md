@@ -30,6 +30,8 @@
 
 mobileの端末内の部屋復帰情報は、部屋ID・有効期限・観戦かどうかを保存します。観戦の復帰は`watch-room`で観戦権限を確認し、席への再接続を要求しません。通知から指定した部屋は参加者として復帰します。
 
+ラウンドの確認待ちは`game_states.game_phase = 'round-end'`として保存します。得点の計算内訳は`game_states.state_data.roundSettlement`を正本として、参加し直す経路・再接続・観戦のスナップショットへ投影します。ホストの確認で`game_states.round_number`を1つ進め、配札と確認画面の解除を行います。この遷移では`game_matches.id`を保持します。確認要求は部屋単位で直列化し、両クライアントも応答待ちの連打を抑止します。
+
 `game_matches.status`の変更はDBトリガーで`rooms.status`へ反映し、遅延制約で両者の不整合を拒否します。待機室の準備状態は、席更新のトランザクション内で`room_players.is_ready`と`room_players.is_com`から判定します。部屋単位の処理キューは、終了処理と次の開始処理を直列に実行します。
 
 対局中の競合は`game_states.version`、待機・終了した部屋の席更新の競合は`rooms.roster_version`で検出します。終了時には競合検出用の値を引き継ぎ、保存済みの対局状態を席操作で更新しません。
