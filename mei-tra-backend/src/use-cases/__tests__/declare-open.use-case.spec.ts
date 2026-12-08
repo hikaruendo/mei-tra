@@ -442,7 +442,6 @@ describe('DeclareOpenUseCase', () => {
           resetDelayMs: 5000,
         });
         expect(result.delayedEvents).toBeUndefined();
-        expect(fixture.updateRoomStatus).not.toHaveBeenCalled();
       } finally {
         await fixture.module.close();
       }

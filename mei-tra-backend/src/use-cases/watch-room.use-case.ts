@@ -11,7 +11,7 @@ import {
 import { resolveTransportPlayers } from './helpers/player-resolution.helper';
 import { asSeatId } from '../types/identity.types';
 import { resolveCurrentSeatId } from '../domain/current-turn';
-import { resolveRoomLifecycle } from '../domain/room-lifecycle';
+import { allowsRoomAction } from '../domain/room-lifecycle';
 import {
   toBlowStateContract,
   toCompletedFieldContract,
@@ -68,10 +68,7 @@ export class WatchRoomUseCase implements IWatchRoomUseCase {
   ): Promise<GameStatePayload | null> {
     const roomGameState = await this.roomService.getRoomGameState(room.id);
     const state = roomGameState.getState();
-    const lifecycle = resolveRoomLifecycle(room, state);
-    const isActive = lifecycle === 'playing' || lifecycle === 'finished';
-
-    if (!isActive) {
+    if (!allowsRoomAction(room, 'watch')) {
       return null;
     }
 

@@ -1,7 +1,7 @@
+import { allowsRoomAction } from '../domain/room-lifecycle';
 import { Inject, Injectable } from '@nestjs/common';
 import { IRoomService } from '../services/interfaces/room-service.interface';
 import { ILeaveRoomUseCase } from './interfaces/leave-room.use-case.interface';
-import { RoomStatus } from '../types/room.types';
 import { BlowState } from '../types/game.types';
 import { TransportPlayer } from '../adapters/player-adapters';
 import { resolveRoomTransportPlayers } from './helpers/player-resolution.helper';
@@ -75,7 +75,7 @@ export class ModeratePlayerUseCase {
     );
 
     if (request.action === 'remove') {
-      if (room.status !== RoomStatus.WAITING) {
+      if (!allowsRoomAction(room, 'edit-lobby')) {
         return {
           success: false,
           error: 'Players can only be removed in the waiting room',
@@ -114,12 +114,12 @@ export class ModeratePlayerUseCase {
       (player) => player.seatId === request.targetSeatId,
     );
     const canReplaceDisconnected = Boolean(
-      room.status === RoomStatus.PLAYING &&
+      allowsRoomAction(room, 'run-game') &&
         targetStatePlayer &&
         !targetConnectionState?.socketId,
     );
     const canReplaceIdle = Boolean(
-      room.status === RoomStatus.PLAYING &&
+      allowsRoomAction(room, 'run-game') &&
         targetStatePlayer &&
         request.isPlayerIdle,
     );

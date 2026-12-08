@@ -300,7 +300,7 @@ describe('Reconnection Token Management', () => {
       });
     });
 
-    describe('reconcileWaitingRoomPlayers', () => {
+    describe('commitRosterTransition', () => {
       it('repairs and persists a stale waiting-room roster', async () => {
         const roomId = 'room-cold-start';
         const roomPlayers: RoomPlayer[] = [
@@ -325,7 +325,12 @@ describe('Reconnection Token Management', () => {
         gameStateService.setRoomId(roomId);
         gameStateService.getState().players = [];
 
-        await gameStateService.reconcileWaitingRoomPlayers(roomPlayers);
+        await gameStateService.commitRosterTransition({
+          id: roomId,
+          players: roomPlayers,
+          hostSeatId: roomPlayers[0].seatId,
+          settings: { maxPlayers: 4 },
+        } as Room);
 
         expect(gameStateService.getState().players).toEqual([
           expect.objectContaining({
@@ -521,8 +526,7 @@ describe('Reconnection Token Management', () => {
         persistedRoom = cloneRoom({
           ...persistedRoom,
           ...updates,
-          players:
-            updates.players?.map(cloneRoomPlayer) ?? persistedRoom.players,
+          players: persistedRoom.players,
         });
         return cloneRoom(persistedRoom);
       });
@@ -1387,16 +1391,6 @@ describe('Reconnection Token Management', () => {
               isHost: false,
               joinedAt: new Date(),
             },
-            gamePlayer: {
-              socketId: '',
-              seatId,
-              name: 'Test Player',
-              team: 0,
-              hand: ['H2', 'D3', 'C4'],
-              isPasser: false,
-              hasBroken: false,
-              hasRequiredBroken: false,
-            },
           },
         };
 
@@ -1654,16 +1648,6 @@ describe('Reconnection Token Management', () => {
               isHost: false,
               joinedAt: new Date(),
             },
-            gamePlayer: {
-              socketId: '',
-              seatId,
-              name: 'Test Player',
-              team: 0,
-              hand: ['H2', 'D3', 'C4'],
-              isPasser: false,
-              hasBroken: false,
-              hasRequiredBroken: false,
-            },
           },
         };
 
@@ -1745,16 +1729,6 @@ describe('Reconnection Token Management', () => {
               isReady: true,
               isHost: false,
               joinedAt: new Date(),
-            },
-            gamePlayer: {
-              socketId: '',
-              seatId,
-              name: 'Test Player',
-              team: 0,
-              hand: ['H2', 'D3', 'C4'],
-              isPasser: false,
-              hasBroken: false,
-              hasRequiredBroken: false,
             },
           },
         };
@@ -1855,16 +1829,6 @@ describe('Reconnection Token Management', () => {
               isReady: true,
               isHost: false,
               joinedAt: new Date(),
-            },
-            gamePlayer: {
-              socketId: '',
-              seatId,
-              name: 'Test Player',
-              team: 0,
-              hand: ['H2', 'D3'],
-              isPasser: false,
-              hasBroken: false,
-              hasRequiredBroken: false,
             },
           },
         };
@@ -1996,16 +1960,6 @@ describe('Reconnection Token Management', () => {
               isReady: true,
               isHost: false,
               joinedAt: new Date(),
-            },
-            gamePlayer: {
-              socketId: '',
-              seatId,
-              name: 'Test Player',
-              team: 0,
-              hand: ['H2', 'D3'],
-              isPasser: true,
-              hasBroken: false,
-              hasRequiredBroken: false,
             },
           },
         };
@@ -2147,10 +2101,12 @@ describe('Reconnection Token Management', () => {
         );
         expect(gameState.getState().currentSeatId).toBe(nextSeatId);
         expect(gameState.getCurrentPlayerIndex()).toBe(1);
-        expect(gameStateRepository.update).toHaveBeenCalledWith(
+        expect(gameStateRepository.persistRoomRoster).toHaveBeenCalledWith(
           roomId,
+          expect.any(Array),
           expect.objectContaining({ currentSeatId: nextSeatId }),
-          expect.any(Number),
+          expect.any(String),
+          undefined,
         );
       });
 
@@ -2259,18 +2215,6 @@ describe('Reconnection Token Management', () => {
           isRoundCancelled: false,
           currentBlowIndex: 0,
         };
-        const stalePersistedBlowState = JSON.parse(
-          JSON.stringify(gameState.getState().blowState),
-        ) as GameState['blowState'];
-        gameStateRepository.persistRoomRoster.mockImplementationOnce(
-          async (_roomId, _roomPlayers, state) => ({
-            ...state,
-            currentSeatId: seatId,
-            currentPlayerIndex: 0,
-            blowState: stalePersistedBlowState,
-            version: (state.version ?? 0) + 1,
-          }),
-        );
         (roomService as any)['vacantSeats'][roomId] = {
           [seatId]: {
             roomPlayer: {
@@ -2285,15 +2229,6 @@ describe('Reconnection Token Management', () => {
               isReady: true,
               isHost: false,
               joinedAt: new Date('2026-03-13T09:59:00.000Z'),
-            },
-            gamePlayer: {
-              seatId: seatId,
-              name: 'Left Player',
-              team: 0,
-              hand: ['H2', 'D3'],
-              isPasser: false,
-              hasBroken: false,
-              hasRequiredBroken: false,
             },
           },
         };
@@ -2313,17 +2248,14 @@ describe('Reconnection Token Management', () => {
         );
         expect(gameState.getState().currentSeatId).toBe(nextSeatId);
         expect(gameState.getCurrentPlayerIndex()).toBe(1);
-        expect(gameStateRepository.update).toHaveBeenCalledWith(
+        expect(gameStateRepository.persistRoomRoster).toHaveBeenCalledWith(
           roomId,
+          expect.any(Array),
           expect.objectContaining({ currentSeatId: nextSeatId }),
-          expect.any(Number),
+          expect.any(String),
+          undefined,
         );
-        expect(
-          gameStateRepository.update.mock.calls.some(
-            ([, update]) =>
-              update.blowState?.currentHighestDeclaration?.seatId === seatId,
-          ),
-        ).toBe(true);
+        expect(gameStateRepository.update).not.toHaveBeenCalled();
       });
 
       it('should let a different player claim a vacant seat without changing its id', async () => {
@@ -2375,16 +2307,6 @@ describe('Reconnection Token Management', () => {
               isHost: false,
               joinedAt: new Date(),
             },
-            gamePlayer: {
-              socketId: '',
-              seatId: originalSeatId,
-              name: 'Test Player',
-              team: 1,
-              hand: ['H2', 'D3'],
-              isPasser: false,
-              hasBroken: false,
-              hasRequiredBroken: false,
-            },
           },
         };
 
@@ -2397,7 +2319,7 @@ describe('Reconnection Token Management', () => {
         expect(updatedRoom?.players[0].seatId).toBe(comPlayer.seatId);
         expect(updatedRoom?.players[0].participantKey).toBe('player-2');
         expect(updatedRoom?.players[0].hand).toEqual([]);
-        expect(gameState.getState().players[0].hand).toEqual(['H2', 'D3']);
+        expect(gameState.getState().players[0].hand).toEqual([]);
 
         expect(gameState.getState().players[0]).toEqual(
           expect.objectContaining({
@@ -2632,7 +2554,10 @@ describe('Reconnection Token Management', () => {
           makeRoomPlayer('mine', 'Mine', 0, { userId: 'user-mine' }),
           makeRoomPlayer('com', 'COM', 1, { isCOM: true }),
         ];
-        seatedTable('mine', players);
+        const table = seatedTable('mine', players);
+        const finished = table.getPersistedRoom()!;
+        finished.status = RoomStatus.FINISHED;
+        bindRoomRepositoryToState(finished);
         const gameState = await seatGamePlayers(players);
         gameState.getState().gameOver = {
           winner: 'Team 0',
@@ -2754,11 +2679,6 @@ describe('Reconnection Token Management', () => {
         ).vacantSeats[roomId] = {
           [seatId]: {
             roomPlayer: { ...roomPlayer, isCOM: false },
-            gamePlayer: makeGamePlayer(
-              seatId,
-              roomPlayer.name,
-              roomPlayer.team,
-            ),
           },
         };
       };
@@ -2869,21 +2789,9 @@ describe('Reconnection Token Management', () => {
           joinedAt: new Date(),
         };
 
-        const gameSnapshot = {
-          socketId: '',
-          seatId,
-          name: 'Restore Player',
-          team: 1,
-          hand: ['H2', 'D3'],
-          isPasser: true,
-          hasBroken: true,
-          hasRequiredBroken: false,
-        };
-
         (roomService as any)['vacantSeats'][roomId] = {
           [seatId]: {
             roomPlayer: roomSnapshot,
-            gamePlayer: gameSnapshot,
           },
         };
 
@@ -2897,8 +2805,8 @@ describe('Reconnection Token Management', () => {
         expect(updatedRoom?.players[0].seatId).toBe(comPlayer.seatId);
         expect(updatedRoom?.players[0].hand).toEqual([]);
         expect(gameState.getState().players[0].seatId).toBe(comPlayer.seatId);
-        expect(gameState.getState().players[0].hand).toEqual(['H2', 'D3']);
-        expect(gameState.getState().players[0].isPasser).toBe(true);
+        expect(gameState.getState().players[0].hand).toEqual([]);
+        expect(gameState.getState().players[0].isPasser).toBe(false);
         expect((roomService as any)['vacantSeats'][roomId]).toBeUndefined();
       });
     });
@@ -3020,22 +2928,20 @@ describe('Reconnection Token Management', () => {
           }),
         ];
         gameState.getState().gamePhase = 'waiting';
-        const removeSeatToken = jest.spyOn(gameState, 'removeSeatToken');
         await roomService.leaveRoom(roomId, seatId);
-
-        expect(removeSeatToken).toHaveBeenCalledWith(seatId);
         const updatedRoom = roomState.getPersistedRoom();
         const replacementCom = updatedRoom?.players.find(
-          (player) => player.seatId === seatId,
+          (p) => p.seatId === seatId,
         );
         expect(
           new Set(updatedRoom?.players.map((player) => player.seatId)).size,
         ).toBe(4);
         expect(replacementCom?.team).toBe(1);
-        expect(gameState.getState().players[1].seatId).toBe(
-          replacementCom?.seatId,
-        );
-        expect(gameState.getState().players[1].team).toBe(1);
+        expect(
+          gameState
+            .getState()
+            .players.find((p) => p.seatId === replacementCom?.seatId)?.team,
+        ).toBe(1);
         expect(
           gameState
             .getState()
@@ -3118,7 +3024,9 @@ describe('Reconnection Token Management', () => {
         const seatIds = updatedRoom?.players.map((player) => player.seatId);
         expect(seatIds).toContain(seatId);
         expect(new Set(seatIds).size).toBe(seatIds?.length);
-        expect(gameState.getState().players[2].seatId).toBe(seatId);
+        expect(
+          gameState.getState().players.find((p) => p.seatId === seatId)?.isCOM,
+        ).toBe(true);
       });
 
       it('should not remove reconnectToken when leaving during play', async () => {

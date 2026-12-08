@@ -196,6 +196,67 @@ end $$;
 create trigger capture_match_frame after insert or update on public.game_states
 for each row execute function meitra_private.capture_match_frame();
 
+-- Match lifecycle has one writer. rooms.status is its room-list projection;
+-- waiting/ready remains a lobby fact derived from the current roster.
+create function meitra_private.refresh_lobby_status(p_room_id uuid) returns void
+language plpgsql security invoker set search_path='' as $$
+begin
+ update public.rooms r set status=case when
+   (select count(*)=coalesce((r.settings->>'maxPlayers')::integer,4)
+      and bool_and(not is_com and is_ready)
+    from public.room_players where room_id=r.id)
+   then 'ready'::public.room_status else 'waiting'::public.room_status end
+ where r.id=p_room_id and r.status in ('waiting','ready');
+end $$;
+create function meitra_private.project_match_lifecycle() returns trigger
+language plpgsql security definer set search_path='' as $$
+begin
+ -- BEFORE DELETE rooms calls abandon_room_match. Do not UPDATE the row that
+ -- the enclosing DELETE is removing (Postgres triggered-data-change violation).
+ if new.room_id is null or current_setting('meitra.deleting_room_id',true)=new.room_id::text then return new;end if;
+ update public.rooms set
+  status=case new.status when 'in_progress' then 'playing' when 'completed' then 'finished' else 'abandoned' end::public.room_status,
+  last_activity_at=now(),
+  roster_version=greatest(roster_version,coalesce((select version from public.game_states where match_id=new.id),0))
+ where id=new.room_id;
+ return new;
+end $$;
+create trigger project_match_insert after insert on public.game_matches
+for each row execute function meitra_private.project_match_lifecycle();
+create trigger project_match_status after update of status on public.game_matches
+for each row when (old.status is distinct from new.status)
+execute function meitra_private.project_match_lifecycle();
+
+-- Normalize existing terminal room projections at the coordinated cutover.
+update public.rooms r set status=m.status::public.room_status
+from (select distinct on(room_id) room_id,
+ case status when 'in_progress' then 'playing' when 'completed' then 'finished' else 'abandoned' end status
+ from public.game_matches where room_id is not null order by room_id,started_at desc,id desc) m
+where r.id=m.room_id and r.status in ('playing','finished','abandoned');
+
+-- Check the final transaction, so a new match + its projection can be written
+-- atomically, but a direct stale rooms.status update cannot silently succeed.
+create function meitra_private.assert_room_match_lifecycle() returns trigger
+language plpgsql security definer set search_path='' as $$
+declare rid uuid; room_status text; active boolean;
+begin
+ if TG_TABLE_NAME='rooms' then rid:=new.id;else rid:=new.room_id;end if;
+ select status into room_status from public.rooms where id=rid;
+ if not found then return new;end if;
+ select exists(select 1 from public.game_matches where room_id=rid and status='in_progress') into active;
+ if active is distinct from (room_status='playing') or
+   (room_status='finished' and not exists(select 1 from public.game_matches where room_id=rid and status='completed')) then
+  raise exception 'room_match_lifecycle_conflict room=% status=%',rid,room_status using errcode='PT409';
+ end if;
+ return new;
+end $$;
+create constraint trigger room_match_lifecycle after insert or update of status on public.rooms
+ deferrable initially deferred for each row execute function meitra_private.assert_room_match_lifecycle();
+create constraint trigger verify_match_room_lifecycle after insert or update of status,room_id on public.game_matches
+ deferrable initially deferred for each row execute function meitra_private.assert_room_match_lifecycle();
+revoke all on function meitra_private.refresh_lobby_status(uuid),meitra_private.project_match_lifecycle(),meitra_private.assert_room_match_lifecycle() from public,anon,authenticated;
+grant execute on function meitra_private.refresh_lobby_status(uuid) to service_role;
+
 create or replace function public.atomic_update_game_state(p_room_id uuid,p_state_patch jsonb default '{}',p_scalar_patch jsonb default '{}',p_expected_version bigint default null)
 returns jsonb language plpgsql security invoker set search_path='' as $$
 declare curr meitra_private.room_game_states; m public.game_matches; mid uuid; cp uuid; seat uuid; patch jsonb;
@@ -224,7 +285,6 @@ begin
   from public.rooms r where r.id=p_room_id returning * into m;
   update public.game_matches set archive_operation='upload',next_attempt_at=now() where id=mid;
   perform meitra_private.sync_match_participants(mid,true);
-  update public.rooms set status='playing',last_activity_at=now() where id=p_room_id;
   -- A new match must not inherit optional JSON fields from the finished match.
   curr.state_data:='{}'::jsonb;
  elsif m.room_id is distinct from p_room_id then raise exception 'match_belongs_to_other_room' using errcode='PT422';
@@ -251,7 +311,6 @@ begin
   -- Completion must not replace pending opt-out/erasure work with an upload.
   update public.game_matches set status='completed',completed_at=now(),winning_team=(patch#>>'{gameOver,winningTeam}')::smallint,
    archive_operation=coalesce(archive_operation,'upload'),next_attempt_at=now() where id=mid;
-  update public.rooms set status='finished',last_activity_at=now(),roster_version=(select version from public.game_states where match_id=mid) where id=p_room_id;
   update public.game_match_participants p set forfeited=true where p.match_id=mid and p.started_match and p.user_id is not null
    and not exists(select 1 from public.room_players rp where rp.room_id=p_room_id and rp.user_id=p.user_id and rp.team=p.team);
   update public.game_match_participants set left_at=now() where match_id=mid and left_at is null;
@@ -610,6 +669,8 @@ begin
     host_seat_id = next_host_seat_id,
     last_activity_at = now()
   where id = p_room_id;
+
+  perform meitra_private.refresh_lobby_status(p_room_id);
 
   canonical_player_states := meitra_private.canonicalize_player_states(
     p_room_id,
@@ -1144,8 +1205,13 @@ grant execute on function meitra_private.scrub_game_personal_fields(jsonb) to se
 
 
 create function meitra_private.abandon_deleted_room_match() returns trigger
-language plpgsql security definer set search_path='' as $$begin
- perform public.abandon_room_match(old.id);return old;
+language plpgsql security definer set search_path='' as $$
+declare previous_delete_id text:=current_setting('meitra.deleting_room_id',true);
+begin
+ perform set_config('meitra.deleting_room_id',old.id::text,true);
+ perform public.abandon_room_match(old.id);
+ perform set_config('meitra.deleting_room_id',coalesce(previous_delete_id,''),true);
+ return old;
 end $$;
 create trigger abandon_deleted_room_match before delete on public.rooms
 for each row execute function meitra_private.abandon_deleted_room_match();
@@ -1156,8 +1222,9 @@ create function public.reset_room_match(p_room_id uuid) returns void
 language plpgsql security invoker set search_path='' as $$
 begin
  perform 1 from public.rooms where id=p_room_id for update;
- update public.rooms set roster_version=greatest(roster_version,coalesce((select max(s.version) from public.game_states s join public.game_matches m on m.id=s.match_id where m.room_id=p_room_id),0)),status='ready' where id=p_room_id;
  perform public.abandon_room_match(p_room_id);
+ update public.rooms set roster_version=greatest(roster_version,coalesce((select max(s.version) from public.game_states s join public.game_matches m on m.id=s.match_id where m.room_id=p_room_id),0)),status='waiting' where id=p_room_id;
+ perform meitra_private.refresh_lobby_status(p_room_id);
 end $$;
 revoke all on function public.reset_room_match(uuid) from public,anon,authenticated;
 grant execute on function public.reset_room_match(uuid) to service_role;

@@ -1,3 +1,4 @@
+import { allowsRoomAction } from './domain/room-lifecycle';
 import {
   WebSocketGateway,
   SubscribeMessage,
@@ -67,7 +68,7 @@ import { ModeratePlayerUseCase } from './use-cases/moderate-player.use-case';
 import { ShuffleTeamsUseCase } from './use-cases/shuffle-teams.use-case';
 import { UpdateTeamNamesUseCase } from './use-cases/update-team-names.use-case';
 import { ConfirmRoundResultsUseCase } from './use-cases/confirm-round-results.use-case';
-import { Room, RoomStatus } from './types/room.types';
+import { Room } from './types/room.types';
 import { toRoomContract, toRoomContracts } from './adapters/room-adapters';
 import {
   ComAutoPlayRecoveryHandlers,
@@ -973,7 +974,7 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
       );
 
       this.dispatchEvents(joinEffects.events);
-      if (joinEffects.room.status === RoomStatus.PLAYING) {
+      if (allowsRoomAction(joinEffects.room, 'run-game')) {
         this.triggerComAutoPlayIfNeeded(data.roomId);
       }
 
@@ -1023,7 +1024,7 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
       );
       // A game nobody owns is driven by COM alone, and after a restart nothing
       // wakes it until someone looks. A game waiting for its owner stays put.
-      if (result.data.room.status === RoomStatus.PLAYING) {
+      if (allowsRoomAction(result.data.room, 'run-game')) {
         this.triggerComAutoPlayIfNeeded(data.roomId);
       }
 

@@ -1,7 +1,8 @@
+import { allowsRoomAction } from '../domain/room-lifecycle';
 import { Inject, Injectable } from '@nestjs/common';
 import type { TeamNames } from '@contracts/game';
 import { IRoomService } from '../services/interfaces/room-service.interface';
-import { Room, RoomStatus } from '../types/room.types';
+import { Room } from '../types/room.types';
 import type { SeatId } from '../types/identity.types';
 
 const MAX_TEAM_NAME_LENGTH = 16;
@@ -35,7 +36,7 @@ export class UpdateTeamNamesUseCase {
       return { success: false, error: 'Room not found' };
     }
 
-    if (room.status !== RoomStatus.WAITING) {
+    if (!allowsRoomAction(room, 'edit-lobby')) {
       return {
         success: false,
         error: 'Team names can only be changed while waiting',

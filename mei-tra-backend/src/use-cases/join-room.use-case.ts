@@ -1,3 +1,4 @@
+import { allowsRoomAction } from '../domain/room-lifecycle';
 import { Injectable, Logger, Inject } from '@nestjs/common';
 import { IRoomService } from '../services/interfaces/room-service.interface';
 import {
@@ -8,7 +9,6 @@ import {
   PreviousRoomNotification,
   ResumeGamePayload,
 } from './interfaces/join-room.use-case.interface';
-import { RoomStatus } from '../types/room.types';
 import { SessionUser } from '../types/session.types';
 import { ActiveRoomMembershipConflictError } from '../types/room-membership.types';
 import { resolveCurrentSeatId } from '../domain/current-turn';
@@ -185,7 +185,7 @@ export class JoinRoomUseCase implements IJoinRoomUseCase {
     const roomGameState = await this.roomService.getRoomGameState(roomId);
     const state = roomGameState.getState();
 
-    const isPlaying = room.status === RoomStatus.PLAYING;
+    const isPlaying = allowsRoomAction(room, 'run-game');
     if (!isPlaying) {
       return undefined;
     }

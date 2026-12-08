@@ -8,11 +8,12 @@ import {
 import { Room } from '../types/room.types';
 import { IGameEventLogService } from '../services/interfaces/game-event-log.service.interface';
 import { IUserProfileRepository } from '../repositories/interfaces/user-profile.repository.interface';
-import { toDomainPlayer } from '../adapters/player-adapters';
 import { GameStateService } from '../services/game-state.service';
-import { GameState } from '../types/game.types';
 import { asSeatId } from '../types/identity.types';
-import { resolveRoomLifecycle } from '../domain/room-lifecycle';
+import {
+  allowsRoomAction,
+  resolveRoomLifecycle,
+} from '../domain/room-lifecycle';
 import {
   resolveCurrentPlayer,
   resolveCurrentPlayerIndex,
@@ -67,8 +68,8 @@ export class StartGameUseCase implements IStartGameUseCase {
         };
       }
 
-      const lifecycle = resolveRoomLifecycle(room, roomGameState.getState());
-      if (lifecycle !== 'waiting' && lifecycle !== 'finished') {
+      const lifecycle = resolveRoomLifecycle(room);
+      if (!allowsRoomAction(room, 'start')) {
         return { success: false, errorMessage: 'Game is already in progress' };
       }
 
@@ -109,11 +110,7 @@ export class StartGameUseCase implements IStartGameUseCase {
       roomWithFilledSeats.players = this.arrangeRoomPlayersForSeatOrder(
         roomWithFilledSeats.players,
       );
-      this.syncStatePlayersFromRoom(roomGameState, roomWithFilledSeats);
-      await roomGameState.persistRoster(
-        roomWithFilledSeats.players,
-        roomWithFilledSeats.hostSeatId,
-      );
+      await roomGameState.commitRosterTransition(roomWithFilledSeats);
 
       // The match and room become playing together when the new state is saved.
       roomGameState.startGame();
@@ -247,43 +244,6 @@ export class StartGameUseCase implements IStartGameUseCase {
       );
       return true;
     }
-  }
-
-  private syncStatePlayersFromRoom(
-    roomGameState: GameStateService,
-    room: Room,
-  ): GameState {
-    const state = roomGameState.getState();
-
-    // Waiting-room seat order is driven by room.players, so rebuild the in-memory
-    // players array from that source before starting. This keeps the play order
-    // aligned with the shuffled seat arrangement instead of any stale game-state order.
-    const existingPlayers = new Map(
-      state.players.map((statePlayer) => [statePlayer.seatId, statePlayer]),
-    );
-    state.players = room.players.map((roomPlayer) => {
-      const existingPlayer = existingPlayers.get(roomPlayer.seatId);
-
-      if (!existingPlayer) {
-        if (typeof roomGameState.registerSeatToken === 'function') {
-          roomGameState.registerSeatToken(roomPlayer.seatId, roomPlayer.seatId);
-        }
-        return {
-          ...toDomainPlayer(roomPlayer),
-        };
-      }
-
-      return {
-        ...toDomainPlayer(existingPlayer),
-        ...toDomainPlayer(roomPlayer),
-        hand: [...existingPlayer.hand],
-        isPasser: existingPlayer.isPasser,
-        hasBroken: existingPlayer.hasBroken,
-        hasRequiredBroken: existingPlayer.hasRequiredBroken,
-      };
-    });
-
-    return state;
   }
 
   private arrangeRoomPlayersForSeatOrder(

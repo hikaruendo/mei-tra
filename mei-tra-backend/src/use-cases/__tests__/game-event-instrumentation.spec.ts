@@ -12,6 +12,7 @@ describe('Game event instrumentation', () => {
     const roomService = {
       getRoom: jest.fn().mockResolvedValue({
         id: 'room-1',
+        status: 'waiting',
         hostSeatId: asSeatId('host-1'),
         settings: { pointsToWin: 7 },
         players: [
@@ -45,11 +46,10 @@ describe('Game event instrumentation', () => {
         }),
         startGame: jest.fn().mockResolvedValue(undefined),
         saveState: jest.fn().mockResolvedValue(undefined),
-        persistRoster: jest.fn().mockResolvedValue(undefined),
+        commitRosterTransition: jest.fn().mockResolvedValue(undefined),
         registerSeatToken: jest.fn(),
       }),
       canStartGame: jest.fn().mockResolvedValue({ canStart: true }),
-      updateRoomStatus: jest.fn().mockResolvedValue(true),
       fillVacantSeatsWithCOM: jest.fn().mockResolvedValue(undefined),
     } as unknown as IRoomService;
 

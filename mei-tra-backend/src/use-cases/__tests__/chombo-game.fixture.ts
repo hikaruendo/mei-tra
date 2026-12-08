@@ -86,7 +86,6 @@ export async function createGame(
     numberOfPairs: 7,
     timestamp: 1,
   };
-  const updateRoomStatus = jest.fn(() => Promise.resolve(true));
   const loggedEvents: LogGameEventInput[] = [];
   const gameEventLog = {
     log: jest.fn((input: LogGameEventInput) => {
@@ -100,7 +99,6 @@ export async function createGame(
   const roomService = {
     getRoom: () => Promise.resolve(room),
     getRoomGameState: () => Promise.resolve(game),
-    updateRoomStatus,
   };
   const module = await Test.createTestingModule({
     providers: [
@@ -140,7 +138,6 @@ export async function createGame(
     declare: module.get(DeclareBlowUseCase),
     pass: module.get(PassBlowUseCase),
     negri: module.get(SelectNegriUseCase),
-    updateRoomStatus,
     room,
     roomService,
     module,

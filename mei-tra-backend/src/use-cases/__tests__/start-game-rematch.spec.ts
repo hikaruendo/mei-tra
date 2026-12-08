@@ -64,7 +64,6 @@ function fixture(status = RoomStatus.FINISHED) {
     getRoomGameState: jest.fn(async () => game),
     canStartGame: jest.fn(async () => ({ canStart: true })),
     fillVacantSeatsWithCOM: jest.fn(),
-    updateRoomStatus: jest.fn(),
   } as unknown as jest.Mocked<IRoomService>;
   return {
     room,
@@ -90,7 +89,6 @@ describe('initial start and rematch lifecycle', () => {
       expect(f.game.getState().teamScores[0].total).toBe(0);
       expect(f.room.status).toBe(RoomStatus.PLAYING);
       expect(f.repository.update).toHaveBeenCalledTimes(1);
-      expect(f.service.updateRoomStatus).not.toHaveBeenCalled();
     },
   );
 

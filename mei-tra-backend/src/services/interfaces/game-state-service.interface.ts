@@ -1,6 +1,6 @@
 import { DomainPlayer } from '../../types/game.types';
 import { PlayerConnectionState, SessionUser } from '../../types/session.types';
-import { RoomPlayer } from '../../types/room.types';
+import { Room } from '../../types/room.types';
 import { RosterMembershipMutation } from '../../types/room-membership.types';
 import type { SeatId } from '../../types/identity.types';
 
@@ -28,10 +28,8 @@ export interface IGameStateService {
     connectionState: PlayerConnectionState,
   ): void;
   getPlayerConnectionState(seatId: SeatId): PlayerConnectionState | null;
-  persistRoster(
-    roomPlayers: RoomPlayer[],
-    hostSeatId?: SeatId,
+  commitRosterTransition(
+    room: Room,
     membershipMutation?: RosterMembershipMutation,
   ): Promise<void>;
-  reconcileWaitingRoomPlayers(roomPlayers: RoomPlayer[]): Promise<void>;
 }

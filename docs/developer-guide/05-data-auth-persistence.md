@@ -248,7 +248,7 @@ migration を時系列で見ると、システムの進化が分かりやすい�
 
 加えて enum, index, updated_at trigger, RLS policy があります。ここがゲーム persistence の最初の核です。
 
-`game_states` は対局開始時に作り、`match_id` を主キーにします。 終了後は同じ部屋・席・チームを保持し、ホストが `start-game` で再戦できます。初回開始と再戦の判定は `resolveRoomLifecycle`、開始は `StartGameUseCase` を使います。`atomic_update_game_state` が新しい `game_matches.id` と `game_states.match_id` を作成し、`rooms.status` を `playing` に更新します。終了時も同じRPCで `game_matches.status` と `rooms.status` を確定し、過去の対局は更新しません。`ROOM_REMATCH_ENABLED=false` で再戦開始だけを停止できます。待機中は席と部屋だけを保存します。`game_history` の正本は対局ごとのコミット済み状態フレームで、公開replay APIはその中の操作注釈だけを返し、非公開の手札スナップショットを返しません。
+`game_states` は対局開始時に作り、`match_id` を主キーにします。 終了後は同じ部屋・席・チームを保持し、ホストが `start-game` で再戦できます。初回開始と再戦の判定は `resolveRoomLifecycle`、開始は `StartGameUseCase` を使います。`atomic_update_game_state` が新しい `game_matches.id` と `game_states.match_id` を作成し、`rooms.status` を `playing` に更新します。終了時は `game_matches.status` を確定し、DBトリガーが同じトランザクション内で `rooms.status` に反映します。両者の不整合は遅延制約で拒否し、過去の対局は更新しません。`ROOM_REMATCH_ENABLED=false` で再戦開始だけを停止できます。待機中は席と部屋だけを保存します。`game_history` の正本は対局ごとのコミット済み状態フレームで、公開replay APIはその中の操作注釈だけを返し、非公開の手札スナップショットを返しません。
 
 `game_states` は relation fully normalized ではなく、`state_data` JSONB を含む state snapshot 型です。`game_history` の操作注釈には `game_started`、`blow_declared`、`card_played`、`field_completed`、`game_over` などを時系列で残します。read-side もあり、backend の `summary` / `replay` endpoint と frontend の audit page は非公開状態を除いたRPCの投影を使います。
 
@@ -301,7 +301,7 @@ profile は現在も進化中の schema です。
 
 ### 7.1 room と room players
 
-room metadata は `rooms`、canonical seat と占有者情報は `room_players` にあります。`room_players.id` が部屋削除まで不変の席 UUID です。認証アカウントは nullable な `user_id` で席を占有し、COM 化や再接続では席行を入れ替えません。`SupabaseRoomRepository` は対象 room 群の player rows をまとめて取得し、memory 上で group 化して `Room` を構築します。ロスター変更は `persist_room_roster_atomic()` が席行を削除・再作成せず、`room_players`、`rooms.host_seat_id`、`game_states.current_participant_id`、membership を一つの transaction で更新します。
+room metadata は `rooms`、canonical seat と占有者情報は `room_players` にあります。`room_players.id` が部屋削除まで不変の席 UUID です。認証アカウントは nullable な `user_id` で席を占有し、COM 化や再接続では席行を入れ替えません。`SupabaseRoomRepository` は対象 room 群の player rows をまとめて取得し、memory 上で group 化して `Room` を構築します。アプリ側の席変更は `GameStateService.commitRosterTransition()` に集約します。ホスト選出、ゲーム内の席への投影、宣言済みの手番調整、DB保存後の接続・トークン更新をこの入口だけで行います。手札の正本は `game_states.state_data` に置き、退出時のスナップショットから手札を復元しません。ロスター変更は `persist_room_roster_atomic()` が席行を削除・再作成せず、`room_players`、`rooms.host_seat_id`、`game_states.current_participant_id`、membership を一つの transaction で更新します。
 
 room 作成は room UUID と host seat UUID を先に生成し、deferred FK を使う `create_room_with_host_seat_atomic()` で原子的に保存します。COM 置換・再接続・退出でも `seatId` は維持されるため、ゲーム状態や履歴を横断して参照置換する処理は不要です。
 

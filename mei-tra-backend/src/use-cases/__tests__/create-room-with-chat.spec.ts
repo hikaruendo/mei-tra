@@ -60,7 +60,6 @@ describe('CreateRoomUseCase', () => {
       joinRoom: jest.fn().mockResolvedValue(true),
       leaveRoom: jest.fn(),
       getRoomGameState: jest.fn(),
-      updateRoomStatus: jest.fn(),
       updatePlayerInRoom: jest.fn(),
       updatePlayersInRoom: jest.fn(),
       updateRoom: jest.fn(),

@@ -1,10 +1,7 @@
-import { asSeatId } from '../../types/identity.types';
-import {
-  reconcileRuntimeRoster,
-  upsertRuntimeSeat,
-} from '../runtime-seat-roster';
-import type { GameState } from '../../types/game.types';
-import type { Room, RoomPlayer } from '../../types/room.types';
+import { asSeatId } from '../types/identity.types';
+import { reconcileRuntimeRoster, stageRoomSeat } from './room-roster';
+import type { GameState } from '../types/game.types';
+import type { Room, RoomPlayer } from '../types/room.types';
 
 const roomPlayer = (overrides: Partial<RoomPlayer> = {}): RoomPlayer => ({
   seatId: asSeatId('seat-1'),
@@ -42,24 +39,18 @@ describe('runtime seat roster', () => {
     const runtimeRoom = room([roomPlayer()]);
     const runtimeState = state();
 
-    const projection = upsertRuntimeSeat(
+    stageRoomSeat(
       runtimeRoom,
-      runtimeState,
-      roomPlayer({
-        socketId: 'com-seat-1',
-        name: 'COM',
-        isCOM: true,
-      }),
-      { replaceSeatId: 'seat-1' },
+      roomPlayer({ socketId: 'com-seat-1', name: 'COM', isCOM: true }),
     );
-
-    expect(projection.roomPlayer).toMatchObject({
+    expect(runtimeRoom.players[0]).toMatchObject({
       seatId: asSeatId('seat-1'),
       name: 'COM',
-      isCOM: true,
+      hand: [],
+      isPasser: false,
     });
-    expect(projection.roomPlayer.hand).toEqual([]);
-    expect(projection.roomPlayer.isPasser).toBe(false);
+    expect(runtimeState.players[0].name).toBe('Player 1');
+    reconcileRuntimeRoster(runtimeState, runtimeRoom.players);
     expect(runtimeState.players[0]).toMatchObject({
       seatId: asSeatId('seat-1'),
       name: 'COM',
@@ -97,16 +88,10 @@ describe('runtime seat roster', () => {
     ]);
   });
 
-  it('rejects replacing a seat with a different identity', () => {
-    expect(() =>
-      upsertRuntimeSeat(
-        room([roomPlayer()]),
-        state(),
-        roomPlayer({
-          seatId: asSeatId('seat-2'),
-        }),
-        { replaceSeatId: 'seat-1' },
-      ),
-    ).toThrow('Cannot replace seat seat-1 with a different seat seat-2');
+  it('never restores stale hands from room metadata', () => {
+    const runtimeState = state();
+    runtimeState.players[0].hand = [];
+    reconcileRuntimeRoster(runtimeState, [roomPlayer({ hand: ['A♠'] })]);
+    expect(runtimeState.players[0].hand).toEqual([]);
   });
 });

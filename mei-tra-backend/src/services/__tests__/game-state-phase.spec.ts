@@ -68,6 +68,14 @@ describe('GameStateService phase transitions', () => {
   });
 
   it('resets the completed match without changing its held snapshot or the seats', () => {
+    // Each fresh hand has one complete suit: no random broken hand can obscure
+    // whether flags from the completed match were cleared.
+    const deck = ['5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'].flatMap(
+      (rank) => ['♠', '♣', '♥', '♦'].map((suit) => rank + suit),
+    );
+    jest
+      .spyOn(CardService.prototype, 'generateDeck')
+      .mockReturnValue([...deck, 'JOKER']);
     seatFourPlayers();
     service.startGame();
     const previous = service.getState();

@@ -145,7 +145,10 @@ describe('UpdateAuthUseCase', () => {
       .fn()
       .mockResolvedValue(authenticatedUser);
     roomService.getRoomGameState = jest.fn().mockResolvedValue(roomGameState);
-    roomService.updatePlayerInRoom = jest.fn().mockResolvedValue(true);
+    roomService.updatePlayerInRoom = jest.fn().mockImplementation(async () => {
+      roomState.players[0].name = 'User Display';
+      return true;
+    });
     roomService.getRoom = jest.fn().mockResolvedValue(updatedRoom);
 
     const useCase = new UpdateAuthUseCase(authService, gameState, roomService);
@@ -178,6 +181,7 @@ describe('UpdateAuthUseCase', () => {
         userId: 'user-1',
         isAuthenticated: true,
       }),
+      expect.objectContaining({ type: 'claim', userId: 'user-1' }),
     );
     expect(roomGameState.saveState).not.toHaveBeenCalled();
     expect(result.broadcastEvents).toContainEqual(

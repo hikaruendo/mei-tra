@@ -6,7 +6,7 @@
   "private": true,
   "license": "UNLICENSED",
   "scripts": {
-    "check:architecture": "node scripts/check-types-directory.mjs",
+    "check:architecture": "node scripts/check-types-directory.mjs && node scripts/check-roster-boundaries.mjs",
     "build": "npm run check:architecture && nest build --webpack",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "start": "nest start --webpack",

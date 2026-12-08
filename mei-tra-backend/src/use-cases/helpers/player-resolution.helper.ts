@@ -1,5 +1,6 @@
+import { allowsRoomAction } from '../../domain/room-lifecycle';
 import { DomainPlayer, PlayerConnectionMetadata } from '../../types/game.types';
-import { Room, RoomPlayer, RoomStatus } from '../../types/room.types';
+import { Room, RoomPlayer } from '../../types/room.types';
 import {
   toDomainPlayer,
   toTransportPlayers,
@@ -74,14 +75,13 @@ export function resolveRoomTransportPlayers(
     mapHand?: (player: TransportPlayer) => string[];
   },
 ): TransportPlayer[] {
-  const fallbackPlayers =
-    room.status === RoomStatus.WAITING
-      ? room.players.map((player) => toDomainPlayer(player))
-      : options?.statePlayers && options.statePlayers.length > 0
-        ? options.statePlayers
-        : room.players
-            .filter((player) => !player.isCOM)
-            .map((player) => toDomainPlayer(player));
+  const fallbackPlayers = allowsRoomAction(room, 'edit-lobby')
+    ? room.players.map((player) => toDomainPlayer(player))
+    : options?.statePlayers && options.statePlayers.length > 0
+      ? options.statePlayers
+      : room.players
+          .filter((player) => !player.isCOM)
+          .map((player) => toDomainPlayer(player));
 
   return resolveTransportPlayers(source, fallbackPlayers, {
     roomPlayers: room.players,

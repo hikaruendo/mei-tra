@@ -5,12 +5,16 @@ import {
   OnModuleDestroy,
   Optional,
 } from '@nestjs/common';
-import { GameMode, Room, RoomPlayer } from '../types/room.types';
+import {
+  GameMode,
+  Room,
+  RoomMetadataUpdates,
+  RoomPlayerUpdates,
+} from '../types/room.types';
 import { RoomStatus } from '../types/room.types';
 import { GameStateService } from './game-state.service';
 import { GameStateFactory } from './game-state.factory';
-import { DomainPlayer, Team } from '../types/game.types';
-import { toDomainPlayer, toRoomPlayer } from '../adapters/player-adapters';
+import { toRoomPlayer } from '../adapters/player-adapters';
 import { IRoomRepository } from '../repositories/interfaces/room.repository.interface';
 import { IUserProfileRepository } from '../repositories/interfaces/user-profile.repository.interface';
 import { IRoomService } from './interfaces/room-service.interface';
@@ -19,7 +23,10 @@ import { UserGameStatsService } from './user-game-stats.service';
 import { ComSessionService } from './com-session.service';
 import { SeatRestorationService } from './seat-restoration.service';
 import { RoomJoinService } from './room-join.service';
-import { resolveRoomLifecycle } from '../domain/room-lifecycle';
+import {
+  allowsRoomAction,
+  resolveRoomLifecycle,
+} from '../domain/room-lifecycle';
 import { PlayerConnectionState, SessionUser } from '../types/session.types';
 import { RoomMembershipService } from './room-membership.service';
 import {
@@ -28,13 +35,8 @@ import {
 } from '../types/room-membership.types';
 import { randomUUID } from 'crypto';
 import { asSeatId } from '../types/identity.types';
-import { upsertRuntimeSeat } from './runtime-seat-roster';
-import { electHost, returnHostToHuman } from '../domain/host-election';
-import {
-  holdSeatFor,
-  isLastPersonAtTable,
-  ownsSeat,
-} from '../domain/absent-owner';
+import { stageRoomSeat } from '../domain/room-roster';
+import { isLastPersonAtTable, ownsSeat } from '../domain/absent-owner';
 import type { VacantSeats } from '../types/vacant-seat.types';
 import type { SeatId } from '../types/identity.types';
 
@@ -112,10 +114,10 @@ export class RoomService implements IRoomService, OnModuleDestroy {
       for (const room of rooms) {
         const roomAge = now.getTime() - room.lastActivityAt.getTime();
         const shouldDeleteFinishedRoom =
-          room.status === RoomStatus.FINISHED &&
+          resolveRoomLifecycle(room) === 'finished' &&
           roomAge > this.FINISHED_ROOM_RETENTION_TIME;
         const shouldDeleteInactiveRoom =
-          room.status !== RoomStatus.FINISHED &&
+          resolveRoomLifecycle(room) !== 'finished' &&
           roomAge > this.ROOM_EXPIRY_TIME;
 
         if (shouldDeleteFinishedRoom || shouldDeleteInactiveRoom) {
@@ -138,7 +140,7 @@ export class RoomService implements IRoomService, OnModuleDestroy {
 
   async updateRoom(
     roomId: string,
-    updates: Partial<Room>,
+    updates: RoomMetadataUpdates,
   ): Promise<Room | null> {
     const updatedRoom = await this.roomRepository.update(roomId, updates);
     if (updatedRoom) {
@@ -170,11 +172,7 @@ export class RoomService implements IRoomService, OnModuleDestroy {
     const rooms = await this.roomRepository.findAll();
     return rooms
       .map((room) => this.normalizeRoomHostFlags(room))
-      .filter(
-        (room) =>
-          room.status !== RoomStatus.FINISHED &&
-          room.status !== RoomStatus.ABANDONED,
-      )
+      .filter((room) => allowsRoomAction(room, 'list'))
       .filter((room) => room.players.some(ownsSeat));
   }
 
@@ -274,77 +272,11 @@ export class RoomService implements IRoomService, OnModuleDestroy {
     return this.roomMembershipService.cancelReservation(userId);
   }
 
-  private createCOMPlaceholder(
-    index: number | string,
-    team: Team,
-    hand: string[] = [],
-    seatId = asSeatId(randomUUID()),
-  ): RoomPlayer {
-    const idStr = String(index);
-    return {
-      socketId: `com-${idStr}`,
-      seatId,
-      participantKey: `com-${idStr}-${seatId}`,
-      name: 'COM',
-      isCOM: true,
-      hand,
-      team,
-      isReady: false,
-      isHost: false,
-      joinedAt: new Date(),
-      isPasser: true, // Auto-pass placeholder COM players so blow phase can continue
-      hasBroken: false,
-    } as RoomPlayer;
-  }
-
-  private createActiveCOMReplacement(
-    index: number | string,
-    sourcePlayer: Pick<RoomPlayer, 'seatId' | 'team'>,
-  ): RoomPlayer {
-    return this.createCOMPlaceholder(
-      index,
-      sourcePlayer.team,
-      [],
-      sourcePlayer.seatId,
-    );
-  }
-
-  private createWaitingCOMReplacement(
-    preferredIndex: number,
-    fallbackIndex: number,
-    team: Team,
-    roomPlayers: RoomPlayer[],
-    statePlayers: DomainPlayer[],
-    replacingRoomIndex: number,
-    replacingStateIndex: number,
-  ): RoomPlayer {
-    const sourcePlayer =
-      roomPlayers[replacingRoomIndex] ?? statePlayers[replacingStateIndex];
-    return this.createCOMPlaceholder(
-      preferredIndex ?? fallbackIndex,
-      team,
-      [],
-      sourcePlayer.seatId,
-    );
-  }
-
   async initCOMPlaceholders(roomId: string): Promise<void> {
     const room = await this.getRoom(roomId);
     if (!room) return;
     const gameState = await this.getRoomGameState(roomId);
-    await this.comSessionService.initCOMPlaceholders(roomId, room, gameState);
-  }
-
-  private cloneRoomPlayer(player: RoomPlayer): RoomPlayer {
-    return {
-      ...player,
-      socketId: '',
-      joinedAt: new Date(player.joinedAt),
-    };
-  }
-
-  private cloneGamePlayer(player: DomainPlayer): DomainPlayer {
-    return toDomainPlayer(player);
+    await this.comSessionService.initCOMPlaceholders(room, gameState);
   }
 
   async fillVacantSeatsWithCOM(roomId: string): Promise<void> {
@@ -352,11 +284,7 @@ export class RoomService implements IRoomService, OnModuleDestroy {
     if (!room) return;
 
     const gameState = await this.getRoomGameState(roomId);
-    await this.comSessionService.fillVacantSeatsWithCOM(
-      roomId,
-      room,
-      gameState,
-    );
+    await this.comSessionService.fillVacantSeatsWithCOM(room, gameState);
   }
 
   /**
@@ -419,102 +347,22 @@ export class RoomService implements IRoomService, OnModuleDestroy {
         ? this.buildMembershipRelease(seatId)
         : undefined);
 
-    // ゲーム中かどうかで分岐:
-    // Use the same waiting/playing/finished decision as start and reconnect.
-    const lifecycle = resolveRoomLifecycle(room, gameState.getState());
-    const isGameStarted = lifecycle === 'playing' || lifecycle === 'finished';
-    const isGameInProgress = lifecycle === 'playing';
-
-    if (isGameStarted) {
-      const state = gameState.getState();
-
-      // 退出したプレイヤーのindexを記録
-      const playerIndex = room.players.findIndex((p) => p.seatId === seatId);
-      if (playerIndex !== -1) {
-        if (!this.vacantSeats[roomId]) this.vacantSeats[roomId] = {};
-
-        const gsIndex = state.players.findIndex((p) => p.seatId === seatId);
-
-        // 席UUIDを維持したまま占有者をCOMへ切り替える。
-        // uniqueIdxはsocket/participant metadataだけを識別する。
-        const uniqueIdx = `left-${Date.now()}`;
-        const leavingPlayer = room.players[playerIndex];
-        const comPlayer = this.createActiveCOMReplacement(
-          uniqueIdx,
-          leavingPlayer,
-        );
-        if (isGameInProgress && isLastPersonAtTable(room.players, seatId)) {
-          holdSeatFor(comPlayer, leavingPlayer);
-        }
-
-        const resolvedSeatId = room.players[playerIndex].seatId;
-        this.vacantSeats[roomId][resolvedSeatId] = {
-          roomPlayer: this.cloneRoomPlayer(room.players[playerIndex]),
-          gamePlayer:
-            gsIndex !== -1
-              ? this.cloneGamePlayer(state.players[gsIndex])
-              : undefined,
-        };
-
-        upsertRuntimeSeat(room, state, comPlayer, {
-          replaceSeatId: seatId,
-          gameplaySource: gsIndex === -1 ? null : state.players[gsIndex],
-        });
-
-        // 元の占有者が同じseatIdへ戻れるよう再接続トークンは保持する。
-        // 他のプレイヤーがこの席を取ったら、その時点でトークンを削除
-        // Keep the seat token so the original occupant can reconnect.
-      }
-    } else {
-      // ロビー状態: 退室プレイヤーをCOMに置き換え（空席を常時COMで維持）
-      const playerIndex = room.players.findIndex((p) => p.seatId === seatId);
-      if (playerIndex !== -1) {
-        const leavingPlayer = room.players[playerIndex];
-        const state = gameState.getState();
-        const gsIndex = state.players.findIndex((p) => p.seatId === seatId);
-        const seatIndex = gsIndex !== -1 ? gsIndex : playerIndex;
-        const comPlaceholder = this.createWaitingCOMReplacement(
-          seatIndex,
-          playerIndex,
-          leavingPlayer.team,
-          room.players,
-          state.players,
-          playerIndex,
-          gsIndex,
-        );
-        upsertRuntimeSeat(room, state, comPlaceholder, {
-          replaceSeatId: seatId,
-          gameplaySource: gsIndex === -1 ? null : state.players[gsIndex],
-        });
-      }
-      // 再接続トークンを削除
-      gameState.removeSeatToken(seatId);
-    }
-
-    if (!isGameInProgress && room.players.every((p) => p.isCOM === true)) {
+    if (!room.players.some((player) => player.seatId === seatId)) return false;
+    if (
+      !allowsRoomAction(room, 'run-game') &&
+      isLastPersonAtTable(room.players, seatId)
+    ) {
       await this.deleteRoom(roomId);
       return true;
     }
-
-    // If host left, assign new host
-    if (room.hostSeatId === seatId) {
-      const newHostSeatId = electHost(room.players, (candidate) =>
-        Boolean(gameState.getPlayerConnectionState(candidate)?.socketId),
-      );
-      if (newHostSeatId) {
-        room.hostSeatId = newHostSeatId;
-      }
-    }
-
-    room.players.forEach((player) => {
-      player.isHost = player.seatId === room.hostSeatId;
-    });
-    await gameState.persistRoster(
-      room.players,
-      room.hostSeatId,
+    return this.comSessionService.convertPlayerToCOM(
+      roomId,
+      seatId,
+      room,
+      gameState,
+      this.vacantSeats,
       membershipMutation,
     );
-    return true;
   }
 
   async joinRoom(roomId: string, user: SessionUser): Promise<boolean> {
@@ -570,12 +418,6 @@ export class RoomService implements IRoomService, OnModuleDestroy {
             ...seatData.roomPlayer,
             joinedAt: new Date(seatData.roomPlayer.joinedAt),
           },
-          ...(seatData.gamePlayer && {
-            gamePlayer: {
-              ...seatData.gamePlayer,
-              hand: [...seatData.gamePlayer.hand],
-            },
-          }),
         },
       ]),
     );
@@ -591,11 +433,10 @@ export class RoomService implements IRoomService, OnModuleDestroy {
       delete this.vacantSeats[roomId];
     }
 
-    this.roomGameStates.delete(roomId);
-    const reloadedGameState = this.gameStateFactory.createGameState();
-    reloadedGameState.setRoomId(roomId);
-    await reloadedGameState.loadState(roomId);
-    this.roomGameStates.set(roomId, reloadedGameState);
+    // Staged roster changes never touched live connections. Refresh the state
+    // on the same instance so a failed join cannot disconnect everyone else.
+    const current = this.roomGameStates.get(roomId);
+    if (current) await current.loadState(roomId);
   }
 
   private async resolveJoiningUser(
@@ -668,32 +509,6 @@ export class RoomService implements IRoomService, OnModuleDestroy {
     return restored;
   }
 
-  async updateRoomStatus(roomId: string, status: RoomStatus): Promise<boolean> {
-    const room = await this.getRoom(roomId);
-    if (!room) {
-      return false;
-    }
-
-    // ステータスの遷移チェック
-    if (!this.isValidStatusTransition(room.status, status)) {
-      return false;
-    }
-
-    const updatedRoom = await this.updateRoom(roomId, { status });
-    await this.updateRoomActivity(roomId);
-    if (updatedRoom && status === RoomStatus.ABANDONED) {
-      try {
-        await this.roomMembershipService.releaseRoom(roomId);
-      } catch (error) {
-        this.logger.error(
-          `Failed to release memberships for inactive room ${roomId}`,
-          error instanceof Error ? error.stack : String(error),
-        );
-      }
-    }
-    return !!updatedRoom;
-  }
-
   private buildMembershipRelease(seatId: SeatId): RosterMembershipMutation {
     return {
       type: 'release',
@@ -705,14 +520,20 @@ export class RoomService implements IRoomService, OnModuleDestroy {
   async updatePlayerInRoom(
     roomId: string,
     seatId: SeatId,
-    updates: Partial<RoomPlayer>,
+    updates: RoomPlayerUpdates,
+    membershipMutation?: RosterMembershipMutation,
   ): Promise<boolean> {
-    return this.updatePlayersInRoom(roomId, { [seatId]: updates });
+    return this.updatePlayersInRoom(
+      roomId,
+      { [seatId]: updates },
+      membershipMutation,
+    );
   }
 
   async updatePlayersInRoom(
     roomId: string,
-    updatesBySeatId: Partial<Record<SeatId, Partial<RoomPlayer>>>,
+    updatesBySeatId: Partial<Record<SeatId, RoomPlayerUpdates>>,
+    membershipMutation?: RosterMembershipMutation,
   ): Promise<boolean> {
     const room = await this.getRoom(roomId);
     if (!room) {
@@ -720,8 +541,6 @@ export class RoomService implements IRoomService, OnModuleDestroy {
     }
 
     const gameState = await this.getRoomGameState(roomId);
-    const state = gameState.getState();
-
     for (const [seatId, updates] of Object.entries(updatesBySeatId)) {
       if (!updates) {
         continue;
@@ -734,50 +553,10 @@ export class RoomService implements IRoomService, OnModuleDestroy {
       }
 
       Object.assign(roomPlayer, updates);
-      if (updates.isHost === true) {
-        room.hostSeatId = asSeatId(seatId);
-      } else if (updates.isCOM === false) {
-        returnHostToHuman(room, asSeatId(seatId));
-      }
-
-      const statePlayerIndex = state.players.findIndex(
-        (player) => player.seatId === seatId,
-      );
-      const statePlayer =
-        statePlayerIndex === -1 ? null : state.players[statePlayerIndex];
-      upsertRuntimeSeat(room, state, roomPlayer, {
-        gameplaySource: statePlayer,
-      });
+      stageRoomSeat(room, roomPlayer);
     }
-
-    room.players.forEach((player) => {
-      player.isHost = player.seatId === room.hostSeatId;
-    });
-    await gameState.persistRoster(room.players, room.hostSeatId);
+    await gameState.commitRosterTransition(room, membershipMutation);
     return true;
-  }
-
-  private isValidStatusTransition(
-    currentStatus: RoomStatus,
-    newStatus: RoomStatus,
-  ): boolean {
-    const validTransitions: Record<RoomStatus, RoomStatus[]> = {
-      [RoomStatus.WAITING]: [
-        RoomStatus.READY,
-        RoomStatus.PLAYING,
-        RoomStatus.ABANDONED,
-      ],
-      [RoomStatus.READY]: [
-        RoomStatus.PLAYING,
-        RoomStatus.WAITING,
-        RoomStatus.ABANDONED,
-      ],
-      [RoomStatus.PLAYING]: [RoomStatus.FINISHED, RoomStatus.ABANDONED],
-      [RoomStatus.FINISHED]: [RoomStatus.WAITING, RoomStatus.ABANDONED],
-      [RoomStatus.ABANDONED]: [RoomStatus.WAITING],
-    };
-
-    return validTransitions[currentStatus].includes(newStatus);
   }
 
   async canStartGame(
@@ -832,25 +611,17 @@ export class RoomService implements IRoomService, OnModuleDestroy {
     userId?: string,
     name?: string,
   ): Promise<{ success: boolean; error?: string }> {
-    // Get room's game state first (has the most up-to-date player info)
-    const roomGameState = await this.getRoomGameState(roomId);
-    if (!roomGameState) {
-      return { success: false, error: 'Game state not found' };
-    }
-
-    const state = roomGameState.getState();
-    const player = state.players.find((p) => p.seatId === seatId);
-    if (!player) {
-      return { success: false, error: 'Player not found in room' };
-    }
-
     const room = await this.getRoom(roomId);
-    const roomPlayer = room?.players.find(
+    if (!room || !allowsRoomAction(room, 'reconnect')) {
+      return { success: false, error: 'Room is not reconnectable' };
+    }
+    const roomPlayer = room.players.find(
       (candidate) => candidate.seatId === seatId,
     );
     if (!roomPlayer) {
       return { success: false, error: 'Room player not found' };
     }
+    const roomGameState = await this.getRoomGameState(roomId);
     const reclaimingTimedOutSeat = Boolean(
       roomPlayer.isCOM && userId && roomPlayer.userId === userId,
     );
@@ -869,9 +640,6 @@ export class RoomService implements IRoomService, OnModuleDestroy {
       connectionState.userId = userId;
       connectionState.isAuthenticated = true;
     }
-
-    roomGameState.clearDisconnectTimeout(seatId);
-    roomGameState.applyPlayerConnectionState(seatId, connectionState);
 
     const roomPlayerUpdates: {
       socketId: string;
@@ -901,6 +669,9 @@ export class RoomService implements IRoomService, OnModuleDestroy {
       roomId,
       seatId,
       roomPlayerUpdates,
+      userId
+        ? { type: 'claim', userId, transitionId: randomUUID() }
+        : undefined,
     );
     if (!updated) {
       return { success: false, error: 'Failed to persist player connection' };

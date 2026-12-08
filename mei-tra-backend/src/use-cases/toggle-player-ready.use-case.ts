@@ -5,7 +5,7 @@ import {
   TogglePlayerReadyRequest,
   TogglePlayerReadyResponse,
 } from './interfaces/toggle-player-ready.use-case.interface';
-import { RoomStatus } from '../types/room.types';
+import { allowsRoomAction } from '../domain/room-lifecycle';
 import { resolveRoomTransportPlayers } from './helpers/player-resolution.helper';
 
 @Injectable()
@@ -26,6 +26,10 @@ export class TogglePlayerReadyUseCase implements ITogglePlayerReadyUseCase {
         return { success: false, error: 'Room not found' };
       }
 
+      if (!allowsRoomAction(room, 'lobby')) {
+        return { success: false, error: 'Room is not waiting for players' };
+      }
+
       const player = room.players.find((p) => p.seatId === actorSeatId);
       if (!player) {
         return { success: false, error: 'Player not found in room' };
@@ -43,20 +47,6 @@ export class TogglePlayerReadyUseCase implements ITogglePlayerReadyUseCase {
           success: false,
           error: 'Failed to update player ready state',
         };
-      }
-
-      player.isReady = newReadyState;
-
-      const actualPlayerCount = room.players.filter((p) => !p.isCOM).length;
-      const hasMaxPlayers = actualPlayerCount === room.settings.maxPlayers;
-      const allReady = room.players.every((p) => p.isReady);
-
-      const newRoomStatus =
-        allReady && hasMaxPlayers ? RoomStatus.READY : RoomStatus.WAITING;
-
-      if (room.status !== newRoomStatus) {
-        await this.roomService.updateRoomStatus(roomId, newRoomStatus);
-        room.status = newRoomStatus;
       }
 
       const updatedRoom = await this.roomService.getRoom(roomId);

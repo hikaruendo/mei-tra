@@ -25,7 +25,7 @@ import {
   toTransportPlayers,
   TransportPlayer,
 } from '../adapters/player-adapters';
-import { RoomPlayer } from '../types/room.types';
+import { Room, RoomPlayer } from '../types/room.types';
 import { RosterMembershipMutation } from '../types/room-membership.types';
 import { asMatchId, asSeatId } from '../types/identity.types';
 import type { SeatId } from '../types/identity.types';
@@ -35,7 +35,9 @@ import {
   resolveCurrentSeatId,
   setCurrentSeat,
 } from '../domain/current-turn';
-import { reconcileRuntimeRoster } from './runtime-seat-roster';
+import { reconcileRuntimeRoster } from '../domain/room-roster';
+import { reconcileRoomHost } from '../domain/host-election';
+import { advanceBlowTurnPastActedPlayer } from '../domain/blow-turn';
 
 @Injectable()
 export class GameStateService implements IGameStateService {
@@ -279,40 +281,38 @@ export class GameStateService implements IGameStateService {
     });
   }
 
-  async persistRoster(
-    roomPlayers: RoomPlayer[],
-    hostSeatId?: SeatId,
+  /** Single commit path for roster, host, gameplay projection and connection identity. */
+  async commitRosterTransition(
+    room: Room,
     membershipMutation?: RosterMembershipMutation,
   ): Promise<void> {
-    this.state = await this.enqueuePersistence(() =>
-      this.stateManager.persistRoster(
-        this.roomId,
-        roomPlayers,
-        this.state,
-        hostSeatId,
-        membershipMutation,
-      ),
-    );
-  }
-
-  async reconcileWaitingRoomPlayers(roomPlayers: RoomPlayer[]): Promise<void> {
-    const previousPlayers = this.state.players;
-    reconcileRuntimeRoster(this.state, roomPlayers);
-
-    roomPlayers.forEach((player) => {
-      this.connectionManager.registerSeatToken(player.seatId, player.seatId);
-      if (player.userId) {
-        this.connectionManager.registerSeatToken(player.userId, player.seatId);
+    await this.enqueuePersistence(async () => {
+      if (
+        new Set(room.players.map((p) => p.seatId)).size !==
+          room.players.length ||
+        room.players.length > (room.settings.maxPlayers ?? 4)
+      ) {
+        throw new Error('Invalid room roster');
       }
+      reconcileRoomHost(room, (seatId) =>
+        Boolean(
+          room.players.find((p) => p.seatId === seatId)?.socketId ||
+            this.connectionManager.getPlayerConnectionState(seatId)?.socketId,
+        ),
+      );
+      const nextState = structuredClone(this.state);
+      reconcileRuntimeRoster(nextState, room.players);
+      advanceBlowTurnPastActedPlayer(nextState);
+      const committed = await this.stateManager.persistRoster(
+        this.roomId,
+        room.players,
+        nextState,
+        room.hostSeatId,
+        membershipMutation,
+      );
+      this.state = committed;
+      this.connectionManager.reconcileRoster(room.players);
     });
-
-    const hostSeatId = roomPlayers.find((player) => player.isHost)?.seatId;
-    try {
-      await this.persistRoster(roomPlayers, hostSeatId);
-    } catch (error) {
-      this.state.players = previousPlayers;
-      throw error;
-    }
   }
 
   addPlayer(

@@ -45,3 +45,22 @@ export interface RoomSettings {
   gameMode?: GameMode;
   teamNames?: TeamNames;
 }
+
+/** Lifecycle, roster and host changes use their atomic domain operations. */
+export type RoomMetadataUpdates = Partial<
+  Pick<Room, 'name' | 'settings' | 'lastActivityAt'>
+>;
+
+export type RoomPlayerUpdates = Partial<
+  Pick<
+    RoomPlayer,
+    | 'name'
+    | 'socketId'
+    | 'userId'
+    | 'isAuthenticated'
+    | 'isCOM'
+    | 'participantKey'
+    | 'team'
+    | 'isReady'
+  >
+>;

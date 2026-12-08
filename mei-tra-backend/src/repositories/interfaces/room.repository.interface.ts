@@ -1,4 +1,9 @@
-import { Room, RoomStatus, RoomPlayer } from '../../types/room.types';
+import {
+  Room,
+  RoomMetadataUpdates,
+  RoomStatus,
+  RoomPlayer,
+} from '../../types/room.types';
 import type { GameParticipant } from '../../types/game-participant.types';
 
 export interface IRoomRepository {
@@ -9,7 +14,7 @@ export interface IRoomRepository {
     transitionId: string,
   ): Promise<Room>;
   findById(roomId: string): Promise<Room | null>;
-  update(roomId: string, updates: Partial<Room>): Promise<Room | null>;
+  update(roomId: string, updates: RoomMetadataUpdates): Promise<Room | null>;
   delete(roomId: string): Promise<void>;
   findAll(): Promise<Room[]>;
 
@@ -18,7 +23,6 @@ export interface IRoomRepository {
   findByHostId(hostId: string): Promise<Room[]>;
   findRecentFinishedByUserId(userId: string, limit: number): Promise<Room[]>;
   findGameParticipants(roomId: string): Promise<GameParticipant[]>;
-  updateStatus(roomId: string, status: RoomStatus): Promise<boolean>;
   updateLastActivity(roomId: string): Promise<void>;
 
   // Cleanup operations

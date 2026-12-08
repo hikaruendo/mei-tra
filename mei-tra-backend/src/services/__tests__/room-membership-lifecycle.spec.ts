@@ -214,30 +214,9 @@ describe('RoomService active membership lifecycle', () => {
     expect(membershipService.release).not.toHaveBeenCalled();
   });
 
-  it('releases all memberships when a room becomes inactive', async () => {
-    roomRepository.update.mockResolvedValue({
-      ...room,
-      status: RoomStatus.ABANDONED,
-    });
-
-    await expect(
-      service.updateRoomStatus('room-1', RoomStatus.ABANDONED),
-    ).resolves.toBe(true);
-
+  it('releases memberships when deleting the room', async () => {
+    await service.deleteRoom('room-1');
     expect(membershipService.releaseRoom).toHaveBeenCalledWith('room-1');
-  });
-  it('retains current memberships after completion so the room can be reused', async () => {
-    jest.spyOn(service, 'getRoom').mockResolvedValue({
-      ...room,
-      status: RoomStatus.PLAYING,
-    });
-    roomRepository.update.mockResolvedValue({
-      ...room,
-      status: RoomStatus.FINISHED,
-    });
-    await expect(
-      service.updateRoomStatus('room-1', RoomStatus.FINISHED),
-    ).resolves.toBe(true);
-    expect(membershipService.releaseRoom).not.toHaveBeenCalled();
+    expect(roomRepository.delete).toHaveBeenCalledWith('room-1');
   });
 });

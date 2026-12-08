@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { BlowState, DomainPlayer, GameState, Team } from '../types/game.types';
+import { Team } from '../types/game.types';
 import { Room, RoomPlayer } from '../types/room.types';
 import { GameStateService } from './game-state.service';
 import type {
@@ -11,13 +11,8 @@ import { randomUUID } from 'crypto';
 import { asSeatId } from '../types/identity.types';
 import type { SeatId } from '../types/identity.types';
 import { RosterMembershipMutation } from '../types/room-membership.types';
-import {
-  resolveCurrentPlayerIndex,
-  setCurrentSeat,
-} from '../domain/current-turn';
-import { upsertRuntimeSeat } from './runtime-seat-roster';
-import { returnHostToHuman } from '../domain/host-election';
-import { hasStartedGamePhase } from '../domain/game-phase';
+import { stageRoomSeat } from '../domain/room-roster';
+import { allowsRoomAction } from '../domain/room-lifecycle';
 
 interface JoinRoomParams {
   roomId: string;
@@ -38,6 +33,7 @@ export class RoomJoinService {
     user,
     vacantSeats,
   }: JoinRoomParams): Promise<boolean> {
+    if (!allowsRoomAction(room, 'reconnect')) return false;
     const state = gameState.getState();
 
     const existingPlayer = this.findExistingRoomPlayer(room.players, user);
@@ -45,7 +41,7 @@ export class RoomJoinService {
       const statePlayer = state.players.find(
         (player) => player.seatId === existingPlayer.seatId,
       );
-      const isWaitingRoom = !hasStartedGamePhase(state.gamePhase);
+      const isWaitingRoom = allowsRoomAction(room, 'lobby');
       if (!statePlayer && !isWaitingRoom) {
         return false;
       }
@@ -76,26 +72,10 @@ export class RoomJoinService {
         isHost: room.hostSeatId === existingPlayer.seatId,
         isCOM: reclaimingCOMSeat ? false : existingPlayer.isCOM,
       };
-      upsertRuntimeSeat(room, state, updatedPlayer, {
-        gameplaySource: statePlayer,
-      });
+      stageRoomSeat(room, updatedPlayer);
 
-      gameState.registerSeatToken(updatedPlayer.seatId, updatedPlayer.seatId);
-      if (updatedPlayer.userId) {
-        gameState.registerSeatToken(updatedPlayer.userId, updatedPlayer.seatId);
-      }
-      gameState.clearDisconnectTimeout(updatedPlayer.seatId);
-      gameState.applyPlayerConnectionState(updatedPlayer.seatId, {
-        socketId: updatedPlayer.socketId,
-        userId: updatedPlayer.userId,
-        isAuthenticated: updatedPlayer.isAuthenticated,
-      });
-      if (!updatedPlayer.isCOM) {
-        returnHostToHuman(room, updatedPlayer.seatId);
-      }
-      await gameState.persistRoster(
-        room.players,
-        room.hostSeatId,
+      await gameState.commitRosterTransition(
+        room,
         this.buildMembershipClaim(user),
       );
       if (reclaimingVacantSeatId !== undefined) {
@@ -104,11 +84,10 @@ export class RoomJoinService {
           delete vacantSeats[roomId];
         }
       }
-      if (this.advanceBlowTurnPastActedPlayer(gameState.getState())) {
-        await gameState.saveState();
-      }
       return true;
     }
+
+    if (!allowsRoomAction(room, 'join')) return false;
 
     if (this.countActualPlayers(room.players) >= room.settings.maxPlayers) {
       return false;
@@ -117,7 +96,7 @@ export class RoomJoinService {
     const roomVacant = vacantSeats[roomId] || {};
     const vacantEntries = Object.entries(roomVacant);
     let assignedIndex = -1;
-    let gsAssignedIndex = -1;
+    let claimedVacancySeatId: SeatId | null = null;
     let team: Team = 0;
     let replacingComSeatId: SeatId | null = null;
     let restoredSeatData: RestoredSeatData | null = null;
@@ -137,11 +116,7 @@ export class RoomJoinService {
 
       team = seatRoomPlayer ? seatRoomPlayer.team : team;
       restoredSeatData = seatData;
-      gameState.clearDisconnectTimeout(asSeatId(vacantSeatId));
-      delete roomVacant[asSeatId(vacantSeatId)];
-      if (Object.keys(roomVacant).length === 0) {
-        delete vacantSeats[roomId];
-      }
+      claimedVacancySeatId = asSeatId(vacantSeatId);
     } else {
       const availableVacantEntry = vacantEntries.find(([vacantSeatId]) => {
         const currentSeat = room.players.find(
@@ -156,20 +131,13 @@ export class RoomJoinService {
         const seatRoomPlayer = seatData.roomPlayer;
         team = seatRoomPlayer.team;
 
-        const originalSeatId = seatRoomPlayer.seatId;
-        gameState.removeSeatToken(originalSeatId);
-        gameState.clearDisconnectTimeout(originalSeatId);
-
         restoredSeatData = seatData;
-        delete roomVacant[asSeatId(vacantSeatId)];
-        if (Object.keys(roomVacant).length === 0) {
-          delete vacantSeats[roomId];
-        }
+        claimedVacancySeatId = asSeatId(vacantSeatId);
       }
     }
 
     if (assignedIndex === -1) {
-      if (hasStartedGamePhase(state.gamePhase)) {
+      if (allowsRoomAction(room, 'run-game')) {
         const comIndex = room.players.findIndex((player) =>
           this.isReplaceableCOMSeat(player),
         );
@@ -178,9 +146,6 @@ export class RoomJoinService {
           team = room.players[comIndex].team;
           replacingComSeatId = comSeatId;
           assignedIndex = comIndex;
-          gsAssignedIndex = state.players.findIndex(
-            (player) => player.seatId === comSeatId,
-          );
         }
       }
 
@@ -213,7 +178,6 @@ export class RoomJoinService {
     }
 
     const seatRoomSnapshot = restoredSeatData?.roomPlayer;
-    const seatGameSnapshot = restoredSeatData?.gamePlayer;
 
     if (assignedIndex !== -1) {
       replacingComSeatId = room.players[assignedIndex]?.seatId ?? null;
@@ -250,47 +214,14 @@ export class RoomJoinService {
         : new Date(),
     };
 
-    if (gsAssignedIndex === -1 && replacingComSeatId) {
-      gsAssignedIndex = state.players.findIndex(
-        (statePlayer) => statePlayer.seatId === replacingComSeatId,
-      );
-    }
-
-    const currentSeatGamePlayer =
-      replacingComSeatId != null
-        ? state.players.find(
-            (statePlayer) => statePlayer.seatId === replacingComSeatId,
-          )
-        : undefined;
-
-    upsertRuntimeSeat(room, state, player, {
-      replaceSeatId: replacingComSeatId ?? player.seatId,
-      gameplaySource:
-        currentSeatGamePlayer ??
-        seatGameSnapshot ??
-        (gsAssignedIndex === -1 ? null : state.players[gsAssignedIndex]),
-    });
-
-    gameState.registerSeatToken(player.seatId, player.seatId);
-    if (player.userId) {
-      gameState.registerSeatToken(player.userId, player.seatId);
-    }
-    gameState.applyPlayerConnectionState(player.seatId, {
-      socketId: player.socketId,
-      userId: player.userId,
-      isAuthenticated: player.isAuthenticated,
-    });
-    returnHostToHuman(room, player.seatId);
-    await gameState.persistRoster(
-      room.players,
-      room.hostSeatId,
+    stageRoomSeat(room, player);
+    await gameState.commitRosterTransition(
+      room,
       this.buildMembershipClaim(user),
     );
-    const persistedState = gameState.getState();
-    const advancedBlowTurn =
-      this.advanceBlowTurnPastActedPlayer(persistedState);
-    if (advancedBlowTurn) {
-      await gameState.saveState();
+    if (claimedVacancySeatId) {
+      delete roomVacant[claimedVacancySeatId];
+      if (Object.keys(roomVacant).length === 0) delete vacantSeats[roomId];
     }
     return true;
   }
@@ -333,43 +264,5 @@ export class RoomJoinService {
 
   private isReplaceableCOMSeat(player: RoomPlayer): boolean {
     return player.isCOM === true && !player.userId;
-  }
-
-  private advanceBlowTurnPastActedPlayer(state: GameState): boolean {
-    if (state.gamePhase !== 'blow' || state.players.length === 0) {
-      return false;
-    }
-
-    const currentIndex = resolveCurrentPlayerIndex(state);
-    const currentPlayer = state.players[currentIndex];
-    if (
-      !currentPlayer ||
-      !this.hasActedInBlow(state.blowState, currentPlayer)
-    ) {
-      return false;
-    }
-
-    for (let offset = 1; offset < state.players.length; offset += 1) {
-      const candidateIndex = (currentIndex + offset) % state.players.length;
-      const candidatePlayer = state.players[candidateIndex];
-      if (!this.hasActedInBlow(state.blowState, candidatePlayer)) {
-        setCurrentSeat(state, candidatePlayer.seatId);
-        return true;
-      }
-    }
-
-    return false;
-  }
-
-  private hasActedInBlow(blowState: BlowState, player: DomainPlayer): boolean {
-    return (
-      player.isPasser ||
-      blowState.declarations.some(
-        (declaration) => declaration.seatId === player.seatId,
-      ) ||
-      (blowState.actionHistory ?? []).some(
-        (action) => action.seatId === player.seatId,
-      )
-    );
   }
 }

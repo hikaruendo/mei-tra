@@ -22,7 +22,6 @@ describe('JoinRoomGatewayEffectsService', () => {
       createNewRoom: jest.fn(),
       leaveRoom: jest.fn(),
       joinRoom: jest.fn(),
-      updateRoomStatus: jest.fn(),
       updatePlayerInRoom: jest.fn(),
       canStartGame: jest.fn(),
       getRoomGameState: jest.fn(),

@@ -9,6 +9,7 @@ import type { GameStatePayload } from '@contracts/game';
 
 const createRoomMembershipService = (): RoomMembershipService =>
   ({
+    get: jest.fn().mockResolvedValue(null),
     claim: jest
       .fn()
       .mockImplementation((userId: string, roomId: string, seatId: string) =>
@@ -734,7 +735,6 @@ describe('ReconnectionUseCase', () => {
     const roomGameState = {
       findSessionUserByUserId: jest.fn().mockReturnValue(null),
       findSessionUserBySeatId: jest.fn().mockReturnValue(null),
-      reconcileWaitingRoomPlayers: jest.fn().mockResolvedValue(undefined),
       getState: () => ({
         players: [],
         gamePhase: 'waiting',
@@ -810,15 +810,6 @@ describe('ReconnectionUseCase', () => {
       'user-1',
       'User 1',
     );
-    expect(roomGameState.reconcileWaitingRoomPlayers).toHaveBeenCalledWith(
-      roomPlayers,
-    );
-    expect(
-      roomGameState.reconcileWaitingRoomPlayers.mock.invocationCallOrder[0],
-    ).toBeLessThan(
-      (roomService.initCOMPlaceholders as jest.Mock).mock
-        .invocationCallOrder[0],
-    );
     expect(result).toEqual(
       expect.objectContaining({
         success: true,
@@ -862,7 +853,6 @@ describe('ReconnectionUseCase', () => {
         seatId: 'seat-2',
       }),
       findSessionUserBySeatId: jest.fn().mockReturnValue(null),
-      reconcileWaitingRoomPlayers: jest.fn().mockResolvedValue(undefined),
       getState: () => ({ players: [], gamePhase: 'waiting' }),
     };
     const roomService = {
@@ -945,19 +935,10 @@ describe('ReconnectionUseCase', () => {
       handlePlayerReconnection: jest.fn(),
     } as Partial<IRoomService> as IRoomService;
     const membershipService = {
-      claim: jest.fn().mockResolvedValue({
-        result: 'conflict',
-        membership: {
-          userId: 'user-1',
-          roomId: 'room-current',
-          seatId: asSeatId('seat-current'),
-          status: 'active',
-          membershipVersion: 4,
-          transitionId: 'transition-current',
-          createdAt: new Date(),
-          updatedAt: new Date(),
-          lastSeenAt: new Date(),
-        },
+      get: jest.fn().mockResolvedValue({
+        userId: 'user-1',
+        roomId: 'room-current',
+        seatId: asSeatId('seat-current'),
       }),
     } as unknown as RoomMembershipService;
     const useCase = new ReconnectionUseCase(
@@ -1021,7 +1002,6 @@ describe('ReconnectionUseCase', () => {
           hasBroken: false,
           hasRequiredBroken: false,
         }),
-        reconcileWaitingRoomPlayers: jest.fn().mockResolvedValue(undefined),
         getState: () => ({ players: [], gamePhase }),
       };
       const roomService = {

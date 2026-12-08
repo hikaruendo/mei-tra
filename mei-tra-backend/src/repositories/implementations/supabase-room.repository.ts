@@ -4,6 +4,7 @@ import { toJsonObject } from '../../database/json-value';
 import { IRoomRepository } from '../interfaces/room.repository.interface';
 import {
   Room,
+  RoomMetadataUpdates,
   RoomStatus,
   RoomPlayer,
   isGameMode,
@@ -125,15 +126,14 @@ export class SupabaseRoomRepository implements IRoomRepository {
     }
   }
 
-  async update(roomId: string, updates: Partial<Room>): Promise<Room | null> {
+  async update(
+    roomId: string,
+    updates: RoomMetadataUpdates,
+  ): Promise<Room | null> {
     try {
       const updateData: Partial<RoomUpdate> = {};
 
       if (updates.name) updateData.name = updates.name;
-      if (updates.hostSeatId) {
-        updateData.host_seat_id = updates.hostSeatId;
-      }
-      if (updates.status) updateData.status = updates.status;
       if (updates.settings) {
         updateData.settings = toJsonObject({ ...updates.settings });
       }
@@ -293,25 +293,6 @@ export class SupabaseRoomRepository implements IRoomRepository {
         joinedAt: new Date(participant.joined_at),
       }),
     );
-  }
-
-  async updateStatus(roomId: string, status: RoomStatus): Promise<boolean> {
-    try {
-      const { error } = await this.supabase
-        .from('rooms')
-        .update({ status })
-        .eq('id', roomId);
-
-      if (error) {
-        this.logger.error('Failed to update room status:', error);
-        return false;
-      }
-
-      return true;
-    } catch (error) {
-      this.logger.error('Error updating room status:', error);
-      return false;
-    }
   }
 
   async updateLastActivity(roomId: string): Promise<void> {
