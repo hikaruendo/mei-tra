@@ -250,6 +250,8 @@ migration を時系列で見ると、システムの進化が分かりやすい�
 
 `game_states` は対局開始時に作り、`match_id` を主キーにします。 終了後は同じ部屋・席・チームを保持し、ホストが `start-game` で再戦できます。初回開始と再戦の判定は `resolveRoomLifecycle`、開始は `StartGameUseCase` を使います。`atomic_update_game_state` が新しい `game_matches.id` と `game_states.match_id` を作成し、`rooms.status` を `playing` に更新します。終了時は `game_matches.status` を確定し、DBトリガーが同じトランザクション内で `rooms.status` に反映します。両者の不整合は遅延制約で拒否し、過去の対局は更新しません。`ROOM_REMATCH_ENABLED=false` で再戦開始だけを停止できます。待機中は席と部屋だけを保存します。`game_history` の正本は対局ごとのコミット済み状態フレームで、公開replay APIはその中の操作注釈だけを返し、非公開の手札スナップショットを返しません。
 
+勝者の正本は `game_matches.winning_team`、現在／終了時の得点は `game_states.team_scores` です。`game_states.state_data.gameOver`（勝者・最終得点のコピー）は保存せず、読取専用の `meitra_private.room_game_states` とrepositoryの変換で画面用の結果を組み立てます。DB制約は `gameOver`・`winningTeam`・`finalScores` のJSONへの再保存を拒否します。履歴用の `game_history.action_data.state.winning_team` は、各時点の正本から取得したスナップショットです。履歴の得点も同じフレームの `game_history.action_data.state.team_scores` に一度だけ保存します。
+
 `game_states` は relation fully normalized ではなく、`state_data` JSONB を含む state snapshot 型です。`game_history` の操作注釈には `game_started`、`blow_declared`、`card_played`、`field_completed`、`game_over` などを時系列で残します。read-side もあり、backend の `summary` / `replay` endpoint と frontend の audit page は非公開状態を除いたRPCの投影を使います。
 
 ### 6.2 `20250913083109_add_user_authentication.sql`

@@ -34,4 +34,10 @@ insert into public.game_states(room_id,state_data,game_phase,version)
 values('40000020-0000-4000-8000-000000000001','{"identitySchemaVersion":2,"rankingMatchId":"50000020-0000-4000-8000-000000000001","playerStates":{}}','round-end',2);
 insert into public.game_history(room_id,game_state_id,action_type,actor_seat_id,action_data)
 select room_id,id,'card_played','20000021-0000-4000-8000-000000000001','{"card":"A♠"}' from public.game_states where room_id='40000020-0000-4000-8000-000000000001';
+-- A finished COM match can have a result only in the old state JSON.
+insert into public.rooms(id,name,status,settings) values('40000021-0000-4000-8000-000000000001','legacy completed COM room','finished','{"gameMode":"normal","pointsToWin":5}');
+insert into public.room_players(id,room_id,name,team,is_com,seat_index)
+select gen_random_uuid(),'40000021-0000-4000-8000-000000000001','COM',mod(i,2),true,i from generate_series(0,3) i;
+insert into public.game_states(room_id,state_data,team_scores,game_phase,version)
+values('40000021-0000-4000-8000-000000000001','{"identitySchemaVersion":2,"rankingMatchId":"50000021-0000-4000-8000-000000000001","playerStates":{},"gameOver":{"winningTeam":0,"finalScores":{"0":{"play":0,"total":5},"1":{"play":0,"total":2}}}}','{"0":{"play":0,"total":5},"1":{"play":0,"total":2}}','round-end',2);
 commit;

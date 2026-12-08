@@ -47,6 +47,8 @@ type PersistedGameStateRow = Omit<
   id: string;
   room_id: string;
   current_seat_id: string | null;
+  /** Read-only projection from game_matches; not a game_states column. */
+  winning_team: 0 | 1 | null;
   state_data: Record<string, unknown>;
   team_scores: Record<0 | 1, { play: number; total: number }>;
   team_score_records: Record<
@@ -252,9 +254,6 @@ export class SupabaseGameStateRepository implements IGameStateRepository {
         gameState.pendingBrokenHandReveal,
       );
     }
-    if (gameState.gameOver !== undefined) {
-      patch.gameOver = gameState.gameOver;
-    }
     if (gameState.roundSettlement !== undefined) {
       patch.roundSettlement = gameState.roundSettlement;
     }
@@ -265,6 +264,12 @@ export class SupabaseGameStateRepository implements IGameStateRepository {
   private buildScalarPatch(gameState: Partial<GameState>): JsonObject {
     const patch: Record<string, unknown> = {};
     if (gameState.matchId !== undefined) patch.matchId = gameState.matchId;
+    if (gameState.gameOver !== undefined) {
+      const winningTeam = gameState.gameOver?.winningTeam ?? null;
+      if (gameState.gameOver && winningTeam === null)
+        throw new Error('Game result requires a winning team');
+      patch.winningTeam = winningTeam;
+    }
 
     if (gameState.currentSeatId !== undefined) {
       patch.currentSeatId = gameState.currentSeatId;
@@ -427,6 +432,9 @@ export class SupabaseGameStateRepository implements IGameStateRepository {
       typeof value.id === 'string' &&
       typeof value.room_id === 'string' &&
       this.isRecord(value.state_data) &&
+      (value.winning_team === null ||
+        value.winning_team === 0 ||
+        value.winning_team === 1) &&
       (typeof value.current_seat_id === 'string' ||
         value.current_seat_id === null) &&
       (value.game_phase === 'deal' ||
@@ -590,7 +598,14 @@ export class SupabaseGameStateRepository implements IGameStateRepository {
       pendingBrokenHandReveal: (stateData.pendingBrokenHandReveal ??
         null) as GameState['pendingBrokenHandReveal'],
       agari: (stateData.agari ?? undefined) as GameState['agari'],
-      gameOver: (stateData.gameOver ?? null) as GameState['gameOver'],
+      gameOver:
+        dbGameState.winning_team === null
+          ? null
+          : {
+              winner: `Team ${dbGameState.winning_team}`,
+              winningTeam: dbGameState.winning_team,
+              finalScores: structuredClone(dbGameState.team_scores),
+            },
       roundSettlement: (stateData.roundSettlement ??
         null) as GameState['roundSettlement'],
       roundNumber: dbGameState.round_number,

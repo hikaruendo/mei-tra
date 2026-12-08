@@ -25,7 +25,7 @@ do $$begin
   raise exception 'direct room status bypass accepted';
  exception when sqlstate 'PT409' then null;end;
 end $$;
-select public.atomic_update_game_state('41000001-0000-4000-8000-000000000001','{"gameOver":{"winningTeam":0}}','{}',0);
+select public.atomic_update_game_state('41000001-0000-4000-8000-000000000001','{}','{"winningTeam":0}',0);
 do $$begin
  assert (select status='finished' from public.rooms where id='41000001-0000-4000-8000-000000000001'),'completion not projected';
  begin
@@ -33,7 +33,7 @@ do $$begin
   raise exception 'playing without active match accepted';
  exception when sqlstate 'PT409' then null;end;
 end $$;
-select public.atomic_update_game_state('41000001-0000-4000-8000-000000000001','{"gameOver":null}',
+select public.atomic_update_game_state('41000001-0000-4000-8000-000000000001','{}',
  '{"matchId":"51000002-0000-4000-8000-000000000001","gamePhase":"blow"}',
  (select roster_version from public.rooms where id='41000001-0000-4000-8000-000000000001'));
 select public.abandon_room_match('41000001-0000-4000-8000-000000000001');
@@ -41,7 +41,7 @@ do $$begin
  assert (select status='abandoned' from public.rooms where id='41000001-0000-4000-8000-000000000001'),'abandon not projected';
 end $$;
 select public.reset_room_match('41000001-0000-4000-8000-000000000001');
-select public.atomic_update_game_state('41000001-0000-4000-8000-000000000001','{"gameOver":null}',
+select public.atomic_update_game_state('41000001-0000-4000-8000-000000000001','{}',
  '{"matchId":"51000003-0000-4000-8000-000000000001","gamePhase":"blow"}',
  (select roster_version from public.rooms where id='41000001-0000-4000-8000-000000000001'));
 set constraints all deferred;

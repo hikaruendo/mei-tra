@@ -52,10 +52,41 @@ do $$begin
  assert (select count(*)=1 from public.game_match_participants where match_id='50000003-0000-4000-8000-000000000001' and seat_index=0 and left_at is null),'multiple active controllers';
  assert (select count(*)=1 from jsonb_array_elements(public.read_room_match_participants('40000001-0000-4000-8000-000000000001')) p where p->>'user_id'='90000001-0000-4000-8000-000000000001'),'control intervals duplicated history viewer';
 end $$;
-select public.atomic_update_game_state('40000001-0000-4000-8000-000000000001','{"gameOver":{"winningTeam":0}}','{}',0);
+-- Duplicate result JSON is forbidden, and a failed final state write must roll
+-- back the canonical winner, room lifecycle and history together.
+do $$begin
+ begin
+  update public.game_states set state_data=state_data||'{"gameOver":{"winningTeam":1}}' where match_id='50000003-0000-4000-8000-000000000001';
+  raise exception 'duplicate result JSON accepted';
+ exception when check_violation then null;end;
+ begin
+  update public.game_states set state_data=state_data||'{"winningTeam":1,"finalScores":{}}' where match_id='50000003-0000-4000-8000-000000000001';
+  raise exception 'duplicate result aliases accepted';
+ exception when check_violation then null;end;
+ begin
+  perform public.atomic_update_game_state('40000001-0000-4000-8000-000000000001','{"gameOver":{"winningTeam":1}}','{}',0);
+  raise exception 'duplicate result RPC accepted';
+ exception when sqlstate 'PT422' then null;end;
+ begin
+  perform public.atomic_update_game_state('40000001-0000-4000-8000-000000000001','{}','{"winningTeam":0,"gamePhase":"invalid"}',0);
+  raise exception 'invalid terminal frame accepted';
+ exception when invalid_text_representation then null;end;
+ assert (select status='in_progress' and winning_team is null from public.game_matches where id='50000003-0000-4000-8000-000000000001'),'failed completion persisted winner';
+ assert (select status='playing' from public.rooms where id='40000001-0000-4000-8000-000000000001'),'failed completion changed room';
+ assert (select count(*)=1 from public.game_history where match_id='50000003-0000-4000-8000-000000000001'),'failed completion captured a frame';
+end $$;
+select public.atomic_update_game_state('40000001-0000-4000-8000-000000000001','{}',
+ '{"winningTeam":0,"teamScores":{"0":{"play":0,"total":5},"1":{"play":0,"total":2}}}',0);
 do $$begin
  assert (select status='completed' and completed_at is not null from public.game_matches where id='50000003-0000-4000-8000-000000000001'),'result not canonical';
- assert not exists(select 1 from public.game_states where state_data ? 'rankingMatchId' or state_data ? 'matchId'),'match UUID duplicated inside JSON';
+ assert (select status='completed' and winning_team=0 and not ranking_eligible from public.game_matches where id='50000021-0000-4000-8000-000000000001'),'legacy COM result lost during JSON removal';
+ assert not exists(select 1 from public.game_states where state_data ? 'rankingMatchId' or state_data ? 'matchId' or state_data ? 'gameOver'),'duplicate match identity or result JSON remains';
+ assert (select action_data#>>'{state,winning_team}'='0' and not(action_data#>'{state,state_data}' ? 'gameOver')
+ from public.game_history where match_id='50000003-0000-4000-8000-000000000001' and sequence_no=2),'terminal archive frame lost canonical result';
+ assert (select action_data#>>'{state,team_scores,0,total}'='5' from public.game_history where match_id='50000003-0000-4000-8000-000000000001' and sequence_no=2),'terminal archive lost final score';
+ assert (public.load_room_game_state('40000001-0000-4000-8000-000000000001')#>>'{gameState,winning_team}')::int=0,'read projection lost winner';
+ assert (select roster_version=(select version from public.game_states where match_id='50000003-0000-4000-8000-000000000001') from public.rooms where id='40000001-0000-4000-8000-000000000001'),'terminal read version differs from committed frame';
+
 end $$;
 -- A direct rematch must retain the completed match and current memberships.
 create temporary table finished_snapshot as
@@ -64,7 +95,7 @@ from public.game_states s where match_id='50000003-0000-4000-8000-000000000001';
 do $$begin
  assert (select status='finished' from public.rooms where id='40000001-0000-4000-8000-000000000001'),'completion did not finish room atomically';
 end $$;
-select public.atomic_update_game_state('40000001-0000-4000-8000-000000000001','{"playerStates":{},"gameOver":null}',
+select public.atomic_update_game_state('40000001-0000-4000-8000-000000000001','{"playerStates":{}}',
  '{"matchId":"50000004-0000-4000-8000-000000000001","gamePhase":"blow","roundNumber":1,"teamScores":{"0":{"play":0,"total":0},"1":{"play":0,"total":0}}}',(select roster_version from public.rooms where id='40000001-0000-4000-8000-000000000001'));
 do $$declare other_actor uuid;begin
  assert (select status='playing' from public.rooms where id='40000001-0000-4000-8000-000000000001'),'rematch did not start room atomically';

@@ -50,16 +50,9 @@ describe('SupabaseGameStateRepository', () => {
           },
         ],
       },
-      gameOver: {
-        winner: 'Team 0',
-        winningTeam: 0,
-        finalScores: {
-          0: { play: 5, total: 5 },
-          1: { play: 0, total: 0 },
-        },
-      },
     },
     current_seat_id: firstSeatId,
+    winning_team: 0 as const,
     game_phase: 'waiting' as const,
     round_number: 1,
     points_to_win: 8,
@@ -167,7 +160,12 @@ describe('SupabaseGameStateRepository', () => {
         hasBroken: true,
       }),
     ]);
-    expect(state?.gameOver).toEqual(gameStateRow.state_data.gameOver);
+    expect(state?.gameOver).toEqual({
+      winner: 'Team 0',
+      winningTeam: 0,
+      finalScores: gameStateRow.team_scores,
+    });
+    expect(state?.gameOver?.finalScores).not.toBe(state?.teamScores);
     expect(state?.playState?.chomboViolations).toEqual(
       gameStateRow.state_data.playState.chomboViolations,
     );
@@ -179,9 +177,9 @@ describe('SupabaseGameStateRepository', () => {
         gameState: {
           ...gameStateRow,
           game_phase: 'round-end',
+          winning_team: null,
           state_data: {
             ...gameStateRow.state_data,
-            gameOver: null,
             roundSettlement: {
               roundNumber: 1,
               kind: 'failed-open',
@@ -546,9 +544,9 @@ describe('SupabaseGameStateRepository', () => {
     expect(functionName).toBe('atomic_update_game_state');
     expect(args.p_scalar_patch.matchId).toBe(matchId);
     expect(args.p_state_patch).not.toHaveProperty('matchId');
-    expect(
-      (args.p_state_patch.gameOver as { winningTeam?: number }).winningTeam,
-    ).toBe(1);
+    expect(args.p_scalar_patch.winningTeam).toBe(1);
+    expect(args.p_state_patch).not.toHaveProperty('gameOver');
+    expect(args.p_state_patch).not.toHaveProperty('finalScores');
   });
 
   it('persists the canonical current seat id', async () => {

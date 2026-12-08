@@ -50,7 +50,7 @@ begin
     end if;
     select archive_revision into revision from public.game_matches where id=mid;
     if terminal='completed' then
-     perform public.atomic_update_game_state(rid,'{"gameOver":{"winningTeam":0}}','{}',0);
+     perform public.atomic_update_game_state(rid,'{}','{"winningTeam":0}',0);
     else
      delete from public.rooms where id=rid;
     end if;

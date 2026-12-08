@@ -27,6 +27,26 @@ describe('private game archive format', () => {
         .hand,
     ).toHaveLength(10);
   });
+  it('retains the canonical winner and scores in a terminal frame without gameOver JSON', () => {
+    const payload = archiveFixture();
+    const state = payload.frames[0].action_data.state!;
+    state.winning_team = 1;
+    state.team_scores = { 0: { play: 0, total: 3 }, 1: { play: 0, total: 8 } };
+    const result = buildArchiveChunk(payload);
+    const chunk = JSON.parse(gunzipSync(result.body).toString()) as {
+      records: Array<{
+        snapshot: {
+          winning_team: number;
+          team_scores: unknown;
+          state_data: Record<string, unknown>;
+        };
+      }>;
+    };
+    expect(result.valid).toBe(true);
+    expect(chunk.records[0].snapshot.winning_team).toBe(1);
+    expect(chunk.records[0].snapshot.team_scores).toEqual(state.team_scores);
+    expect(chunk.records[0].snapshot.state_data).not.toHaveProperty('gameOver');
+  });
   it('marks missing final frames invalid rather than silently certifying the available prefix', () => {
     const payload = archiveFixture();
     payload.match.pending_to_seq = 2;

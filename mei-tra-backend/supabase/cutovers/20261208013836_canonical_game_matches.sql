@@ -114,7 +114,13 @@ alter table public.game_states alter column match_id set not null;
 alter table public.game_states add primary key(match_id),
  add foreign key(match_id) references public.game_matches(id) on delete cascade,
  add foreign key(match_id,current_participant_id) references public.game_match_participants(match_id,id);
-update public.game_states set state_data=state_data-'rankingMatchId';
+-- Preserve legacy terminal results before removing their duplicate JSON form.
+update public.game_matches m set status='completed',winning_team=(s.state_data#>>'{gameOver,winningTeam}')::smallint,
+ completed_at=coalesce(m.completed_at,s.updated_at,now())
+from public.game_states s where s.match_id=m.id and m.status<>'completed'
+ and s.state_data#>>'{gameOver,winningTeam}' in ('0','1');
+update public.game_states set state_data=state_data-'rankingMatchId'-'gameOver'-'winningTeam'-'finalScores';
+alter table public.game_states add constraint state_has_no_duplicate_result check(not(state_data ?| array['gameOver','winningTeam','finalScores']));
 -- The old row's names are already copied only where a match is known. Preserve
 -- unknown participant records as migration evidence until explicitly reconciled.
 do $$begin
@@ -140,9 +146,9 @@ select r.id room_id,coalesce(s.match_id,r.id) id,s.match_id,s.current_participan
  'playerStates',coalesce((select jsonb_object_agg(p.id::text,jsonb_build_object('hand','[]'::jsonb,'isPasser',false,'hasBroken',false,'hasRequiredBroken',false)) from public.room_players p where p.room_id=r.id),'{}'::jsonb))) state_data,
  coalesce(s.team_scores,'{"0":{"play":0,"total":0},"1":{"play":0,"total":0}}'::jsonb) team_scores,
  coalesce(s.team_score_records,'{"0":[],"1":[]}'::jsonb) team_score_records,
- coalesce(case when s.match_status='in_progress' then s.version else r.roster_version end,r.roster_version) version,coalesce(s.created_at,r.created_at) created_at,coalesce(s.updated_at,r.updated_at) updated_at
+ coalesce(case when s.match_status='in_progress' then s.version else r.roster_version end,r.roster_version) version,coalesce(s.created_at,r.created_at) created_at,coalesce(s.updated_at,r.updated_at) updated_at,s.winning_team
 from public.rooms r
-left join lateral (select st.*,m.status match_status from public.game_matches m join public.game_states st on st.match_id=m.id
+left join lateral (select st.*,m.status match_status,m.winning_team from public.game_matches m join public.game_states st on st.match_id=m.id
  where m.room_id=r.id and (m.status='in_progress' or r.status in ('playing','finished','abandoned'))
  order by m.started_at desc,m.id desc limit 1) s on true
 left join public.game_match_participants p on p.id=s.current_participant_id
@@ -186,7 +192,7 @@ begin
  into roster from public.game_matches m join public.room_players rp on rp.room_id=m.room_id
  join public.game_match_participants p on p.match_id=m.id and p.seat_index=rp.seat_index and p.left_at is null where m.id=mid;
  insert into public.game_history(match_id,sequence_no,action_type,action_data)
- values(mid,new.version+1,'state_committed',jsonb_build_object('state',to_jsonb(new),'roster',coalesce(roster,'[]'::jsonb),'events','[]'::jsonb));
+ values(mid,new.version+1,'state_committed',jsonb_build_object('state',to_jsonb(new)||jsonb_build_object('winning_team',(select winning_team from public.game_matches where id=mid)),'roster',coalesce(roster,'[]'::jsonb),'events','[]'::jsonb));
  return new;
 exception when others then
  update public.game_matches set validation_status='failed' where id=mid;
@@ -259,7 +265,7 @@ grant execute on function meitra_private.refresh_lobby_status(uuid) to service_r
 
 create or replace function public.atomic_update_game_state(p_room_id uuid,p_state_patch jsonb default '{}',p_scalar_patch jsonb default '{}',p_expected_version bigint default null)
 returns jsonb language plpgsql security invoker set search_path='' as $$
-declare curr meitra_private.room_game_states; m public.game_matches; mid uuid; cp uuid; seat uuid; patch jsonb;
+declare curr meitra_private.room_game_states; m public.game_matches; mid uuid; cp uuid; seat uuid; patch jsonb; result_team smallint;
 begin
  perform 1 from public.rooms where id=p_room_id for update;
  if not found then return null;end if;
@@ -292,6 +298,9 @@ begin
   update public.rooms set roster_version=roster_version+1 where id=p_room_id;
   return (select to_jsonb(s) from meitra_private.room_game_states s where room_id=p_room_id);
  end if;
+ if p_state_patch ?| array['gameOver','winningTeam','finalScores'] then raise exception 'game_result_belongs_to_match' using errcode='PT422';end if;
+ result_team:=nullif(p_scalar_patch->>'winningTeam','')::smallint;
+ if result_team not in (0,1) then raise exception 'invalid_winning_team' using errcode='PT422';end if;
  patch:=meitra_private.canonicalize_state_identity_json(coalesce(p_state_patch,'{}'))-'rankingMatchId'-'matchId'-'players'-'playerOrder'-'teamAssignments';
  perform meitra_private.assert_state_identity_references(p_room_id,patch);
  if patch ? 'playerStates' then patch:=jsonb_set(patch,'{playerStates}',meitra_private.canonicalize_player_states(p_room_id,patch->'playerStates'));end if;
@@ -300,6 +309,12 @@ begin
   select p.id into cp from public.room_players rp join public.game_match_participants p on p.match_id=mid and p.seat_index=rp.seat_index and p.left_at is null where rp.id=seat and rp.room_id=p_room_id;
   if cp is null then raise exception 'current_seat_not_in_match' using errcode='PT422';end if;
  end if;
+ -- Finalize the canonical result before capturing the terminal state frame.
+ -- Both changes commit together; history sees the winner without live JSON copies.
+ if result_team is not null then
+  update public.game_matches set status='completed',completed_at=now(),winning_team=result_team,
+   archive_operation=coalesce(archive_operation,'upload'),next_attempt_at=now() where id=mid;
+ end if;
  insert into public.game_states(match_id,current_participant_id,game_phase,round_number,points_to_win,state_data,team_scores,team_score_records,version)
  values(mid,cp,coalesce((p_scalar_patch->>'gamePhase')::public.game_phase,curr.game_phase),coalesce((p_scalar_patch->>'roundNumber')::integer,curr.round_number),
  coalesce((p_scalar_patch->>'pointsToWin')::integer,curr.points_to_win),curr.state_data||patch,
@@ -307,10 +322,8 @@ begin
  on conflict(match_id) do update set current_participant_id=excluded.current_participant_id,game_phase=excluded.game_phase,
  round_number=excluded.round_number,points_to_win=excluded.points_to_win,state_data=game_states.state_data||patch,
  team_scores=excluded.team_scores,team_score_records=excluded.team_score_records,version=game_states.version+1;
- if (patch#>>'{gameOver,winningTeam}')::integer in (0,1) then
-  -- Completion must not replace pending opt-out/erasure work with an upload.
-  update public.game_matches set status='completed',completed_at=now(),winning_team=(patch#>>'{gameOver,winningTeam}')::smallint,
-   archive_operation=coalesce(archive_operation,'upload'),next_attempt_at=now() where id=mid;
+ if result_team is not null then
+  update public.rooms set roster_version=(select version from public.game_states where match_id=mid) where id=p_room_id;
   update public.game_match_participants p set forfeited=true where p.match_id=mid and p.started_match and p.user_id is not null
    and not exists(select 1 from public.room_players rp where rp.room_id=p_room_id and rp.user_id=p.user_id and rp.team=p.team);
   update public.game_match_participants set left_at=now() where match_id=mid and left_at is null;
