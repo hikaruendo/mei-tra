@@ -13,6 +13,7 @@ import { DomainPlayer, GamePhase, Team } from '../types/game.types';
 import { RoomMembershipService } from '../services/room-membership.service';
 import { asSeatId, type SeatId } from '../types/identity.types';
 import { resolveCurrentSeatId } from '../domain/current-turn';
+import { hasStartedGamePhase } from '../domain/game-phase';
 import { maskHandForViewer } from '../adapters/player-adapters';
 import type { GameStatePayload } from '@contracts/game';
 import {
@@ -442,8 +443,7 @@ export class ReconnectionUseCase {
     return (
       (room.status === RoomStatus.PLAYING ||
         room.status === RoomStatus.FINISHED) &&
-      gamePhase !== null &&
-      gamePhase !== 'waiting'
+      hasStartedGamePhase(gamePhase)
     );
   }
 

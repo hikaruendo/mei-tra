@@ -139,6 +139,23 @@ describe('WatchRoomUseCase', () => {
     ]);
   });
 
+  it.each([null, 'waiting'] as const)(
+    'rejects a waiting room whose phase is %s',
+    async (gamePhase) => {
+      const roomValue = room({ status: RoomStatus.WAITING });
+      const useCase = createUseCase(roomValue, (state) => {
+        state.gamePhase = gamePhase;
+        state.currentSeatId = null;
+      });
+
+      expect(await useCase.execute({ roomId: roomValue.id })).toEqual({
+        success: false,
+        error: 'Game is not active',
+      });
+      expect(await useCase.buildSnapshot(roomValue.id)).toBeNull();
+    },
+  );
+
   it('rejects rooms that do not allow spectators', async () => {
     const roomValue = room({
       settings: {

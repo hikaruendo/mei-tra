@@ -1121,6 +1121,8 @@ describe('Reconnection Token Management', () => {
           status: RoomStatus.WAITING,
           players: [host, comSeat],
         });
+        const restoredState = await roomService.getRoomGameState(roomId);
+        restoredState.getState().gamePhase = 'waiting';
 
         const joined = await roomService.joinRoom(roomId, {
           socketId: 'socket-new',
@@ -2902,6 +2904,41 @@ describe('Reconnection Token Management', () => {
     });
 
     describe('leaveRoom token preservation', () => {
+      it.each([null, 'waiting'] as const)(
+        'deletes the waiting room when its last human leaves with phase %s',
+        async (gamePhase) => {
+          const roomId = 'room-waiting-last-human';
+          const players = [
+            makeRoomPlayer('host', 'Host', 0, {
+              userId: 'user-host',
+              isHost: true,
+            }),
+            makeRoomPlayer('com-1', 'COM', 1, { isCOM: true }),
+            makeRoomPlayer('com-2', 'COM', 0, { isCOM: true }),
+            makeRoomPlayer('com-3', 'COM', 1, { isCOM: true }),
+          ];
+          bindRoomRepositoryToState({
+            ...baseRoom,
+            id: roomId,
+            hostSeatId: asSeatId('host'),
+            status: RoomStatus.WAITING,
+            players,
+          });
+          const gameState = await roomService.getRoomGameState(roomId);
+          gameState.getState().gamePhase = gamePhase;
+          gameState.getState().players = players.map((player) =>
+            makeGamePlayer(player.seatId, player.name, player.team, {
+              isCOM: player.isCOM,
+            }),
+          );
+
+          expect(await roomService.leaveRoom(roomId, asSeatId('host'))).toBe(
+            true,
+          );
+          expect(roomRepository.delete).toHaveBeenCalledWith(roomId);
+        },
+      );
+
       it('should preserve team when replacing a leaving waiting-room player with a COM placeholder', async () => {
         const roomId = 'room-123';
         const seatId = asSeatId('player-2');
@@ -2982,8 +3019,11 @@ describe('Reconnection Token Management', () => {
             isPasser: true,
           }),
         ];
+        gameState.getState().gamePhase = 'waiting';
+        const removeSeatToken = jest.spyOn(gameState, 'removeSeatToken');
         await roomService.leaveRoom(roomId, seatId);
 
+        expect(removeSeatToken).toHaveBeenCalledWith(seatId);
         const updatedRoom = roomState.getPersistedRoom();
         const replacementCom = updatedRoom?.players.find(
           (player) => player.seatId === seatId,

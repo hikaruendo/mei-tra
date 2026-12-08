@@ -17,6 +17,7 @@ import {
 } from '../domain/current-turn';
 import { upsertRuntimeSeat } from './runtime-seat-roster';
 import { returnHostToHuman } from '../domain/host-election';
+import { hasStartedGamePhase } from '../domain/game-phase';
 
 interface JoinRoomParams {
   roomId: string;
@@ -44,8 +45,7 @@ export class RoomJoinService {
       const statePlayer = state.players.find(
         (player) => player.seatId === existingPlayer.seatId,
       );
-      const isWaitingRoom =
-        state.gamePhase === null || state.gamePhase === 'waiting';
+      const isWaitingRoom = !hasStartedGamePhase(state.gamePhase);
       if (!statePlayer && !isWaitingRoom) {
         return false;
       }
@@ -169,7 +169,7 @@ export class RoomJoinService {
     }
 
     if (assignedIndex === -1) {
-      if (state.gamePhase !== null) {
+      if (hasStartedGamePhase(state.gamePhase)) {
         const comIndex = room.players.findIndex((player) =>
           this.isReplaceableCOMSeat(player),
         );

@@ -13,8 +13,13 @@ select public.reserve_room_membership('90000001-0000-4000-8000-000000000001','20
 select public.create_room_with_host_seat_atomic('40000001-0000-4000-8000-000000000001','new room','20000005-0000-4000-8000-000000000001','90000001-0000-4000-8000-000000000001','player','{"pointsToWin":5,"gameMode":"normal"}',5,'30000001-0000-4000-8000-000000000001');
 insert into public.room_players(id,room_id,user_id,name,team,is_com,seat_index)
 select ('2000000'||i||'-0000-4000-8000-000000000001')::uuid,'40000001-0000-4000-8000-000000000001',null,'COM',mod(i-5,2),true,i-5 from generate_series(6,8) i;
-do $$begin
+do $$declare loaded jsonb;begin
  assert not exists(select 1 from public.game_matches where room_id='40000001-0000-4000-8000-000000000001'),'waiting room has a match';
+ loaded:=public.load_room_game_state('40000001-0000-4000-8000-000000000001');
+ assert loaded#>>'{gameState,game_phase}'='waiting','stateless waiting phase not projected';
+ assert loaded#>>'{gameState,match_id}' is null,'stateless waiting room has a match identity';
+ assert jsonb_array_length(loaded->'roomPlayers')=4,'stateless waiting roster not restored';
+ assert loaded#>>'{gameState,current_seat_id}' is null,'stateless waiting room has a current turn';
  assert (select count(*)=1 from public.chat_rooms where game_room_id='40000001-0000-4000-8000-000000000001'),'table chat not atomic';
 end $$;
 -- Waiting rosters retain compare-and-swap semantics without a game_states row.
@@ -53,6 +58,12 @@ do $$begin
  assert not exists(select 1 from public.game_states where state_data ? 'rankingMatchId' or state_data ? 'matchId'),'match UUID duplicated inside JSON';
 end $$;
 select public.reset_room_match('40000001-0000-4000-8000-000000000001');
+do $$declare loaded jsonb;begin
+ loaded:=public.load_room_game_state('40000001-0000-4000-8000-000000000001');
+ assert loaded#>>'{gameState,game_phase}'='waiting','rematch waiting phase not projected';
+ assert loaded#>>'{gameState,match_id}' is null,'rematch waiting room loaded previous match';
+ assert (select status='completed' from public.game_matches where id='50000003-0000-4000-8000-000000000001'),'reset changed completed match';
+end $$;
 select public.atomic_update_game_state('40000001-0000-4000-8000-000000000001','{"playerStates":{},"gameOver":null}',
  '{"matchId":"50000004-0000-4000-8000-000000000001","gamePhase":"blow"}',(select roster_version from public.rooms where id='40000001-0000-4000-8000-000000000001'));
 do $$declare other_actor uuid;begin

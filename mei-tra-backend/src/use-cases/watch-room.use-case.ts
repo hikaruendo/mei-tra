@@ -11,6 +11,7 @@ import {
 import { resolveTransportPlayers } from './helpers/player-resolution.helper';
 import { asSeatId } from '../types/identity.types';
 import { resolveCurrentSeatId } from '../domain/current-turn';
+import { hasStartedGamePhase } from '../domain/game-phase';
 import {
   toBlowStateContract,
   toCompletedFieldContract,
@@ -68,7 +69,8 @@ export class WatchRoomUseCase implements IWatchRoomUseCase {
     const roomGameState = await this.roomService.getRoomGameState(room.id);
     const state = roomGameState.getState();
     const isActive =
-      room.status === RoomStatus.PLAYING || state.gamePhase !== null;
+      room.status === RoomStatus.PLAYING ||
+      hasStartedGamePhase(state.gamePhase);
 
     if (!isActive) {
       return null;

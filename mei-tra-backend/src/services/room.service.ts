@@ -19,6 +19,7 @@ import { UserGameStatsService } from './user-game-stats.service';
 import { ComSessionService } from './com-session.service';
 import { SeatRestorationService } from './seat-restoration.service';
 import { RoomJoinService } from './room-join.service';
+import { hasStartedGamePhase } from '../domain/game-phase';
 import { PlayerConnectionState, SessionUser } from '../types/session.types';
 import { RoomMembershipService } from './room-membership.service';
 import {
@@ -421,10 +422,10 @@ export class RoomService implements IRoomService, OnModuleDestroy {
     // ゲーム中かどうかで分岐:
     // room.status が正しく PLAYING に更新されていない場合（WAITING→PLAYING遷移が
     // RoomStatus の状態機械では READY を経由する必要があり、直接遷移できないケース）でも
-    // インメモリの gameStarted フラグを見ることでゲーム中を正しく判定できる
+    // 対局フェーズも確認する。復元された待機部屋の waiting は開始済みに含めない。
     const isGameStarted =
       room.status === RoomStatus.PLAYING ||
-      gameState.getState().gamePhase !== null;
+      hasStartedGamePhase(gameState.getState().gamePhase);
 
     const isGameInProgress =
       isGameStarted &&
