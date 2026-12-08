@@ -583,6 +583,16 @@ export class GameStateService implements IGameStateService {
   }
 
   startGame(): void {
+    const previous = this.state;
+    this.initializeState(previous.pointsToWin);
+    this.state.version = previous.version;
+    this.state.players = previous.players.map((player) => ({
+      ...player,
+      hand: [],
+      isPasser: false,
+      hasBroken: false,
+      hasRequiredBroken: false,
+    }));
     this.transitionPhase('blow');
     let state = this.getState();
     // The database takes this match's participants when this ID is first saved.

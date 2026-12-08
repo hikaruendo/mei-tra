@@ -95,6 +95,7 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
   @WebSocketServer() server: Server;
   private readonly logger = new Logger(GameGateway.name);
   private playerRooms: Map<string, string> = new Map(); // socketId -> roomId
+  private readonly delayedRoomEvents = new Map<string, Set<NodeJS.Timeout>>();
   private readonly comAutoPlayRecoveryHandlers: ComAutoPlayRecoveryHandlers = {
     dispatchEvents: (events) => this.dispatchEvents(events),
     processFieldCompletion: (roomId, response) =>
@@ -274,6 +275,16 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
     }
 
     events.forEach((event) => {
+      if (
+        event.scope === 'room' &&
+        event.roomId &&
+        (event.event === 'game-started' || event.event === 'game-over')
+      ) {
+        for (const timer of this.delayedRoomEvents.get(event.roomId) ?? []) {
+          clearTimeout(timer);
+        }
+        this.delayedRoomEvents.delete(event.roomId);
+      }
       const payload = this.normalizeGatewayPayload(event);
       const emit = () => {
         switch (event.scope) {
@@ -311,9 +322,22 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
       };
 
       if (event.delayMs && event.delayMs > 0) {
-        setTimeout(() => {
+        const timer = setTimeout(() => {
+          if (event.scope === 'room' && event.roomId) {
+            const pending = this.delayedRoomEvents.get(event.roomId);
+            pending?.delete(timer);
+            if (pending?.size === 0)
+              this.delayedRoomEvents.delete(event.roomId);
+          }
           void this.emitUnlessStale(event, emit);
         }, event.delayMs);
+        if (event.scope === 'room' && event.roomId) {
+          const pending =
+            this.delayedRoomEvents.get(event.roomId) ??
+            new Set<NodeJS.Timeout>();
+          pending.add(timer);
+          this.delayedRoomEvents.set(event.roomId, pending);
+        }
       } else {
         emit();
       }
@@ -484,53 +508,39 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
       this.comAutoPlayRecoveryService.clearRoom(roomId);
     }
 
-    this.dispatchEvents(response.events);
-    this.dispatchEvents(response.delayedEvents);
-
     if (response.gameOver) {
-      await this.processGameOverUseCase.execute({
-        roomId,
-        winningTeam: response.gameOver.winningTeam,
-        teamScores: response.gameOver.teamScores,
-        resetDelayMs: response.gameOver.resetDelayMs,
-      });
-      const closeDelay = response.gameOver.resetDelayMs ?? 0;
-      setTimeout(() => {
-        void this.closeFinishedRoom(roomId);
-      }, closeDelay);
-    }
-  }
-
-  private async closeFinishedRoom(roomId: string): Promise<void> {
-    try {
+      // Clear old-match work before publishing a result that permits rematch.
       this.clearTurnAckMonitor(roomId);
       this.comAutoPlayRecoveryService.clearRoom(roomId);
-
-      const socketIds = Array.from(
-        this.server.sockets.adapter.rooms.get(roomId) ?? [],
-      );
-
-      for (const socketId of socketIds) {
-        const socket = this.server.sockets.sockets.get(socketId);
-        this.playerRooms.delete(socketId);
-
-        if (socket) {
-          await socket.leave(roomId);
-          this.server.to(socketId).emit('back-to-lobby');
-        }
+      try {
+        await this.processGameOverUseCase.execute({
+          roomId,
+          winningTeam: response.gameOver.winningTeam,
+          teamScores: response.gameOver.teamScores,
+          resetDelayMs: response.gameOver.resetDelayMs,
+        });
+      } catch (error) {
+        this.logger.error('Failed to process completed game statistics', error);
       }
-
-      await this.spectatorGatewayEffectsService.sendRoomBackToLobby(
-        this.server,
-        roomId,
-      );
-
-      await this.roomService.releaseRoomResources(roomId);
-      const roomsList = await this.roomService.listRooms();
-      this.emitRoomsListToAll(roomsList);
-    } catch (error) {
-      console.error('Failed to close finished room:', error);
+      try {
+        // Keep seated users connected so the host can start another match.
+        const room = await this.roomService.getRoom(roomId);
+        if (room) {
+          this.dispatchEvents(
+            await this.roomUpdateGatewayEffectsService.buildRoomEvents({
+              room,
+              scope: 'room',
+              roomId,
+            }),
+          );
+        }
+        this.emitRoomsListToAll(await this.roomService.listRooms());
+      } catch (error) {
+        this.logger.error('Failed to publish finished room projection', error);
+      }
     }
+    this.dispatchEvents(response.events);
+    this.dispatchEvents(response.delayedEvents);
   }
 
   private triggerComAutoPlayIfNeeded(roomId: string): void {
@@ -1909,17 +1919,19 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
     try {
       const result = await this.roomGameActionQueueService.run(
         data.roomId,
-        () =>
-          this.reportChomboUseCase.execute({
+        async () => {
+          const result = await this.reportChomboUseCase.execute({
             ...data,
             actorId: this.getActorId(client),
-          }),
+          });
+          await this.processFieldCompletionResult(data.roomId, result);
+          return result;
+        },
       );
       if (!result.success) {
         client.emit('error-message', result.error ?? 'Failed to report chombo');
         return;
       }
-      await this.processFieldCompletionResult(data.roomId, result);
       // A round this ends waits in round-end, which COM settles for a COM host.
       if (!result.gameOver) {
         this.triggerComAutoPlayAfterEvents(
@@ -1950,17 +1962,19 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
     try {
       const result = await this.roomGameActionQueueService.run(
         data.roomId,
-        () =>
-          this.declareOpenUseCase.execute({
+        async () => {
+          const result = await this.declareOpenUseCase.execute({
             roomId: data.roomId,
             actorId: this.getActorId(client),
-          }),
+          });
+          await this.processFieldCompletionResult(data.roomId, result);
+          return result;
+        },
       );
       if (!result.success) {
         client.emit('error-message', result.error ?? 'Failed to declare open');
         return;
       }
-      await this.processFieldCompletionResult(data.roomId, result);
       // A round this ends waits in round-end, which COM settles for a COM host.
       if (!result.gameOver) {
         this.triggerComAutoPlayAfterEvents(

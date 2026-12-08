@@ -5,13 +5,14 @@ import {
   StartGameRequest,
   StartGameResponse,
 } from './interfaces/start-game.use-case.interface';
-import { Room, RoomStatus } from '../types/room.types';
+import { Room } from '../types/room.types';
 import { IGameEventLogService } from '../services/interfaces/game-event-log.service.interface';
 import { IUserProfileRepository } from '../repositories/interfaces/user-profile.repository.interface';
 import { toDomainPlayer } from '../adapters/player-adapters';
 import { GameStateService } from '../services/game-state.service';
 import { GameState } from '../types/game.types';
 import { asSeatId } from '../types/identity.types';
+import { resolveRoomLifecycle } from '../domain/room-lifecycle';
 import {
   resolveCurrentPlayer,
   resolveCurrentPlayerIndex,
@@ -32,6 +33,7 @@ export class StartGameUseCase implements IStartGameUseCase {
   ) {}
 
   async execute(request: StartGameRequest): Promise<StartGameResponse> {
+    let roomGameState: GameStateService | undefined;
     try {
       const { roomId, actorSeatId } = request;
 
@@ -43,7 +45,7 @@ export class StartGameUseCase implements IStartGameUseCase {
         };
       }
 
-      const roomGameState = await this.roomService.getRoomGameState(roomId);
+      roomGameState = await this.roomService.getRoomGameState(roomId);
       const player = room.players.find((p) => p.seatId === actorSeatId);
       if (!player) {
         this.logger.error('Player not found in game state for game start', {
@@ -63,6 +65,18 @@ export class StartGameUseCase implements IStartGameUseCase {
           success: false,
           errorMessage: 'Only the host can start the game',
         };
+      }
+
+      const lifecycle = resolveRoomLifecycle(room, roomGameState.getState());
+      if (lifecycle !== 'waiting' && lifecycle !== 'finished') {
+        return { success: false, errorMessage: 'Game is already in progress' };
+      }
+
+      if (
+        lifecycle === 'finished' &&
+        process.env.ROOM_REMATCH_ENABLED === 'false'
+      ) {
+        return { success: false, errorMessage: 'Rematches are disabled' };
       }
 
       const { canStart, reason } = await this.roomService.canStartGame(roomId);
@@ -101,16 +115,7 @@ export class StartGameUseCase implements IStartGameUseCase {
         roomWithFilledSeats.hostSeatId,
       );
 
-      const statusUpdated = await this.roomService.updateRoomStatus(
-        roomId,
-        RoomStatus.PLAYING,
-      );
-      if (!statusUpdated) {
-        return {
-          success: false,
-          errorMessage: 'Failed to mark room as playing',
-        };
-      }
+      // The match and room become playing together when the new state is saved.
       roomGameState.startGame();
 
       let updatedState = roomGameState.getState();
@@ -187,6 +192,16 @@ export class StartGameUseCase implements IStartGameUseCase {
         },
       };
     } catch (error) {
+      if (roomGameState) {
+        try {
+          await roomGameState.loadState(request.roomId);
+        } catch (reloadError) {
+          this.logger.error(
+            'Failed to reload state after start failure',
+            reloadError,
+          );
+        }
+      }
       this.logger.error(
         'Unexpected error while executing StartGameUseCase',
         error instanceof Error ? error.stack : String(error),

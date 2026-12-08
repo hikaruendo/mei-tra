@@ -419,7 +419,7 @@ interface GameContextValue extends MobileState {
   leaveRoom: () => Promise<boolean>;
   fillWithCOM: () => void;
   shuffleTeams: () => void;
-  startGame: () => void;
+  startGame: () => Promise<boolean>;
   confirmRoundResults: () => void;
   declareBlow: (trumpType: TrumpType, numberOfPairs: number) => void;
   passBlow: () => void;
@@ -1047,7 +1047,6 @@ export function GameProvider({ children }: PropsWithChildren) {
         dispatch({ type: 'gameResult', result });
         playSoundEffect(soundEffectForGameResultRole(result.viewerRole));
       }
-      void roomStorage.clear();
     });
     socket.on('game-paused', ({ message }) => {
       dispatch({ type: 'patchGame', patch: { paused: true } });
@@ -1385,16 +1384,16 @@ export function GameProvider({ children }: PropsWithChildren) {
 
   const withCurrentPlayer = useCallback(
     async (event: CurrentPlayerAckEvent) => {
-      if (!canSendServerAction()) return;
+      if (!canSendServerAction()) return false;
       const roomId =
         stateRef.current.game?.roomId ?? stateRef.current.currentRoom?.id;
       if (!roomId) {
         dispatch({ type: 'error', message: { key: 'game.playerUnknown' } });
-        return;
+        return false;
       }
 
       const actionKey = `${event}:${roomId}`;
-      if (pendingAckActionsRef.current.has(actionKey)) return;
+      if (pendingAckActionsRef.current.has(actionKey)) return false;
       pendingAckActionsRef.current.add(actionKey);
 
       try {
@@ -1406,6 +1405,7 @@ export function GameProvider({ children }: PropsWithChildren) {
             message: response.error ?? { key: 'game.actionFailed' },
           });
         }
+        return response.success;
       } finally {
         pendingAckActionsRef.current.delete(actionKey);
       }
@@ -1422,7 +1422,7 @@ export function GameProvider({ children }: PropsWithChildren) {
   }, [withCurrentPlayer]);
 
   const startGame = useCallback(() => {
-    void withCurrentPlayer('start-game');
+    return withCurrentPlayer('start-game');
   }, [withCurrentPlayer]);
 
   const confirmRoundResults = useCallback(() => {

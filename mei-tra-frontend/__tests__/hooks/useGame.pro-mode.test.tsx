@@ -13,6 +13,7 @@ const mockSocket = {
   }),
   off: jest.fn((event: string) => mockHandlers.delete(event)),
   emit: jest.fn(),
+  timeout: jest.fn(),
 };
 const mockSound = jest.fn();
 const mockTranslate = (key: string, values?: Record<string, unknown>) =>
@@ -205,5 +206,41 @@ describe('useGame open result', () => {
       message: 'openInvalid:teamBlack',
       type: 'error',
     });
+  });
+});
+
+
+describe('useGame rematch', () => {
+  beforeEach(() => {
+    mockHandlers.clear();
+    sessionStorage.clear();
+    mockSocket.emit.mockClear();
+    mockSocket.timeout.mockReturnValue(mockSocket);
+  });
+
+  it('keeps room identity after completion, clears the result on a new start and deduplicates starts', async () => {
+    const { result } = renderHook(() => useGame());
+    sessionStorage.setItem('roomId', 'pro-room');
+    act(() => mockHandlers.get('game-state')?.(snapshot(false)));
+    act(() => mockHandlers.get('game-over')?.({
+      winner: 'Team 1', winningTeam: 1,
+      finalScores: { 0: { play: 0, total: 0 }, 1: { play: 5, total: 5 } },
+    }));
+    expect(result.current.gameResult).not.toBeNull();
+    expect(sessionStorage.getItem('roomId')).toBe('pro-room');
+    let ack!: (error: Error | null, response: { success: boolean }) => void;
+    mockSocket.emit.mockImplementation((event, _payload, callback) => {
+      if (event === 'start-game') ack = callback;
+    });
+    const first = result.current.startGame();
+    const second = result.current.startGame();
+    expect(await second).toBe(false);
+    expect(mockSocket.emit.mock.calls.filter(([event]) => event === 'start-game')).toHaveLength(1);
+    ack(null, { success: true });
+    expect(await first).toBe(true);
+    act(() => mockHandlers.get('game-started')?.({
+      players: snapshot(false).players, pointsToWin: 5, gameMode: 'pro', firstTurnRevealEnabled: false,
+    }));
+    expect(result.current.gameResult).toBeNull();
   });
 });

@@ -7,7 +7,6 @@ import type {
   GameState,
   Team,
 } from '../../types/game.types';
-import { RoomStatus } from '../../types/room.types';
 import { createGame } from './chombo-game.fixture';
 
 const seat = (seatId: string, team: Team, hand: string[]): DomainPlayer => ({
@@ -443,10 +442,7 @@ describe('DeclareOpenUseCase', () => {
           resetDelayMs: 5000,
         });
         expect(result.delayedEvents).toBeUndefined();
-        expect(fixture.updateRoomStatus).toHaveBeenCalledWith(
-          'room-1',
-          RoomStatus.FINISHED,
-        );
+        expect(fixture.updateRoomStatus).not.toHaveBeenCalled();
       } finally {
         await fixture.module.close();
       }

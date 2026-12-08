@@ -7,11 +7,10 @@ import type {
 } from '@contracts/game';
 import { GameStateService } from '../../services/game-state.service';
 import { IGameEventLogService } from '../../services/interfaces/game-event-log.service.interface';
-import { IRoomService } from '../../services/interfaces/room-service.interface';
 import { IScoreService } from '../../services/interfaces/score-service.interface';
 import { GameState, Team } from '../../types/game.types';
 import { asSeatId } from '../../types/identity.types';
-import { Room, RoomStatus } from '../../types/room.types';
+import { Room } from '../../types/room.types';
 import { GameOverInstruction } from '../interfaces/complete-field.use-case.interface';
 import { GatewayEvent } from '../interfaces/gateway-event.interface';
 import { resolveTransportPlayers } from './player-resolution.helper';
@@ -27,7 +26,6 @@ interface RoundEndParams {
   roomGameState: GameStateService;
   state: GameState;
   room: Room | null;
-  roomService: IRoomService;
   gameEventLogService?: IGameEventLogService;
 }
 
@@ -91,13 +89,7 @@ export function completeRoundAfterChombo(
 }
 
 async function endRound(
-  {
-    roomId,
-    roomGameState,
-    state,
-    roomService,
-    gameEventLogService,
-  }: RoundEndParams,
+  { roomId, roomGameState, state, gameEventLogService }: RoundEndParams,
   declaringTeam: Team | null,
   settlement: RoundSettlement,
 ): Promise<RoundCompletion> {
@@ -165,7 +157,7 @@ async function endRound(
       },
     });
 
-    await roomService.updateRoomStatus(roomId, RoomStatus.FINISHED);
+    // Saving the completed match also marks the room finished atomically.
     await roomGameState.saveState();
 
     return {

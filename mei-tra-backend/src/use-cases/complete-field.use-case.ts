@@ -206,7 +206,6 @@ export class CompleteFieldUseCase implements ICompleteFieldUseCase {
         roomGameState,
         state,
         room,
-        roomService: this.roomService,
         scoreService: this.scoreService,
         gameEventLogService: this.gameEventLogService,
       });

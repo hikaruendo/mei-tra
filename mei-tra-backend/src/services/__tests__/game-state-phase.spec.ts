@@ -67,6 +67,48 @@ describe('GameStateService phase transitions', () => {
     expect(service.getState().matchId).not.toBe(firstId);
   });
 
+  it('resets the completed match without changing its held snapshot or the seats', () => {
+    seatFourPlayers();
+    service.startGame();
+    const previous = service.getState();
+    previous.gameOver = {
+      winningTeam: 0,
+      winner: 'Team 0',
+      finalScores: previous.teamScores,
+    };
+    previous.teamScores[0].total = 17;
+    previous.roundNumber = 8;
+    previous.version = 125;
+    previous.pointsToWin = 5;
+    previous.playState!.negriCard = 'A♠';
+    previous.players[0].hasBroken = true;
+    const before = JSON.parse(JSON.stringify(previous)) as unknown;
+
+    service.startGame();
+
+    const fresh = service.getState();
+    expect(fresh.matchId).not.toBe(previous.matchId);
+    expect(fresh.version).toBe(125);
+    expect(fresh.pointsToWin).toBe(5);
+    expect(fresh.roundNumber).toBe(1);
+    expect(fresh.teamScores).toEqual({
+      0: { play: 0, total: 0 },
+      1: { play: 0, total: 0 },
+    });
+    expect(fresh.gameOver).toBeNull();
+    expect(fresh.roundSettlement).toBeNull();
+    expect(fresh.playState?.negriCard).toBeNull();
+    expect(fresh.players.map((p) => [p.seatId, p.team])).toEqual(
+      previous.players.map((p) => [p.seatId, p.team]),
+    );
+    expect(
+      fresh.players.every(
+        (p) => p.hand.length === 10 && !p.hasBroken && !p.isPasser,
+      ),
+    ).toBe(true);
+    expect(JSON.parse(JSON.stringify(previous))).toEqual(before);
+  });
+
   it('keeps the ranking identity through later rounds and redeals', async () => {
     seatFourPlayers();
     service.startGame();

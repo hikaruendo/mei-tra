@@ -427,6 +427,10 @@
       "points": "{score} pt",
       "tapToSkip": "タップでスキップ",
       "toRooms": "ルーム一覧へ",
+      "rematch": "同じ部屋で再戦",
+      "startingRematch": "再戦を開始中…",
+      "waitingForHost": "ホストの再戦開始を待っています。",
+      "rematchFailed": "再戦を開始できませんでした。接続を確認して、もう一度お試しください。",
       "com": "(COM)",
       "guestPrompt": "ゲストプレイ中です。アカウント登録すると、この戦績を残せます。",
       "guestPromptCta": "アカウント登録"

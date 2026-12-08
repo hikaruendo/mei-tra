@@ -585,6 +585,7 @@ describe('GameProvider realtime resync safety', () => {
       await flushPromises();
     });
     mockPlaySoundEffect.mockClear();
+    mockRoomStorage.clear.mockClear();
 
     await act(async () => {
       mockSocket.trigger('game-over', payload);
@@ -597,6 +598,7 @@ describe('GameProvider realtime resync safety', () => {
       teams: [{ team: 0, total: 5 }, { team: 1, total: 3 }],
     });
     expect(mockPlaySoundEffect.mock.calls).toEqual([['victory']]);
+    expect(mockRoomStorage.clear).not.toHaveBeenCalled();
 
     await act(async () => {
       mockSocket.trigger('back-to-lobby');

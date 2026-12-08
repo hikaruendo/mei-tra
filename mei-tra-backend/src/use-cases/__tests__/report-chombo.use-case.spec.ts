@@ -211,7 +211,7 @@ describe('Chombo report adjudication from room state', () => {
     );
     expect(result.delayedEvents).toBeUndefined();
     expect(state.teamScores[1].total).toBe(12);
-    expect(fixture.updateRoomStatus).toHaveBeenCalledWith('room-1', 'finished');
+    expect(fixture.updateRoomStatus).not.toHaveBeenCalled();
   });
 
   it('rejects reports once the game is over', async () => {

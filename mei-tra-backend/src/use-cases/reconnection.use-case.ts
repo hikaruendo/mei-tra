@@ -3,17 +3,17 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { IRoomService } from '../services/interfaces/room-service.interface';
 import { IGameStateService } from '../services/interfaces/game-state-service.interface';
 import { GameStateService } from '../services/game-state.service';
-import { RoomPlayer, RoomStatus } from '../types/room.types';
+import { RoomPlayer } from '../types/room.types';
 import { AuthenticatedUser } from '../types/user.types';
 import {
   resolvePlayerByActorId,
   resolveTransportPlayers,
 } from './helpers/player-resolution.helper';
-import { DomainPlayer, GamePhase, Team } from '../types/game.types';
+import { DomainPlayer, GameState, Team } from '../types/game.types';
 import { RoomMembershipService } from '../services/room-membership.service';
 import { asSeatId, type SeatId } from '../types/identity.types';
 import { resolveCurrentSeatId } from '../domain/current-turn';
-import { hasStartedGamePhase } from '../domain/game-phase';
+import { resolveRoomLifecycle } from '../domain/room-lifecycle';
 import { maskHandForViewer } from '../adapters/player-adapters';
 import type { GameStatePayload } from '@contracts/game';
 import {
@@ -112,7 +112,7 @@ export class ReconnectionUseCase {
       const roomGameState = await this.roomService.getRoomGameState(roomId);
 
       const state = roomGameState.getState();
-      const isActiveGame = this.isActiveGame(room, state.gamePhase);
+      const isActiveGame = this.isActiveGame(room, state);
 
       if (!isActiveGame) {
         try {
@@ -335,7 +335,7 @@ export class ReconnectionUseCase {
       const roomGameState = await this.roomService.getRoomGameState(roomId);
 
       const state = roomGameState.getState();
-      const isActiveGame = this.isActiveGame(room, state.gamePhase);
+      const isActiveGame = this.isActiveGame(room, state);
       if (!isActiveGame) {
         return null;
       }
@@ -379,7 +379,7 @@ export class ReconnectionUseCase {
       }
       const roomGameState = await this.roomService.getRoomGameState(roomId);
       const state = roomGameState.getState();
-      const isActiveGame = this.isActiveGame(room, state.gamePhase);
+      const isActiveGame = this.isActiveGame(room, state);
       if (isActiveGame) {
         return null;
       }
@@ -439,12 +439,12 @@ export class ReconnectionUseCase {
     return linkedPlayer?.isCOM ? null : linkedPlayer;
   }
 
-  private isActiveGame(room: ActiveRoom, gamePhase: GamePhase): boolean {
-    return (
-      (room.status === RoomStatus.PLAYING ||
-        room.status === RoomStatus.FINISHED) &&
-      hasStartedGamePhase(gamePhase)
-    );
+  private isActiveGame(
+    room: ActiveRoom,
+    state: Pick<GameState, 'gamePhase' | 'gameOver'>,
+  ): boolean {
+    const lifecycle = resolveRoomLifecycle(room, state);
+    return lifecycle === 'playing' || lifecycle === 'finished';
   }
 
   private buildActiveGameSnapshot(

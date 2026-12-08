@@ -107,8 +107,6 @@ export const useRoom = (options: UseRoomOptions = {}) => {
         const updatedRoom = nextRooms.find(r => r.id === targetRoomId);
         if (updatedRoom) {
           setCurrentRoom(updatedRoom);
-        } else if (storedRoomId === targetRoomId) {
-          clearStoredRoomState();
         }
       }
     };

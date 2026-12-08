@@ -202,6 +202,8 @@ export default function RoomScreen() {
         {gameResult ? (
           <GameResultExperience
             result={gameResult}
+            onRematch={isHost && !game?.isSpectator ? startGame : undefined}
+            waitingForHost={!isHost && !game?.isSpectator}
             showTableBackdrop={Boolean(game)}
             onClose={() => {
               // leaveRoom reads the room before closeGameResult clears it.

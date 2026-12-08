@@ -708,6 +708,10 @@
     "points": "{score} pt",
     "tapToSkip": "Tap to skip",
     "toRooms": "Back to rooms",
+    "rematch": "Play again in this room",
+    "startingRematch": "Starting a new match…",
+    "waitingForHost": "Waiting for the host to start another match.",
+    "rematchFailed": "Could not start another match. Check your connection and try again.",
     "com": "(COM)"
   },
   "appUpdate": {

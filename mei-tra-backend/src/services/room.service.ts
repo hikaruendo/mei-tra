@@ -19,7 +19,7 @@ import { UserGameStatsService } from './user-game-stats.service';
 import { ComSessionService } from './com-session.service';
 import { SeatRestorationService } from './seat-restoration.service';
 import { RoomJoinService } from './room-join.service';
-import { hasStartedGamePhase } from '../domain/game-phase';
+import { resolveRoomLifecycle } from '../domain/room-lifecycle';
 import { PlayerConnectionState, SessionUser } from '../types/session.types';
 import { RoomMembershipService } from './room-membership.service';
 import {
@@ -420,17 +420,10 @@ export class RoomService implements IRoomService, OnModuleDestroy {
         : undefined);
 
     // ゲーム中かどうかで分岐:
-    // room.status が正しく PLAYING に更新されていない場合（WAITING→PLAYING遷移が
-    // RoomStatus の状態機械では READY を経由する必要があり、直接遷移できないケース）でも
-    // 対局フェーズも確認する。復元された待機部屋の waiting は開始済みに含めない。
-    const isGameStarted =
-      room.status === RoomStatus.PLAYING ||
-      hasStartedGamePhase(gameState.getState().gamePhase);
-
-    const isGameInProgress =
-      isGameStarted &&
-      room.status !== RoomStatus.FINISHED &&
-      !gameState.getState().gameOver;
+    // Use the same waiting/playing/finished decision as start and reconnect.
+    const lifecycle = resolveRoomLifecycle(room, gameState.getState());
+    const isGameStarted = lifecycle === 'playing' || lifecycle === 'finished';
+    const isGameInProgress = lifecycle === 'playing';
 
     if (isGameStarted) {
       const state = gameState.getState();
@@ -688,10 +681,7 @@ export class RoomService implements IRoomService, OnModuleDestroy {
 
     const updatedRoom = await this.updateRoom(roomId, { status });
     await this.updateRoomActivity(roomId);
-    if (
-      updatedRoom &&
-      (status === RoomStatus.FINISHED || status === RoomStatus.ABANDONED)
-    ) {
+    if (updatedRoom && status === RoomStatus.ABANDONED) {
       try {
         await this.roomMembershipService.releaseRoom(roomId);
       } catch (error) {

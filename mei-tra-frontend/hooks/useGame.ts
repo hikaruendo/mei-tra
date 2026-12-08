@@ -43,6 +43,7 @@ import type {
   GamePlayerJoinedPayload,
   RoomSyncPayload,
 } from '@contracts/room';
+import type { GatewayAck } from '@contracts/socket';
 import { useSocket } from './useSocket';
 import { useAuth } from './useAuth';
 import {
@@ -1092,8 +1093,7 @@ export const useGame = () => {
         setGamePhase(null);
         setTeamScores(createEmptyTeamScores());
 
-        // ゲーム終了後、古いroomIdでの再接続ループを防ぐ
-        sessionStorage.removeItem('roomId');
+        // Keep room identity for result reconnection and same-room rematches.
 
         // Keep ref set until the next game starts (game-started handler clears it)
       },
@@ -1389,10 +1389,26 @@ export const useGame = () => {
     user?.id,
   ]);
 
-  const startGame = () => {
+  const pendingStartRef = useRef(false);
+  const startGame = async (): Promise<boolean> => {
     const selfSeatId = getCurrentUserSeatId();
-    if (!currentRoomId || !selfSeatId) return;
-    socket?.emit('start-game', { roomId: currentRoomId });
+    if (!socket?.connected || !currentRoomId || !selfSeatId || pendingStartRef.current) {
+      return false;
+    }
+    pendingStartRef.current = true;
+    try {
+      return await new Promise<boolean>((resolve) => {
+        socket.timeout(15_000).emit(
+          'start-game',
+          { roomId: currentRoomId },
+          (error: Error | null, response?: GatewayAck) => {
+            resolve(!error && response?.success === true);
+          },
+        );
+      });
+    } finally {
+      pendingStartRef.current = false;
+    }
   };
 
   const removePlayerFromRoom = (targetSeatId: string) => {

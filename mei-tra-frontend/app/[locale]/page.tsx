@@ -190,6 +190,8 @@ export default function Home() {
         {gameResult && (
           <GameResultExperience
             result={gameResult}
+            onRematch={isHost && !isSpectator ? startGame : undefined}
+            waitingForHost={!isHost && !isSpectator}
             onClose={handleResultClose}
             onRegister={user?.isAnonymous ? () => {
               handleLeaveRoom();

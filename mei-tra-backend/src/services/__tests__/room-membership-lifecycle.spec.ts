@@ -226,4 +226,18 @@ describe('RoomService active membership lifecycle', () => {
 
     expect(membershipService.releaseRoom).toHaveBeenCalledWith('room-1');
   });
+  it('retains current memberships after completion so the room can be reused', async () => {
+    jest.spyOn(service, 'getRoom').mockResolvedValue({
+      ...room,
+      status: RoomStatus.PLAYING,
+    });
+    roomRepository.update.mockResolvedValue({
+      ...room,
+      status: RoomStatus.FINISHED,
+    });
+    await expect(
+      service.updateRoomStatus('room-1', RoomStatus.FINISHED),
+    ).resolves.toBe(true);
+    expect(membershipService.releaseRoom).not.toHaveBeenCalled();
+  });
 });

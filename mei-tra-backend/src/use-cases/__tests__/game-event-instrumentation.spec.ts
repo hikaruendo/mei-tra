@@ -39,7 +39,7 @@ describe('Game event instrumentation', () => {
           teamScores: { 0: { play: 0, total: 0 }, 1: { play: 0, total: 0 } },
           currentSeatId: asSeatId('host-1'),
           currentPlayerIndex: 0,
-          gamePhase: 'blow',
+          gamePhase: 'waiting',
           roundNumber: 1,
           blowState: { currentBlowIndex: 0 },
         }),

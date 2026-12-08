@@ -2,7 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { GameStatePayload } from '@contracts/game';
 import { IRoomService } from '../services/interfaces/room-service.interface';
 import { toDomainPlayer } from '../adapters/player-adapters';
-import { Room, RoomStatus } from '../types/room.types';
+import { Room } from '../types/room.types';
 import {
   IWatchRoomUseCase,
   WatchRoomRequest,
@@ -11,7 +11,7 @@ import {
 import { resolveTransportPlayers } from './helpers/player-resolution.helper';
 import { asSeatId } from '../types/identity.types';
 import { resolveCurrentSeatId } from '../domain/current-turn';
-import { hasStartedGamePhase } from '../domain/game-phase';
+import { resolveRoomLifecycle } from '../domain/room-lifecycle';
 import {
   toBlowStateContract,
   toCompletedFieldContract,
@@ -68,9 +68,8 @@ export class WatchRoomUseCase implements IWatchRoomUseCase {
   ): Promise<GameStatePayload | null> {
     const roomGameState = await this.roomService.getRoomGameState(room.id);
     const state = roomGameState.getState();
-    const isActive =
-      room.status === RoomStatus.PLAYING ||
-      hasStartedGamePhase(state.gamePhase);
+    const lifecycle = resolveRoomLifecycle(room, state);
+    const isActive = lifecycle === 'playing' || lifecycle === 'finished';
 
     if (!isActive) {
       return null;

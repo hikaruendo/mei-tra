@@ -95,4 +95,28 @@ describe('GameResultExperience', () => {
     expect(trigger).toHaveFocus();
     trigger.remove();
   });
+  it('starts one rematch at a time and permits retry after a failed acknowledgement', async () => {
+    mockReducedMotion(true);
+    let complete!: (success: boolean) => void;
+    const onRematch = jest.fn(() => new Promise<boolean>(resolve => { complete = resolve; }));
+    render(<GameResultExperience result={result} onClose={jest.fn()} onRematch={onRematch} />);
+    fireEvent.click(screen.getByRole('button', { name: 'rematch' }));
+    expect(screen.getByRole('button', { name: 'startingRematch' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'toRooms' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'startingRematch' }));
+    expect(onRematch).toHaveBeenCalledTimes(1);
+    await act(async () => complete(false));
+    expect(screen.getByRole('alert')).toHaveTextContent('rematchFailed');
+    fireEvent.click(screen.getByRole('button', { name: 'rematch' }));
+    expect(onRematch).toHaveBeenCalledTimes(2);
+    await act(async () => complete(true));
+  });
+
+  it('shows the host wait message without a start control for other seated players', () => {
+    mockReducedMotion(true);
+    render(<GameResultExperience result={result} onClose={jest.fn()} waitingForHost />);
+    expect(screen.getByRole('status')).toHaveTextContent('waitingForHost');
+    expect(screen.queryByRole('button', { name: 'rematch' })).not.toBeInTheDocument();
+  });
+
 });

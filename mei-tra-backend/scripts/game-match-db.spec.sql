@@ -57,16 +57,26 @@ do $$begin
  assert (select status='completed' and completed_at is not null from public.game_matches where id='50000003-0000-4000-8000-000000000001'),'result not canonical';
  assert not exists(select 1 from public.game_states where state_data ? 'rankingMatchId' or state_data ? 'matchId'),'match UUID duplicated inside JSON';
 end $$;
-select public.reset_room_match('40000001-0000-4000-8000-000000000001');
-do $$declare loaded jsonb;begin
- loaded:=public.load_room_game_state('40000001-0000-4000-8000-000000000001');
- assert loaded#>>'{gameState,game_phase}'='waiting','rematch waiting phase not projected';
- assert loaded#>>'{gameState,match_id}' is null,'rematch waiting room loaded previous match';
- assert (select status='completed' from public.game_matches where id='50000003-0000-4000-8000-000000000001'),'reset changed completed match';
+-- A direct rematch must retain the completed match and current memberships.
+create temporary table finished_snapshot as
+select to_jsonb(s) state, (select jsonb_agg(to_jsonb(p) order by p.id) from public.game_match_participants p where p.match_id=s.match_id) participants
+from public.game_states s where match_id='50000003-0000-4000-8000-000000000001';
+do $$begin
+ assert (select status='finished' from public.rooms where id='40000001-0000-4000-8000-000000000001'),'completion did not finish room atomically';
 end $$;
 select public.atomic_update_game_state('40000001-0000-4000-8000-000000000001','{"playerStates":{},"gameOver":null}',
- '{"matchId":"50000004-0000-4000-8000-000000000001","gamePhase":"blow"}',(select roster_version from public.rooms where id='40000001-0000-4000-8000-000000000001'));
+ '{"matchId":"50000004-0000-4000-8000-000000000001","gamePhase":"blow","roundNumber":1,"teamScores":{"0":{"play":0,"total":0},"1":{"play":0,"total":0}}}',(select roster_version from public.rooms where id='40000001-0000-4000-8000-000000000001'));
 do $$declare other_actor uuid;begin
+ assert (select status='playing' from public.rooms where id='40000001-0000-4000-8000-000000000001'),'rematch did not start room atomically';
+ assert (select to_jsonb(s)=(select state from finished_snapshot) from public.game_states s where match_id='50000003-0000-4000-8000-000000000001'),'rematch mutated previous game state';
+ assert (select jsonb_agg(to_jsonb(p) order by p.id)=(select participants from finished_snapshot) from public.game_match_participants p where match_id='50000003-0000-4000-8000-000000000001'),'rematch mutated previous participants';
+ assert (select not (state_data ? 'agari') from public.game_states where match_id='50000004-0000-4000-8000-000000000001'),'rematch inherited prior optional JSON';
+ assert (select version=0 and round_number=1 and (team_scores#>>'{0,total}')::int=0 from public.game_states where match_id='50000004-0000-4000-8000-000000000001'),'rematch did not start fresh';
+ begin
+  perform public.atomic_update_game_state('40000001-0000-4000-8000-000000000001','{}',jsonb_build_object('matchId',gen_random_uuid(),'gamePhase','blow'),0);
+  raise exception 'duplicate start accepted';
+ exception when sqlstate 'PT409' then null;end;
+
  select id into other_actor from public.game_match_participants where match_id='50000003-0000-4000-8000-000000000001' limit 1;
  begin
   update public.game_history set actor_participant_id=other_actor where match_id='50000004-0000-4000-8000-000000000001';

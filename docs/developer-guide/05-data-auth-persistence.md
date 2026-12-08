@@ -248,7 +248,7 @@ migration を時系列で見ると、システムの進化が分かりやすい�
 
 加えて enum, index, updated_at trigger, RLS policy があります。ここがゲーム persistence の最初の核です。
 
-`game_states` は対局開始時に作り、`match_id` を主キーにします。待機中は席と部屋だけを保存します。`game_history` の正本は対局ごとのコミット済み状態フレームで、公開replay APIはその中の操作注釈だけを返し、非公開の手札スナップショットを返しません。
+`game_states` は対局開始時に作り、`match_id` を主キーにします。 終了後は同じ部屋・席・チームを保持し、ホストが `start-game` で再戦できます。初回開始と再戦の判定は `resolveRoomLifecycle`、開始は `StartGameUseCase` を使います。`atomic_update_game_state` が新しい `game_matches.id` と `game_states.match_id` を作成し、`rooms.status` を `playing` に更新します。終了時も同じRPCで `game_matches.status` と `rooms.status` を確定し、過去の対局は更新しません。`ROOM_REMATCH_ENABLED=false` で再戦開始だけを停止できます。待機中は席と部屋だけを保存します。`game_history` の正本は対局ごとのコミット済み状態フレームで、公開replay APIはその中の操作注釈だけを返し、非公開の手札スナップショットを返しません。
 
 `game_states` は relation fully normalized ではなく、`state_data` JSONB を含む state snapshot 型です。`game_history` の操作注釈には `game_started`、`blow_declared`、`card_played`、`field_completed`、`game_over` などを時系列で残します。read-side もあり、backend の `summary` / `replay` endpoint と frontend の audit page は非公開状態を除いたRPCの投影を使います。
 

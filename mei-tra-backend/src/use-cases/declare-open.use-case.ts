@@ -123,7 +123,6 @@ export class DeclareOpenUseCase implements IDeclareOpenUseCase {
       roomGameState,
       state,
       room,
-      roomService: this.roomService,
       scoreService: this.scoreService,
       gameEventLogService: this.gameEventLogService,
       remainingFieldsWinnerTeam: player.team,
@@ -185,7 +184,6 @@ export class DeclareOpenUseCase implements IDeclareOpenUseCase {
     const completion = await completeRoundAfterChombo(
       {
         ...params,
-        roomService: this.roomService,
         gameEventLogService: this.gameEventLogService,
       },
       {

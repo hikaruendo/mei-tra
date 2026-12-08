@@ -33,7 +33,7 @@
 }
 .revealCard h1 {
   margin: 10px 0;
-  color: var(--mt-accent);
+  color: var(--mt-accent-strong);
   font-family: Georgia, serif;
   font-size: clamp(
     calc(3rem * var(--mt-font-scale)),
@@ -57,7 +57,6 @@
   font-size: 3rem;
 }
 .loser .revealCard {
-  opacity: 0.82;
   filter: saturate(0.65);
 }
 .spectator .revealCard h1 {
@@ -68,18 +67,14 @@
   border: 1px solid var(--mt-accent);
   border-radius: 24px;
   outline: none;
-  background: linear-gradient(
-    145deg,
-    rgba(255, 255, 255, 0.055),
-    rgba(0, 0, 0, 0.2)
-  );
+  background: var(--mt-surface-raised);
   box-shadow:
-    0 28px 80px rgba(0, 0, 0, 0.5),
+    var(--mt-shadow-panel),
     inset 0 0 0 4px rgba(182, 143, 57, 0.08);
   animation: panelIn 380ms ease-out both;
 }
 .panel header > span {
-  color: var(--mt-accent);
+  color: var(--mt-text-secondary);
   font-size: 0.75rem;
   letter-spacing: 0.28em;
 }
@@ -94,7 +89,7 @@
 }
 .headline {
   margin: 0 0 24px;
-  color: var(--mt-accent);
+  color: var(--mt-text-primary);
   font-weight: 700;
 }
 .teams {
@@ -105,7 +100,7 @@
   padding: 18px;
   border: 1px solid var(--mt-border-hairline);
   border-radius: 16px;
-  background: rgba(0, 0, 0, 0.18);
+  background: var(--mt-surface-raised-2);
   text-align: left;
 }
 .champion {
@@ -122,12 +117,12 @@
   margin: 4px 0 10px;
 }
 .teamHeading strong {
-  color: var(--mt-accent);
+  color: var(--mt-text-primary);
   font-size: 1.35rem;
   white-space: nowrap;
 }
 .badge {
-  color: var(--mt-accent);
+  color: var(--mt-accent-strong);
   font-size: 0.7rem;
   letter-spacing: 0.14em;
 }
@@ -154,7 +149,7 @@
   place-items: center;
   border: 1px solid var(--mt-accent);
   border-radius: 50%;
-  color: var(--mt-accent);
+  color: var(--mt-text-primary);
   font-family: Georgia, serif;
 }
 .closeButton {
@@ -168,6 +163,27 @@
   font: inherit;
   font-weight: 700;
   cursor: pointer;
+}
+.closeButton:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+.secondaryButton {
+  margin-top: 10px;
+  border: 1px solid var(--mt-border-hairline);
+  color: var(--mt-text-primary);
+  background: transparent;
+}
+:global(html[data-theme='light']) .overlay {
+  --mt-btn-primary-bg: var(--mt-accent-strong);
+  --mt-btn-primary-bg-hover: var(--mt-accent-strong);
+}
+:global(html[data-theme='light']) .vignette {
+  box-shadow: inset 0 0 140px rgba(35, 40, 31, 0.12);
+}
+:global(html[data-theme='light']) .revealCard h1 {
+  color: var(--mt-text-primary);
+  text-shadow: none;
 }
 .suit {
   --angle: calc(var(--i) * 45deg);

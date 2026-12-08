@@ -217,12 +217,16 @@ begin
  select * into m from public.game_matches where id=mid for update;
  if not found then
   if exists(select 1 from public.game_matches where room_id=p_room_id and status='in_progress') then raise exception 'room_already_has_active_match' using errcode='PT409';end if;
+  if not exists(select 1 from public.rooms where id=p_room_id and status in ('waiting','ready','finished')) then raise exception 'room_cannot_start_match' using errcode='PT409';end if;
   insert into public.game_matches(id,room_id,mode,status,ranking_eligible,validation_status)
   select mid,r.id,coalesce(r.settings->>'gameMode','normal'),'in_progress',
     (select count(*)=4 and count(distinct user_id)=4 and bool_and(not is_com and user_id is not null) from public.room_players where room_id=r.id),'pending'
   from public.rooms r where r.id=p_room_id returning * into m;
   update public.game_matches set archive_operation='upload',next_attempt_at=now() where id=mid;
   perform meitra_private.sync_match_participants(mid,true);
+  update public.rooms set status='playing',last_activity_at=now() where id=p_room_id;
+  -- A new match must not inherit optional JSON fields from the finished match.
+  curr.state_data:='{}'::jsonb;
  elsif m.room_id is distinct from p_room_id then raise exception 'match_belongs_to_other_room' using errcode='PT422';
  elsif m.status<>'in_progress' then
   update public.rooms set roster_version=roster_version+1 where id=p_room_id;
@@ -247,7 +251,7 @@ begin
   -- Completion must not replace pending opt-out/erasure work with an upload.
   update public.game_matches set status='completed',completed_at=now(),winning_team=(patch#>>'{gameOver,winningTeam}')::smallint,
    archive_operation=coalesce(archive_operation,'upload'),next_attempt_at=now() where id=mid;
-  update public.rooms set roster_version=(select version from public.game_states where match_id=mid) where id=p_room_id;
+  update public.rooms set status='finished',last_activity_at=now(),roster_version=(select version from public.game_states where match_id=mid) where id=p_room_id;
   update public.game_match_participants p set forfeited=true where p.match_id=mid and p.started_match and p.user_id is not null
    and not exists(select 1 from public.room_players rp where rp.room_id=p_room_id and rp.user_id=p.user_id and rp.team=p.team);
   update public.game_match_participants set left_at=now() where match_id=mid and left_at is null;
