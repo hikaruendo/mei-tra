@@ -268,6 +268,8 @@ Vercel のダッシュボードで、プロジェクトの Production Deployment
 
 JavaScript だけの変更は EAS Update で配信しているので、`eas update:rollback` で戻せます。対話式で、前に出した update をもう一度出すか、ビルドに入っている版に戻すかを選びます。ストアに出したネイティブのビルドは取り消せません。危ない新機能は、サーバー側で止められる形で出します（`.claude/rules/review.md`）。
 
+`Mobile CI`は`package.json`の検査用コマンド（`lint`・`lint:ci`・`typecheck`・`test`・`check:architecture`）だけの差分をネイティブ変更に含めません。install・prebuild・EASのビルド用フックは比較対象です。依存関係・バージョン・アプリ設定・ロックファイル・ネイティブコードの差分があればOTAを停止します。手動配信では`publish_production=true`と、未配信分の起点となる祖先コミット`update_base_sha`を指定できます。判定の起点を省略すると直前コミットを使います。
+
 ## 8. Fly.io 運用モデル
 
 ### 8.1 `fly.toml`
