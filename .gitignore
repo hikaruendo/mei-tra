@@ -7,3 +7,4 @@ dist/
 .serena/
 .codex/
 mei-tra-frontend/demo-storage-state.json
+.vercel

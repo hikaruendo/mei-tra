@@ -22,6 +22,11 @@ on:
       - 'package-lock.json'
       - '.github/workflows/mobile-ci.yml'
   workflow_dispatch:
+    inputs:
+      publish_production:
+        description: 品質検証後に本番OTAを公開する
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -178,7 +183,7 @@ jobs:
       - platform-exports
     # The changes job is skipped on push. Spell out the needed results so that
     # skip does not carry over to this job through the default success() check.
-    if: ${{ !cancelled() && needs.quality.result == 'success' && needs.platform-exports.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    if: ${{ !cancelled() && needs.quality.result == 'success' && needs.platform-exports.result == 'success' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.publish_production) && vars.MOBILE_PRODUCTION_UPDATES_PAUSED != 'true' }}
     runs-on: ubuntu-latest
     environment:
       name: mobile-production
