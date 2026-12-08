@@ -45,29 +45,40 @@ describe('GameStateService phase transitions', () => {
     }));
   };
 
+  it('keeps held snapshots tied to the saved frame when a new match starts at v0', async () => {
+    seatFourPlayers();
+    service.startGame();
+    const held = service.getState();
+    held.version = 7; // waiting roster concurrency version
+    repository.update.mockResolvedValue({ ...held, version: 0 });
+    await service.saveState();
+    expect(held.version).toBe(0);
+    expect(service.getState().version).toBe(0);
+  });
+
   it('creates a fresh ranking identity for each game', () => {
     seatFourPlayers();
     service.startGame();
-    const firstId = service.getState().rankingMatchId;
+    const firstId = service.getState().matchId;
     expect(firstId).toMatch(/^[0-9a-f-]{36}$/);
 
     service.getState().gamePhase = 'waiting';
     service.startGame();
-    expect(service.getState().rankingMatchId).not.toBe(firstId);
+    expect(service.getState().matchId).not.toBe(firstId);
   });
 
   it('keeps the ranking identity through later rounds and redeals', async () => {
     seatFourPlayers();
     service.startGame();
-    const matchId = service.getState().rankingMatchId;
+    const matchId = service.getState().matchId;
 
     service.resetRoundState();
-    expect(service.getState().rankingMatchId).toBe(matchId);
+    expect(service.getState().matchId).toBe(matchId);
 
     await service.saveState();
     expect(repository.update).toHaveBeenLastCalledWith(
       'room-1',
-      expect.objectContaining({ rankingMatchId: matchId }),
+      expect.objectContaining({ matchId: matchId }),
       expect.any(Number),
     );
   });

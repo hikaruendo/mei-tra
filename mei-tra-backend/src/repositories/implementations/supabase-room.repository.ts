@@ -33,8 +33,14 @@ type RoomPlayerRow = Omit<
   is_ready: boolean;
   joined_at: string;
 };
-type GameParticipantRow =
-  Database['public']['Tables']['game_participants']['Row'];
+type GameParticipantRow = {
+  room_id: string;
+  seat_id: string;
+  user_id: string | null;
+  player_name_snapshot: string;
+  team_snapshot: number | null;
+  joined_at: string;
+};
 
 interface CreatedRoomWithHostSeat {
   room: RoomRow;
@@ -231,13 +237,20 @@ export class SupabaseRoomRepository implements IRoomRepository {
     limit: number,
   ): Promise<Room[]> {
     try {
+      const { data, error: matchError } = await this.supabase.rpc(
+        'find_finished_match_room_ids',
+        { p_user_id: userId, p_limit: limit },
+      );
+      if (matchError) throw matchError;
+      if (!Array.isArray(data) || data.some((id) => typeof id !== 'string'))
+        throw new Error('Invalid finished match room projection');
+      const ids = data as string[];
+      if (!ids.length) return [];
       const { data: roomsData, error } = await this.supabase
         .from('rooms')
-        .select(
-          '*, game_participants!game_participants_room_id_fkey!inner(user_id)',
-        )
+        .select('*')
+        .in('id', ids)
         .eq('status', RoomStatus.FINISHED)
-        .eq('game_participants.user_id', userId)
         .order('last_activity_at', { ascending: false })
         .limit(limit);
 
@@ -258,27 +271,28 @@ export class SupabaseRoomRepository implements IRoomRepository {
   }
 
   async findGameParticipants(roomId: string): Promise<GameParticipant[]> {
-    const { data, error } = await this.supabase
-      .from('game_participants')
-      .select('*')
-      .eq('room_id', roomId)
-      .order('joined_at', { ascending: true });
+    const { data, error } = await this.supabase.rpc(
+      'read_room_match_participants',
+      { p_room_id: roomId },
+    );
 
     if (error) {
       throw new Error(`Failed to fetch game participants: ${error.message}`);
     }
 
-    return ((data ?? []) as GameParticipantRow[]).map((participant) => ({
-      roomId: participant.room_id,
-      seatId: asSeatId(participant.seat_id),
-      userId: participant.user_id,
-      playerName: participant.player_name_snapshot,
-      team:
-        participant.team_snapshot === 0 || participant.team_snapshot === 1
-          ? participant.team_snapshot
-          : null,
-      joinedAt: new Date(participant.joined_at),
-    }));
+    return ((data ?? []) as unknown as GameParticipantRow[]).map(
+      (participant) => ({
+        roomId: participant.room_id,
+        seatId: asSeatId(participant.seat_id),
+        userId: participant.user_id,
+        playerName: participant.player_name_snapshot,
+        team:
+          participant.team_snapshot === 0 || participant.team_snapshot === 1
+            ? participant.team_snapshot
+            : null,
+        joinedAt: new Date(participant.joined_at),
+      }),
+    );
   }
 
   async updateStatus(roomId: string, status: RoomStatus): Promise<boolean> {

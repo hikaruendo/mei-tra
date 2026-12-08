@@ -48,6 +48,7 @@ export const DEFAULT_USER_PREFERENCES: UserPreferences = {
   startPlayerAnimation: true,
   cardDesign: 'standard',
   handSortDirection: 'strong-right',
+  gameLogLearningEnabled: true,
 };
 
 export function isThemePreference(value: unknown): value is UserPreferences['theme'] {
@@ -70,6 +71,7 @@ export function normalizeUserPreferences(
   preferences?: Partial<UserPreferences> | null,
 ): UserPreferences {
   return {
+    gameLogLearningEnabled: preferences?.gameLogLearningEnabled !== false,
     notifications:
       typeof preferences?.notifications === 'boolean'
         ? preferences.notifications

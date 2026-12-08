@@ -105,6 +105,15 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: Require the coordinated match storage cutover
+        env:
+          CUTOVER_COMPLETED: ${{ vars.GAME_MATCH_CUTOVER_COMPLETED }}
+        run: |
+          if [ "$CUTOVER_COMPLETED" != 'true' ]; then
+            echo '::error::Stop writers, back up and apply the reviewed game-match cutover before enabling deployment. See docs/architecture/game-log-archive.md.'
+            exit 1
+          fi
+
       - name: Set up Fly.io CLI
         uses: superfly/flyctl-actions/setup-flyctl@master
 

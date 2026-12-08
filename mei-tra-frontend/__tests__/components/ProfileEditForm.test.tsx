@@ -20,7 +20,7 @@ const profile: UserProfile = {
   id: 'viewer', username: 'viewer', displayName: 'Viewer',
   createdAt: new Date(), updatedAt: new Date(), lastSeenAt: new Date(),
   gamesPlayed: 0, gamesWon: 0, totalScore: 0,
-  preferences: { notifications: true, sound: false, theme: 'dark', fontSize: 'large', startPlayerAnimation: false, handSortDirection: 'strong-right' },
+  preferences: { gameLogLearningEnabled: true, notifications: true, sound: false, theme: 'dark', fontSize: 'large', startPlayerAnimation: false, handSortDirection: 'strong-right' },
 };
 
 beforeEach(() => jest.clearAllMocks());

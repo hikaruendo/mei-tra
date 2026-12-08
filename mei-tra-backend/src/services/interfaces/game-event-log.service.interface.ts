@@ -14,7 +14,13 @@ export interface LogGameEventInput {
   actorSeatId?: SeatId | null;
   state?: Pick<
     GameState,
-    'players' | 'currentSeatId' | 'gamePhase' | 'roundNumber' | 'teamScores'
+    | 'matchId'
+    | 'version'
+    | 'players'
+    | 'currentSeatId'
+    | 'gamePhase'
+    | 'roundNumber'
+    | 'teamScores'
   >;
   actionData?: Record<string, unknown>;
 }

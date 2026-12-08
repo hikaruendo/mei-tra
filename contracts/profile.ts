@@ -21,6 +21,8 @@ export type CardDesign = 'standard' | 'densho';
 export type TransportTheme = 'light' | 'dark';
 
 export interface TransportUserPreferences {
+  /** Omitted profiles default to enabled; not an affirmative consent record. */
+  gameLogLearningEnabled?: boolean;
   notifications: boolean;
   sound: boolean;
   theme: TransportTheme;

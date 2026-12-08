@@ -336,6 +336,16 @@ export function ProfileEditForm({ profile, onSave, onCancel }: ProfileEditFormPr
       </div>
 
       <div className={styles.formSection}>
+        <label className={styles.checkboxLabel}>
+          <input type="checkbox" name="preferences.gameLogLearningEnabled"
+            checked={formData.preferences.gameLogLearningEnabled !== false}
+            onChange={handleInputChange} disabled={isSaving} className={styles.checkbox} />
+          <span className={styles.checkboxText}>{t('gameLogLearning')}</span>
+        </label>
+        <p>{t('gameLogLearningHint')}</p>
+      </div>
+
+      <div className={styles.formSection}>
         <CardDesignPicker
           value={formData.preferences.cardDesign ?? 'standard'}
           disabled={isSaving}

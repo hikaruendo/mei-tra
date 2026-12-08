@@ -200,7 +200,10 @@ Supabase Auth の canonical user は `auth.users` です。一方、このアプ
 - room metadata: `rooms`
 - canonical seat identity / team / ready / occupant: `room_players`
 - host seat: `rooms.host_seat_id`
-- current turn seat: `game_states.current_seat_id`
+- current turn participant: `game_states.current_participant_id`（`match_id` と同じ対局の参加期間を参照し、seat indexから現在の席を導出）
+- all matches/results/archive progress: `game_matches`
+- match control intervals: `game_match_participants`
+- waiting/closed roster concurrency: `rooms.roster_version`
 - player gameplay state: `game_states.state_data.playerStates`
 - socket 接続情報: `GameStateService` / `PlayerConnectionManager` 内の memory state
 - runtime: room ごとの `GameStateService`
@@ -245,7 +248,9 @@ migration を時系列で見ると、システムの進化が分かりやすい�
 
 加えて enum, index, updated_at trigger, RLS policy があります。ここがゲーム persistence の最初の核です。
 
-`game_states` は relation fully normalized ではなく、`state_data` JSONB を含む state snapshot 型である点が重要です。現在の backend はこれに加えて `game_history` を補助的 action log として使っており、snapshot だけでは追いづらい `game_started`、`blow_declared`、`card_played`、`field_completed`、`game_over` などを時系列で残します。read-side もあり、backend の `summary` / `replay` endpoint と frontend の audit page はこの `game_history` を直接使います。
+`game_states` は対局開始時に作り、`match_id` を主キーにします。待機中は席と部屋だけを保存します。`game_history` の正本は対局ごとのコミット済み状態フレームで、公開replay APIはその中の操作注釈だけを返し、非公開の手札スナップショットを返しません。
+
+`game_states` は relation fully normalized ではなく、`state_data` JSONB を含む state snapshot 型です。`game_history` の操作注釈には `game_started`、`blow_declared`、`card_played`、`field_completed`、`game_over` などを時系列で残します。read-side もあり、backend の `summary` / `replay` endpoint と frontend の audit page は非公開状態を除いたRPCの投影を使います。
 
 ### 6.2 `20250913083109_add_user_authentication.sql`
 
@@ -296,7 +301,7 @@ profile は現在も進化中の schema です。
 
 ### 7.1 room と room players
 
-room metadata は `rooms`、canonical seat と占有者情報は `room_players` にあります。`room_players.id` が部屋削除まで不変の席 UUID です。認証アカウントは nullable な `user_id` で席を占有し、COM 化や再接続では席行を入れ替えません。`SupabaseRoomRepository` は対象 room 群の player rows をまとめて取得し、memory 上で group 化して `Room` を構築します。ロスター変更は `persist_room_roster_atomic()` が席行を削除・再作成せず、`room_players`、`rooms.host_seat_id`、`game_states.current_seat_id`、membership を一つの transaction で更新します。
+room metadata は `rooms`、canonical seat と占有者情報は `room_players` にあります。`room_players.id` が部屋削除まで不変の席 UUID です。認証アカウントは nullable な `user_id` で席を占有し、COM 化や再接続では席行を入れ替えません。`SupabaseRoomRepository` は対象 room 群の player rows をまとめて取得し、memory 上で group 化して `Room` を構築します。ロスター変更は `persist_room_roster_atomic()` が席行を削除・再作成せず、`room_players`、`rooms.host_seat_id`、`game_states.current_participant_id`、membership を一つの transaction で更新します。
 
 room 作成は room UUID と host seat UUID を先に生成し、deferred FK を使う `create_room_with_host_seat_atomic()` で原子的に保存します。COM 置換・再接続・退出でも `seatId` は維持されるため、ゲーム状態や履歴を横断して参照置換する処理は不要です。
 
@@ -328,7 +333,7 @@ room 作成は room UUID と host seat UUID を先に生成し、deferred FK を
 
 ### 7.2 game state
 
-`game_states` は deck, agari, blowState, playState と player ごとの gameplay state を `state_data` JSONB に持ち、手番の永続 identity は `current_seat_id` に保存します。`identitySchemaVersion: 2` の `playerStates` は `seatId` を key にして hand / pass / broken flags だけを保存します。座席順は `room_players.seat_index` を正本とし、ゲーム進行で必要な index は実行時に座席順から導出します。
+`game_states` は deck, agari, blowState, playState と player ごとの gameplay state を `state_data` JSONB に持ち、手番は `(match_id, current_participant_id)` で同じ対局の参加期間に限定します。部屋内の席は参加期間のseat_indexから読み出します。`identitySchemaVersion: 2` の `playerStates` は `seatId` を key にして hand / pass / broken flags だけを保存します。座席順は `room_players.seat_index` を正本とし、ゲーム進行で必要な index は実行時に座席順から導出します。
 
 この説明が指す主なコードは次です。
 
@@ -364,7 +369,7 @@ room 作成は room UUID と host seat UUID を先に生成し、deferred FK を
 - JSON shape と TypeScript 型がずれると runtime bug になる
 - relation と JSONB を跨ぐロスター更新には transaction が必要
 
-`load_room_game_state()` で room player と game state を同じ snapshot から読み、`atomic_update_game_state()` と `persist_room_roster_atomic()` で更新します。room identity は `room_players.id`、player gameplay は `state_data.playerStates[seatId]`、current turn は `current_seat_id` の各正本だけを参照します。transport / runtimeも`seatId`を正本とします。
+`load_room_game_state()` で room player と game state を同じ snapshot から読み、`atomic_update_game_state()` と `persist_room_roster_atomic()` で更新します。room identity は `room_players.id`、player gameplay は `state_data.playerStates[seatId]`、current turn は `(match_id, current_participant_id)` の各正本だけを参照します。transport / runtimeも`seatId`を正本とします。
 
 ### 7.3 chat
 
@@ -668,7 +673,7 @@ backend は `SupabaseService` で service role key を使うため、room, game 
 
 ### 14.1 game data
 
-`20260111090000_add_cron_cleanup.sql` により、毎日 03:00 UTC に古い `game_history`, `game_states`, `room_players`, `rooms` が削除されます。
+対局の詳細ログは5分おきのGitHub ActionsからS3へ保存・再読み込み検証し、完了・中断対局の直近10件かつ30日以内だけDBに保持します。進行中・S3未検証の詳細を古さだけで削除しません。日次のDB cleanup は30日経過した対局中でない部屋を削除し、対局・未保存ログは残します。アカウント削除は先にS3削除要求を対局行へ残します。具体的な適用手順と本番未実行の項目は [対局ログの設計・運用手順](../architecture/game-log-archive.md) を参照してください。
 
 ### 14.2 social chat
 

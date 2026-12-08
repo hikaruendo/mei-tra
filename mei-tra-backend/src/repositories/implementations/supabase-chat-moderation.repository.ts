@@ -50,8 +50,8 @@ export class SupabaseChatModerationRepository
       .insert({
         reporter_id: input.reporterId,
         reported_sender_id: input.reportedSenderId,
-        message_id: input.messageId,
-        room_id: input.roomId,
+        message_id_snapshot: input.messageId,
+        chat_room_id_snapshot: input.roomId,
         content_snapshot: input.contentSnapshot,
         reason: input.reason,
       });

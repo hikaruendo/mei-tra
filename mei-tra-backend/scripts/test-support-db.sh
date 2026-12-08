@@ -12,6 +12,7 @@ cp -R supabase/migrations supabase/templates "$root/supabase/"
 port="$(node -e "const s=require('node:net').createServer();s.listen(0,'127.0.0.1',()=>{console.log(s.address().port);s.close()})")"
 perl -0pi -e "s/project_id = \"[^\"]+\"/project_id = \"support-test-$$\"/;s/port = 54322/port = $port/" "$root/supabase/config.toml"
 "${cli[@]}" db start --workdir "$root"
+bash scripts/apply-local-game-match-cutover.sh "$port"
 # An isolated local database only; never consumes a linked project or remote URL.
 psql "postgresql://postgres:postgres@127.0.0.1:$port/postgres" -X -v ON_ERROR_STOP=1 -f scripts/support-db.spec.sql
 

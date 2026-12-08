@@ -1,0 +1,28 @@
+\o /dev/null
+begin;
+insert into auth.users(id,email,is_anonymous) values
+ ('90000001-0000-4000-8000-000000000001','archive-a@example.invalid',false),
+ ('90000002-0000-4000-8000-000000000001','archive-b@example.invalid',false),
+ ('90000003-0000-4000-8000-000000000001','archive-c@example.invalid',false),
+ ('90000004-0000-4000-8000-000000000001','archive-d@example.invalid',false);
+insert into public.rooms(id,name,status,settings) values('40000009-0000-4000-8000-000000000001','legacy room','finished','{"gameMode":"normal","pointsToWin":5}');
+insert into public.room_players(id,room_id,user_id,name,team,seat_index)
+select ('2000000'||i||'-0000-4000-8000-000000000001')::uuid,'40000009-0000-4000-8000-000000000001',('9000000'||i||'-0000-4000-8000-000000000001')::uuid,'legacy player',mod(i,2),i-1 from generate_series(1,4) i;
+insert into public.ranked_matches(match_id,mode,started_at,completed_at,winning_team) values
+ ('50000001-0000-4000-8000-000000000001','normal',now()-interval '3 days',now()-interval '2 days',0),
+ ('50000002-0000-4000-8000-000000000001','normal',now()-interval '1 day',now(),1);
+insert into public.ranked_match_participants(match_id,user_id,team)
+select m.match_id,('9000000'||i||'-0000-4000-8000-000000000001')::uuid,mod(i,2) from public.ranked_matches m cross join generate_series(1,4) i;
+insert into public.game_states(room_id,state_data,game_phase,version)
+values('40000009-0000-4000-8000-000000000001','{"identitySchemaVersion":2,"rankingMatchId":"50000002-0000-4000-8000-000000000001","playerStates":{},"gameOver":{"winningTeam":1}}','round-end',3);
+insert into public.game_history(room_id,game_state_id,action_type,actor_seat_id,action_data)
+select room_id,id,'card_played','20000001-0000-4000-8000-000000000001','{"card":"A♠"}' from public.game_states;
+-- Legacy COM matches were not in ranked_matches; they must still survive cutover.
+insert into public.rooms(id,name,status,settings) values('40000020-0000-4000-8000-000000000001','legacy COM room','finished','{"gameMode":"normal","pointsToWin":5}');
+insert into public.room_players(id,room_id,user_id,name,team,is_com,seat_index)
+select ('2000002'||i||'-0000-4000-8000-000000000001')::uuid,'40000020-0000-4000-8000-000000000001',case when i=1 then '90000002-0000-4000-8000-000000000001'::uuid else null end,'legacy COM player',mod(i,2),i<>1,i-1 from generate_series(1,4) i;
+insert into public.game_states(room_id,state_data,game_phase,version)
+values('40000020-0000-4000-8000-000000000001','{"identitySchemaVersion":2,"rankingMatchId":"50000020-0000-4000-8000-000000000001","playerStates":{}}','round-end',2);
+insert into public.game_history(room_id,game_state_id,action_type,actor_seat_id,action_data)
+select room_id,id,'card_played','20000021-0000-4000-8000-000000000001','{"card":"A♠"}' from public.game_states where room_id='40000020-0000-4000-8000-000000000001';
+commit;

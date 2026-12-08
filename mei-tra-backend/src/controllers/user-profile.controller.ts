@@ -114,6 +114,15 @@ export class UserProfileController {
           HttpStatus.BAD_REQUEST,
         );
       }
+      if (
+        updateData.preferences?.gameLogLearningEnabled !== undefined &&
+        typeof updateData.preferences.gameLogLearningEnabled !== 'boolean'
+      ) {
+        throw new HttpException(
+          'Invalid learning preference',
+          HttpStatus.BAD_REQUEST,
+        );
+      }
       const updatedProfile = await this.userProfileRepository.update(
         id,
         updateData as UpdateUserProfileDto,
@@ -341,6 +350,8 @@ export class UserProfileController {
         fontSize: profile.preferences.fontSize,
         startPlayerAnimation: profile.preferences.startPlayerAnimation ?? true,
         cardDesign: profile.preferences.cardDesign,
+        gameLogLearningEnabled:
+          profile.preferences.gameLogLearningEnabled !== false,
         handSortDirection: profile.preferences.handSortDirection,
       },
     };

@@ -55,6 +55,14 @@ describe('fetchUserProfileViaApi', () => {
     });
   });
 
+  it('sends and restores an explicit training opt-out without replacing it with the default', async () => {
+    const fetchMock = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ id: 'viewer', preferences: { gameLogLearningEnabled: false } }) });
+    global.fetch = fetchMock;
+    const result = await updateUserProfileViaApi('viewer', 'token', { preferences: { gameLogLearningEnabled: false } });
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).preferences.gameLogLearningEnabled).toBe(false);
+    expect(result.preferences.gameLogLearningEnabled).toBe(false);
+  });
+
   it('surfaces backend errors without exposing database response types', async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: false,

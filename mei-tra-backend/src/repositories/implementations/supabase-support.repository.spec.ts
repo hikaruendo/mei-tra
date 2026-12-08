@@ -144,7 +144,7 @@ describe('support persistence boundary', () => {
       attemptId: 'attempt',
       messageId: 'message',
       state: 'unavailable',
-      dependencies: ['message'],
+
       expiresAt: '2090-01-01',
     });
     expect(rpc.mock.calls[0][1]).toMatchObject({

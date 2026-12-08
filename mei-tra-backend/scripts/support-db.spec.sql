@@ -91,11 +91,14 @@ end $$;
 -- without extending it when the conversation receives a newer message.
 insert into public.support_conversations(id,user_id,locale) values('22000001-0000-4000-8000-000000000001','10000001-0000-4000-8000-000000000001','en');
 insert into public.support_messages(id,conversation_id,body,expires_at) values('32000001-0000-4000-8000-000000000001','22000001-0000-4000-8000-000000000001','old source',now()-interval '1 second');
-insert into public.support_messages(id,conversation_id,body,state,answer,summary,answer_expires_at,dependencies) values('32000002-0000-4000-8000-000000000002','22000001-0000-4000-8000-000000000001','new source','answered','derived','derived',now()+interval '1 day',array['32000001-0000-4000-8000-000000000001']::uuid[]);
+insert into public.support_messages(id,conversation_id,body,state,answer,summary,answer_expires_at) values('32000002-0000-4000-8000-000000000002','22000001-0000-4000-8000-000000000001','new source','answered','derived','derived',now()+interval '1 day');
+insert into public.support_messages(id,conversation_id,body,state) values('32000003-0000-4000-8000-000000000003','22000001-0000-4000-8000-000000000001','generation in flight','running');
 select private.support_expire();
 do $$begin
  assert not exists(select 1 from public.support_messages where id='32000001-0000-4000-8000-000000000001'),'expired source retained';
  assert (select answer is null and summary is null from public.support_messages where id='32000002-0000-4000-8000-000000000002'),'derived text retained';
+ perform public.support_command('complete',null,null,jsonb_build_object('messageId','32000003-0000-4000-8000-000000000003','state','answered','answer','must not return','summary','must not return','expiresAt',now()+interval '1 day'));
+ assert (select answer is null and state='unavailable' from public.support_messages where id='32000003-0000-4000-8000-000000000003'),'deleted input resurrected an in-flight answer';
 end $$;
 -- More than the previous 50/100 cutoffs, including tied microsecond timestamps.
 delete from public.support_conversations;

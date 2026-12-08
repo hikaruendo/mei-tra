@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 
+import { GameLogNotice } from '@/components/settings/GameLogNotice';
 import { SupportWidget } from '@/components/support/SupportWidget';
 import { BrandHeader } from '@/components/ui/BrandHeader';
 import { Button } from '@/components/ui/Button';
@@ -157,6 +158,7 @@ export default function RoomsScreen() {
           />
         }
       >
+        {!activeRoomId && <GameLogNotice />}
         <View style={styles.header}>
           <View style={styles.brandWrap}>
             <BrandHeader

@@ -1,7 +1,7 @@
 import { SupabaseService } from '../../database/supabase.service';
 import { GameState } from '../../types/game.types';
 import { RoomPlayer } from '../../types/room.types';
-import { asRankingMatchId, asSeatId } from '../../types/identity.types';
+import { asMatchId, asSeatId } from '../../types/identity.types';
 import { SupabaseGameStateRepository } from './supabase-game-state.repository';
 
 describe('SupabaseGameStateRepository', () => {
@@ -505,7 +505,7 @@ describe('SupabaseGameStateRepository', () => {
     expect(state?.version).toBe(5);
   });
 
-  it('writes the state keys the ranking trigger reads', async () => {
+  it('passes canonical match identity separately from state JSON', async () => {
     const order = jest.fn().mockResolvedValue({
       data: [roomPlayerRow],
       error: null,
@@ -522,12 +522,10 @@ describe('SupabaseGameStateRepository', () => {
         from: jest.fn().mockReturnValue({ select }),
       },
     } as unknown as SupabaseService);
-    const rankingMatchId = asRankingMatchId(
-      '00000000-0000-4000-8000-000000009001',
-    );
+    const matchId = asMatchId('00000000-0000-4000-8000-000000009001');
 
     await repository.update(gameStateRow.room_id, {
-      rankingMatchId,
+      matchId,
       gameOver: {
         winner: 'Team 1',
         winningTeam: 1,
@@ -540,10 +538,14 @@ describe('SupabaseGameStateRepository', () => {
 
     const [functionName, args] = rpc.mock.calls[0] as [
       string,
-      { p_state_patch: Record<string, unknown> },
+      {
+        p_state_patch: Record<string, unknown>;
+        p_scalar_patch: Record<string, unknown>;
+      },
     ];
     expect(functionName).toBe('atomic_update_game_state');
-    expect(args.p_state_patch.rankingMatchId).toBe(rankingMatchId);
+    expect(args.p_scalar_patch.matchId).toBe(matchId);
+    expect(args.p_state_patch).not.toHaveProperty('matchId');
     expect(
       (args.p_state_patch.gameOver as { winningTeam?: number }).winningTeam,
     ).toBe(1);

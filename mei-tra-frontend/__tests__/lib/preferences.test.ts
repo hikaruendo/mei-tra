@@ -29,7 +29,13 @@ describe('preferences helpers', () => {
       startPlayerAnimation: true,
       cardDesign: 'standard',
       handSortDirection: 'strong-right',
+      gameLogLearningEnabled: true,
     });
+  });
+
+  it('defaults learning data on without overriding an explicit opt-out', () => {
+    expect(normalizeUserPreferences({}).gameLogLearningEnabled).toBe(true);
+    expect(normalizeUserPreferences({gameLogLearningEnabled:false}).gameLogLearningEnabled).toBe(false);
   });
 
   it('defaults the start player animation on and honours an explicit off', () => {

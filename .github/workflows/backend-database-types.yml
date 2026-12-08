@@ -12,6 +12,11 @@ on:
       - 'mei-tra-backend/src/types/database.generated.types.ts'
       - 'mei-tra-backend/supabase/config.toml'
       - 'mei-tra-backend/supabase/migrations/**'
+      - 'mei-tra-backend/supabase/cutovers/**'
+      - 'mei-tra-backend/scripts/apply-local-game-match-cutover.sh'
+      - 'mei-tra-backend/scripts/test-game-match*.sh'
+      - 'mei-tra-backend/scripts/game-match*.spec.sql'
+      - 'mei-tra-backend/scripts/support-db.spec.sql'
 
 jobs:
   verify-generated-types:
@@ -49,3 +54,7 @@ jobs:
       - name: Verify generated database types
         working-directory: mei-tra-backend
         run: npm run db:types:check
+
+      - name: Verify match backfill, roster concurrency, retention and privacy
+        working-directory: mei-tra-backend
+        run: npm run test:db:match-archive

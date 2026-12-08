@@ -194,7 +194,7 @@ describe('support intake and operator isolation', () => {
       expect.objectContaining({
         state: 'answered',
         answer: 'Thanks for explaining.',
-        dependencies: ['m'],
+
         actualYen: 0.0032,
       }),
     );

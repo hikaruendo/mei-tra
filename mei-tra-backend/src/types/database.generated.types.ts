@@ -101,36 +101,36 @@ export type Database = {
       };
       chat_message_reports: {
         Row: {
+          chat_room_id_snapshot: string;
           content_snapshot: string;
           created_at: string;
           id: string;
-          message_id: string;
+          message_id_snapshot: string;
           reason: string;
           reported_sender_id: string | null;
           reporter_id: string | null;
-          room_id: string;
           status: string;
         };
         Insert: {
+          chat_room_id_snapshot: string;
           content_snapshot: string;
           created_at?: string;
           id?: string;
-          message_id: string;
+          message_id_snapshot: string;
           reason: string;
           reported_sender_id?: string | null;
           reporter_id?: string | null;
-          room_id: string;
           status?: string;
         };
         Update: {
+          chat_room_id_snapshot?: string;
           content_snapshot?: string;
           created_at?: string;
           id?: string;
-          message_id?: string;
+          message_id_snapshot?: string;
           reason?: string;
           reported_sender_id?: string | null;
           reporter_id?: string | null;
-          room_id?: string;
           status?: string;
         };
         Relationships: [];
@@ -183,6 +183,7 @@ export type Database = {
       chat_rooms: {
         Row: {
           created_at: string | null;
+          game_room_id: string | null;
           id: string;
           message_ttl_hours: number;
           name: string | null;
@@ -193,6 +194,7 @@ export type Database = {
         };
         Insert: {
           created_at?: string | null;
+          game_room_id?: string | null;
           id?: string;
           message_ttl_hours?: number;
           name?: string | null;
@@ -203,6 +205,7 @@ export type Database = {
         };
         Update: {
           created_at?: string | null;
+          game_room_id?: string | null;
           id?: string;
           message_ttl_hours?: number;
           name?: string | null;
@@ -211,7 +214,15 @@ export type Database = {
           updated_at?: string | null;
           visibility?: Database['public']['Enums']['chat_room_visibility'];
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: 'chat_rooms_game_room_id_fkey';
+            columns: ['game_room_id'];
+            isOneToOne: true;
+            referencedRelation: 'rooms';
+            referencedColumns: ['id'];
+          },
+        ];
       };
       chat_user_blocks: {
         Row: {
@@ -235,91 +246,155 @@ export type Database = {
         Row: {
           action_data: Json | null;
           action_type: string;
-          actor_key_snapshot: string | null;
-          actor_seat_id: string | null;
-          game_state_id: string | null;
+          actor_participant_id: string | null;
           id: string;
-          room_id: string | null;
+          match_id: string | null;
+          sequence_no: number | null;
           timestamp: string | null;
         };
         Insert: {
           action_data?: Json | null;
           action_type: string;
-          actor_key_snapshot?: string | null;
-          actor_seat_id?: string | null;
-          game_state_id?: string | null;
+          actor_participant_id?: string | null;
           id?: string;
-          room_id?: string | null;
+          match_id?: string | null;
+          sequence_no?: number | null;
           timestamp?: string | null;
         };
         Update: {
           action_data?: Json | null;
           action_type?: string;
-          actor_key_snapshot?: string | null;
-          actor_seat_id?: string | null;
-          game_state_id?: string | null;
+          actor_participant_id?: string | null;
           id?: string;
-          room_id?: string | null;
+          match_id?: string | null;
+          sequence_no?: number | null;
           timestamp?: string | null;
         };
         Relationships: [
           {
-            foreignKeyName: 'game_history_actor_seat_same_room_fkey';
-            columns: ['room_id', 'actor_seat_id'];
+            foreignKeyName: 'game_history_match_id_fkey';
+            columns: ['match_id'];
             isOneToOne: false;
-            referencedRelation: 'room_players';
-            referencedColumns: ['room_id', 'id'];
-          },
-          {
-            foreignKeyName: 'game_history_game_state_id_fkey';
-            columns: ['game_state_id'];
-            isOneToOne: false;
-            referencedRelation: 'game_states';
+            referencedRelation: 'game_matches';
             referencedColumns: ['id'];
           },
           {
-            foreignKeyName: 'game_history_room_id_fkey';
-            columns: ['room_id'];
+            foreignKeyName: 'history_actor_same_match';
+            columns: ['match_id', 'actor_participant_id'];
             isOneToOne: false;
-            referencedRelation: 'rooms';
-            referencedColumns: ['id'];
+            referencedRelation: 'game_match_participants';
+            referencedColumns: ['match_id', 'id'];
           },
         ];
       };
-      game_participants: {
+      game_match_participants: {
         Row: {
-          created_at: string;
+          controller_type: string;
+          forfeited: boolean;
           id: string;
           joined_at: string;
-          player_name_snapshot: string;
-          room_id: string;
-          seat_id: string;
-          team_snapshot: number | null;
+          left_at: string | null;
+          match_id: string;
+          seat_index: number | null;
+          started_match: boolean;
+          team: number;
           user_id: string | null;
         };
         Insert: {
-          created_at?: string;
+          controller_type?: string;
+          forfeited?: boolean;
           id?: string;
           joined_at?: string;
-          player_name_snapshot: string;
-          room_id: string;
-          seat_id: string;
-          team_snapshot?: number | null;
+          left_at?: string | null;
+          match_id: string;
+          seat_index?: number | null;
+          started_match?: boolean;
+          team: number;
           user_id?: string | null;
         };
         Update: {
-          created_at?: string;
+          controller_type?: string;
+          forfeited?: boolean;
           id?: string;
           joined_at?: string;
-          player_name_snapshot?: string;
-          room_id?: string;
-          seat_id?: string;
-          team_snapshot?: number | null;
+          left_at?: string | null;
+          match_id?: string;
+          seat_index?: number | null;
+          started_match?: boolean;
+          team?: number;
           user_id?: string | null;
         };
         Relationships: [
           {
-            foreignKeyName: 'game_participants_room_id_fkey';
+            foreignKeyName: 'ranked_match_participants_match_id_fkey';
+            columns: ['match_id'];
+            isOneToOne: false;
+            referencedRelation: 'game_matches';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      game_matches: {
+        Row: {
+          archive_deleted_at: string | null;
+          archive_operation: string | null;
+          archive_revision: number;
+          archived_through_seq: number;
+          attempt_count: number;
+          completed_at: string | null;
+          id: string;
+          lease_until: string | null;
+          mode: string;
+          next_attempt_at: string | null;
+          pending_to_seq: number | null;
+          ranking_eligible: boolean;
+          room_id: string | null;
+          started_at: string;
+          status: string;
+          validation_status: string;
+          winning_team: number | null;
+        };
+        Insert: {
+          archive_deleted_at?: string | null;
+          archive_operation?: string | null;
+          archive_revision?: number;
+          archived_through_seq?: number;
+          attempt_count?: number;
+          completed_at?: string | null;
+          id: string;
+          lease_until?: string | null;
+          mode: string;
+          next_attempt_at?: string | null;
+          pending_to_seq?: number | null;
+          ranking_eligible?: boolean;
+          room_id?: string | null;
+          started_at?: string;
+          status?: string;
+          validation_status?: string;
+          winning_team?: number | null;
+        };
+        Update: {
+          archive_deleted_at?: string | null;
+          archive_operation?: string | null;
+          archive_revision?: number;
+          archived_through_seq?: number;
+          attempt_count?: number;
+          completed_at?: string | null;
+          id?: string;
+          lease_until?: string | null;
+          mode?: string;
+          next_attempt_at?: string | null;
+          pending_to_seq?: number | null;
+          ranking_eligible?: boolean;
+          room_id?: string | null;
+          started_at?: string;
+          status?: string;
+          validation_status?: string;
+          winning_team?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'game_matches_room_id_fkey';
             columns: ['room_id'];
             isOneToOne: false;
             referencedRelation: 'rooms';
@@ -330,11 +405,10 @@ export type Database = {
       game_states: {
         Row: {
           created_at: string | null;
-          current_seat_id: string | null;
+          current_participant_id: string | null;
           game_phase: Database['public']['Enums']['game_phase'] | null;
-          id: string;
+          match_id: string;
           points_to_win: number | null;
-          room_id: string | null;
           round_number: number | null;
           state_data: Json;
           team_score_records: Json | null;
@@ -344,11 +418,10 @@ export type Database = {
         };
         Insert: {
           created_at?: string | null;
-          current_seat_id?: string | null;
+          current_participant_id?: string | null;
           game_phase?: Database['public']['Enums']['game_phase'] | null;
-          id?: string;
+          match_id: string;
           points_to_win?: number | null;
-          room_id?: string | null;
           round_number?: number | null;
           state_data?: Json;
           team_score_records?: Json | null;
@@ -358,11 +431,10 @@ export type Database = {
         };
         Update: {
           created_at?: string | null;
-          current_seat_id?: string | null;
+          current_participant_id?: string | null;
           game_phase?: Database['public']['Enums']['game_phase'] | null;
-          id?: string;
+          match_id?: string;
           points_to_win?: number | null;
-          room_id?: string | null;
           round_number?: number | null;
           state_data?: Json;
           team_score_records?: Json | null;
@@ -372,17 +444,17 @@ export type Database = {
         };
         Relationships: [
           {
-            foreignKeyName: 'game_states_current_seat_same_room_fkey';
-            columns: ['room_id', 'current_seat_id'];
+            foreignKeyName: 'game_states_match_id_current_participant_id_fkey';
+            columns: ['match_id', 'current_participant_id'];
             isOneToOne: false;
-            referencedRelation: 'room_players';
-            referencedColumns: ['room_id', 'id'];
+            referencedRelation: 'game_match_participants';
+            referencedColumns: ['match_id', 'id'];
           },
           {
-            foreignKeyName: 'game_states_room_id_fkey';
-            columns: ['room_id'];
+            foreignKeyName: 'game_states_match_id_fkey';
+            columns: ['match_id'];
             isOneToOne: true;
-            referencedRelation: 'rooms';
+            referencedRelation: 'game_matches';
             referencedColumns: ['id'];
           },
         ];
@@ -485,59 +557,6 @@ export type Database = {
           platform?: string;
           updated_at?: string;
           user_id?: string;
-        };
-        Relationships: [];
-      };
-      ranked_match_participants: {
-        Row: {
-          forfeited: boolean;
-          match_id: string;
-          team: number;
-          user_id: string;
-        };
-        Insert: {
-          forfeited?: boolean;
-          match_id: string;
-          team: number;
-          user_id: string;
-        };
-        Update: {
-          forfeited?: boolean;
-          match_id?: string;
-          team?: number;
-          user_id?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: 'ranked_match_participants_match_id_fkey';
-            columns: ['match_id'];
-            isOneToOne: false;
-            referencedRelation: 'ranked_matches';
-            referencedColumns: ['match_id'];
-          },
-        ];
-      };
-      ranked_matches: {
-        Row: {
-          completed_at: string | null;
-          match_id: string;
-          mode: string;
-          started_at: string;
-          winning_team: number | null;
-        };
-        Insert: {
-          completed_at?: string | null;
-          match_id: string;
-          mode: string;
-          started_at?: string;
-          winning_team?: number | null;
-        };
-        Update: {
-          completed_at?: string | null;
-          match_id?: string;
-          mode?: string;
-          started_at?: string;
-          winning_team?: number | null;
         };
         Relationships: [];
       };
@@ -667,6 +686,7 @@ export type Database = {
           id: string;
           last_activity_at: string | null;
           name: string;
+          roster_version: number;
           settings: Json;
           status: Database['public']['Enums']['room_status'];
           updated_at: string | null;
@@ -677,6 +697,7 @@ export type Database = {
           id?: string;
           last_activity_at?: string | null;
           name: string;
+          roster_version?: number;
           settings?: Json;
           status?: Database['public']['Enums']['room_status'];
           updated_at?: string | null;
@@ -687,6 +708,7 @@ export type Database = {
           id?: string;
           last_activity_at?: string | null;
           name?: string;
+          roster_version?: number;
           settings?: Json;
           status?: Database['public']['Enums']['room_status'];
           updated_at?: string | null;
@@ -786,7 +808,6 @@ export type Database = {
           context: Json;
           conversation_id: string;
           created_at: string;
-          dependencies: string[];
           expires_at: string;
           id: string;
           seq: number;
@@ -800,7 +821,6 @@ export type Database = {
           context?: Json;
           conversation_id: string;
           created_at?: string;
-          dependencies?: string[];
           expires_at?: string;
           id: string;
           seq?: never;
@@ -814,7 +834,6 @@ export type Database = {
           context?: Json;
           conversation_id?: string;
           created_at?: string;
-          dependencies?: string[];
           expires_at?: string;
           id?: string;
           seq?: never;
@@ -834,21 +853,18 @@ export type Database = {
       support_settings: {
         Row: {
           paused: boolean;
-          pilot_ids: string[];
           provider: string;
           rollout: string;
           singleton: boolean;
         };
         Insert: {
           paused?: boolean;
-          pilot_ids?: string[];
           provider?: string;
           rollout?: string;
           singleton?: boolean;
         };
         Update: {
           paused?: boolean;
-          pilot_ids?: string[];
           provider?: string;
           rollout?: string;
           singleton?: boolean;
@@ -864,6 +880,7 @@ export type Database = {
           games_played: number | null;
           games_won: number | null;
           id: string;
+          is_support_pilot: boolean;
           last_seen_at: string | null;
           preferences: Json | null;
           total_score: number | null;
@@ -878,6 +895,7 @@ export type Database = {
           games_played?: number | null;
           games_won?: number | null;
           id: string;
+          is_support_pilot?: boolean;
           last_seen_at?: string | null;
           preferences?: Json | null;
           total_score?: number | null;
@@ -892,6 +910,7 @@ export type Database = {
           games_played?: number | null;
           games_won?: number | null;
           id?: string;
+          is_support_pilot?: boolean;
           last_seen_at?: string | null;
           preferences?: Json | null;
           total_score?: number | null;
@@ -905,8 +924,20 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      abandon_room_match: { Args: { p_room_id: string }; Returns: undefined };
       anonymize_account_references: {
         Args: { p_user_id: string };
+        Returns: Json;
+      };
+      append_match_event: {
+        Args: {
+          p_action?: string;
+          p_actor_seat_id?: string;
+          p_data?: Json;
+          p_match_id?: string;
+          p_room_id: string;
+          p_sequence_no?: number;
+        };
         Returns: Json;
       };
       atomic_update_game_state: {
@@ -922,6 +953,7 @@ export type Database = {
         Args: { p_transition_id: string; p_user_id: string };
         Returns: boolean;
       };
+      claim_game_archive: { Args: never; Returns: Json };
       claim_push_receipts: {
         Args: { p_limit: number; p_lock_seconds: number; p_worker_id: string };
         Returns: {
@@ -983,6 +1015,18 @@ export type Database = {
         };
         Returns: Json;
       };
+      fail_game_archive: {
+        Args: { p_match_id: string; p_revision: number };
+        Returns: undefined;
+      };
+      find_finished_match_room_ids: {
+        Args: { p_limit?: number; p_user_id: string };
+        Returns: Json;
+      };
+      finish_game_archive: {
+        Args: { p_match_id: string; p_revision: number; p_validation: string };
+        Returns: boolean;
+      };
       finish_room_membership_timeout: {
         Args: {
           p_expected_version: number;
@@ -993,9 +1037,21 @@ export type Database = {
         };
         Returns: Json;
       };
+      game_archive_lease_valid: {
+        Args: { p_match_id: string; p_revision: number };
+        Returns: boolean;
+      };
       get_win_rate_leaderboard: {
         Args: { p_mode: string; p_viewer_id: string };
         Returns: Json;
+      };
+      list_game_training_candidates: {
+        Args: { p_after?: string; p_limit?: number };
+        Returns: {
+          archive_revision: number;
+          match_id: string;
+          through_seq: number;
+        }[];
       };
       load_room_game_state: { Args: { p_room_id: string }; Returns: Json };
       mark_account_deletion_started: {
@@ -1022,6 +1078,16 @@ export type Database = {
           p_scalar_patch?: Json;
           p_state_patch?: Json;
         };
+        Returns: Json;
+      };
+      prune_archived_game_details: { Args: never; Returns: number };
+      read_game_archive_payload: {
+        Args: { p_match_id: string; p_revision: number };
+        Returns: Json;
+      };
+      read_room_game_events: { Args: { p_room_id: string }; Returns: Json };
+      read_room_match_participants: {
+        Args: { p_room_id: string };
         Returns: Json;
       };
       release_room_membership: {
@@ -1061,6 +1127,7 @@ export type Database = {
         Args: { p_seat_id: string; p_transition_id: string; p_user_id: string };
         Returns: Json;
       };
+      reset_room_match: { Args: { p_room_id: string }; Returns: undefined };
       start_room_membership_timeout: {
         Args: {
           p_expected_version: number;

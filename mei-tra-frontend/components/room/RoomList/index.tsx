@@ -3,6 +3,7 @@ import { useTranslations } from 'next-intl';
 import { useRoom } from '@/hooks/useRoom';
 import { useBackendStatus } from '@/hooks/useBackendStatus';
 import { useAuth } from '@/hooks/useAuth';
+import { GameLogNotice } from '@/components/profile/GameLogNotice';
 import { SupportWidget } from '@/components/support/SupportWidget';
 import { RoomStatus } from '@/types/room.types';
 import type { GameMode } from '@contracts/room';
@@ -119,6 +120,7 @@ export const RoomList: React.FC<RoomListProps> = ({
 
   return (
     <div className={styles.container}>
+      <GameLogNotice />
       <section className={`${styles.panel} ${styles.createPanel}`} aria-labelledby="room-create-title">
         <h2 id="room-create-title" className={styles.sectionTitle}>{t('room.create')}</h2>
         <form onSubmit={(event) => { event.preventDefault(); void handleCreateRoom('normal'); }} className={styles.createForm}>

@@ -45,7 +45,6 @@ export interface SupportClaimOptions extends SupportGenerationAvailability {
 export type SupportCompletion = {
   attemptId: string;
   messageId: string;
-  dependencies: string[];
   expiresAt: string;
 } & (
   | { state: 'answered'; answer: string; summary: string; actualYen: number }

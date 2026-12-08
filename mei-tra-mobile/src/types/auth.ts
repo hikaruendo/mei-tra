@@ -10,6 +10,7 @@ export interface MobileUserProfile extends Pick<UserProfileDto, 'gamesPlayed' | 
   startPlayerAnimation: boolean;
   cardDesign?: CardDesign;
   handSortDirection?: HandSortDirection;
+  gameLogLearningEnabled?: boolean;
 }
 
 export interface MobileAuthUser {

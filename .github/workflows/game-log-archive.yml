@@ -1,0 +1,40 @@
+name: Archive private game logs
+on:
+  schedule:
+    - cron: '2-59/5 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: game-log-archive
+  cancel-in-progress: false
+jobs:
+  archive:
+    if: vars.GAME_LOG_ARCHIVE_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mei-tra-backend/package-lock.json
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.GAME_LOG_ARCHIVE_ROLE_ARN }}
+          aws-region: ${{ vars.GAME_LOG_ARCHIVE_REGION }}
+          role-session-name: meitra-game-log-archive
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: mei-tra-backend
+      - name: Archive and verify a bounded batch
+        working-directory: mei-tra-backend
+        env:
+          GAME_LOG_ARCHIVE_ENABLED: 'true'
+          SUPABASE_URL: ${{ secrets.GAME_LOG_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.GAME_LOG_SUPABASE_SERVICE_ROLE_KEY }}
+          GAME_LOG_ARCHIVE_BUCKET: ${{ vars.GAME_LOG_ARCHIVE_BUCKET }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          GAME_LOG_ARCHIVE_ALERT_FROM: ${{ vars.GAME_LOG_ARCHIVE_ALERT_FROM }}
+        run: npm run archive:run

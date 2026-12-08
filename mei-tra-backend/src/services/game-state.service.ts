@@ -27,7 +27,7 @@ import {
 } from '../adapters/player-adapters';
 import { RoomPlayer } from '../types/room.types';
 import { RosterMembershipMutation } from '../types/room-membership.types';
-import { asRankingMatchId, asSeatId } from '../types/identity.types';
+import { asMatchId, asSeatId } from '../types/identity.types';
 import type { SeatId } from '../types/identity.types';
 import {
   resolveCurrentPlayer,
@@ -70,7 +70,7 @@ export class GameStateService implements IGameStateService {
   private initializeState(pointsToWin: number = 10): void {
     this.state = {
       version: 0,
-      rankingMatchId: null,
+      matchId: null,
       identitySchemaVersion: 2,
       players: [],
       deck: [],
@@ -266,9 +266,17 @@ export class GameStateService implements IGameStateService {
   }
 
   async saveState(): Promise<void> {
-    this.state = await this.enqueuePersistence(() =>
-      this.stateManager.saveState(this.roomId, this.state),
-    );
+    this.state = await this.enqueuePersistence(async () => {
+      const committed = this.state;
+      const persisted = await this.stateManager.saveState(
+        this.roomId,
+        committed,
+      );
+      // Event callers hold getState() references across saveState(). Keep that
+      // snapshot tied to the exact committed frame, including a new match's v0.
+      committed.version = persisted.version;
+      return persisted;
+    });
   }
 
   async persistRoster(
@@ -529,15 +537,19 @@ export class GameStateService implements IGameStateService {
     this.initializeState();
 
     // Clear persisted state
-    await this.enqueuePersistence(() =>
-      this.stateManager.resetState(this.roomId, this.state),
-    );
+    await this.enqueuePersistence(async () => {
+      const persisted = await this.stateManager.resetState(
+        this.roomId,
+        this.state,
+      );
+      if (persisted) this.state.version = persisted.version;
+    });
   }
 
   resetRoundState(): void {
     // Keep the current players, scores, and game settings
     const version = this.state.version;
-    const rankingMatchId = this.state.rankingMatchId;
+    const matchId = this.state.matchId;
     const players = [...this.state.players];
     const teamScores = { ...this.state.teamScores };
     const teamScoreRecords = { ...this.state.teamScoreRecords };
@@ -548,7 +560,7 @@ export class GameStateService implements IGameStateService {
 
     // Restore players and scores
     this.state.version = version;
-    this.state.rankingMatchId = rankingMatchId;
+    this.state.matchId = matchId;
     this.state.players = players;
     this.state.teamScores = teamScores;
     this.state.teamScoreRecords = teamScoreRecords;
@@ -574,7 +586,7 @@ export class GameStateService implements IGameStateService {
     this.transitionPhase('blow');
     let state = this.getState();
     // The database takes this match's participants when this ID is first saved.
-    state.rankingMatchId = asRankingMatchId(randomUUID());
+    state.matchId = asMatchId(randomUUID());
     state.gameOver = null;
 
     // Initialize game state

@@ -2,14 +2,12 @@ import { asSeatId } from '../../types/identity.types';
 /* eslint-disable @typescript-eslint/no-unsafe-assignment */
 
 import { CreateRoomUseCase } from '../create-room.use-case';
-import { ChatService } from '../../services/chat.service';
 import { IRoomService } from '../../services/interfaces/room-service.interface';
 import { Room, RoomPlayer, RoomStatus } from '../../types/room.types';
 
 describe('CreateRoomUseCase', () => {
   let createRoomUseCase: CreateRoomUseCase;
   let roomService: jest.Mocked<IRoomService>;
-  let chatService: jest.Mocked<ChatService>;
 
   const roomId = 'game-room-123';
   const userId = 'user-123';
@@ -78,18 +76,10 @@ describe('CreateRoomUseCase', () => {
       initCOMPlaceholders: jest.fn().mockResolvedValue(undefined),
     } as jest.Mocked<IRoomService>;
 
-    chatService = {
-      createRoom: jest.fn().mockResolvedValue({}),
-      postMessage: jest.fn(),
-      listMessages: jest.fn(),
-      getRoom: jest.fn(),
-      listRooms: jest.fn(),
-    } as unknown as jest.Mocked<ChatService>;
-
-    createRoomUseCase = new CreateRoomUseCase(roomService, chatService);
+    createRoomUseCase = new CreateRoomUseCase(roomService);
   });
 
-  it('creates the room, joins the host, initializes COM placeholders, and creates chat room', async () => {
+  it('creates the room, joins the host, initializes COM placeholders, using the atomically created room/chat', async () => {
     const result = await createRoomUseCase.execute({
       roomName: 'Test Game Room',
       pointsToWin: 10,
@@ -117,21 +107,14 @@ describe('CreateRoomUseCase', () => {
       }),
     );
     expect(roomService.initCOMPlaceholders).toHaveBeenCalledWith(roomId);
-    expect(chatService.createRoom).toHaveBeenCalledWith(
-      expect.objectContaining({
-        id: roomId,
-        scope: 'table',
-        name: 'Game: Test Game Room',
-        ownerId: userId,
-      }),
-    );
     expect(result.data?.room).toEqual(updatedRoom);
     expect(result.data?.hostPlayer).toEqual(hostPlayer);
   });
 
-  it('still succeeds when chat room creation fails', async () => {
-    chatService.createRoom.mockRejectedValueOnce(new Error('chat failed'));
-
+  it('does not publish a room when atomic room/chat creation fails', async () => {
+    roomService.createNewRoom.mockRejectedValueOnce(
+      new Error('chat storage failed'),
+    );
     const result = await createRoomUseCase.execute({
       roomName: 'Test Game Room',
       pointsToWin: 10,
@@ -139,9 +122,8 @@ describe('CreateRoomUseCase', () => {
       socketId: 'socket-1',
       authenticatedUser: { id: userId, isAnonymous: false, profile: {} as any },
     });
-
-    expect(result.success).toBe(true);
-    expect(result.data?.room.id).toBe(roomId);
+    expect(result.success).toBe(false);
+    expect(roomService.joinRoom).not.toHaveBeenCalled();
   });
 
   it('cleans up the room and reservation when the host cannot join', async () => {

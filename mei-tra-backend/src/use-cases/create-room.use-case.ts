@@ -1,34 +1,20 @@
-import { Injectable, Logger, Inject, Optional } from '@nestjs/common';
+import { Injectable, Logger, Inject } from '@nestjs/common';
 import { IRoomService } from '../services/interfaces/room-service.interface';
 import {
   CreateRoomRequest,
   CreateRoomResponse,
   ICreateRoomUseCase,
 } from './interfaces/create-room.use-case.interface';
-import { ChatService } from '../services/chat.service';
 import { SessionUser } from '../types/session.types';
 import { ActiveRoomMembershipConflictError } from '../types/room-membership.types';
 import { isGameMode } from '../types/room.types';
 
-type ChatRoomCreator = {
-  createRoom(
-    request: Parameters<ChatService['createRoom']>[0],
-  ): Promise<unknown>;
-};
-
 @Injectable()
 export class CreateRoomUseCase implements ICreateRoomUseCase {
   private readonly logger = new Logger(CreateRoomUseCase.name);
-  private readonly chatRoomService: ChatRoomCreator;
-
   constructor(
     @Inject('IRoomService') private readonly roomService: IRoomService,
-    @Optional() chatService?: ChatService,
-  ) {
-    this.chatRoomService = chatService ?? {
-      createRoom: () => Promise.resolve(undefined),
-    };
-  }
+  ) {}
 
   async execute(request: CreateRoomRequest): Promise<CreateRoomResponse> {
     let createdRoomId: string | null = null;
@@ -110,20 +96,7 @@ export class CreateRoomUseCase implements ICreateRoomUseCase {
         };
       }
 
-      try {
-        await this.chatRoomService.createRoom({
-          id: room.id,
-          scope: 'table',
-          name: `Game: ${room.name}`,
-          ownerId: authenticatedUser.id,
-          visibility: 'private',
-          messageTtlHours: 24,
-        });
-      } catch (error) {
-        this.logger.warn(
-          `Failed to create chat room for game room ${room.id}: ${String(error)}`,
-        );
-      }
+      // Table chat is committed by create_room_with_host_seat_atomic via its room trigger.
 
       const roomsList = await this.roomService.listRooms();
 

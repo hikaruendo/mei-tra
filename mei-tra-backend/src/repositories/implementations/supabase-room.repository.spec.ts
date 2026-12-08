@@ -317,109 +317,74 @@ describe('SupabaseRoomRepository', () => {
     expect(room?.settings).toEqual({ ...storedSettings, gameMode: 'normal' });
   });
 
-  it('queries recent finished rooms by user ordered by last activity', async () => {
-    const roomsData = [
-      {
-        ...createRoomRow(
-          'room-1',
-          'Finished room',
-          '2026-04-16T00:00:00.000Z',
-          'room-1-player-1',
-        ),
-        status: RoomStatus.FINISHED,
-      },
-    ];
-    const roomPlayersData = [
-      createPlayerRow('room-1', 'player-1', '2026-04-16T00:01:00.000Z'),
-    ];
-
-    const limitMock = jest
-      .fn()
-      .mockResolvedValue({ data: roomsData, error: null });
-    const orderMock = jest.fn().mockReturnValue({ limit: limitMock });
-    const eqUserMock = jest.fn().mockReturnValue({ order: orderMock });
-    const eqStatusMock = jest.fn().mockReturnValue({ eq: eqUserMock });
-    const roomsSelect = jest.fn().mockReturnValue({ eq: eqStatusMock });
-
-    const playerOrderByJoinedAt = jest
-      .fn()
-      .mockResolvedValue({ data: roomPlayersData, error: null });
-    const playerOrderByRoomId = jest.fn().mockReturnValue({
-      order: playerOrderByJoinedAt,
-    });
-    const playerIn = jest.fn().mockReturnValue({ order: playerOrderByRoomId });
-    const playersSelect = jest.fn().mockReturnValue({ in: playerIn });
-
-    const from = jest.fn((table: string) => {
-      if (table === 'rooms') {
-        return { select: roomsSelect };
-      }
-
-      if (table === 'room_players') {
-        return { select: playersSelect };
-      }
-
-      throw new Error(`Unexpected table: ${table}`);
-    });
-
+  it('queries finished match participants and deduplicates their rooms', async () => {
+    const rpc = jest.fn().mockResolvedValue({ data: ['room-1'], error: null });
+    const room = {
+      ...createRoomRow(
+        'room-1',
+        'Finished room',
+        '2026-04-16T00:00:00.000Z',
+        'room-1-player-1',
+      ),
+      status: RoomStatus.FINISHED,
+    };
+    const rooms = {
+      select: jest.fn().mockReturnThis(),
+      in: jest.fn().mockReturnThis(),
+      eq: jest.fn().mockReturnThis(),
+      order: jest.fn().mockReturnThis(),
+      limit: jest.fn().mockResolvedValue({ data: [room], error: null }),
+    };
+    const playerEnd = jest.fn().mockResolvedValue({ data: [], error: null });
+    const players = {
+      select: jest.fn().mockReturnThis(),
+      in: jest.fn().mockReturnThis(),
+      order: jest.fn().mockReturnValue({ order: playerEnd }),
+    };
+    const from = jest.fn((name: string) =>
+      name === 'rooms' ? rooms : players,
+    );
     const repository = new SupabaseRoomRepository({
-      client: { from },
+      client: { from, rpc },
     } as unknown as SupabaseService);
-
-    const rooms = await repository.findRecentFinishedByUserId('user-1', 10);
-
-    expect(roomsSelect).toHaveBeenCalledWith(
-      '*, game_participants!game_participants_room_id_fkey!inner(user_id)',
-    );
-    expect(eqStatusMock).toHaveBeenCalledWith('status', RoomStatus.FINISHED);
-    expect(eqUserMock).toHaveBeenCalledWith(
-      'game_participants.user_id',
-      'user-1',
-    );
-    expect(orderMock).toHaveBeenCalledWith('last_activity_at', {
-      ascending: false,
+    const result = await repository.findRecentFinishedByUserId('user-1', 10);
+    expect(rpc).toHaveBeenCalledWith('find_finished_match_room_ids', {
+      p_user_id: 'user-1',
+      p_limit: 10,
     });
-    expect(limitMock).toHaveBeenCalledWith(10);
-    expect(rooms).toHaveLength(1);
-    expect(rooms[0].status).toBe(RoomStatus.FINISHED);
+    expect(rooms.in).toHaveBeenCalledWith('id', ['room-1']);
+    expect(result).toHaveLength(1);
   });
 
-  it('maps immutable game participants independently from the room roster', async () => {
-    const order = jest.fn().mockResolvedValue({
+  it('derives historical participants through the dedicated match projection', async () => {
+    const rpc = jest.fn().mockResolvedValue({
       data: [
         {
-          id: 'participant-1',
           room_id: 'room-1',
           seat_id: '11111111-1111-4111-8111-111111111111',
           user_id: 'user-1',
           player_name_snapshot: 'Mobile Player',
           team_snapshot: 1,
           joined_at: '2026-08-15T00:00:00.000Z',
-          created_at: '2026-08-15T00:00:00.000Z',
         },
       ],
       error: null,
     });
-    const eq = jest.fn().mockReturnValue({ order });
-    const select = jest.fn().mockReturnValue({ eq });
-    const from = jest.fn().mockReturnValue({ select });
     const repository = new SupabaseRoomRepository({
-      client: { from },
+      client: { rpc },
     } as unknown as SupabaseService);
-
-    await expect(repository.findGameParticipants('room-1')).resolves.toEqual([
-      {
-        roomId: 'room-1',
-        seatId: '11111111-1111-4111-8111-111111111111',
-        userId: 'user-1',
-        playerName: 'Mobile Player',
-        team: 1,
-        joinedAt: new Date('2026-08-15T00:00:00.000Z'),
-      },
-    ]);
-    expect(from).toHaveBeenCalledWith('game_participants');
-    expect(eq).toHaveBeenCalledWith('room_id', 'room-1');
-    expect(order).toHaveBeenCalledWith('joined_at', { ascending: true });
+    const people = await repository.findGameParticipants('room-1');
+    expect(people[0]).toEqual({
+      roomId: 'room-1',
+      seatId: '11111111-1111-4111-8111-111111111111',
+      userId: 'user-1',
+      playerName: 'Mobile Player',
+      team: 1,
+      joinedAt: new Date('2026-08-15T00:00:00.000Z'),
+    });
+    expect(rpc).toHaveBeenCalledWith('read_room_match_participants', {
+      p_room_id: 'room-1',
+    });
   });
 
   it('installs a room_players trigger so roster RPC writes cannot race account deletion', () => {
