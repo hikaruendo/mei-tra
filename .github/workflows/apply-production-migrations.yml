@@ -132,9 +132,9 @@ jobs:
           node -e 'const k=require("crypto").createPublicKey(require("fs").readFileSync(process.argv[1]));if(k.asymmetricKeyType!=="rsa"||k.asymmetricKeyDetails.modulusLength<3072)process.exit(1)' "$raw/recipient.pem"
           node scripts/check-production-pooler-access.mjs
           supabase link --project-ref "$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
-          supabase db dump --linked --password "$SUPABASE_DB_PASSWORD" --schema public,auth,meitra_private,supabase_migrations --file "$raw/schema.sql"
+          supabase db dump --linked --password "$SUPABASE_DB_PASSWORD" --schema public,auth,private,meitra_private,supabase_migrations --file "$raw/schema.sql"
           supabase db dump --linked --password "$SUPABASE_DB_PASSWORD" --role-only --file "$raw/roles.sql"
-          supabase db dump --linked --password "$SUPABASE_DB_PASSWORD" --data-only --use-copy --schema public,auth,supabase_migrations --file "$raw/data.sql"
+          supabase db dump --linked --password "$SUPABASE_DB_PASSWORD" --data-only --use-copy --schema public,auth,private,meitra_private,supabase_migrations --file "$raw/data.sql"
           printf '%s\n' "$GITHUB_SHA" > "$raw/code-sha.txt"
           tar -czf "$raw/backup.tgz" -C "$raw" schema.sql roles.sql data.sql code-sha.txt
           mkdir -p ../encrypted-backup

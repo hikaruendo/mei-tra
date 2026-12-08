@@ -11,6 +11,14 @@ do $$begin
  end if;
 end $$;
 lock table public.rooms, public.room_players, public.game_states, public.game_history in access exclusive mode;
+-- 親の部屋もメッセージ・参加者・通報も存在しない空のチャットだけを整理する。
+-- 関連データのある孤立チャットは制約検証で停止させ、手動の調査を必要とする。
+delete from public.chat_rooms c
+where c.scope='table' and c.game_room_id is null
+ and not exists(select 1 from public.rooms r where r.id=c.id)
+ and not exists(select 1 from public.chat_messages m where m.room_id=c.id)
+ and not exists(select 1 from public.chat_members m where m.room_id=c.id)
+ and not exists(select 1 from public.chat_message_reports r where r.room_id=c.id);
 alter table public.rooms add column roster_version bigint not null default 0;
 drop trigger capture_ranked_match on public.game_states;
 drop trigger capture_room_player_participant on public.room_players;

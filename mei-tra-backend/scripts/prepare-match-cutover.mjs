@@ -22,4 +22,4 @@ end $$;
 update public.rooms set status='finished',updated_at=now() where id=any(${approved});
 set local meitra.allow_match_cutover='on';
 `;
-process.stdout.write(cutover.replace(begin, begin + preflight));
+process.stdout.write(cutover.replace(begin, () => begin + preflight));

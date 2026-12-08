@@ -1,3 +1,6 @@
+do $$begin
+ assert not exists(select 1 from public.chat_rooms where id='40000099-0000-4000-8000-000000000001'),'空の孤立チャットが切替を妨げる';
+end $$;
 \o /dev/null
 begin;
 do $$declare ranked jsonb;begin

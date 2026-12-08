@@ -1,5 +1,13 @@
 \o /dev/null
 begin;
+-- 部屋の削除後に残った、関連データのないチャットを再現する。
+alter table public.chat_rooms drop constraint chat_room_game_scope;
+alter table public.chat_rooms disable trigger set_chat_game_parent;
+insert into public.chat_rooms(id,scope,name,visibility,message_ttl_hours)
+values('40000099-0000-4000-8000-000000000001','table','empty orphan','private',24);
+alter table public.chat_rooms enable trigger set_chat_game_parent;
+alter table public.chat_rooms add constraint chat_room_game_scope
+ check ((scope='table')=(game_room_id is not null)) not valid;
 insert into auth.users(id,email,is_anonymous) values
  ('90000001-0000-4000-8000-000000000001','archive-a@example.invalid',false),
  ('90000002-0000-4000-8000-000000000001','archive-b@example.invalid',false),

@@ -279,7 +279,7 @@ jobs:
         run: |
           set -euo pipefail
           short_sha="${GITHUB_SHA:0:7}"
-          npx --yes eas-cli@${EAS_CLI_VERSION} update \
+          npx --yes "eas-cli@${EAS_CLI_VERSION}" update \
             --channel production \
             --platform all \
             --environment production \
