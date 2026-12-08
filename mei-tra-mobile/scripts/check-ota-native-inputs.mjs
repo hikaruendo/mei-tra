@@ -3,15 +3,17 @@ import { isDeepStrictEqual } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 
-// scriptsだけの差分は端末へ組み込む依存関係・設定を変更しない。
+// 検査用コマンドだけを除外し、install・prebuildなどのビルド用フックは比較する。
+const verificationScripts = new Set(['lint', 'lint:ci', 'typecheck', 'test', 'check:architecture']);
 export function requiresNativeBuild(path, readManifest) {
   if (path === 'package.json' || path === 'mei-tra-mobile/package.json') {
     try {
       const [before, after] = readManifest(path).map(value => {
         const parsed = JSON.parse(value);
         if (!parsed || Array.isArray(parsed) || typeof parsed !== 'object') throw new Error('invalid_manifest');
-        const { scripts, ...runtime } = parsed;
-        return runtime;
+        const { scripts = {}, ...runtime } = parsed;
+        if (!scripts || Array.isArray(scripts) || typeof scripts !== 'object') throw new Error('invalid_scripts');
+        return { ...runtime, scripts: Object.fromEntries(Object.entries(scripts).filter(([name]) => !verificationScripts.has(name))) };
       });
       return !isDeepStrictEqual(before, after);
     } catch {

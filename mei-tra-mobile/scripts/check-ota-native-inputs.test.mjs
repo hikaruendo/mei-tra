@@ -22,3 +22,9 @@ test('ネイティブ設定・ロックファイルを拒否し、画面のソ�
   for (const path of ['package-lock.json', 'mei-tra-mobile/package-lock.json', 'mei-tra-mobile/app.json', 'mei-tra-mobile/eas.json', 'mei-tra-mobile/ios/A.swift', 'mei-tra-mobile/android/A.kt', 'mei-tra-mobile/plugins/a.js']) assert.equal(requiresNativeBuild(path), true);
   assert.equal(requiresNativeBuild('mei-tra-mobile/src/app/rooms.tsx'), false);
 });
+
+test('install・prebuild・EASのビルド用フックの変更を拒否する', () => {
+  for (const name of ['postinstall', 'preinstall', 'prebuild', 'eas-build-post-install', 'build']) {
+    assert.equal(requiresNativeBuild('mei-tra-mobile/package.json', read(manifest, { ...manifest, scripts: { [name]: 'patch-native' } })), true);
+  }
+});
