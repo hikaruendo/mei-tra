@@ -209,6 +209,7 @@
     }
   },
   "auth": {
+    "browserLoginHint": "Sign in to this browser with the same account you use in the app.",
     "login": "Login",
     "signup": "Sign Up",
     "logout": "Logout",
