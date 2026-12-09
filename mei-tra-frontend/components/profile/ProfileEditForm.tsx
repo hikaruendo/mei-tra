@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { UserProfile, UserPreferences } from '@/types/user.types';
 import { getExistingSocket } from '@/app/socket';
@@ -25,6 +25,7 @@ interface ProfileEditFormProps {
   profile: UserProfile;
   onSave: (updatedProfile: UserProfile) => void;
   onCancel: () => void;
+  focusGameLogLearning?: boolean;
 }
 
 interface FormData {
@@ -32,13 +33,20 @@ interface FormData {
   preferences: UserPreferences;
 }
 
-export function ProfileEditForm({ profile, onSave, onCancel }: ProfileEditFormProps) {
+export function ProfileEditForm({ profile, onSave, onCancel, focusGameLogLearning = false }: ProfileEditFormProps) {
   const { user, refreshUserProfile, getAccessToken } = useAuth();
   // Guest uploads would outlive the account on a public bucket; see
   // 20260819000000_block_guest_avatar_upload.sql for the matching RLS rule.
   const isGuest = Boolean(user?.isAnonymous);
   const t = useTranslations('profile');
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const gameLogLearningRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!focusGameLogLearning) return;
+    gameLogLearningRef.current?.scrollIntoView({ block: 'center' });
+    gameLogLearningRef.current?.focus({ preventScroll: true });
+  }, [focusGameLogLearning]);
 
   const [formData, setFormData] = useState<FormData>({
     displayName: profile.displayName,
@@ -337,7 +345,7 @@ export function ProfileEditForm({ profile, onSave, onCancel }: ProfileEditFormPr
 
       <div className={styles.formSection}>
         <label className={styles.checkboxLabel}>
-          <input type="checkbox" name="preferences.gameLogLearningEnabled"
+          <input ref={gameLogLearningRef} type="checkbox" name="preferences.gameLogLearningEnabled"
             checked={formData.preferences.gameLogLearningEnabled !== false}
             onChange={handleInputChange} disabled={isSaving} className={styles.checkbox} />
           <span className={styles.checkboxText}>{t('gameLogLearning')}</span>
