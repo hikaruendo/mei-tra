@@ -1,4 +1,4 @@
-import type { HandSortDirection, CardDesign, UserProfileDto } from '@meitra/contracts/profile';
+import type { HandSortDirection, CardDesign, FontSizePreset, UserProfileDto } from '@meitra/contracts/profile';
 
 export interface MobileUserProfile extends Pick<UserProfileDto, 'gamesPlayed' | 'gamesWon' | 'totalScore'> {
   displayName: string;
@@ -8,6 +8,7 @@ export interface MobileUserProfile extends Pick<UserProfileDto, 'gamesPlayed' | 
   sound: boolean;
   /** Defaults to true for profiles saved before the setting existed. */
   startPlayerAnimation: boolean;
+  fontSize?: FontSizePreset;
   cardDesign?: CardDesign;
   handSortDirection?: HandSortDirection;
   gameLogLearningEnabled?: boolean;

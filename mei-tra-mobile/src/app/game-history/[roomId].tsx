@@ -1,5 +1,6 @@
+import { Text } from '@/components/ui/Text';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { GameHistory } from '@/components/game/GameHistory';
 import { BrandHeader } from '@/components/ui/BrandHeader';

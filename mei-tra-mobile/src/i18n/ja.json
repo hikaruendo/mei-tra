@@ -534,7 +534,11 @@
     "cumulativeExplanation": "COM戦を含む、終了した対局を両モード合算で集計します。対局終了時の所属チームが勝てば1勝です。勝率＝勝利数÷対局数×100。総スコアは各対局で所属チームが得た最終得点の合計です。",
     "cumulativeUnavailable": "累計戦績を取得できていません。画面を開き直してお試しください。",
     "gameLogLearning": "COMの学習用に対局データを提供する",
-    "gameLogLearningHint": "対局ログを非公開で保存します。学習用データに名前やメールアドレスは含めません。標準ではONです。OFFにすると、過去の未学習データも学習対象から外れます。"
+    "gameLogLearningHint": "対局ログを非公開で保存します。学習用データに名前やメールアドレスは含めません。標準ではONです。OFFにすると、過去の未学習データも学習対象から外れます。",
+    "fontSize": "文字サイズ",
+    "fontSizeHint": "特大は標準の約1.35倍です。",
+    "fontSize_standard": "標準",
+    "fontSize_xlarge": "特大"
   },
   "connection": {
     "connected": "サーバー接続済み",

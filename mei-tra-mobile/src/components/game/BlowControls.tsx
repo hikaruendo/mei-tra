@@ -1,3 +1,4 @@
+import { Text } from '@/components/ui/Text';
 import type {
   BlowActionContract,
   BlowDeclarationContract,
@@ -5,7 +6,7 @@ import type {
 } from '@meitra/contracts/game';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PropsWithChildren } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { LiquidGlassSurface } from '@/components/ui/LiquidGlassSurface';

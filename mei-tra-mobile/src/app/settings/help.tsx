@@ -1,6 +1,7 @@
+import { Text } from '@/components/ui/Text';
 import { Redirect, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Linking, Pressable, StyleSheet, Text } from 'react-native';
+import { Linking, Pressable, StyleSheet } from 'react-native';
 
 import {
   SettingsCard,

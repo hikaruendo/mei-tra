@@ -1,5 +1,6 @@
+import { Text } from '@/components/ui/Text';
 import { useEffect, useState } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 
 import { fetchPlayerProfile } from '@/lib/profile-api';
 import { colors } from '@/theme/colors';

@@ -1,5 +1,6 @@
+import { Text } from '@/components/ui/Text';
 import { useState } from 'react';
-import { Linking, StyleSheet, Text } from 'react-native';
+import { Linking, StyleSheet } from 'react-native';
 
 import { SettingsLinkRow } from '@/components/settings/SettingsScaffold';
 import { useLocale } from '@/context/LocaleContext';

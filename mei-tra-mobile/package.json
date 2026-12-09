@@ -7,7 +7,7 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "check:architecture": "node --test scripts/check-no-direct-db-access.test.mjs && node scripts/check-no-direct-db-access.mjs",
+    "check:architecture": "node --test scripts/check-no-direct-db-access.test.mjs && node scripts/check-no-direct-db-access.mjs && node --test scripts/check-scalable-text.test.mjs && node scripts/check-scalable-text.mjs",
     "lint": "node ../shared/support-content/sync.mjs --check && node ../shared/game-log-content/sync.mjs --check && npm run check:architecture && npm run assets:brand:check && expo lint",
     "typecheck": "tsc --noEmit",
     "doctor": "npx --yes expo-doctor",

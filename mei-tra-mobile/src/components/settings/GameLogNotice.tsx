@@ -1,7 +1,8 @@
+import { Text } from '@/components/ui/Text';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useAuth } from '@/context/AuthContext';
 import { t } from '@/i18n';
 import { colors } from '@/theme/colors';
