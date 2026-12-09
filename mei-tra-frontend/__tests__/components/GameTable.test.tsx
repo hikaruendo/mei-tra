@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { CHOMBO_CONFIRMATION_DELAY_MS } from '@meitra/game-client/chombo-confirmation';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import type React from 'react';
 import { asSeatId } from '@contracts/ids';
 import { GameTable } from '@/components/game/GameTable';
@@ -120,6 +121,25 @@ describe('GameTable round results', () => {
     fireEvent.click(screen.getByRole('button', { name: 'game.continueNextRound' }));
     expect(confirmRoundResults).toHaveBeenCalledTimes(1);
     expect(screen.queryByText('game field')).not.toBeInTheDocument();
+  });
+
+  it('チョンボ確認のOKはホストだけが押せる', () => {
+    jest.useFakeTimers();
+    HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
+    HTMLDialogElement.prototype.close = function () { this.removeAttribute('open'); };
+    const confirmRoundResults = jest.fn();
+    const props = { gamePhase: 'round-end' as const, isHost: true, gameActions: { ...gameActions, confirmRoundResults },
+      roundSettlement: { roundNumber: 1, kind: 'chombo-correct' as const, awardedTeam: 1 as const, pointsAwarded: 5, scorePending: true } };
+    const { unmount } = renderGameTable(props);
+    act(() => jest.advanceTimersByTime(CHOMBO_CONFIRMATION_DELAY_MS));
+    fireEvent.click(screen.getByRole('button', { name: 'confirmChombo' }));
+    expect(confirmRoundResults).toHaveBeenCalledTimes(1);
+    unmount();
+    renderGameTable({ ...props, isHost: false });
+    act(() => jest.advanceTimersByTime(CHOMBO_CONFIRMATION_DELAY_MS));
+    expect(screen.queryByRole('button', { name: 'confirmChombo' })).not.toBeInTheDocument();
+    expect(screen.getByText('waitingForRoundHost')).toBeInTheDocument();
+    jest.useRealTimers();
   });
 
   it('shows guests that the host must confirm', () => {

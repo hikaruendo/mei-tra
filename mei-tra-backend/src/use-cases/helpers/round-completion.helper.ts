@@ -77,10 +77,7 @@ export async function completeRound(
   return endRound(params, declaringTeam, settlement);
 }
 
-/**
- * Ends a round that a chombo report or a failed open stopped. Their 5 points
- * are already added, and the fields played so far are not scored.
- */
+/** チョンボ・オープン失敗で終了するラウンド。scorePendingなら加点前に確認を待つ。 */
 export function completeRoundAfterChombo(
   params: RoundEndParams,
   settlement: RoundSettlement,
@@ -94,20 +91,22 @@ async function endRound(
   settlement: RoundSettlement,
 ): Promise<RoundCompletion> {
   state.roundSettlement = settlement;
-  await gameEventLogService?.log({
-    roomId,
-    actionType: 'round_completed',
-    actorSeatId: state.blowState.currentHighestDeclaration?.seatId
-      ? asSeatId(state.blowState.currentHighestDeclaration.seatId)
-      : null,
-    state,
-    actionData: {
-      declaringTeam,
-      highestDeclaration: state.blowState.currentHighestDeclaration,
-      teamScores: state.teamScores,
-      completedFields: state.playState?.fields ?? [],
-    },
-  });
+  const logVersion = state.version;
+  const logRoundCompleted = () =>
+    gameEventLogService?.log({
+      roomId,
+      actionType: 'round_completed',
+      actorSeatId: state.blowState.currentHighestDeclaration?.seatId
+        ? asSeatId(state.blowState.currentHighestDeclaration.seatId)
+        : null,
+      state: { ...state, version: logVersion },
+      actionData: {
+        declaringTeam,
+        highestDeclaration: state.blowState.currentHighestDeclaration,
+        teamScores: state.teamScores,
+        completedFields: state.playState?.fields ?? [],
+      },
+    });
 
   const roundResultsPayload: RoundResultsPayload = {
     scores: state.teamScores,
@@ -121,6 +120,23 @@ async function endRound(
       payload: roundResultsPayload,
     },
   ];
+
+  if (settlement.scorePending) {
+    roomGameState.transitionPhase('round-end');
+    await roomGameState.saveState();
+    events.push({
+      scope: 'room',
+      roomId,
+      event: 'update-phase',
+      payload: {
+        phase: 'round-end',
+        scores: state.teamScores,
+        winner: null,
+        currentTrump: null,
+      } satisfies UpdatePhasePayload,
+    });
+    return { events };
+  }
 
   const winningTeamEntry = Object.entries(state.teamScores).find(
     ([, score]) => score.total >= state.pointsToWin,
@@ -146,19 +162,19 @@ async function endRound(
       payload: { ...gameOverPayload, matchId: state.matchId ?? undefined },
     });
 
+    // 状態の保存に成功してから結果を記録し、再試行での重複記録を防ぐ。
+    await roomGameState.saveState();
+    await logRoundCompleted();
     await gameEventLogService?.log({
       roomId,
       actionType: 'game_over',
       actorSeatId: null,
-      state,
+      state: { ...state, version: logVersion },
       actionData: {
         winningTeam,
         finalScores: state.teamScores,
       },
     });
-
-    // Saving the completed match also marks the room finished atomically.
-    await roomGameState.saveState();
 
     return {
       events,
@@ -172,6 +188,7 @@ async function endRound(
 
   roomGameState.transitionPhase('round-end');
   await roomGameState.saveState();
+  await logRoundCompleted();
   events.push({
     scope: 'room',
     roomId,
@@ -184,6 +201,43 @@ async function endRound(
     } satisfies UpdatePhasePayload,
   });
   return { events };
+}
+
+/** 確認待ちの加点を一度だけ反映し、勝敗判定または次のラウンドへ進む。 */
+export async function confirmRoundSettlement(
+  params: CompleteRoundParams,
+): Promise<RoundCompletion> {
+  const {
+    state,
+    scoreService,
+    roomId,
+    roomGameState,
+    room,
+    gameEventLogService,
+  } = params;
+  const settlement = state.roundSettlement;
+  let completion: RoundCompletion = { events: [] };
+  if (settlement?.scorePending) {
+    const confirmed = { ...settlement, scorePending: false };
+    state.roundSettlement = confirmed;
+    scoreService.addPoints(
+      confirmed.awardedTeam,
+      confirmed.pointsAwarded,
+      state.teamScores,
+      state.teamScoreRecords,
+      'Chombo points',
+    );
+    completion = await endRound(params, findDeclaringTeam(state), confirmed);
+    if (completion.gameOver) return completion;
+  }
+  const nextEvents = await startNextRound(
+    roomId,
+    roomGameState,
+    state,
+    room,
+    gameEventLogService,
+  );
+  return { events: [...completion.events, ...nextEvents] };
 }
 
 function findDeclaringTeam(state: GameState): Team | null {

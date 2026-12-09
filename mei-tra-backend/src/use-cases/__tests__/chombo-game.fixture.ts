@@ -1,3 +1,5 @@
+import { ConfirmRoundResultsUseCase } from '../confirm-round-results.use-case';
+import { RoomStatus } from '../../types/room.types';
 import { BlowService } from '../../services/blow.service';
 import { ScoreService } from '../../services/score.service';
 import { OpenDeclarationService } from '../../services/open-declaration.service';
@@ -43,13 +45,16 @@ export async function createGame(
   const state = game.getState();
   let persistedState = state;
   repository.update.mockImplementation((_roomId, patch) => {
-    persistedState = {
+    persistedState = structuredClone({
       ...persistedState,
       ...patch,
       version: (persistedState.version ?? 0) + 1,
-    };
-    return Promise.resolve(persistedState);
+    });
+    return Promise.resolve(structuredClone(persistedState));
   });
+  repository.findByRoomId.mockImplementation(() =>
+    Promise.resolve(structuredClone(persistedState)),
+  );
   state.gamePhase = 'play';
   state.pointsToWin = 30;
   state.currentSeatId = asSeatId('winner');
@@ -93,8 +98,11 @@ export async function createGame(
       return Promise.resolve();
     }),
   };
-  const room: { settings: { gameMode: GameMode } } = {
-    settings: { gameMode: 'pro' },
+  const room = {
+    id: 'room-1',
+    status: RoomStatus.PLAYING,
+    hostSeatId: asSeatId('winner'),
+    settings: { gameMode: 'pro' as GameMode },
   };
   const roomService = {
     getRoom: () => Promise.resolve(room),
@@ -105,6 +113,7 @@ export async function createGame(
       PlayCardUseCase,
       CompleteFieldUseCase,
       ReportChomboUseCase,
+      ConfirmRoundResultsUseCase,
       DeclareOpenUseCase,
       RevealBrokenHandUseCase,
       DeclareBlowUseCase,
@@ -128,6 +137,7 @@ export async function createGame(
     ],
   }).compile();
   return {
+    repository,
     game,
     chombo,
     cards,
@@ -144,5 +154,6 @@ export async function createGame(
     play: module.get(PlayCardUseCase),
     completeField: module.get(CompleteFieldUseCase),
     report: module.get(ReportChomboUseCase),
+    confirm: module.get(ConfirmRoundResultsUseCase),
   };
 }

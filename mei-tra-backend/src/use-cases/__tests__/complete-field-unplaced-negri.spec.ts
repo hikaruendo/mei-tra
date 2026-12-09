@@ -187,6 +187,7 @@ describe('Pro round end with a Negri the winner never placed', () => {
       const score = fixture.game.getState().teamScores[0].total;
       const confirm = new ConfirmRoundResultsUseCase(
         fixture.roomService as unknown as IRoomService,
+        scoreService,
         fixture.gameEventLog as unknown as IGameEventLogService,
       );
 

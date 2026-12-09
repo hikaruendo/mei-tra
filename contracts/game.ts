@@ -191,7 +191,10 @@ export interface RoundResultsPayload {
   settlement: RoundSettlement;
 }
 
-export type RoundSettlement =
+export type RoundSettlement = {
+  /** trueの間は加点前。ホストの確認で得点を反映する。未指定は反映済み。 */
+  scorePending?: boolean;
+} & (
   | {
       roundNumber: number;
       kind: 'play' | 'open';
@@ -209,7 +212,7 @@ export type RoundSettlement =
       kind: 'chombo-correct' | 'chombo-incorrect' | 'failed-open';
       awardedTeam: Team;
       pointsAwarded: number;
-    };
+    });
 
 export interface RoundCancelledPayload {
   nextDealerSeatId: SeatId;
@@ -314,6 +317,8 @@ export type OpenDeclaredPayload =
   | { declarerSeatId: SeatId; hand: string[]; valid: false; awardedTeam: Team };
 
 export interface ChomboResolvedPayload {
+  /** ホストの確認を待つ加点予定。未指定は反映済み。 */
+  scorePending?: boolean;
   violatorSeatId: SeatId;
   reporterSeatId: SeatId;
   violationType: ChomboViolationType;

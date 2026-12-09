@@ -7,7 +7,8 @@ export type SoundEffect =
   | "shuffle"
   | "victory"
   | "defeat"
-  | "resultNeutral";
+  | "resultNeutral"
+  | "chomboReveal";
 
 export type SoundEffectGameEvent =
   | "card-played"

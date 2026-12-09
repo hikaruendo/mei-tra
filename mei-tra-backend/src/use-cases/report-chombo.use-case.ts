@@ -11,14 +11,12 @@ import { resolvePlayerByActorId } from './helpers/player-resolution.helper';
 import { completeRoundAfterChombo } from './helpers/round-completion.helper';
 import type { IChomboService } from '../services/interfaces/chombo-service.interface';
 import type { IGameEventLogService } from '../services/interfaces/game-event-log.service.interface';
-import type { IScoreService } from '../services/interfaces/score-service.interface';
 
 @Injectable()
 export class ReportChomboUseCase implements IReportChomboUseCase {
   constructor(
     @Inject('IRoomService') private readonly roomService: IRoomService,
     @Inject('IChomboService') private readonly chomboService: IChomboService,
-    @Inject('IScoreService') private readonly scoreService: IScoreService,
     @Optional()
     @Inject('IGameEventLogService')
     private readonly gameEventLogService?: IGameEventLogService,
@@ -69,13 +67,6 @@ export class ReportChomboUseCase implements IReportChomboUseCase {
     );
     const isCorrect = Boolean(persistedViolation);
     const awardedTeam = isCorrect ? reporter.team : violator.team;
-    this.scoreService.addPoints(
-      awardedTeam,
-      5,
-      state.teamScores,
-      state.teamScoreRecords,
-      'Chombo points',
-    );
 
     await this.gameEventLogService?.log({
       roomId: request.roomId,
@@ -97,8 +88,9 @@ export class ReportChomboUseCase implements IReportChomboUseCase {
       isCorrect,
       awardedTeam,
       scores: state.teamScores,
+      scorePending: true,
     };
-    // Every report scores for one of the teams, so the round ends with it.
+    // 指摘の判定を保存し、ホストの確認まで得点反映を保留する。
     const completion = await completeRoundAfterChombo(
       {
         roomId: request.roomId,
@@ -112,6 +104,7 @@ export class ReportChomboUseCase implements IReportChomboUseCase {
         kind: isCorrect ? 'chombo-correct' : 'chombo-incorrect',
         awardedTeam,
         pointsAwarded: 5,
+        scorePending: true,
       },
     );
 

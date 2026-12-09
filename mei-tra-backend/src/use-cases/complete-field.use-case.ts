@@ -56,6 +56,8 @@ export class CompleteFieldUseCase implements ICompleteFieldUseCase {
       const { roomId, field: requestedField } = request;
       const roomGameState = await this.roomService.getRoomGameState(roomId);
       const state = roomGameState.getState();
+      if (state.gamePhase !== 'play' || state.gameOver)
+        return { success: true, events: [] };
       const currentField = state.playState?.currentField;
 
       if (!currentField) {

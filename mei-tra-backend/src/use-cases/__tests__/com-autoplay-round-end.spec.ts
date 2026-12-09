@@ -22,9 +22,11 @@ const buildUseCase = (options: {
   status?: RoomStatus;
   hostUserId?: string;
   hostConnected?: boolean;
+  scorePending?: boolean;
 }) => {
   const state = {
     gamePhase: 'round-end',
+    roundSettlement: { scorePending: options.scorePending },
     gameOver: null,
     pendingBrokenHandReveal: null,
     players: [],
@@ -84,6 +86,15 @@ describe('ComAutoPlayUseCase at round end', () => {
         delayMs: COM_HOST_ROUND_CONFIRM_DELAY_MS,
       }),
     ]);
+  });
+
+  it('チョンボの加点確認をCOMホストが自動で飛ばさない', async () => {
+    const result = await buildUseCase({
+      hostIsCom: true,
+      scorePending: true,
+    }).execute({ roomId: 'room-1' });
+    expect(mockedStartNextRound).not.toHaveBeenCalled();
+    expect(result.delayedEvents).toBeUndefined();
   });
 
   it('waits for a human host to confirm', async () => {

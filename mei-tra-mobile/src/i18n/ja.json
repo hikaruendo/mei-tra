@@ -100,7 +100,9 @@
     "playerUnknown": "プレイヤー情報を確認できません",
     "actionFailed": "操作を完了できませんでした",
     "notYourBlowTurn": "あなたの宣言順ではありません",
-    "notYourPlayTurn": "あなたのプレイ順ではありません"
+    "notYourPlayTurn": "あなたのプレイ順ではありません",
+    "chomboCorrectPending": "正しい指摘です。ホストの確認後に{teamName}へ5点を加算します",
+    "chomboIncorrectPending": "違反はありませんでした。ホストの確認後に{teamName}へ5点を加算します"
   },
   "chomboReport": {
     "title": "チョンボの指摘",
@@ -113,7 +115,7 @@
     "fourJack": "4ジャック",
     "lastTanzen": "最後タンツェン",
     "confirmTitle": "チョンボを指摘しますか？",
-    "confirmMessage": "{name}の「{violation}」を指摘します。この操作は取り消せず、ラウンドが終了します。",
+    "confirmMessage": "{name}の「{violation}」について、指摘が正しいか判定します。",
     "confirm": "指摘する",
     "noTargets": "指摘できる相手チームのプレイヤーがいません。COM は違反を記録しないため、指摘できません。"
   },
@@ -679,9 +681,14 @@
       "openFields": "オープン: 獲得{played}組 + 残り{remaining}組 = {total}組",
       "successFormula": "({declared} − 5) + ({won} − {declared}) × 0.5 = {points}点",
       "failedFormula": "未達: {won} − {declared} = {points}点",
-      "chombo-correct": "反則の指摘が成立",
-      "chombo-incorrect": "反則の指摘は不成立",
-      "failed-open": "オープン失敗"
+      "chombo-correct": "チョンボの指摘は正しいです",
+      "chombo-incorrect": "チョンボの指摘は誤りです",
+      "failed-open": "オープン失敗",
+      "confirmationTitle": "チョンボの判定を確認",
+      "pendingScoreLine": "確認後に{team}へ{gain}点を加算",
+      "confirmationNotice": "ホストがOKを押すと得点を反映して進みます。",
+      "claimTitle": "チョンボの指摘！",
+      "claimHint": "指摘は正しいか…"
     },
     "continueNextRound": "次のラウンド",
     "waitingForRoundHost": "ホストの確認を待っています",
@@ -706,7 +713,8 @@
     "leave": "退出",
     "close": "閉じる",
     "revealTrick": "取得組 {index} を表にする",
-    "hideTrick": "取得組 {index} を裏に戻す"
+    "hideTrick": "取得組 {index} を裏に戻す",
+    "confirmChombo": "OK"
   },
   "result": {
     "kicker": "RESULT",

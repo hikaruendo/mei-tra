@@ -389,9 +389,14 @@
       "openFields": "Open: {played} won + {remaining} remaining = {total} sets",
       "successFormula": "({declared} − 5) + ({won} − {declared}) × 0.5 = {points} points",
       "failedFormula": "Missed bid: {won} − {declared} = {points} points",
-      "chombo-correct": "Violation confirmed",
-      "chombo-incorrect": "Violation not confirmed",
-      "failed-open": "Open failed"
+      "chombo-correct": "The Chombo claim is correct",
+      "chombo-incorrect": "The Chombo claim is incorrect",
+      "failed-open": "Open failed",
+      "confirmationTitle": "Review the Chombo ruling",
+      "pendingScoreLine": "{team} receives {gain} points after confirmation",
+      "confirmationNotice": "The host presses OK to apply the points and continue.",
+      "claimTitle": "Chombo claim!",
+      "claimHint": "Is the claim correct?"
     },
     "continueNextRound": "Next round",
     "waitingForRoundHost": "Waiting for the host to confirm",
@@ -449,7 +454,10 @@
       "ready": "Shu!",
       "shu": "Shu!",
       "result": "{name} wins — blows last!"
-    }
+    },
+    "chomboCorrectPending": "The report is correct. {teamName} receives 5 points after the host confirms.",
+    "chomboIncorrectPending": "No violation was found. {teamName} receives 5 points after the host confirms.",
+    "confirmChombo": "OK"
   },
   "gamePhase": {
     "deal": "Deal",

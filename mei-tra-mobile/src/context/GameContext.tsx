@@ -441,6 +441,7 @@ interface GameContextValue extends MobileState {
   playCardSelectionSound: () => void;
   playCancelSound: () => void;
   playHandReorderSound: () => void;
+  playChomboCue: () => void;
   playCard: (card: string) => void;
   reportChombo: (violatorSeatId: string, violationType: ChomboViolationType) => void;
   /** Present in development builds only, like the web hook. */
@@ -1138,6 +1139,10 @@ export function GameProvider({ children }: PropsWithChildren) {
     });
     socket.on('chombo-resolved', (payload: ChomboResolvedPayload) => {
       dispatch({ type: 'patchGame', patch: { teamScores: payload.scores } });
+      if (payload.scorePending) {
+        dispatch({ type: 'notice', message: null });
+        return;
+      }
       dispatch({
         type: 'notice',
         message: {
@@ -1549,6 +1554,10 @@ export function GameProvider({ children }: PropsWithChildren) {
     playSoundEffect(soundEffectForCancellation());
   }, [playSoundEffect]);
 
+  const playChomboCue = useCallback(() => {
+    playSoundEffect('chomboReveal');
+  }, [playSoundEffect]);
+
   const playHandReorderSound = useCallback(() => {
     playSoundEffect('handReorder');
   }, [playSoundEffect]);
@@ -1706,6 +1715,7 @@ export function GameProvider({ children }: PropsWithChildren) {
       playCardSelectionSound,
       playCancelSound,
       playHandReorderSound,
+      playChomboCue,
       playCard,
       reportChombo,
       // The server refuses it in production too; this keeps the entry point
@@ -1757,6 +1767,7 @@ export function GameProvider({ children }: PropsWithChildren) {
       playCardSelectionSound,
       playCancelSound,
       playHandReorderSound,
+      playChomboCue,
       refreshRooms,
       removePlayer,
       replaceWithCOM,

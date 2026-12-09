@@ -182,7 +182,8 @@ describe('SupabaseGameStateRepository', () => {
             ...gameStateRow.state_data,
             roundSettlement: {
               roundNumber: 1,
-              kind: 'failed-open',
+              kind: 'chombo-correct',
+              scorePending: true,
               awardedTeam: 1,
               pointsAwarded: 5,
             },
@@ -202,7 +203,8 @@ describe('SupabaseGameStateRepository', () => {
       gamePhase: 'round-end',
       roundNumber: 1,
       roundSettlement: {
-        kind: 'failed-open',
+        kind: 'chombo-correct',
+        scorePending: true,
         awardedTeam: 1,
         pointsAwarded: 5,
       },

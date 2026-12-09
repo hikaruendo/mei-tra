@@ -1816,7 +1816,15 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
       );
       const result = await this.roomGameActionQueueService.run(
         data.roomId,
-        () => this.confirmRoundResultsUseCase.execute(data.roomId, actorSeatId),
+        async () => {
+          const result = await this.confirmRoundResultsUseCase.execute(
+            data.roomId,
+            actorSeatId,
+          );
+          if (result.success)
+            await this.processFieldCompletionResult(data.roomId, result);
+          return result;
+        },
       );
       if (!result.success) {
         client.emit(
@@ -1825,8 +1833,8 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
         );
         return { success: false, error: result.error };
       }
-      this.dispatchEvents(result.events);
-      this.triggerComAutoPlayAfterEvents(data.roomId, result.events ?? []);
+      if (!result.gameOver)
+        this.triggerComAutoPlayAfterEvents(data.roomId, result.events ?? []);
       return { success: true };
     } catch (error) {
       this.logger.error('Failed to confirm round results', error);

@@ -153,6 +153,32 @@ describe('GameGateway open behavior', () => {
     );
   });
 
+  it('チョンボのホスト確認で勝利点に達した場合も終了処理を実行する', async () => {
+    const gateway = createGateway();
+    const gameOver = {
+      winningTeam: 1,
+      teamScores: { 0: { play: 0, total: 0 }, 1: { play: 5, total: 5 } },
+      resetDelayMs: 5000,
+    };
+    const events = [
+      { scope: 'room', roomId: 'room-1', event: 'game-over', payload: {} },
+    ];
+    gateway.confirmRoundResultsUseCase.execute.mockResolvedValue({
+      success: true,
+      events,
+      gameOver,
+    });
+    expect(
+      await gateway.handleConfirmRoundResults(client(), { roomId: 'room-1' }),
+    ).toEqual({ success: true });
+    expect(gateway.processGameOverUseCase.execute).toHaveBeenCalledWith({
+      roomId: 'room-1',
+      ...gameOver,
+    });
+    expect(gateway.dispatchEvents).toHaveBeenCalledWith(events);
+    expect(gateway.triggerComAutoPlayAfterEvents).not.toHaveBeenCalled();
+  });
+
   it('finishes the game through the game-over flow when a valid open reaches the goal', async () => {
     jest.useFakeTimers({
       doNotFake: ['nextTick', 'queueMicrotask', 'setImmediate'],

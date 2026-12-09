@@ -51,7 +51,7 @@ describe('Chombo report adjudication from room state', () => {
       }),
     );
     expect(fixture.game.getState().teamScores).toEqual({
-      0: { play: 5, total: 5 },
+      0: { play: 0, total: 0 },
       1: { play: 0, total: 0 },
     });
   });
@@ -86,7 +86,7 @@ describe('Chombo report adjudication from room state', () => {
     // Only the report scores. The fields of the stopped round are not counted.
     expect(nextState.teamScores).toEqual({
       0: { play: 0, total: 0 },
-      1: { play: 5, total: 5 },
+      1: { play: 0, total: 0 },
     });
     expect((await report(type)).success).toBe(false);
   });
@@ -102,7 +102,7 @@ describe('Chombo report adjudication from room state', () => {
     expect(result.delayedEvents).toBeUndefined();
     expect(fixture.game.getState().gamePhase).toBe('round-end');
     expect(fixture.game.getState().teamScores).toEqual({
-      0: { play: 5, total: 5 },
+      0: { play: 0, total: 0 },
       1: { play: 0, total: 0 },
     });
   });
@@ -197,20 +197,23 @@ describe('Chombo report adjudication from room state', () => {
     });
   });
 
-  it('uses the room score target for immediate game-over', async () => {
+  it('uses the room score target after the host confirms', async () => {
     const state = fixture.game.getState();
     state.pointsToWin = 12;
     state.teamScores[1].total = 7;
     state.playState!.chomboViolations = [candidate('wrong-suit')];
-    const result = await report('wrong-suit');
+    const pending = await report('wrong-suit');
+    expect(pending.gameOver).toBeUndefined();
+    expect(fixture.game.getState().teamScores[1].total).toBe(7);
+    const result = await fixture.confirm.execute('room-1', winner);
     expect(result.events).toContainEqual(
       expect.objectContaining({ event: 'game-over' }),
     );
     expect(result.gameOver).toEqual(
       expect.objectContaining({ winningTeam: 1 }),
     );
-    expect(result.delayedEvents).toBeUndefined();
-    expect(state.teamScores[1].total).toBe(12);
+    expect(pending.delayedEvents).toBeUndefined();
+    expect(fixture.game.getState().teamScores[1].total).toBe(12);
   });
 
   it('rejects reports once the game is over', async () => {

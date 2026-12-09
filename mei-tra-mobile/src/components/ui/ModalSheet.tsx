@@ -22,6 +22,7 @@ interface ModalSheetProps {
   closeLabel: string;
   contentStyle?: StyleProp<ViewStyle>;
   onClose: () => void;
+  onDismiss?: () => void;
   testID?: string;
   title: string;
   visible: boolean;
@@ -33,6 +34,7 @@ export function ModalSheet({
   closeLabel,
   contentStyle,
   onClose,
+  onDismiss,
   testID,
   title,
   visible,
@@ -42,6 +44,7 @@ export function ModalSheet({
     <Modal
       animationType="slide"
       onRequestClose={onClose}
+      onDismiss={onDismiss}
       statusBarTranslucent
       transparent
       visible={visible}

@@ -7,6 +7,7 @@ import { GameDock } from '@/components/game/GameDock';
 import styles from './index.module.scss';
 import { PlayerHand } from '@/components/game/PlayerHand';
 import { GameControls } from '@/components/game/GameControls';
+import { ChomboConfirmation } from '@/components/game/ChomboConfirmation';
 import { RoundSettlementPanel } from '@/components/game/RoundSettlementPanel';
 import { BlowControls } from '@/components/game/BlowControls';
 import { BlowSpectatorPanel } from '@/components/game/BlowSpectatorPanel';
@@ -43,6 +44,7 @@ interface GameTableProps {
   roundSettlement?: RoundSettlement | null;
   currentSeatId: string | null;
   currentRoomId: string | null;
+  currentMatchId?: string | null;
   idleSeatIds?: string[];
   disconnectedSeatIds?: string[];
   pointsToWin: number;
@@ -64,6 +66,7 @@ interface GameTableProps {
   onCardSelection?: () => void;
   onCancel?: () => void;
   onHandReorder?: () => void;
+  onChomboCue?: () => void;
   pendingHandCard?: string | null;
 }
 
@@ -92,6 +95,7 @@ export const GameTable: React.FC<GameTableProps> = ({
   roundSettlement = null,
   currentSeatId,
   currentRoomId,
+  currentMatchId,
   pointsToWin,
   gameMode,
   openDeclared = false,
@@ -112,6 +116,7 @@ export const GameTable: React.FC<GameTableProps> = ({
   onCardSelection = noop,
   onCancel = noop,
   onHandReorder = noop,
+  onChomboCue = noop,
   pendingHandCard = null,
 }) => {
   const tRoot = useTranslations();
@@ -364,7 +369,7 @@ export const GameTable: React.FC<GameTableProps> = ({
           );
         })}
 
-        {gamePhase === 'round-end' ? (
+        {gamePhase === 'round-end' ? roundSettlement?.scorePending ? null : (
           <div className={`${styles.waitingCenter} ${styles.resultsCenter}`}>
             {roundSettlement ? (
               <RoundSettlementPanel
@@ -376,7 +381,7 @@ export const GameTable: React.FC<GameTableProps> = ({
             )}
             {isHost && !isSpectator ? (
               <button className={styles.startButton} onClick={gameActions.confirmRoundResults}>
-                {tRoot('game.continueNextRound')}
+                {tRoot(roundSettlement?.scorePending ? 'game.confirmChombo' : 'game.continueNextRound')}
               </button>
             ) : (
               <p className={styles.waitingText}>{tRoot('game.waitingForRoundHost')}</p>
@@ -417,8 +422,16 @@ export const GameTable: React.FC<GameTableProps> = ({
         )}
       </div>
 
-      {/* Opened from the game dock. An open reveals the hand and cannot be
-          taken back, so it is confirmed first. */}
+      <ChomboConfirmation
+        scope={currentMatchId ?? currentRoomId ?? ''}
+        phase={gamePhase}
+        settlement={roundSettlement}
+        teamNames={teamNames}
+        canConfirm={isHost && !isSpectator}
+        onConfirm={gameActions.confirmRoundResults}
+        onCue={onChomboCue}
+      />
+      {/* オープン宣言は取り消せないため、実行前に確認する。 */}
       <ConfirmModal
         isOpen={openConfirmOpen}
         title={tRoot('game.openConfirmTitle')}
