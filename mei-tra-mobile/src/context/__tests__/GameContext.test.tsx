@@ -1043,6 +1043,32 @@ describe('GameProvider realtime resync safety', () => {
     await screen.unmount();
   });
 
+  it('通知と再接続スナップショットで同じチョンボ確認待ちを表示する', async () => {
+    const screen = await renderProvider();
+    try {
+      const base = createGameState();
+      const scores = { 0: { play: 0, total: 0 }, 1: { play: 0, total: 0 } };
+      const settlement = { roundNumber: 1, kind: 'chombo-correct' as const, awardedTeam: 1 as const, pointsAwarded: 5, scorePending: true };
+      await act(async () => {
+        mockSocket.trigger('connect'); mockSocket.trigger('game-state', base);
+        mockSocket.trigger('chombo-resolved', { violatorSeatId: base.players[0].seatId, reporterSeatId: base.players[1].seatId, violationType: 'wrong-suit', isCorrect: true, awardedTeam: 1, scores, scorePending: true });
+        mockSocket.trigger('round-results', { scores, settlement });
+        mockSocket.trigger('update-phase', { phase: 'round-end', scores, winner: null, currentTrump: null });
+        await flushPromises();
+      });
+      expect(screen.latestGame.game?.teamScores).toEqual(scores);
+      expect(screen.latestGame.game?.roundSettlement).toEqual(settlement);
+      expect(screen.latestGame.notice).toBeNull();
+      await act(async () => {
+        mockSocket.trigger('game-state', { ...base, gamePhase: 'round-end', teamScores: scores, roundSettlement: settlement, gameOver: null });
+        await flushPromises();
+      });
+      expect(screen.latestGame.game?.roundSettlement).toEqual(settlement);
+      expect(screen.latestGame.game?.teamScores).toEqual(scores);
+      expect(screen.latestGame.gameResult).toBeNull();
+    } finally { await screen.unmount(); }
+  });
+
   it.each([
     ['normal', 'host'], ['normal', 'player'], ['normal', 'spectator'],
     ['pro', 'host'], ['pro', 'player'], ['pro', 'spectator'],

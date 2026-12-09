@@ -15,19 +15,22 @@ export function RoundSettlementPanel({ settlement, teamNames }: Props) {
     getTeamDisplayName(team, teamNames, (value) =>
       t(value === 0 ? 'teamRed' : 'teamBlack'),
     );
+  const isChombo = settlement.kind === 'chombo-correct' || settlement.kind === 'chombo-incorrect';
   const isPlayResult = settlement.kind === 'play' || settlement.kind === 'open';
 
   return (
-    <section className={styles.panel} aria-label={t('title', { round: settlement.roundNumber })}>
-      <h2 className={styles.title}>{t('title', { round: settlement.roundNumber })}</h2>
+    <section className={styles.panel} aria-label={settlement.scorePending ? t('confirmationTitle') : t('title', { round: settlement.roundNumber })}>
+      <h2 className={styles.title}>{settlement.scorePending ? t('confirmationTitle') : t('title', { round: settlement.roundNumber })}</h2>
+      {isChombo ? <p className={styles.verdict} data-testid="chombo-verdict">{t(settlement.kind)}</p> : null}
       {settlement.pointsAwarded > 0 ? (
         <p className={styles.scoreLine} data-testid="round-score-line">
-          {t('scoreLine', {
+          {t(settlement.scorePending ? 'pendingScoreLine' : 'scoreLine', {
             team: teamLabel(settlement.awardedTeam),
             gain: settlement.pointsAwarded,
           })}
         </p>
       ) : null}
+      {settlement.scorePending ? <p data-testid="pending-score-notice">{t('confirmationNotice')}</p> : null}
       {isPlayResult ? (
         <div className={styles.breakdown}>
           <p>{t('declaration', { declared: settlement.declaredPairs, won: settlement.wonFields })}</p>
@@ -52,9 +55,9 @@ export function RoundSettlementPanel({ settlement, teamNames }: Props) {
                 })}
           </p>
         </div>
-      ) : (
+      ) : !isChombo ? (
         <p className={styles.formula}>{t(settlement.kind)}</p>
-      )}
+      ) : null}
     </section>
   );
 }

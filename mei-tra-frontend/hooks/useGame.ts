@@ -243,6 +243,10 @@ export const useGame = () => {
   const playCancelSound = useCallback(() => {
     playSoundEffect(soundEffectForCancellation());
   }, [playSoundEffect]);
+  const playChomboCue = useCallback(() => {
+    playSoundEffect('chomboReveal');
+  }, [playSoundEffect]);
+
   const playHandReorderSound = useCallback(() => {
     playSoundEffect('handReorder');
   }, [playSoundEffect]);
@@ -1094,6 +1098,10 @@ export const useGame = () => {
       },
       'chombo-resolved': (payload: ChomboResolvedPayload) => {
         applyGameServerEvent({ type: 'chombo-resolved', payload });
+        if (payload.scorePending) {
+          setNotification(null);
+          return;
+        }
         setNotification({
           message: t(payload.isCorrect ? 'chomboCorrect' : 'chomboIncorrect', {
             teamName: getTeamLabel(payload.awardedTeam),
@@ -1689,6 +1697,7 @@ export const useGame = () => {
     setNumberOfPairs,
     teamScores,
     roundSettlement,
+    currentMatchId: matchIdentityRef.current?.matchId ?? null,
     currentSeatId,
     notification,
     setNotification,
@@ -1719,5 +1728,6 @@ export const useGame = () => {
     playCardSelectionSound,
     playCancelSound,
     playHandReorderSound,
+    playChomboCue,
   };
 };

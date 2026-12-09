@@ -57,7 +57,9 @@ describe('Game actions after a chombo report ends the game', () => {
       violationType: 'wrong-suit',
     });
 
-    expect(reported.gameOver).toEqual(
+    expect(reported.gameOver).toBeUndefined();
+    const confirmed = await fixture.confirm.execute('room-1', winner);
+    expect(confirmed.gameOver).toEqual(
       expect.objectContaining({ winningTeam: 1 }),
     );
     expect(state.currentSeatId).toBe(comSeat);

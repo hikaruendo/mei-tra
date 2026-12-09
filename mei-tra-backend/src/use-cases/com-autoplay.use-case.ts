@@ -189,7 +189,8 @@ export class ComAutoPlayUseCase implements IComAutoPlayUseCase {
     if (
       !room ||
       !allowsRoomAction(room, 'run-game') ||
-      !isHostSeatPlayedByCom(room)
+      !isHostSeatPlayedByCom(room) ||
+      gameState.getState().roundSettlement?.scorePending
     ) {
       return { success: true, events: [], shouldContinue: false };
     }

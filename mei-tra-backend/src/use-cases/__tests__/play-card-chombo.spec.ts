@@ -57,7 +57,8 @@ describe('Pro card play and chombo reporting', () => {
           payload: expect.objectContaining({
             isCorrect: true,
             awardedTeam: 1,
-            scores: { 0: { play: 0, total: 0 }, 1: { play: 5, total: 5 } },
+            scores: { 0: { play: 0, total: 0 }, 1: { play: 0, total: 0 } },
+            scorePending: true,
           }),
         }),
       );

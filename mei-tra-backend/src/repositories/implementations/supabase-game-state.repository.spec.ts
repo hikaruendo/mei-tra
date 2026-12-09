@@ -3,6 +3,7 @@ import { GameState } from '../../types/game.types';
 import { RoomPlayer } from '../../types/room.types';
 import { asMatchId, asSeatId } from '../../types/identity.types';
 import { SupabaseGameStateRepository } from './supabase-game-state.repository';
+import { GameStateVersionConflictError } from '../../domain/game-state-version-conflict';
 
 describe('SupabaseGameStateRepository', () => {
   const firstSeatId = asSeatId('00000000-0000-4000-8000-000000001001');
@@ -182,7 +183,8 @@ describe('SupabaseGameStateRepository', () => {
             ...gameStateRow.state_data,
             roundSettlement: {
               roundNumber: 1,
-              kind: 'failed-open',
+              kind: 'chombo-correct',
+              scorePending: true,
               awardedTeam: 1,
               pointsAwarded: 5,
             },
@@ -202,7 +204,8 @@ describe('SupabaseGameStateRepository', () => {
       gamePhase: 'round-end',
       roundNumber: 1,
       roundSettlement: {
-        kind: 'failed-open',
+        kind: 'chombo-correct',
+        scorePending: true,
         awardedTeam: 1,
         pointsAwarded: 5,
       },
@@ -452,6 +455,20 @@ describe('SupabaseGameStateRepository', () => {
     expect(state?.playState?.lastWinnerSeatId).toBe(firstSeatId);
     expect(state?.playState?.openDeclarerSeatId).toBe(secondSeatId);
     expect(state?.pendingBrokenHandReveal?.seatId).toBe(secondSeatId);
+  });
+
+  it('更新が適用されていない版の競合を識別できるエラーで返す', async () => {
+    const repository = new SupabaseGameStateRepository({
+      client: {
+        rpc: jest.fn().mockResolvedValue({
+          data: null,
+          error: { code: 'PT409', message: 'Version conflict' },
+        }),
+      },
+    } as unknown as SupabaseService);
+    await expect(
+      repository.update(gameStateRow.room_id, {}, 4),
+    ).rejects.toBeInstanceOf(GameStateVersionConflictError);
   });
 
   it('passes the expected version to atomic state updates', async () => {

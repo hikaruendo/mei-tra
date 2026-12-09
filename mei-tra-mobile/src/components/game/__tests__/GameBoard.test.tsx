@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
+import { CHOMBO_CONFIRMATION_DELAY_MS } from '@meitra/game-client/chombo-confirmation';
 import type { MobileGameSnapshot } from '@/types/game';
 import type { GameMode } from '@meitra/contracts/room';
 import { asSeatId } from '@meitra/contracts/ids';
@@ -154,6 +155,7 @@ describe('GameBoard interactions', () => {
   });
 
   it('shows the round confirmation only to the host', async () => {
+    jest.useFakeTimers();
     const onConfirmRoundResults = jest.fn();
     const props = {
       game: {
@@ -161,9 +163,10 @@ describe('GameBoard interactions', () => {
         gamePhase: 'round-end' as const,
         roundSettlement: {
           roundNumber: 1,
-          kind: 'failed-open' as const,
+          kind: 'chombo-correct' as const,
           awardedTeam: 1 as const,
           pointsAwarded: 5,
+          scorePending: true,
         },
       },
       onConfirmRoundResults,
@@ -187,6 +190,7 @@ describe('GameBoard interactions', () => {
       renderer = TestRenderer.create(<GameBoard {...props} isHost />) as unknown as typeof renderer;
     });
 
+    await act(async () => jest.advanceTimersByTime(CHOMBO_CONFIRMATION_DELAY_MS));
     await act(async () => {
       renderer.root.findByProps({ testID: 'confirm-round-results' }).props.onPress();
     });
@@ -198,6 +202,7 @@ describe('GameBoard interactions', () => {
     });
     expect(renderer.root.findAllByProps({ testID: 'confirm-round-results' })).toHaveLength(0);
     await act(async () => renderer.unmount());
+    jest.useRealTimers();
   });
 
   it('plays selection sounds for a new card, but not cancellation', async () => {

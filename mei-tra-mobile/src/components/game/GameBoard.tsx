@@ -1,6 +1,9 @@
+import { useModalDismissGate } from '@/hooks/useModalDismissGate';
+import { chomboConfirmationKey } from '@meitra/game-client/chombo-confirmation';
 import { Text } from '@/components/ui/Text';
 import { ChomboReportPanel } from '@/components/game/ChomboReportPanel';
 import { ChomboScenarioPanel } from '@/components/game/ChomboScenarioPanel';
+import { ChomboConfirmation } from '@/components/game/ChomboConfirmation';
 import { RoundSettlementPanel } from '@/components/game/RoundSettlementPanel';
 import {
   type ChomboViolationType,
@@ -18,15 +21,7 @@ import type {
 import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { PropsWithChildren } from 'react';
-import {
-  AccessibilityInfo,
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { AccessibilityInfo, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { BlowControls } from '@/components/game/BlowControls';
 import { GameHistory } from '@/components/game/GameHistory';
@@ -82,6 +77,9 @@ interface GameBoardProps {
   onCardSelection?: () => void;
   onCancel?: () => void;
   onHandReorder?: () => void;
+  onChomboCue?: () => void;
+  onChomboPresent?: () => void;
+  onChomboDismiss?: () => void;
   onPlayCard: (card: string) => void;
   onReportChombo?: (violatorSeatId: string, violationType: ChomboViolationType) => void;
   /** Development builds only. */
@@ -99,6 +97,8 @@ interface GameBoardProps {
   pendingHandCard?: string | null;
 }
 
+const noChomboCue = () => undefined;
+
 export function GameBoard({
   game,
   isHost,
@@ -111,6 +111,9 @@ export function GameBoard({
   onCardSelection = () => undefined,
   onCancel = () => undefined,
   onHandReorder = () => undefined,
+  onChomboCue = noChomboCue,
+  onChomboPresent = noChomboCue,
+  onChomboDismiss = noChomboCue,
   onPlayCard,
   onReportChombo = () => undefined,
   onSetupChomboScenario,
@@ -140,6 +143,8 @@ export function GameBoard({
   const [showChat, setShowChat] = useState(false);
   const [showChombo, setShowChombo] = useState(false);
   const [showOptions, setShowOptions] = useState(false);
+  const chomboPending = chomboConfirmationKey(game.matchId ?? game.roomId, game.gamePhase, game.roundSettlement) !== null;
+  const modalDismissGate = useModalDismissGate({ options: showOptions, chat: showChat, history: showHistory, chombo: showChombo });
   const [handDragActive, setHandDragActive] = useState(false);
   // What letting go of the held hand card would do right now.
   const [handDropPreview, setHandDropPreview] = useState<CardDropAction | null>(
@@ -158,6 +163,15 @@ export function GameBoard({
   // Set by the open entry of the options menu; the confirmation waits for the
   // menu to close (see the effect after canDeclareOpen).
   const openConfirmPendingRef = useRef(false);
+
+  useEffect(() => {
+    if (!chomboPending) return;
+    setShowOptions(false);
+    setShowChat(false);
+    setShowHistory(false);
+    setShowChombo(false);
+    openConfirmPendingRef.current = false;
+  }, [chomboPending]);
 
   useEffect(() => {
     let cancelled = false;
@@ -299,7 +313,7 @@ export function GameBoard({
       ? onSetupChomboScenario
       : undefined;
   const hasChomboSheet = canReportChombo || Boolean(setupChomboScenario);
-  const phaseLabel =
+  const phaseLabel = chomboPending ? t('chomboReport.menuLabel') :
     game.gamePhase === 'blow'
       ? t('board.phaseBlow')
       : game.gamePhase === 'play'
@@ -544,7 +558,7 @@ export function GameBoard({
         >
           <Pressable
             hitSlop={6}
-            onPress={() => setShowOptions(true)}
+            onPress={() => { if (!chomboPending) setShowOptions(true); }}
             style={styles.optionsButton}
             testID="game-options-trigger"
           >
@@ -566,7 +580,7 @@ export function GameBoard({
           ) : null}
         </View>
 
-        {game.gamePhase === 'round-end' ? (
+        {game.gamePhase === 'round-end' && !game.roundSettlement?.scorePending ? (
           <View style={styles.roundEndPanel}>
             {game.roundSettlement ? (
               <RoundSettlementPanel
@@ -578,7 +592,7 @@ export function GameBoard({
             )}
             {isHost && !game.isSpectator ? (
               <Button disabled={actionsDisabled} onPress={onConfirmRoundResults} testID="confirm-round-results">
-                {t('board.continueNextRound')}
+                {t(game.roundSettlement?.scorePending ? 'board.confirmChombo' : 'board.continueNextRound')}
               </Button>
             ) : (
               <Text style={styles.roundEndText}>{t('board.waitingForRoundHost')}</Text>
@@ -908,6 +922,7 @@ export function GameBoard({
         onRequestClose={() => setShowOptions(false)}
         transparent
         visible={showOptions}
+        onDismiss={() => modalDismissGate.onDismiss('options')}
       >
         <View style={styles.optionsOverlay}>
           <Pressable
@@ -1000,6 +1015,20 @@ export function GameBoard({
         </View>
       </Modal>
 
+      <ChomboConfirmation
+        scope={game.matchId ?? game.roomId}
+        phase={game.gamePhase}
+        settlement={game.roundSettlement}
+        teamNames={game.teamNames}
+        canConfirm={isHost && !game.isSpectator}
+        disabled={actionsDisabled}
+        presentationBlocked={modalDismissGate.blocked}
+        onConfirm={onConfirmRoundResults}
+        onCue={onChomboCue}
+        onPresent={onChomboPresent}
+        onDismiss={onChomboDismiss}
+      />
+
       {roomId ? (
         <ModalSheet
           closeLabel={t('board.close')}
@@ -1008,6 +1037,7 @@ export function GameBoard({
           avoidKeyboard
           title={t('board.chat')}
           visible={showChat}
+          onDismiss={() => modalDismissGate.onDismiss('chat')}
         >
           <ChatPanel roomId={roomId} />
         </ModalSheet>
@@ -1021,6 +1051,7 @@ export function GameBoard({
           testID="game-history-sheet"
           title={t('board.gameLog')}
           visible={showHistory}
+          onDismiss={() => modalDismissGate.onDismiss('history')}
         >
           <GameHistory
             error={history.error}
@@ -1034,33 +1065,32 @@ export function GameBoard({
         </ModalSheet>
       ) : null}
 
-      {hasChomboSheet ? (
-        <ModalSheet
-          closeLabel={t('board.close')}
-          onClose={() => setShowChombo(false)}
-          testID="game-chombo-sheet"
-          title={t('chomboReport.menuLabel')}
-          visible={showChombo}
-        >
-          <ScrollView contentContainerStyle={styles.chomboSheetContent}>
-            {canReportChombo ? (
-              <ChomboReportPanel
-                onReport={onReportChombo}
-                onReported={() => setShowChombo(false)}
-                players={chomboReportTargets}
-              />
-            ) : null}
-            {setupChomboScenario ? (
-              <ChomboScenarioPanel
-                onSelect={(violationType) => {
-                  setShowChombo(false);
-                  setupChomboScenario(violationType);
-                }}
-              />
-            ) : null}
-          </ScrollView>
-        </ModalSheet>
-      ) : null}
+      <ModalSheet
+        closeLabel={t('board.close')}
+        onClose={() => setShowChombo(false)}
+        testID="game-chombo-sheet"
+        title={t('chomboReport.menuLabel')}
+        visible={showChombo && hasChomboSheet}
+        onDismiss={() => modalDismissGate.onDismiss('chombo')}
+      >
+        <ScrollView contentContainerStyle={styles.chomboSheetContent}>
+          {canReportChombo ? (
+            <ChomboReportPanel
+              onReport={onReportChombo}
+              onReported={() => setShowChombo(false)}
+              players={chomboReportTargets}
+            />
+          ) : null}
+          {setupChomboScenario ? (
+            <ChomboScenarioPanel
+              onSelect={(violationType) => {
+                setShowChombo(false);
+                setupChomboScenario(violationType);
+              }}
+            />
+          ) : null}
+        </ScrollView>
+      </ModalSheet>
 
       {firstTurnReveal ? (
         <StartPlayerJanken

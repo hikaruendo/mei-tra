@@ -75,6 +75,10 @@
     "./font-size": {
       "types": "./font-size.ts",
       "default": "./font-size.ts"
+    },
+    "./chombo-confirmation": {
+      "types": "./chombo-confirmation.ts",
+      "default": "./chombo-confirmation.ts"
     }
   }
 }

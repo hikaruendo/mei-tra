@@ -24,6 +24,12 @@ export class SelectBaseSuitUseCase implements ISelectBaseSuitUseCase {
       const { roomId, actorId, suit } = request;
       const roomGameState = await this.roomService.getRoomGameState(roomId);
       const state = roomGameState.getState();
+      if (state.gamePhase !== 'play' || state.gameOver) {
+        return {
+          success: false,
+          error: 'Base suit can only be selected during play',
+        };
+      }
 
       if (
         !state.playState?.currentField ||

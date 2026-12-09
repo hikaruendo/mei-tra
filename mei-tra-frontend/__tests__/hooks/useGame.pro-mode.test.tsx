@@ -363,6 +363,26 @@ describe('useGame round confirmation recovery', () => {
     mockSocket.timeout.mockReturnValue(mockSocket);
   });
 
+  it('チョンボ確認待ちは通知・スナップショットのどちらでも未加点になる', () => {
+    const { result } = renderHook(() => useGame());
+    const base = snapshot(false);
+    const scores = { 0: { play: 0, total: 0 }, 1: { play: 0, total: 0 } };
+    const settlement = { roundNumber: 1, kind: 'chombo-correct' as const, awardedTeam: 1 as const, pointsAwarded: 5, scorePending: true };
+    act(() => mockHandlers.get('game-state')?.(base));
+    act(() => {
+      mockHandlers.get('chombo-resolved')?.({ violatorSeatId: asSeatId('opponent'), reporterSeatId: asSeatId('viewer'), violationType: 'wrong-suit', isCorrect: true, awardedTeam: 1, scores, scorePending: true });
+      mockHandlers.get('round-results')?.({ scores, settlement });
+      mockHandlers.get('update-phase')?.({ phase: 'round-end', scores, winner: null, currentTrump: null });
+    });
+    expect(result.current.teamScores).toMatchObject(scores);
+    expect(result.current.roundSettlement).toEqual(settlement);
+    expect(result.current.notification).toBeNull();
+    act(() => mockHandlers.get('game-state')?.({ ...base, gamePhase: 'round-end', teamScores: scores, roundSettlement: settlement, gameOver: null }));
+    expect(result.current.roundSettlement).toEqual(settlement);
+    expect(result.current.teamScores).toMatchObject(scores);
+    expect(result.current.gameResult).toBeNull();
+  });
+
   it('sends one round confirmation while awaiting an acknowledgement and permits retry', () => {
     mockSocket.timeout.mockReturnValue(mockSocket);
     let acknowledge!: (error: Error | null, response?: { success: boolean; error?: string }) => void;
