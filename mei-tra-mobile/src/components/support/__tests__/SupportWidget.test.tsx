@@ -10,7 +10,7 @@ jest.mock('@/context/AuthContext', () => ({
 }));
 jest.mock('@/context/LocaleContext', () => ({ useLocale: jest.fn() }));
 jest.mock('@/hooks/useSupportAccess', () => ({
-  useSupportAccess: () => mockAvailable,
+  useSupportAccess: () => ({ available: mockAvailable, operator: false }),
 }));
 jest.mock('expo-router', () => ({
   useFocusEffect: (fn: () => unknown) => {

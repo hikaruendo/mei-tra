@@ -7,6 +7,7 @@ import {
   SettingsLinkRow,
   SettingsScaffold,
 } from '@/components/settings/SettingsScaffold';
+import { SupportAdminLink } from '@/components/support/SupportAdminLink';
 import { Button } from '@/components/ui/Button';
 import { ConnectionBanner } from '@/components/ui/ConnectionBanner';
 import { Screen } from '@/components/ui/Screen';
@@ -131,6 +132,7 @@ export default function SettingsScreen() {
           label={t('settings.accountManagement')}
           onPress={() => router.push('/settings/account')}
         />
+        <SupportAdminLink />
       </SettingsCard>
     </SettingsScaffold>
   );

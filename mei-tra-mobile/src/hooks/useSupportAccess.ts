@@ -1,23 +1,33 @@
 import { useEffect, useState } from 'react';
+import type { SupportCapabilities } from '@meitra/contracts/support';
 import { useAuth } from '@/context/AuthContext';
 import { supportApi } from '@/lib/support-api';
-export function useSupportAccess() {
+
+const UNAVAILABLE: SupportCapabilities = { available: false, operator: false };
+
+export function useSupportAccess(): SupportCapabilities {
   const { user, getAccessToken } = useAuth();
   const userId = user?.id;
-  const [available, setAvailable] = useState(false);
+  const [access, setAccess] = useState<{
+    userId: string;
+    capabilities: SupportCapabilities;
+  } | null>(null);
   useEffect(() => {
     let active = true;
-    setAvailable(false);
+    setAccess(null);
     if (userId)
       void getAccessToken()
         .then((token) => (token ? supportApi.capabilities(token) : null))
         .then((c) => {
-          if (active) setAvailable(Boolean(c?.available));
+          if (active && c) setAccess({ userId, capabilities: c });
         })
         .catch(() => undefined);
     return () => {
       active = false;
     };
   }, [userId, getAccessToken]);
-  return available;
+  // アカウント切り替え直後は、以前のアカウントの権限を返さない。
+  return userId && access?.userId === userId
+    ? access.capabilities
+    : UNAVAILABLE;
 }

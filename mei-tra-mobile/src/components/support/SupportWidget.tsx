@@ -15,7 +15,7 @@ export function SupportWidget({
   onOpenChange?: (open: boolean) => void;
 }) {
   const { user } = useAuth();
-  const available = useSupportAccess();
+  const { available } = useSupportAccess();
   return user && available ? (
     <WidgetSession key={user.id} onOpenChange={onOpenChange} />
   ) : null;
