@@ -440,3 +440,38 @@ describe('SupabaseRoomRepository', () => {
     expect(rosterFunction.match(/pg_advisory_xact_lock/g)).toHaveLength(1);
   });
 });
+
+it('binds replay hand access to each match and the authenticated user', async () => {
+  const userFilter = jest.fn().mockResolvedValue({
+    data: [
+      { id: 'match-1', status: 'completed' },
+      { id: 'match-2', status: 'active' },
+    ],
+    error: null,
+  });
+  const roomFilter = jest.fn().mockReturnValue({ eq: userFilter });
+  const select = jest.fn().mockReturnValue({ eq: roomFilter });
+  const from = jest.fn().mockReturnValue({ select });
+  const repository = new SupabaseRoomRepository({
+    client: { from },
+  } as unknown as SupabaseService);
+  await expect(
+    repository.findHistoryMatchAccessByUser('room', 'user'),
+  ).resolves.toEqual([
+    { matchId: 'match-1', status: 'completed' },
+    { matchId: 'match-2', status: 'active' },
+  ]);
+  expect(from).toHaveBeenCalledWith('game_matches');
+  expect(select).toHaveBeenCalledWith(
+    'id, status, game_match_participants!inner(user_id)',
+  );
+  expect(roomFilter).toHaveBeenCalledWith('room_id', 'room');
+  expect(userFilter).toHaveBeenCalledWith(
+    'game_match_participants.user_id',
+    'user',
+  );
+  userFilter.mockResolvedValue({ data: null, error: { message: 'offline' } });
+  await expect(
+    repository.findHistoryMatchAccessByUser('room', 'user'),
+  ).rejects.toThrow('Failed to load match history access');
+});

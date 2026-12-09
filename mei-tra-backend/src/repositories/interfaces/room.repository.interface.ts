@@ -1,3 +1,4 @@
+import type { GameHistoryMatchAccess } from '../../types/game-history.types';
 import {
   Room,
   RoomLifecycleSnapshot,
@@ -28,6 +29,10 @@ export interface IRoomRepository {
   findByHostId(hostId: string): Promise<Room[]>;
   findRecentFinishedByUserId(userId: string, limit: number): Promise<Room[]>;
   findGameParticipants(roomId: string): Promise<GameParticipant[]>;
+  findHistoryMatchAccessByUser(
+    roomId: string,
+    userId: string,
+  ): Promise<GameHistoryMatchAccess[]>;
   updateLastActivity(roomId: string): Promise<void>;
 
   // Cleanup operations

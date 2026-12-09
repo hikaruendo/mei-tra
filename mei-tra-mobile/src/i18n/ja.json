@@ -654,7 +654,12 @@
     "brokenHandRevealed": "{player}がブロークンを公開。次: {nextPlayer}",
     "title": "対局ログ",
     "subtitle": "過去の対局を確認",
-    "back": "戻る"
+    "back": "戻る",
+    "allStartingHands": "全員の開始時の手札",
+    "allRedealtHands": "配り直し後の全員の手札",
+    "playerNumber": "プレイヤー{number}",
+    "handCardCount": "{count}枚",
+    "showEventTimeline": "宣言とプレイの経過を表示"
   },
   "board": {
     "phaseBlow": "吹き",

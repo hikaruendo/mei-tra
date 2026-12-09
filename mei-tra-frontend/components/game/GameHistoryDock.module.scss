@@ -692,3 +692,8 @@
     font-size: typography.scale(1rem);
   }
 }
+
+.timelineDetails {
+  margin-top: 18px;
+  > summary { cursor: pointer; padding: 12px 0; color: var(--mt-text-secondary); font-weight: 600; }
+}

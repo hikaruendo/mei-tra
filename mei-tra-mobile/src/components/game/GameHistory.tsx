@@ -22,6 +22,7 @@ import {
 } from '@/lib/game-log-rows';
 import { colors, teamColors } from '@/theme/colors';
 import type { MobilePlayer } from '@/types/game';
+import { GameHistoryHands } from './GameHistoryHands';
 import { MiniCard } from '@/components/game/MiniCard';
 import { getLocaleTag, t } from '@/i18n';
 
@@ -181,8 +182,15 @@ export function GameHistory({
   const startingHands = useMemo(
     () =>
       (replay?.rounds ?? []).filter(
-        (round) => (round.viewerStartingHand?.length ?? 0) > 0,
+        (round) => !round.handSnapshots?.length && (round.viewerStartingHand?.length ?? 0) > 0,
       ),
+    [replay],
+  );
+
+  const completedHandRounds = useMemo(
+    () => (replay?.rounds ?? []).filter(
+      (round) => (round.handSnapshots?.length ?? 0) > 0,
+    ),
     [replay],
   );
 
@@ -216,7 +224,7 @@ export function GameHistory({
 
       {rows.length === 0 &&
       membershipEvents.length === 0 &&
-      proEventRows.length === 0 ? (
+      proEventRows.length === 0 && completedHandRounds.length === 0 ? (
         <View style={styles.center}>
           <Text style={styles.emptyText}>{t('gameLog.empty')}</Text>
         </View>
@@ -271,6 +279,9 @@ export function GameHistory({
                 ))}
               </View>
             ) : null}
+            {completedHandRounds.length > 0 && (
+              <GameHistoryHands rounds={completedHandRounds} />
+            )}
             {startingHands.length > 0 ? (
               <View style={styles.section}>
                 <Text style={styles.sectionTitle}>{t('gameLog.startingHands')}</Text>

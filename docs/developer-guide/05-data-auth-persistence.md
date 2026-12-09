@@ -139,7 +139,7 @@ Webのアップロードは次の経路を通ります。
 
 勝者は`game_matches.winning_team`、得点は`game_states.team_scores`だけを正本とします。読取専用ビューとリポジトリが通信向けの`gameOver`を組み立てます。`game_states.state_data`に`gameOver`・`winningTeam`・`finalScores`を保存することはDB制約で禁止します。
 
-`game_history.action_data.state.winning_team`と`game_history.action_data.state.team_scores`は、各フレームが確定した時点の値です。履歴は状態更新と同じトランザクションで記録します。公開リプレイは操作注釈だけを返し、全員の手札を含む非公開フレームは返しません。
+`game_history.action_data.state.winning_team`と`game_history.action_data.state.team_scores`は、各フレームが確定した時点の値です。履歴は状態更新と同じトランザクションで記録します。リプレイは非公開の状態フレーム全体を返しません。`game_matches.status`が`completed`で、同じ対局の`game_match_participants.user_id`で本人を確認できる場合は、開始時・配り直し後の全員の手札を`rounds[].handSnapshots`へ投影します。進行中の対局、観戦者、対局への参加記録がないユーザーには、この投影を返しません。履歴DTOの`gameStateId`は対局IDを表す互換名です。これを公開可能な対局IDと照合するため、同じ部屋での別の対局には手札の公開権限を引き継ぎません。`GAME_HISTORY_ALL_HANDS_ENABLED=false`で全員の配札表示を停止できます。
 
 主なコード:
 

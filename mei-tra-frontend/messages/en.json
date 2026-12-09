@@ -803,7 +803,12 @@
       "finalScores": "Final scores",
       "updated": "Updated",
       "failed": "Failed"
-    }
+    },
+    "allStartingHands": "Everyone’s starting hands",
+    "allRedealtHands": "Everyone’s hands after the redeal",
+    "playerNumber": "Player {number}",
+    "handCardCount": "{count} cards",
+    "showEventTimeline": "Show bids and plays"
   },
   "playerHand": {
     "cards": "cards",

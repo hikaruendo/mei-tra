@@ -1,3 +1,4 @@
+import type { GameHistoryMatchAccess } from '../../types/game-history.types';
 import type { RoomLifecycleSnapshot } from '../../types/room.types';
 import { Injectable, Logger } from '@nestjs/common';
 import { SupabaseService } from '../../database/supabase.service';
@@ -310,6 +311,23 @@ export class SupabaseRoomRepository implements IRoomRepository {
       );
       throw error;
     }
+  }
+
+  async findHistoryMatchAccessByUser(
+    roomId: string,
+    userId: string,
+  ): Promise<GameHistoryMatchAccess[]> {
+    const { data, error } = await this.supabase
+      .from('game_matches')
+      .select('id, status, game_match_participants!inner(user_id)')
+      .eq('room_id', roomId)
+      .eq('game_match_participants.user_id', userId);
+    if (error)
+      throw new Error(`Failed to load match history access: ${error.message}`);
+    return (data ?? []).map((match) => ({
+      matchId: match.id,
+      status: match.status as GameHistoryMatchAccess['status'],
+    }));
   }
 
   async findGameParticipants(roomId: string): Promise<GameParticipant[]> {
