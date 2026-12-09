@@ -1,7 +1,8 @@
 import type { Socket } from 'socket.io';
 import { GameGateway } from '../game.gateway';
 import { RoomGameActionQueueService } from '../services/room-game-action-queue.service';
-import { asSeatId } from '../types/identity.types';
+import { asSeatId, type SeatId } from '../types/identity.types';
+import { createGame } from '../use-cases/__tests__/chombo-game.fixture';
 
 type Harness = {
   handleDeclareOpen: GameGateway['handleDeclareOpen'];
@@ -101,6 +102,60 @@ const openEvents = [
 ];
 
 describe('GameGateway open behavior', () => {
+  it('確定の保存後に応答が失われても勝敗通知と戦績更新を一度だけ実行する', async () => {
+    const fixture = await createGame(['A♠', 'K♠']);
+    try {
+      fixture.game.getState().pointsToWin = 5;
+      fixture.game.getState().playState!.chomboRoundNumber =
+        fixture.game.getState().roundNumber;
+      const reported = await fixture.report.execute({
+        roomId: 'room-1',
+        actorId: 'opponent',
+        violatorSeatId: asSeatId('winner'),
+        violationType: 'wrong-suit',
+      });
+      expect(reported.success).toBe(true);
+      expect(fixture.game.getState().roundSettlement?.scorePending).toBe(true);
+      expect(fixture.game.getState().gameOver).toBeFalsy();
+      expect(fixture.game.getState().gamePhase).toBe('round-end');
+      const persist = fixture.repository.update.getMockImplementation()!;
+      fixture.repository.update.mockImplementationOnce(async (...args) => {
+        await persist(...args);
+        throw new Error('保存済みの応答が失われました');
+      });
+      const gateway = createGateway();
+      gateway.resolveClientRoomSeatId.mockResolvedValue(asSeatId('winner'));
+      gateway.confirmRoundResultsUseCase.execute.mockImplementation(
+        (roomId: string, seatId: SeatId) =>
+          fixture.confirm.execute(roomId, seatId),
+      );
+      expect(
+        await gateway.handleConfirmRoundResults(client(), { roomId: 'room-1' }),
+      ).toEqual({ success: true });
+      expect(gateway.processGameOverUseCase.execute).toHaveBeenCalledTimes(1);
+      expect(gateway.processGameOverUseCase.execute).toHaveBeenCalledWith(
+        expect.objectContaining({
+          roomId: 'room-1',
+          winningTeam: 0,
+          teamScores: { 0: { play: 5, total: 5 }, 1: { play: 0, total: 0 } },
+        }),
+      );
+      expect(gateway.dispatchEvents).toHaveBeenCalledWith(
+        expect.arrayContaining([
+          expect.objectContaining({ event: 'round-results' }),
+          expect.objectContaining({ event: 'game-over' }),
+        ]),
+      );
+      expect(
+        await gateway.handleConfirmRoundResults(client(), { roomId: 'room-1' }),
+      ).toMatchObject({ success: false });
+      expect(gateway.processGameOverUseCase.execute).toHaveBeenCalledTimes(1);
+      expect(fixture.game.getState().teamScores[0].total).toBe(5);
+    } finally {
+      await fixture.module.close();
+    }
+  });
+
   afterEach(() => {
     jest.useRealTimers();
   });

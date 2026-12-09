@@ -330,6 +330,9 @@ broken 関連や反則は `ChomboService` や `reveal-broken-hand` のフロー�
 
 `report-chombo` を受けたserverは、違反候補の有無から加点先を判定し、`chombo-resolved` と `round-results` を送ります。5点は確認前には加算せず、`roundSettlement.scorePending: true` と `round-end` phaseを保存します。Web・mobileは全員へ「チョンボの指摘！」を表示し、650ms後にジャズ・スイングのフィルインを再生します。フィルインの最後の打撃音と同時に、開始から約3050msで判定結果と加点予定を表示します。判定前の通知では正誤を表示しません。音源と表示のタイミングは `shared/game-client/chombo-cue.json` に集約します。指摘の正誤を大きく表示し、OKボタンはホストだけに表示します。音は効果音設定とアプリの前面状態に従い、再生できなくても確認を妨げません。表示順序と重複防止は `shared/game-client/chombo-confirmation.ts` に集約します。iOSはチャットなどのモーダルが閉じ終わってから判定画面を提示し、判定モーダルの終了通知を受けてから勝敗演出を提示します。gatewayは進行中のCOM処理を止め、`PlayCardUseCase`・`SelectBaseSuitUseCase`・`CompleteFieldUseCase`も確認待ち中の変更を受け付けません。場の得点は計算しません。
 
+確認の保存でエラーが返った場合は、DBの正本を読み直します。同じ対局・ラウンドの確定済み結果から通知・履歴・勝敗の後処理を再開し、保存済みの次ラウンドは手札を配り直さず通知します。通常経路と復旧経路は同じ通知・履歴の投影関数を使います。版の競合で拒否された更新は、他の確認が担う勝敗処理を再実行しません。
+
+
 ホストの `confirm-round-results` を受けた `ConfirmRoundResultsUseCase` は、`confirmRoundSettlement()` で5点を一度だけ加算します。目標点に達すれば `game-over`、達しなければ `startNextRound()` で次のラウンドへ進みます。確認待ちはゲーム状態の一部として永続化され、再接続やバックエンド再起動後も未加点の判定を再表示します。確認の保存に失敗した場合はDBから状態を再読込します。COMホストはチョンボの確認を自動で飛ばしません。
 
 `declare-open` で通らないオープンをすると、server はオープンした席の相手チームに 5 点を加え、`open-declared`（`valid: false` と、点が入った `awardedTeam`）を送ります。これはチョンボではないので、違反の候補は残しません。game history には `open_failed` として記録し、そのあとは chombo の指摘と同じく `completeRoundAfterChombo` でラウンドを終えます。通ったオープンは記録せず、10 章の `completeRound()` で終えます。

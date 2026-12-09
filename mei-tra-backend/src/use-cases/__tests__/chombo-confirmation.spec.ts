@@ -1,5 +1,6 @@
 import { asSeatId } from '../../types/identity.types';
 import { createGame } from './chombo-game.fixture';
+import { GameStateVersionConflictError } from '../../domain/game-state-version-conflict';
 
 describe('チョンボのホスト確認', () => {
   it.each([true, false])(
@@ -101,6 +102,130 @@ const reportPending = async (pointsToWin = 30) => {
 };
 
 describe('チョンボ確認の遷移・復元', () => {
+  it('加点保存後に次の配札の保存が失敗しても、履歴と加点を重ねず再開する', async () => {
+    const fixture = await reportPending();
+    try {
+      const persist = fixture.repository.update.getMockImplementation()!;
+      fixture.repository.update
+        .mockImplementationOnce(persist)
+        .mockRejectedValueOnce(new Error('配札を保存できませんでした'));
+      const result = await fixture.confirm.execute(
+        'room-1',
+        asSeatId('winner'),
+      );
+      expect(result.success).toBe(true);
+      expect(fixture.game.getState().roundNumber).toBe(2);
+      expect(fixture.game.getState().teamScores[1].total).toBe(5);
+      expect(fixture.game.getState().teamScoreRecords[1]).toHaveLength(1);
+      expect(
+        fixture.loggedEvents.filter(
+          (event) => event.actionType === 'round_completed',
+        ),
+      ).toHaveLength(1);
+      expect(
+        fixture.loggedEvents.filter(
+          (event) => event.actionType === 'round_reset',
+        ),
+      ).toHaveLength(1);
+    } finally {
+      await fixture.module.close();
+    }
+  });
+
+  it('競合した確認は他の更新の勝敗処理を重複して返さない', async () => {
+    const fixture = await reportPending(5);
+    try {
+      const persist = fixture.repository.update.getMockImplementation()!;
+      fixture.repository.update.mockImplementationOnce(async (...args) => {
+        await persist(...args);
+        throw new GameStateVersionConflictError();
+      });
+      const result = await fixture.confirm.execute(
+        'room-1',
+        asSeatId('winner'),
+      );
+      expect(result.success).toBe(false);
+      expect(result.gameOver).toBeUndefined();
+      expect(fixture.game.getState().gameOver?.winningTeam).toBe(1);
+      expect(fixture.game.getState().teamScores[1].total).toBe(5);
+      expect(
+        fixture.loggedEvents.filter(
+          (event) => event.actionType === 'game_over',
+        ),
+      ).toHaveLength(0);
+    } finally {
+      await fixture.module.close();
+    }
+  });
+
+  it.each([
+    [5, 1],
+    [30, 1],
+    [30, 2],
+  ])(
+    '保存%d点・%d回目の応答欠落でも通知と進行を完了する',
+    async (pointsToWin, lostResponseAt) => {
+      const fixture = await reportPending(pointsToWin);
+      try {
+        const persist = fixture.repository.update.getMockImplementation()!;
+        for (let index = 1; index < lostResponseAt; index++) {
+          fixture.repository.update.mockImplementationOnce(persist);
+        }
+        let committed: ReturnType<typeof fixture.game.getState> | null = null;
+        fixture.repository.update.mockImplementationOnce(async (...args) => {
+          committed = await persist(...args);
+          throw new Error('保存後の応答が失われました');
+        });
+        const result = await fixture.confirm.execute(
+          'room-1',
+          asSeatId('winner'),
+        );
+        expect(result.success).toBe(true);
+        const state = fixture.game.getState();
+        expect(state.teamScores[1].total).toBe(5);
+        expect(state.teamScoreRecords[1]).toHaveLength(1);
+        expect(
+          fixture.loggedEvents.filter(
+            (event) => event.actionType === 'round_completed',
+          ),
+        ).toHaveLength(1);
+        if (pointsToWin === 5) {
+          expect(result.gameOver?.winningTeam).toBe(1);
+          expect(
+            result.events?.some((event) => event.event === 'game-over'),
+          ).toBe(true);
+          expect(
+            fixture.loggedEvents.filter(
+              (event) => event.actionType === 'game_over',
+            ),
+          ).toHaveLength(1);
+        } else {
+          expect(state.roundNumber).toBe(2);
+          expect(state.gamePhase).toBe('blow');
+          expect(
+            result.events?.some((event) => event.event === 'new-round-started'),
+          ).toBe(true);
+          expect(
+            fixture.loggedEvents.filter(
+              (event) => event.actionType === 'round_reset',
+            ),
+          ).toHaveLength(1);
+          if (lostResponseAt === 2) {
+            expect(state.players.map((player) => player.hand)).toEqual(
+              committed!.players.map((player) => player.hand),
+            );
+          }
+        }
+        expect(
+          (await fixture.confirm.execute('room-1', asSeatId('winner'))).success,
+        ).toBe(false);
+        expect(fixture.game.getState().teamScores[1].total).toBe(5);
+      } finally {
+        await fixture.module.close();
+      }
+    },
+  );
+
   it.each([5, 30])(
     'ホスト確認で一度だけ5点を加算する（勝利点%s）',
     async (pointsToWin) => {

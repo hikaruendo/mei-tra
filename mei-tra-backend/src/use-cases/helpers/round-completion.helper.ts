@@ -6,7 +6,10 @@ import type {
   UpdatePhasePayload,
 } from '@contracts/game';
 import { GameStateService } from '../../services/game-state.service';
-import { IGameEventLogService } from '../../services/interfaces/game-event-log.service.interface';
+import {
+  IGameEventLogService,
+  type LogGameEventInput,
+} from '../../services/interfaces/game-event-log.service.interface';
 import { IScoreService } from '../../services/interfaces/score-service.interface';
 import { GameState, Team } from '../../types/game.types';
 import { asSeatId } from '../../types/identity.types';
@@ -92,103 +95,75 @@ async function endRound(
 ): Promise<RoundCompletion> {
   state.roundSettlement = settlement;
   const logVersion = state.version;
-  const logRoundCompleted = () =>
-    gameEventLogService?.log({
+  if (!settlement.scorePending) {
+    const winningTeamEntry = Object.entries(state.teamScores).find(
+      ([, score]) => score.total >= state.pointsToWin,
+    );
+    if (winningTeamEntry) {
+      const winningTeam = Number(winningTeamEntry[0]) as Team;
+      state.gameOver = {
+        winner: `Team ${winningTeam}`,
+        winningTeam,
+        finalScores: state.teamScores,
+      };
+    }
+  }
+  if (!state.gameOver) roomGameState.transitionPhase('round-end');
+  await roomGameState.saveState();
+  if (!settlement.scorePending) {
+    for (const entry of buildRoundEndLogEntries(
       roomId,
-      actionType: 'round_completed',
-      actorSeatId: state.blowState.currentHighestDeclaration?.seatId
-        ? asSeatId(state.blowState.currentHighestDeclaration.seatId)
-        : null,
-      state: { ...state, version: logVersion },
-      actionData: {
-        declaringTeam,
-        highestDeclaration: state.blowState.currentHighestDeclaration,
-        teamScores: state.teamScores,
-        completedFields: state.playState?.fields ?? [],
-      },
-    });
+      state,
+      logVersion,
+      declaringTeam,
+    )) {
+      await gameEventLogService?.log(entry);
+    }
+  }
+  return buildRoundCompletion(roomId, state);
+}
 
-  const roundResultsPayload: RoundResultsPayload = {
-    scores: state.teamScores,
-    settlement,
-  };
+/** 保存済みのラウンド結果を通知と終了処理の指示へ投影する。状態は変更しない。 */
+export function buildRoundCompletion(
+  roomId: string,
+  state: GameState,
+): RoundCompletion {
+  const settlement = state.roundSettlement;
+  if (!settlement) throw new Error('Round settlement is missing');
   const events: GatewayEvent[] = [
     {
       scope: 'room',
       roomId,
       event: 'round-results',
-      payload: roundResultsPayload,
+      payload: {
+        scores: state.teamScores,
+        settlement,
+      } satisfies RoundResultsPayload,
     },
   ];
-
-  if (settlement.scorePending) {
-    roomGameState.transitionPhase('round-end');
-    await roomGameState.saveState();
-    events.push({
-      scope: 'room',
-      roomId,
-      event: 'update-phase',
-      payload: {
-        phase: 'round-end',
-        scores: state.teamScores,
-        winner: null,
-        currentTrump: null,
-      } satisfies UpdatePhasePayload,
-    });
-    return { events };
-  }
-
-  const winningTeamEntry = Object.entries(state.teamScores).find(
-    ([, score]) => score.total >= state.pointsToWin,
-  );
-
-  if (winningTeamEntry) {
-    const winningTeam = Number(winningTeamEntry[0]) as Team;
-
-    const gameOverPayload: GameOverPayload = {
-      winner: `Team ${winningTeam}`,
+  if (state.gameOver) {
+    const winningTeam = state.gameOver.winningTeam;
+    if (winningTeam === undefined) throw new Error('Winning team is missing');
+    const payload: GameOverPayload = {
+      winner: state.gameOver.winner,
       winningTeam,
-      finalScores: state.teamScores,
+      finalScores: state.gameOver.finalScores,
     };
-    state.gameOver = {
-      ...gameOverPayload,
-      finalScores: state.teamScores,
-    };
-
     events.push({
       scope: 'room',
       roomId,
       event: 'game-over',
-      payload: { ...gameOverPayload, matchId: state.matchId ?? undefined },
+      payload: { ...payload, matchId: state.matchId ?? undefined },
     });
-
-    // 状態の保存に成功してから結果を記録し、再試行での重複記録を防ぐ。
-    await roomGameState.saveState();
-    await logRoundCompleted();
-    await gameEventLogService?.log({
-      roomId,
-      actionType: 'game_over',
-      actorSeatId: null,
-      state: { ...state, version: logVersion },
-      actionData: {
-        winningTeam,
-        finalScores: state.teamScores,
-      },
-    });
-
     return {
       events,
       gameOver: {
         winningTeam,
-        teamScores: state.teamScores,
+        teamScores: state.gameOver.finalScores,
         resetDelayMs: 5000,
       },
     };
   }
-
-  roomGameState.transitionPhase('round-end');
-  await roomGameState.saveState();
-  await logRoundCompleted();
   events.push({
     scope: 'room',
     roomId,
@@ -203,41 +178,41 @@ async function endRound(
   return { events };
 }
 
-/** 確認待ちの加点を一度だけ反映し、勝敗判定または次のラウンドへ進む。 */
-export async function confirmRoundSettlement(
-  params: CompleteRoundParams,
-): Promise<RoundCompletion> {
-  const {
-    state,
-    scoreService,
-    roomId,
-    roomGameState,
-    room,
-    gameEventLogService,
-  } = params;
-  const settlement = state.roundSettlement;
-  let completion: RoundCompletion = { events: [] };
-  if (settlement?.scorePending) {
-    const confirmed = { ...settlement, scorePending: false };
-    state.roundSettlement = confirmed;
-    scoreService.addPoints(
-      confirmed.awardedTeam,
-      confirmed.pointsAwarded,
-      state.teamScores,
-      state.teamScoreRecords,
-      'Chombo points',
-    );
-    completion = await endRound(params, findDeclaringTeam(state), confirmed);
-    if (completion.gameOver) return completion;
-  }
-  const nextEvents = await startNextRound(
-    roomId,
-    roomGameState,
-    state,
-    room,
-    gameEventLogService,
-  );
-  return { events: [...completion.events, ...nextEvents] };
+/** 保存したフレームに対応する履歴。同じ版の通知復旧でも同じsequenceNoを使う。 */
+export function buildRoundEndLogEntries(
+  roomId: string,
+  state: GameState,
+  version = state.version,
+  declaringTeam = findDeclaringTeam(state),
+): LogGameEventInput[] {
+  const entries: LogGameEventInput[] = [
+    {
+      roomId,
+      actionType: 'round_completed',
+      actorSeatId: state.blowState.currentHighestDeclaration?.seatId
+        ? asSeatId(state.blowState.currentHighestDeclaration.seatId)
+        : null,
+      state: { ...state, version },
+      actionData: {
+        declaringTeam,
+        highestDeclaration: state.blowState.currentHighestDeclaration,
+        teamScores: state.teamScores,
+        completedFields: state.playState?.fields ?? [],
+      },
+    },
+  ];
+  if (state.gameOver)
+    entries.push({
+      roomId,
+      actionType: 'game_over',
+      actorSeatId: null,
+      state: { ...state, version },
+      actionData: {
+        winningTeam: state.gameOver.winningTeam,
+        finalScores: state.gameOver.finalScores,
+      },
+    });
+  return entries;
 }
 
 function findDeclaringTeam(state: GameState): Team | null {
@@ -384,8 +359,28 @@ export async function startNextRound(
     currentSeatId: asSeatId(nextBlowPlayer.seatId),
   });
 
+  const logVersion = roomGameState.getState().version;
+  await roomGameState.saveState();
+  const saved = roomGameState.getState();
+  await gameEventLogService?.log(
+    buildRoundResetLogEntry(roomId, saved, logVersion),
+  );
+  return buildNextRoundEvents(roomId, roomGameState, saved, room);
+}
+
+/** 保存済みの配札を通知する。復旧でシャッフルやラウンド更新を行わない。 */
+export function buildNextRoundEvents(
+  roomId: string,
+  roomGameState: GameStateService,
+  state: GameState,
+  room: Room | null,
+): GatewayEvent[] {
+  const nextBlowPlayer = state.players.find(
+    (player) => player.seatId === state.currentSeatId,
+  );
+  if (!nextBlowPlayer) throw new Error('Round starting seat is missing');
   const newRoundPayload: NewRoundStartedPayload = {
-    players: resolveTransportPlayers(roomGameState, updatedState.players, {
+    players: resolveTransportPlayers(roomGameState, state.players, {
       roomPlayers: room?.players,
     }),
     currentTurnSeatId: asSeatId(nextBlowPlayer.seatId),
@@ -402,7 +397,7 @@ export async function startNextRound(
 
   const updatePhasePayload: UpdatePhasePayload = {
     phase: 'blow',
-    scores: updatedState.teamScores,
+    scores: state.teamScores,
     winner: nextBlowPlayer.team,
     currentTrump: null,
   };
@@ -434,22 +429,26 @@ export async function startNextRound(
     },
   ];
 
-  await roomGameState.saveState();
+  return events;
+}
 
-  await gameEventLogService?.log({
+export function buildRoundResetLogEntry(
+  roomId: string,
+  state: GameState,
+  version = state.version,
+): LogGameEventInput {
+  return {
     roomId,
     actionType: 'round_reset',
-    actorSeatId: asSeatId(nextBlowPlayer.seatId),
-    state: updatedState,
+    actorSeatId: state.currentSeatId,
+    state: { ...state, version },
     actionData: {
-      nextDealerSeatId: nextBlowPlayer.seatId,
-      nextRoundNumber: updatedState.roundNumber,
-      nextBlowIndex,
+      nextDealerSeatId: state.currentSeatId,
+      nextRoundNumber: state.roundNumber,
+      nextBlowIndex: state.blowState.currentBlowIndex,
       startingHandsBySeatId: Object.fromEntries(
-        updatedState.players.map((player) => [player.seatId, [...player.hand]]),
+        state.players.map((player) => [player.seatId, [...player.hand]]),
       ),
     },
-  });
-
-  return events;
+  };
 }

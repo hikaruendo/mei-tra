@@ -24,6 +24,7 @@ import { RoomPlayer } from '../../types/room.types';
 import { asMatchId, asSeatId } from '../../types/identity.types';
 import type { SeatId } from '../../types/identity.types';
 import { normalizeGameStateIdentity } from '../../adapters/game-state-identity';
+import { GameStateVersionConflictError } from '../../domain/game-state-version-conflict';
 import { RosterMembershipMutation } from '../../types/room-membership.types';
 import {
   findUnknownPersistedSeatReferences,
@@ -156,6 +157,7 @@ export class SupabaseGameStateRepository implements IGameStateRepository {
       );
 
       if (error) {
+        if (error.code === 'PT409') throw new GameStateVersionConflictError();
         throw new Error(`Failed to update game state: ${error.message}`);
       }
 
