@@ -7,9 +7,11 @@ import { GoogleIcon } from '@/components/icons/GoogleIcon';
 import { SignInData, SignUpData } from '@/types/user.types';
 import { supabase } from '@/lib/supabase';
 import styles from './AuthForm.module.scss';
+import { safeAuthReturnPath } from '@/lib/auth-return-path';
 
 interface AuthFormProps {
   mode: 'signin' | 'signup';
+  returnTo?: string;
   onSuccess?: () => void;
   onModeChange?: (mode: 'signin' | 'signup') => void;
   /**
@@ -19,7 +21,7 @@ interface AuthFormProps {
   onGuestRequested?: () => void;
 }
 
-export function AuthForm({ mode, onSuccess, onModeChange, onGuestRequested }: AuthFormProps) {
+export function AuthForm({ mode, onSuccess, onModeChange, onGuestRequested, returnTo }: AuthFormProps) {
   const { signIn, signUp, loading } = useAuth();
   const t = useTranslations('auth');
   const locale = useLocale();
@@ -107,7 +109,9 @@ export function AuthForm({ mode, onSuccess, onModeChange, onGuestRequested }: Au
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: authCallbackUrl,
+          redirectTo: returnTo
+            ? `${authCallbackUrl}?${new URLSearchParams({ next: safeAuthReturnPath(returnTo) })}`
+            : authCallbackUrl,
           scopes: 'openid email profile',
         },
       });
@@ -277,15 +281,17 @@ export function AuthForm({ mode, onSuccess, onModeChange, onGuestRequested }: Au
           </div>
         )}
 
-        <div className={styles.modeToggle}>
-          <button
-            type="button"
-            onClick={() => onModeChange?.(mode === 'signin' ? 'signup' : 'signin')}
-            className={styles.modeToggleButton}
-          >
-            {mode === 'signin' ? t('noAccount') : t('hasAccount')}
-          </button>
-        </div>
+        {onModeChange && (
+          <div className={styles.modeToggle}>
+            <button
+              type="button"
+              onClick={() => onModeChange(mode === 'signin' ? 'signup' : 'signin')}
+              className={styles.modeToggleButton}
+            >
+              {mode === 'signin' ? t('noAccount') : t('hasAccount')}
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );
