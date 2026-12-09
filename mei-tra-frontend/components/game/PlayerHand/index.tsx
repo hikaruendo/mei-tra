@@ -862,7 +862,10 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
   ) : null;
   return (
     <div className={`${styles.playerPosition} ${styles[position]}`}>
-      <div className={`${styles.playerInfo} ${hasBottomStatus ? styles.hasBottomStatus : ''}`}>
+      <div
+        className={`${styles.playerInfo} ${hasBottomStatus ? styles.hasBottomStatus : ''}`}
+        style={{ '--card-total': shownHand.length } as React.CSSProperties}
+      >
         {position === 'bottom' ? bottomStatusZone : declarationBadge}
         <div className={styles.playerInfoGroup}>
           {isSpectator ? (

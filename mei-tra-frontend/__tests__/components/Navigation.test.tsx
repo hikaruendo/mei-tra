@@ -34,7 +34,7 @@ jest.mock('next/image', () => ({
 jest.mock('@/hooks/useAuth', () => ({
   useAuth: () => ({
     themePreference: 'dark',
-    fontSizePreference: 'large',
+    fontSizePreference: 'standard',
     setThemePreference: setThemePreferenceMock,
     setFontSizePreference: setFontSizePreferenceMock,
   }),
@@ -72,7 +72,7 @@ jest.mock('next-intl', () => ({
       fontSizeLabel: '文字サイズ',
       fontSizeStandard: '標準',
       fontSizeLarge: '大きめ',
-      fontSizeXLarge: '大きい',
+      fontSizeXLarge: '特大',
       fontSizeXXLarge: '特大',
       unavailableDuringGame: '対局中はこの操作を行えません',
       languageLabel: '言語',
@@ -109,20 +109,27 @@ describe('Navigation', () => {
   it('opens the font size menu and updates the selected preset', () => {
     render(<Navigation />);
 
-    fireEvent.click(screen.getByRole('button', { name: '文字サイズ: 大きめ' }));
-    fireEvent.click(screen.getByRole('menuitemradio', { name: /大きい/ }));
+    fireEvent.click(screen.getByRole('button', { name: '文字サイズ: 標準' }));
+    fireEvent.click(screen.getByRole('menuitemradio', { name: /特大/ }));
 
     expect(setFontSizePreferenceMock).toHaveBeenCalledWith('xlarge');
-    expect(screen.queryByRole('menuitemradio', { name: /特大/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('menuitemradio')).not.toBeInTheDocument();
   });
 
   it('shows the configured font size options', () => {
     render(<Navigation />);
 
-    expect(screen.getAllByRole('button', { name: /文字サイズ:/ })).toHaveLength(4);
+    expect(screen.getAllByRole('button', { name: /文字サイズ:/ })).toHaveLength(3);
     expect(screen.getByRole('button', { name: '文字サイズ: 標準 1.0x' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '文字サイズ: 大きめ 1.5x' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '文字サイズ: 大きい 2.0x' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '文字サイズ: 特大 2.0x' })).toBeInTheDocument();
+  });
+
+  it('offers only standard and extra large in the menu', () => {
+    render(<Navigation />);
+    fireEvent.click(screen.getByRole('button', { name: '文字サイズ: 標準' }));
+    expect(screen.getAllByRole('menuitemradio')).toHaveLength(2);
+    expect(screen.getByRole('menuitemradio', { name: /標準/ })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('menuitemradio', { name: /特大/ })).toBeInTheDocument();
   });
 
   it('opens the theme menu and updates the theme', () => {

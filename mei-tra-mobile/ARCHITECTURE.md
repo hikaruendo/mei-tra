@@ -513,6 +513,8 @@ Supabase セッションは SecureStore の 2KB 制限を超えるため、独�
 | `ScoreBoard.tsx` | `ScoreBoard/index.tsx` | |
 | `ChatPanel.tsx` | `ChatDock.tsx` + `ChatComposer.tsx` + `ChatMessage.tsx` | Web は 3 分割 |
 
+対局中の手札は `GameBoard` の下部へ固定し、場・相手の情報・宣言操作は上側の `ScrollView` に配置します。手札の横幅は `onLayout` の実測値から計算します。自分の情報枠は場の左下に配置し、背の低い画面では上側のスクロール領域に収めます。プロモードのネグリは、その情報枠を `selfInfoRef` で実測して判定します。
+
 ### State Management (最大の構造差異)
 
 | Mobile | Web | 備考 |

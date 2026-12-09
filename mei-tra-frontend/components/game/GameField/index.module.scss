@@ -24,7 +24,7 @@
   // Published so `.card` below can cap itself against it. No percentage in
   // this value: a custom property substitutes as a token, so a `100%` here
   // would resolve against the card's own box at the use site, not this one.
-  --mt-field-mat-size: clamp(14rem, 42vh, 23rem);
+  --mt-field-mat-size: var(--mt-table-field-size, 14rem);
   width: min(100%, var(--mt-field-mat-size));
   // `size`, not `inline-size`: `.card` below caps against whichever axis is
   // scarcer, and when `max-height` clamps this box the scarce one is height.
@@ -348,34 +348,14 @@
   }
 }
 
-// Companion to the row relaxation at the same breakpoint in
-// GameTable/index.module.scss: a short desktop has less row to spend.
-@media (min-width: 769px) and (max-height: 760px) {
-  .fieldContainerOuter {
-    --mt-field-mat-size: clamp(13rem, 38vh, 17rem);
-  }
-}
-
 :global(html[data-font-size='xlarge']) {
-  // The mat does not track --mt-font-scale: its job is to hold the card cross,
-  // and the only scale that changes is --mt-card-scale, which the cap above
-  // already answers by shrinking the card instead. This is the one concession,
-  // and there is room for it only because GameTable relaxes the field row to
-  // minmax(10rem, 1fr) in this mode.
   .fieldContainerOuter {
-    --mt-field-mat-size: clamp(15rem, 44vh, 24rem);
+    --mt-field-mat-size: var(--mt-table-field-size, 22rem);
+    width: min(100%, var(--mt-field-mat-size));
   }
 
-  // Except on a short desktop, where doubling the text grows the auto rows
-  // above and below and leaves the field row smaller, not larger. This
-  // selector outranks the short-desktop rule above on specificity, so without
-  // restating it here the bump wins and asks for a mat the row cannot give;
-  // max-height then claws it back and the two rules simply disagree. Matching
-  // the short-desktop value means the concession applies only where it fits.
-  @media (min-width: 769px) and (max-height: 760px) {
-    .fieldContainerOuter {
-      --mt-field-mat-size: clamp(13rem, 38vh, 17rem);
-    }
+  .card {
+    width: min(7.5rem, 23cqmin);
   }
 
   .baseSuitSelection {

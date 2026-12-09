@@ -158,6 +158,9 @@ export function PlayerSeat({
           ))}
         </View>
       ) : null}
+      <Text style={styles.handCount} testID={`hand-count-${player.seatId}`}>
+        {t('seat.cardsRemaining', { count: player.hand.length })}
+      </Text>
     </Pressable>
   );
 }
@@ -244,6 +247,12 @@ const styles = StyleSheet.create({
   fieldCountText: {
     color: colors.textMuted,
     fontSize: 9,
+  },
+  handCount: {
+    color: colors.text,
+    fontSize: 13,
+    fontWeight: '800',
+    marginTop: 2,
   },
   cardRow: {
     flexDirection: 'row',

@@ -75,3 +75,11 @@
     -webkit-overflow-scrolling: touch;
   }
 }
+
+/* 特大表示はカードの領域を確保し、低い画面では縦にスクロールする。 */
+:global(html[data-font-size='xlarge']) .activeGameWrapper {
+  height: auto;
+  min-height: calc(100dvh - 4.5rem);
+  overflow-x: clip;
+  overflow-y: visible;
+}

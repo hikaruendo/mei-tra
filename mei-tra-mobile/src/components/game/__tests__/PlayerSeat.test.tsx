@@ -170,3 +170,19 @@ describe('PlayerSeat layout', () => {
     await act(async () => renderer.unmount());
   });
 });
+
+
+it('shows the full hand count even when only five card backs are drawn', async () => {
+  let renderer!: {
+    root: { findByProps: (props: Record<string, unknown>) => { props: { children?: unknown } } };
+    unmount: () => void;
+  };
+  await act(async () => {
+    renderer = TestRenderer.create(<PlayerSeat isTurn={false} player={{
+      socketId: '', seatId: asSeatId('seat-count'), name: 'COM', team: 1,
+      hand: Array(11).fill('hidden'), isCOM: true,
+    }} />) as unknown as typeof renderer;
+  });
+  expect(renderer.root.findByProps({ testID: 'hand-count-seat-count' }).props.children).toBe('11枚');
+  await act(async () => renderer.unmount());
+});

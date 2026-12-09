@@ -747,14 +747,14 @@
 .playerPosition.left {
   grid-area: left;
   align-self: start;
-  justify-self: center;
+  justify-self: end;
   margin-top: -0.7rem;
 }
 
 .playerPosition.right {
   grid-area: right;
   align-self: start;
-  justify-self: center;
+  justify-self: start;
   margin-top: -0.7rem;
 }
 
@@ -1334,38 +1334,100 @@
 }
 
 :global(html[data-font-size='xlarge']) {
+  .playerPosition.bottom .playerInfo {
+    width: min(100%, 80rem);
+    grid-template-areas:
+      "status hand"
+      "profile hand"
+      "fields fields";
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto;
+    container-type: inline-size;
+    --large-hand-available-width: calc(100cqi - 12rem);
+    --large-hand-width: min(
+      clamp(6rem, 8vw, 8rem),
+      calc(var(--large-hand-available-width) / (1.742 + (var(--card-total, 1) - 1) * 0.3))
+    );
+  }
+
+  .playerPosition.bottom .handContainer {
+    --player-hand-compact-scale: 1;
+    --player-hand-compact-lift-scale: 1;
+    container-type: normal;
+    padding: 2rem 0 2.5rem;
+    min-height: 0;
+  }
+
+  .playerPosition.bottom .card {
+    --hand-card-width: var(--large-hand-width);
+    --hand-fit-margin: calc(
+      ((var(--large-hand-available-width) - 1.742 * var(--hand-card-width)) / max(var(--card-total, 1) - 1, 1)
+        - var(--hand-card-width)) / 2
+    );
+    width: var(--hand-card-width);
+    margin: 0 min(calc(-0.3 * var(--hand-card-width)), var(--hand-fit-margin));
+  }
+
+  .playerPosition.bottom .card.selected {
+    margin: 0 min(calc(-0.3 * var(--hand-card-width)), var(--hand-fit-margin));
+  }
+
+  .dragOverlayCard {
+    width: var(--large-hand-width);
+  }
+
+  .playerPosition.top .playerInfoContainer,
+  .playerPosition.left .playerInfoContainer,
+  .playerPosition.right .playerInfoContainer {
+    min-width: 0;
+    transform: none;
+  }
+
+  .playerPosition.bottom .playerInfoContainer {
+    min-width: 7rem;
+    max-width: 10rem;
+  }
+
+  .playerPosition.bottom .bottomStatusZone {
+    width: auto;
+    align-self: center;
+  }
+
   @media (min-width: 769px) {
-    .playerPosition.top .playerInfoContainer,
-    .playerPosition.left .playerInfoContainer,
-    .playerPosition.right .playerInfoContainer {
-      min-width: 7rem;
+    .playerPosition.top .playerInfo {
+      flex-direction: row;
+      justify-content: center;
+      gap: 0.5rem;
     }
 
-    .playerPosition.top .playerName,
-    .playerPosition.left .playerName,
-    .playerPosition.right .playerName {
-      max-width: 6.5rem;
-    }
-
-    .playerPosition.bottom .playerInfo {
-      grid-template-columns: minmax(7rem, auto) minmax(0, 1fr);
-    }
-
-    .playerPosition.bottom .playerInfoContainer,
-    .playerPosition.bottom .statusPanel {
-      min-width: 7rem;
-    }
-
-    .playerPosition.bottom .statusMessage {
-      max-width: 7rem;
+    .playerPosition.top .otherPlayerHandContainer {
+      width: auto;
     }
   }
 
   @media (max-width: 768px) {
-    .playerPosition.top .playerInfoContainer,
-    .playerPosition.left .playerInfoContainer,
-    .playerPosition.right .playerInfoContainer {
-      transform: none;
+    .playerPosition.bottom .playerInfo {
+      --large-hand-available-width: calc(100cqi - 1rem);
+      grid-template-areas:
+        "status status"
+        "profile profile"
+        "hand hand"
+        "fields fields";
+    }
+
+    .playerPosition.bottom .playerInfoContainer {
+      flex-direction: row;
+      gap: 0.75rem;
+      max-width: 20rem;
+    }
+
+    .playerPosition.bottom .playerAvatar {
+      width: auto;
+    }
+
+    .playerPosition.bottom .handContainer {
+      padding-top: 2.5rem;
+      padding-bottom: 3rem;
     }
   }
 }

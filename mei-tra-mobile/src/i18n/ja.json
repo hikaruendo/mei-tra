@@ -604,6 +604,7 @@
     "a11yLabel": "{name}{self}、{status}、手札{count}枚",
     "a11ySelf": "、あなた",
     "agari": "アゲ: {card}",
+    "cardsRemaining": "{count}枚",
     "fieldsWon": "取得 {count}場",
     "negri": "ネグリ",
     "agariShort": "アゲ",

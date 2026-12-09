@@ -2,6 +2,7 @@ import {
   DEFAULT_FONT_SIZE_PRESET,
   DEFAULT_THEME_PREFERENCE,
   FONT_SIZE_PRESETS,
+  FONT_SIZE_PRESET_ORDER,
   FONT_SIZE_STORAGE_KEY,
   THEME_STORAGE_KEY,
   normalizeUserPreferences,
@@ -60,16 +61,16 @@ describe('preferences helpers', () => {
     expect(readStoredFontSizePreset()).toBe('xlarge');
   });
 
-  it('maps legacy xxlarge font size to xlarge', () => {
-    localStorage.setItem(FONT_SIZE_STORAGE_KEY, 'xxlarge');
+  it.each(['large', 'xxlarge'] as const)('maps saved %s to extra large', (preset) => {
+    localStorage.setItem(FONT_SIZE_STORAGE_KEY, preset);
 
     expect(readStoredFontSizePreset()).toBe('xlarge');
-    expect(normalizeUserPreferences({ fontSize: 'xxlarge' }).fontSize).toBe('xlarge');
+    expect(normalizeUserPreferences({ fontSize: preset }).fontSize).toBe('xlarge');
   });
 
-  it('uses 1x, 1.5x, and 2x font size scales', () => {
+  it('offers standard and extra large with 1x and 2x text scales', () => {
+    expect(FONT_SIZE_PRESET_ORDER).toEqual(['standard', 'xlarge']);
     expect(FONT_SIZE_PRESETS.standard).toMatchObject({ scale: 1, percent: 100 });
-    expect(FONT_SIZE_PRESETS.large).toMatchObject({ scale: 1.5, percent: 150 });
     expect(FONT_SIZE_PRESETS.xlarge).toMatchObject({ scale: 2, percent: 200 });
   });
 

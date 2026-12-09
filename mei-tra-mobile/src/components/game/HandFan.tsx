@@ -25,6 +25,12 @@ import {
 import { t } from '@/i18n';
 import { colors } from '@/theme/colors';
 import {
+  HAND_FAN_ROTATION_DEG,
+  HAND_FAN_SELECTED_LIFT,
+  HAND_FAN_SPREAD_LIFT,
+  HAND_FAN_HORIZONTAL_PADDING,
+} from '@/theme/cards';
+import {
   classifyCardDrop,
   isPointInRect,
   type CardDropAction,
@@ -35,9 +41,6 @@ import {
 const DRAG_ACTIVATE_PX = 6;
 /** Raises the held card clear of the finger. */
 const DRAG_LIFT = 34;
-const SELECTED_LIFT = 28;
-const FAN_ROTATION_DEG = 15;
-const FAN_SPREAD_LIFT = 18;
 
 const dropActionLabelKeys: Record<CardDropAction, string> = {
   play: 'board.play',
@@ -239,8 +242,8 @@ export function HandFan({
             index={index}
             isDragging={draggingCard === card}
             lift={
-              Math.pow(Math.abs(norm), 2) * FAN_SPREAD_LIFT +
-              (isSelected ? -SELECTED_LIFT : 0)
+              Math.pow(Math.abs(norm), 2) * HAND_FAN_SPREAD_LIFT +
+              (isSelected ? -HAND_FAN_SELECTED_LIFT : 0)
             }
             onAccessibilityDrop={(action) => onDropAction?.(card, action)}
             onDragEnd={(committed, action) => endDrag(card, committed, action)}
@@ -267,7 +270,7 @@ export function HandFan({
             }}
             onPress={onSelectCard ? () => onSelectCard(card) : undefined}
             reducedMotion={reducedMotion}
-            rotation={norm * FAN_ROTATION_DEG}
+            rotation={norm * HAND_FAN_ROTATION_DEG}
             seatId={seatId}
             selected={isSelected}
             showsNegriLabel={draggingCard === card && dropPreview === 'negri'}
@@ -501,9 +504,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-end',
     justifyContent: 'center',
-    paddingHorizontal: 10,
-    paddingTop: 16,
-    paddingBottom: 4,
+    paddingHorizontal: HAND_FAN_HORIZONTAL_PADDING,
+    paddingTop: HAND_FAN_SELECTED_LIFT + 4,
+    paddingBottom: HAND_FAN_SPREAD_LIFT + 18,
   },
   fanCard: {
     zIndex: 1,

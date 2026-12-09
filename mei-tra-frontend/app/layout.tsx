@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Script from "next/script";
 import localFont from "next/font/local";
 import "./globals.scss";
+import { NORMALIZED_FONT_SIZE_PRESETS } from "@/lib/preferences";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { SocialSocketProvider } from "@/contexts/SocialSocketContext";
 
@@ -59,13 +60,10 @@ const preferenceBootstrapScript = `
       root.setAttribute('data-theme', resolvedTheme);
 
       var fontSize = localStorage.getItem('fontSize');
-      var resolvedFontSize =
-        fontSize === 'large' ||
-        fontSize === 'xlarge'
-          ? fontSize
-          : fontSize === 'xxlarge'
-            ? 'xlarge'
-          : 'standard';
+      var fontSizePresets = ${JSON.stringify(NORMALIZED_FONT_SIZE_PRESETS)};
+      var resolvedFontSize = Object.prototype.hasOwnProperty.call(fontSizePresets, fontSize)
+        ? fontSizePresets[fontSize]
+        : 'standard';
       root.setAttribute('data-font-size', resolvedFontSize);
     } catch (error) {
       console.warn('[preferences] Failed to apply boot preferences', error);

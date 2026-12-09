@@ -8,13 +8,14 @@
 }
 
 .playerPositions {
+  --mt-table-field-size: clamp(14rem, 42vh, 23rem);
   position: relative;
   display: grid;
   grid-template-areas:
-    ".    top     ."
-    "left field right"
-    "bottom bottom bottom";
-  grid-template-columns: minmax(120px, 150px) minmax(340px, 540px) minmax(120px, 150px);
+    ". . top . ."
+    ". left field right ."
+    "bottom bottom bottom bottom bottom";
+  grid-template-columns: minmax(0, 1fr) minmax(120px, 150px) minmax(0, var(--mt-table-field-size)) minmax(120px, 150px) minmax(0, 1fr);
   grid-template-rows: minmax(3.75rem, auto) minmax(12rem, 1fr) minmax(9.5rem, auto);
   gap: 0.15rem 0.75rem;
   justify-content: center;
@@ -26,6 +27,7 @@
 
 @media (min-width: 769px) and (max-height: 760px) {
   .playerPositions {
+    --mt-table-field-size: clamp(13rem, 38vh, 17rem);
     grid-template-rows: minmax(3.25rem, auto) minmax(10rem, 1fr) minmax(7.5rem, auto);
     gap: 0.1rem 0.5rem;
     padding-bottom: 0.25rem;
@@ -132,11 +134,23 @@
 }
 
 :global(html[data-font-size='xlarge']) {
+  .gameTable {
+    flex: 1 0 auto;
+  }
+
   .playerPositions {
-    grid-template-columns: minmax(7rem, 10rem) minmax(0, 1fr) minmax(7rem, 10rem);
-    grid-template-rows: auto minmax(10rem, 1fr) auto;
+    --mt-table-field-size: clamp(22rem, 45vh, 32rem);
+    grid-template-columns: minmax(0, 1fr) minmax(7rem, 10rem) minmax(0, var(--mt-table-field-size)) minmax(7rem, 10rem) minmax(0, 1fr);
+    grid-template-rows: auto minmax(var(--mt-table-field-size), 1fr) auto;
     gap: 0.35rem 0.5rem;
     padding-inline: 0.5rem;
+  }
+
+  @media (max-width: 768px) {
+    .playerPositions {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-rows: auto minmax(18rem, 1fr) auto;
+    }
   }
 
   .waitingCenter {
