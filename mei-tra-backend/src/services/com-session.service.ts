@@ -75,15 +75,12 @@ export class ComSessionService {
     gameState: GameStateService,
   ): Promise<void> {
     const capacity = room.settings?.maxPlayers ?? 4;
-    const actualCount = room.players.filter((player) => !player.isCOM).length;
-    const placeholderCount = room.players.filter(
-      (player) => player.isCOM && !player.isReady,
-    ).length;
-    const slotsToFill = capacity - actualCount - placeholderCount;
+    const initialCount = room.players.length;
+    const slotsToFill = capacity - initialCount;
     let rosterChanged = false;
 
     for (let i = 0; i < slotsToFill; i++) {
-      const idx = actualCount + placeholderCount + i;
+      const idx = initialCount + i;
       const team0Count = room.players.filter(
         (player) => player.team === 0,
       ).length;

@@ -2,6 +2,7 @@ import { RoomStatus, type Room } from '../types/room.types';
 
 export type RoomLifecycle = 'waiting' | 'playing' | 'finished' | 'abandoned';
 type RoomAction =
+  | 'prepare-rematch'
   | 'start'
   | 'join'
   | 'reconnect'
@@ -30,6 +31,7 @@ export function resolveRoomLifecycle(
 
 const ALLOWED: Record<RoomAction, readonly RoomLifecycle[]> = {
   start: ['waiting', 'finished'],
+  'prepare-rematch': ['finished'],
   join: ['waiting', 'playing'],
   reconnect: ['waiting', 'playing', 'finished'],
   watch: ['playing', 'finished'],

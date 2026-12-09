@@ -1,3 +1,4 @@
+import { allowsRoomAction } from '../domain/room-lifecycle';
 import { Inject, Injectable } from '@nestjs/common';
 import type { FieldContract } from '@contracts/game';
 import type { RoomContract, RoomSyncPayload } from '@contracts/room';
@@ -11,6 +12,7 @@ import { toFieldContract } from '../adapters/game-contract-adapters';
 import { IRoomService } from './interfaces/room-service.interface';
 
 interface RoomUpdateGatewayView {
+  latestMatchId?: string | null;
   room: RoomContract;
   players: TransportPlayer[];
   currentField: FieldContract | null;
@@ -48,15 +50,25 @@ export class RoomUpdateGatewayEffectsService {
     options?: { statePlayers?: DomainPlayer[] },
   ): Promise<RoomUpdateGatewayView> {
     const roomGameState = await this.roomService.getRoomGameState(room.id);
+    const lifecycle = allowsRoomAction(room, 'lobby')
+      ? await this.roomService.getRoomLifecycleSnapshot(room.id)
+      : null;
+    const currentRoom = lifecycle
+      ? { ...room, status: lifecycle.status }
+      : room;
     const state = roomGameState.getState();
-    const statePlayers = options?.statePlayers ?? state.players;
-    const players = resolveRoomTransportPlayers(roomGameState, room, {
-      statePlayers,
+    const players = resolveRoomTransportPlayers(roomGameState, currentRoom, {
+      statePlayers: lifecycle
+        ? state.players
+        : (options?.statePlayers ?? state.players),
     });
 
     return {
+      latestMatchId: lifecycle
+        ? lifecycle.latestMatchId
+        : (state.matchId ?? null),
       players,
-      room: toRoomContract(room, { players }),
+      room: toRoomContract(currentRoom, { players }),
       currentField:
         state.gamePhase === 'play' && state.playState?.currentField
           ? toFieldContract(state.playState.currentField)
@@ -91,6 +103,7 @@ export class RoomUpdateGatewayEffectsService {
     const payload: RoomSyncPayload = {
       room: roomView.room,
       players: roomView.players,
+      latestMatchId: roomView.latestMatchId,
     };
 
     return {

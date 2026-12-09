@@ -17,6 +17,7 @@ import type {
   RoomActionPayload,
 } from '@meitra/contracts/socket';
 import type { GameMode, RoomContract } from '@meitra/contracts/room';
+import { resolveWaitingRoomSync } from '@meitra/game-client/room-sync';
 import { asSeatId } from '@meitra/contracts/ids';
 import {
   hasBlowActivity,
@@ -136,7 +137,7 @@ export type MobileFirstTurnReveal = FirstTurnReveal;
 type Action =
   | { type: 'connection'; status: ConnectionStatus }
   | { type: 'rooms'; rooms: RoomContract[] }
-  | { type: 'room'; room: RoomContract | null }
+  | { type: 'room'; room: RoomContract | null; latestMatchId?: string | null }
   | { type: 'game'; game: MobileGameSnapshot }
   | { type: 'patchGame'; patch: Partial<MobileGameSnapshot> }
   | { type: 'players'; players: PlayerContract[] }
@@ -152,11 +153,12 @@ type Action =
   | { type: 'dealAnimationCue'; cue: DealAnimationCue | null }
   | { type: 'pendingHandCard'; card: string | null }
   | { type: 'resetRoom' }
-  | { type: 'finishRoom'; roomId?: string | null };
+  | { type: 'finishRoom'; roomId?: string | null; clearResult?: boolean };
 
 type CurrentPlayerAckEvent = Extract<
   AckableClientEvent,
   | 'fill-with-com'
+  | 'prepare-rematch'
   | 'shuffle-teams'
   | 'start-game'
   | 'confirm-round-results'
@@ -209,9 +211,23 @@ function reducer(state: MobileState, action: Action): MobileState {
     }
     case 'room': {
       const room = action.room;
+      const waitingSync = room ? resolveWaitingRoomSync(room, action.latestMatchId, state.game) : null;
+      if (waitingSync === 'ignore') return state;
       return {
         ...state,
         currentRoom: room,
+        ...(waitingSync === 'apply' || (room?.status === 'waiting' && (state.gameResult || state.game?.gameOver))
+          ? {
+              game: state.game?.isSpectator
+                ? { ...state.game, gamePhase: 'waiting' as const, gameOver: null }
+                : null,
+              gameResult: null,
+              pendingGamePatches: null,
+              pendingHandCard: null,
+              firstTurnReveal: null,
+              dealAnimationCue: null,
+            }
+          : {}),
         closedRoomId: room ? null : state.closedRoomId,
         rooms: room
           ? [
@@ -387,6 +403,7 @@ function reducer(state: MobileState, action: Action): MobileState {
     case 'finishRoom':
       return {
         ...state,
+        gameResult: action.clearResult ? null : state.gameResult,
         closedRoomId:
           state.game?.roomId ?? state.currentRoom?.id ?? action.roomId ?? null,
         currentRoom: null,
@@ -416,6 +433,7 @@ interface GameContextValue extends MobileState {
   fillWithCOM: () => void;
   shuffleTeams: () => void;
   startGame: () => Promise<boolean>;
+  prepareRematch: () => Promise<boolean>;
   confirmRoundResults: () => void;
   declareBlow: (trumpType: TrumpType, numberOfPairs: number) => void;
   passBlow: () => void;
@@ -759,8 +777,8 @@ export function GameProvider({ children }: PropsWithChildren) {
     socketRef.current = socket;
     dispatch({ type: 'connection', status: 'connecting' });
 
-    const setRoom = (room: RoomContract) => {
-      dispatch({ type: 'room', room });
+    const setRoom = (room: RoomContract, latestMatchId?: string | null) => {
+      dispatch({ type: 'room', room, latestMatchId });
       void roomStorage.set(room.id);
     };
 
@@ -830,12 +848,20 @@ export function GameProvider({ children }: PropsWithChildren) {
         finishResyncFlight(undefined);
       }
     });
-    socket.on('room-sync', ({ room, players }) => {
+    socket.on('room-sync', ({ room, players, latestMatchId }) => {
+      const waitingSync = resolveWaitingRoomSync(room, latestMatchId, matchIdentityRef.current);
+      if (waitingSync === 'ignore') return;
+      if (waitingSync === 'apply') {
+        matchIdentityRef.current = null;
+        firstTurnRevealRef.current = null;
+        pendingNegriCardRef.current = null;
+        gameEventStateRef.current = createEmptyGameEventState();
+      }
       gameEventStateRef.current = {
         ...gameEventStateRef.current,
         players,
       };
-      setRoom(room);
+      setRoom(room, latestMatchId);
       dispatch({ type: 'players', players });
       finishResyncFlight(room.id);
     });
@@ -1131,6 +1157,7 @@ export function GameProvider({ children }: PropsWithChildren) {
       void roomStorage.clear();
       dispatch({
         type: 'finishRoom',
+        clearResult: payload?.reason === 'rematch-preparation' || Boolean(payload?.code && stateRef.current.game?.isSpectator),
         roomId:
           resyncFlightRef.current?.targetRoomId ??
           resyncFlightRef.current?.requestedRoomId,
@@ -1443,6 +1470,11 @@ export function GameProvider({ children }: PropsWithChildren) {
     void withCurrentPlayer('shuffle-teams');
   }, [withCurrentPlayer]);
 
+  const prepareRematch = useCallback(
+    () => withCurrentPlayer('prepare-rematch'),
+    [withCurrentPlayer],
+  );
+
   const startGame = useCallback(() => {
     return withCurrentPlayer('start-game');
   }, [withCurrentPlayer]);
@@ -1666,6 +1698,7 @@ export function GameProvider({ children }: PropsWithChildren) {
       fillWithCOM,
       shuffleTeams,
       startGame,
+      prepareRematch,
       confirmRoundResults,
       declareBlow,
       passBlow,
@@ -1733,6 +1766,7 @@ export function GameProvider({ children }: PropsWithChildren) {
       selectNegri,
       shuffleTeams,
       startGame,
+      prepareRematch,
       confirmRoundResults,
       state,
       updateTeamNames,

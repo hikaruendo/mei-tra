@@ -64,3 +64,9 @@ export type RoomPlayerUpdates = Partial<
     | 'isReady'
   >
 >;
+
+/** 部屋の状態と最新の対局を同じDB読取で取得する投影。 */
+export interface RoomLifecycleSnapshot {
+  status: RoomStatus;
+  latestMatchId: string | null;
+}

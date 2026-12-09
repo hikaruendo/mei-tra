@@ -383,6 +383,8 @@ describe('Reconnection Token Management', () => {
 
     beforeEach(() => {
       roomRepository = {
+        prepareRematch: jest.fn(),
+        getRoomLifecycleSnapshot: jest.fn(),
         findAll: jest.fn(),
         findById: jest.fn(),
         createWithHostSeat: jest.fn(),

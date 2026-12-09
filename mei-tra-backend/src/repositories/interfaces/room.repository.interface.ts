@@ -1,5 +1,6 @@
 import {
   Room,
+  RoomLifecycleSnapshot,
   RoomMetadataUpdates,
   RoomStatus,
   RoomPlayer,
@@ -15,6 +16,10 @@ export interface IRoomRepository {
   ): Promise<Room>;
   findById(roomId: string): Promise<Room | null>;
   update(roomId: string, updates: RoomMetadataUpdates): Promise<Room | null>;
+  prepareRematch(roomId: string): Promise<Room | null>;
+  getRoomLifecycleSnapshot(
+    roomId: string,
+  ): Promise<RoomLifecycleSnapshot | null>;
   delete(roomId: string): Promise<void>;
   findAll(): Promise<Room[]>;
 

@@ -26,6 +26,7 @@ interface Props {
   onClose: () => void;
   onRegister?: () => void;
   onRematch?: () => Promise<boolean>;
+  onPrepareRematch?: () => Promise<boolean>;
   waitingForHost?: boolean;
   showTableBackdrop?: boolean;
 }
@@ -37,20 +38,23 @@ export function GameResultExperience({
   onClose,
   onRegister,
   onRematch,
+  onPrepareRematch,
   waitingForHost,
   showTableBackdrop = false,
 }: Props) {
   const [revealing, setRevealing] = useState(true);
   const [starting, setStarting] = useState(false);
+  const [preparing, setPreparing] = useState(false);
   const [startFailed, setStartFailed] = useState(false);
   const startingRef = useRef(false);
-  const rematch = async () => {
-    if (!onRematch || startingRef.current) return;
+  const rematch = async (action = onRematch, prepare = false) => {
+    if (!action || startingRef.current) return;
     startingRef.current = true;
     setStarting(true);
+    setPreparing(prepare);
     setStartFailed(false);
     try {
-      if (!(await onRematch())) setStartFailed(true);
+      if (!(await action())) setStartFailed(true);
     } catch {
       setStartFailed(true);
     } finally {
@@ -255,6 +259,16 @@ export function GameResultExperience({
                   testID="result-rematch"
                 >
                   {t("result.rematch")}
+                </Button>
+              ) : null}
+              {onPrepareRematch ? (
+                <Button
+                  testID="prepare-rematch"
+                  variant="secondary"
+                  disabled={starting}
+                  onPress={() => { void rematch(onPrepareRematch, true); }}
+                >
+                  {t(preparing && starting ? "result.preparingRematch" : "result.prepareRematch")}
                 </Button>
               ) : null}
               {waitingForHost ? (

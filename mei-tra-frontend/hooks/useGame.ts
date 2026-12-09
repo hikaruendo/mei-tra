@@ -1,3 +1,4 @@
+import { resolveWaitingRoomSync } from '@meitra/game-client/room-sync';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useTranslations } from 'next-intl';
 import type {
@@ -751,6 +752,8 @@ export const useGame = () => {
         setCurrentRoomId(roomId);
       },
       'room-sync': (payload: RoomSyncPayload) => {
+        const waitingSync = resolveWaitingRoomSync(payload.room, payload.latestMatchId, matchIdentityRef.current);
+        if (waitingSync === 'ignore') return;
         const { room: nextRoom, players: nextPlayers } =
           fromRoomSyncPayload(payload);
         const selfSeatId = resolveCurrentUserSeatId(
@@ -792,6 +795,20 @@ export const useGame = () => {
           setCurrentRoomId(nextRoom.id);
         }
 
+        if (waitingSync === 'apply' || (nextRoom.status === 'waiting' && gameOverShownRef.current)) {
+          matchIdentityRef.current = null;
+          pendingNegriCardRef.current = null;
+          updateFirstTurnReveal(null);
+          setPendingHandCard(null);
+          setRoundSettlement(null);
+          setRevealedAgari(null);
+          setRevealedHands({});
+          setPaused(false);
+          gameEventStateRef.current = { ...createEmptyGameEventState(), players: payload.players };
+          setGameResult(null);
+          setGameStarted(false);
+          setGamePhase(null);
+        }
         setCurrentHostSeatId(nextRoom.hostSeatId);
         setTeamNames(nextRoom.settings.teamNames);
         setGameMode(nextRoom.settings.gameMode ?? 'normal');
@@ -1228,6 +1245,7 @@ export const useGame = () => {
               : null,
         });
         resetRoomState();
+        if (payload?.reason === 'rematch-preparation' || (payload?.code && isSpectator)) setGameResult(null);
         if (payload?.code) {
           setNotification({
             message: t(reconnectRecoveryMessageKeys[payload.code]),
@@ -1414,7 +1432,9 @@ export const useGame = () => {
 
   const pendingStartRef = useRef(false);
   const pendingRoundConfirmRef = useRef<string | null>(null);
-  const startGame = async (): Promise<boolean> => {
+  const runRoomStartAction = async (
+    event: 'start-game' | 'prepare-rematch',
+  ): Promise<boolean> => {
     const selfSeatId = getCurrentUserSeatId();
     if (!socket?.connected || !currentRoomId || !selfSeatId || pendingStartRef.current) {
       return false;
@@ -1423,7 +1443,7 @@ export const useGame = () => {
     try {
       return await new Promise<boolean>((resolve) => {
         socket.timeout(15_000).emit(
-          'start-game',
+          event,
           { roomId: currentRoomId },
           (error: Error | null, response?: GatewayAck) => {
             resolve(!error && response?.success === true);
@@ -1434,6 +1454,9 @@ export const useGame = () => {
       pendingStartRef.current = false;
     }
   };
+
+  const startGame = () => runRoomStartAction('start-game');
+  const prepareRematch = () => runRoomStartAction('prepare-rematch');
 
   const removePlayerFromRoom = (targetSeatId: string) => {
     const selfSeatId = getCurrentUserSeatId();
@@ -1676,6 +1699,7 @@ export const useGame = () => {
     isSpectator,
     teamNames,
     startGame,
+    prepareRematch,
     shuffleTeams,
     updateTeamNames,
     removePlayerFromRoom,

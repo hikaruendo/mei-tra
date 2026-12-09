@@ -120,6 +120,7 @@ export default function Home() {
     isSpectator = false,
     teamNames,
     startGame,
+    prepareRematch,
     shuffleTeams,
     updateTeamNames,
     removePlayerFromRoom,
@@ -191,6 +192,7 @@ export default function Home() {
           <GameResultExperience
             result={gameResult}
             onRematch={isHost && !isSpectator ? startGame : undefined}
+            onPrepareRematch={isHost && !isSpectator ? prepareRematch : undefined}
             waitingForHost={!isHost && !isSpectator}
             onClose={handleResultClose}
             onRegister={user?.isAnonymous ? () => {

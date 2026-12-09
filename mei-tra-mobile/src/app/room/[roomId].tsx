@@ -39,6 +39,7 @@ export default function RoomScreen() {
     closedRoomId,
     shuffleTeams,
     startGame,
+    prepareRematch,
     confirmRoundResults,
     leaveRoom,
     declareBlow,
@@ -203,6 +204,7 @@ export default function RoomScreen() {
           <GameResultExperience
             result={gameResult}
             onRematch={isHost && !game?.isSpectator ? startGame : undefined}
+            onPrepareRematch={isHost && !game?.isSpectator ? prepareRematch : undefined}
             waitingForHost={!isHost && !game?.isSpectator}
             showTableBackdrop={Boolean(game)}
             onClose={() => {

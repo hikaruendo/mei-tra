@@ -13,6 +13,7 @@ export interface WatchRoomSuccess {
 export interface WatchRoomResponse {
   success: boolean;
   error?: string;
+  returnToLobby?: boolean;
   data?: WatchRoomSuccess;
 }
 
