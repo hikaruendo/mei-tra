@@ -549,3 +549,45 @@
     padding-bottom: env(safe-area-inset-bottom);
   }
 }
+
+.authorCard {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--mt-border-hairline);
+  border-radius: 12px;
+  background: var(--mt-surface-felt);
+  color: var(--mt-text-primary);
+  text-decoration: none;
+  min-width: 0;
+
+  &:hover { border-color: var(--mt-accent); }
+  &:focus-visible {
+    outline: 2px solid var(--mt-accent);
+    outline-offset: 3px;
+  }
+}
+.authorAvatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--mt-surface-raised-2);
+  font-weight: 700;
+  font-size: 1.25rem;
+}
+.authorName {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.authorArrow {
+  flex-shrink: 0;
+  color: var(--mt-text-secondary);
+}
