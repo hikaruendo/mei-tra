@@ -4,10 +4,12 @@ import type {
   TrumpType,
 } from '@meitra/contracts/game';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import type { PropsWithChildren } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { LiquidGlassSurface } from '@/components/ui/LiquidGlassSurface';
+import { ModalSheet } from '@/components/ui/ModalSheet';
 import { trumpLabel } from '@/lib/trump-labels';
 import { colors } from '@/theme/colors';
 import { getValidBlowPairValues } from '@meitra/game-client/blow';
@@ -40,6 +42,7 @@ interface BlowControlsProps {
   onDeclare: (trump: TrumpType, pairs: number) => void;
   onPass: () => void;
   actionsDisabled?: boolean;
+  compact?: boolean;
 }
 
 export function BlowControls({
@@ -51,7 +54,9 @@ export function BlowControls({
   onDeclare,
   onPass,
   actionsDisabled = false,
+  compact = false,
 }: BlowControlsProps) {
+  const [showHistory, setShowHistory] = useState(false);
   const [selectedTrump, setSelectedTrump] = useState<TrumpType | null>(null);
   const [selectedPairs, setSelectedPairs] = useState<number | null>(null);
   const [pendingAction, setPendingAction] = useState<'declare' | 'pass' | null>(
@@ -61,6 +66,10 @@ export function BlowControls({
   const isMyTurn = currentTurn === currentSeatId;
   const turnName =
     players.find((player) => player.seatId === currentTurn)?.name ?? '—';
+
+  useEffect(() => {
+    if (actionHistory.length === 0) setShowHistory(false);
+  }, [actionHistory.length]);
 
   const validPairs = useMemo(
     () => getValidBlowPairValues(highest, selectedTrump),
@@ -96,47 +105,80 @@ export function BlowControls({
   return (
     <LiquidGlassSurface
       fallbackStyle={styles.containerFallback}
-      style={styles.container}
+      style={[styles.container, compact && styles.compactContainer]}
       testID="blow-controls-surface"
     >
-      <Text style={styles.turn}>
-        {t('blow.currentTurn', { name: turnName })}
-        {isMyTurn ? t('blow.youSuffix') : ''}
-      </Text>
-      <Text style={styles.highest}>
-        {t('blow.highest', { label: declarationLabel(highest) })}
-      </Text>
+      <View style={styles.headingRow}>
+        <Text
+          numberOfLines={compact ? 1 : undefined}
+          style={[styles.turn, compact && styles.compactTurn]}
+        >
+          {t('blow.currentTurn', { name: turnName })}
+          {isMyTurn ? t('blow.youSuffix') : ''}
+        </Text>
+        {compact && actionHistory.length > 0 ? (
+          <Button
+            testID="blow-history-trigger"
+            variant="ghost"
+            onPress={() => setShowHistory(true)}
+            style={styles.compactHistoryButton}
+            labelStyle={styles.compactLabel}
+          >
+            {t('blow.history')} ({actionHistory.length})
+          </Button>
+        ) : null}
+      </View>
+      {!compact ? (
+        <Text style={styles.highest}>
+          {t('blow.highest', { label: declarationLabel(highest) })}
+        </Text>
+      ) : null}
 
-      <Text style={styles.label}>{t('blow.selectTrump')}</Text>
-      <View testID="blow-trump-options" style={styles.trumpOptions}>
+      {!compact ? (
+        <Text style={styles.label}>{t('blow.selectTrump')}</Text>
+      ) : null}
+      <View
+        testID="blow-trump-options"
+        style={[styles.trumpOptions, compact && styles.compactOptions]}
+      >
         {trumpOptions.map((option) => (
           <Button
             key={option.value}
             testID={`blow-trump-${option.value}`}
+            accessibilityLabel={
+              compact ? `${t('blow.selectTrump')}: ${option.label}` : undefined
+            }
+            hitSlop={compact ? 4 : undefined}
+            labelStyle={compact ? styles.compactLabel : undefined}
             variant={selectedTrump === option.value ? 'primary' : 'ghost'}
             disabled={actionsDisabled || !isMyTurn || Boolean(pendingAction)}
             onPress={() => setSelectedTrump(option.value)}
-            style={styles.optionButton}
+            style={compact ? styles.compactOptionButton : styles.optionButton}
           >
             {option.label}
           </Button>
         ))}
       </View>
 
-      <Text style={styles.label}>{t('blow.selectPairs')}</Text>
+      {!compact ? (
+        <Text style={styles.label}>{t('blow.selectPairs')}</Text>
+      ) : null}
       <ScrollView
         horizontal
+        style={compact ? styles.compactPairScroll : undefined}
         contentContainerStyle={styles.options}
         showsHorizontalScrollIndicator={false}
       >
         {validPairs.map((pair) => (
           <Button
             key={pair}
+            hitSlop={compact ? 4 : undefined}
+            labelStyle={compact ? styles.compactLabel : undefined}
             testID={`blow-pairs-${pair}`}
             variant={selectedPairs === pair ? 'primary' : 'ghost'}
             disabled={actionsDisabled || !isMyTurn || Boolean(pendingAction)}
             onPress={() => setSelectedPairs(pair)}
-            style={styles.pairButton}
+            style={compact ? styles.compactPairButton : styles.pairButton}
           >
             {pair}
           </Button>
@@ -146,6 +188,8 @@ export function BlowControls({
       <View style={styles.actions}>
         <Button
           testID="blow-declare"
+          hitSlop={compact ? 4 : undefined}
+          labelStyle={compact ? styles.compactActionLabel : undefined}
           disabled={
             !isMyTurn ||
             actionsDisabled ||
@@ -161,12 +205,14 @@ export function BlowControls({
             setSelectedTrump(null);
             setSelectedPairs(null);
           }}
-          style={styles.action}
+          style={compact ? styles.compactAction : styles.action}
         >
           {t('blow.declare')}
         </Button>
         <Button
           testID="blow-pass"
+          hitSlop={compact ? 4 : undefined}
+          labelStyle={compact ? styles.compactActionLabel : undefined}
           variant="secondary"
           disabled={actionsDisabled || !isMyTurn || Boolean(pendingAction)}
           loading={pendingAction === 'pass'}
@@ -174,22 +220,23 @@ export function BlowControls({
             markPending('pass');
             onPass();
           }}
-          style={styles.action}
+          style={compact ? styles.compactAction : styles.action}
         >
           {t('blow.pass')}
         </Button>
       </View>
 
       {actionHistory.length > 0 ? (
-        <View style={styles.historySection}>
+        <HistorySection
+          compact={compact}
+          visible={showHistory}
+          onClose={() => setShowHistory(false)}
+        >
           <Text style={styles.historyLabel}>{t('blow.history')}</Text>
-          {/* The list takes the height it needs so every action stays in
-              view. The board scrolls when the panel grows past the screen. */}
           <View testID="blow-history">
             {actionHistory.map((action, index) => {
               const name =
-                players.find((p) => p.seatId === action.seatId)?.name ??
-                '—';
+                players.find((p) => p.seatId === action.seatId)?.name ?? '—';
               const isHighest =
                 action.type === 'declare' &&
                 highest?.seatId === action.seatId &&
@@ -225,13 +272,89 @@ export function BlowControls({
               );
             })}
           </View>
-        </View>
+        </HistorySection>
       ) : null}
     </LiquidGlassSurface>
   );
 }
 
+function HistorySection({
+  children,
+  compact,
+  visible,
+  onClose,
+}: PropsWithChildren<{
+  compact: boolean;
+  visible: boolean;
+  onClose: () => void;
+}>) {
+  if (!compact) return <View style={styles.historySection}>{children}</View>;
+  return (
+    <ModalSheet
+      title={t('blow.history')}
+      visible={visible}
+      onClose={onClose}
+      closeLabel={t('common.close')}
+      testID="blow-history-sheet"
+    >
+      <ScrollView>{children}</ScrollView>
+    </ModalSheet>
+  );
+}
+
 const styles = StyleSheet.create({
+  compactContainer: {
+    gap: 4,
+    padding: 6,
+    width: '100%',
+  },
+  headingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  compactTurn: {
+    flex: 1,
+    minWidth: 0,
+    fontSize: 12,
+    lineHeight: 16,
+  },
+  compactOptions: {
+    flexWrap: 'nowrap',
+    gap: 4,
+  },
+  compactOptionButton: {
+    flex: 1,
+    width: 0,
+    minWidth: 0,
+    minHeight: 36,
+    paddingHorizontal: 2,
+  },
+  compactPairButton: {
+    minWidth: 44,
+    minHeight: 36,
+    paddingHorizontal: 4,
+  },
+  compactPairScroll: {
+    flexGrow: 0,
+    height: 36,
+  },
+  compactLabel: {
+    fontSize: 11,
+    lineHeight: 14,
+  },
+  compactActionLabel: {
+    fontSize: 14,
+    lineHeight: 18,
+  },
+  compactAction: {
+    flex: 1,
+    minHeight: 36,
+  },
+  compactHistoryButton: {
+    minHeight: 24,
+    paddingHorizontal: 6,
+  },
   container: {
     gap: 8,
     padding: 12,

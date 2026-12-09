@@ -1,7 +1,7 @@
 import type { CompletedFieldContract } from '@meitra/contracts/game';
 import { asSeatId } from '@meitra/contracts/ids';
 import React from 'react';
-import { Animated } from 'react-native';
+import { Animated, ScrollView, StyleSheet } from 'react-native';
 import TestRenderer, { act } from 'react-test-renderer';
 
 import { CompletedTrickPiles } from '@/components/game/CompletedTrickPiles';
@@ -71,6 +71,16 @@ describe('CompletedTrickPiles', () => {
     const found = piles(renderer);
     expect(found).toHaveLength(2);
     found.forEach((pile) => expect(expanded(pile)).toBe(false));
+  });
+
+  it('keeps large piles in one fixed-height horizontal row when opened', () => {
+    let renderer!: {
+      root: { findByType: (type: typeof ScrollView) => { props: { horizontal: boolean; style: object } } };
+    };
+    act(() => { renderer = TestRenderer.create(<CompletedTrickPiles fields={[first]} reducedMotion />) as unknown as typeof renderer; });
+    const scroll = renderer.root.findByType(ScrollView);
+    expect(scroll.props.horizontal).toBe(true);
+    expect(StyleSheet.flatten(scroll.props.style)).toMatchObject({ height: 54, flexGrow: 0 });
   });
 
   it('turns one whole set over, leaving the others face down', () => {

@@ -3,6 +3,7 @@ import { Pressable } from 'react-native';
 
 import { MiniCard } from '@/components/game/MiniCard';
 import { t } from '@/i18n';
+import type { MINI_CARD_DIMENSIONS } from '@/theme/cards';
 
 /**
  * A Negri set aside by a seat, shown as the web shows it
@@ -13,10 +14,12 @@ import { t } from '@/i18n';
 export function NegriCard({
   card,
   canReveal,
+  size = 'small',
 }: {
   card: string;
   /** Only the Negri's owner (or a spectator watching from that seat) may look. */
   canReveal: boolean;
+  size?: keyof typeof MINI_CARD_DIMENSIONS;
 }) {
   const [revealed, setRevealed] = useState(false);
 
@@ -24,7 +27,7 @@ export function NegriCard({
   useEffect(() => setRevealed(false), [card]);
 
   if (!canReveal) {
-    return <MiniCard card={card} faceDown />;
+    return <MiniCard card={card} faceDown size={size} />;
   }
 
   return (
@@ -35,7 +38,7 @@ export function NegriCard({
       onPress={() => setRevealed((value) => !value)}
       testID="negri-card"
     >
-      <MiniCard card={card} faceDown={!revealed} />
+      <MiniCard card={card} faceDown={!revealed} size={size} />
     </Pressable>
   );
 }

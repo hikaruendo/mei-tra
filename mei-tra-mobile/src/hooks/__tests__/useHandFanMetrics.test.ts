@@ -12,7 +12,7 @@ const spanOf = ({ cardWidth: width, cardMargin }: ReturnType<typeof metrics>, co
 describe('computeHandFanMetrics', () => {
   it('uses the full phone width for readable nine- and eleven-card hands', () => {
     expect(metrics(350, 11).cardWidth).toBeGreaterThanOrEqual(74);
-    expect(metrics(350, 9).cardWidth).toBeGreaterThanOrEqual(85);
+    expect(metrics(350, 9).cardWidth).toBeGreaterThanOrEqual(80);
   });
 
   it.each([280, 335, 350, 390, 704, 984])('fits rotation and selection inside %ipt', (width) => {

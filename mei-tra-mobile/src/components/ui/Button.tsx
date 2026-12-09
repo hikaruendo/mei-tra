@@ -6,6 +6,7 @@ import {
   Text,
   type PressableProps,
   type ViewStyle,
+  type TextStyle,
 } from 'react-native';
 
 import { colors } from '@/theme/colors';
@@ -17,6 +18,7 @@ interface ButtonProps
   variant?: 'primary' | 'secondary' | 'danger' | 'ghost';
   loading?: boolean;
   style?: ViewStyle;
+  labelStyle?: TextStyle;
 }
 
 export function Button({
@@ -25,6 +27,7 @@ export function Button({
   loading = false,
   disabled,
   style,
+  labelStyle,
   ...props
 }: ButtonProps) {
   const isBusy = Boolean(loading);
@@ -48,7 +51,7 @@ export function Button({
       {loading ? (
         <ActivityIndicator accessibilityLabel={t('a11y.processing')} color={activityColor} />
       ) : (
-        <Text style={[styles.label, variant === 'primary' && styles.primaryLabel]}>
+        <Text style={[styles.label, variant === 'primary' && styles.primaryLabel, labelStyle]}>
           {children}
         </Text>
       )}

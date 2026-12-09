@@ -4,7 +4,7 @@ import { CARD_BASE_WIDTHS, fieldCrossHeight } from '@/theme/cards';
 
 /** 座布団の原画の上面が占める割合。table-art/manifest.jsonに対応する。 */
 export const FACE_HEIGHT = 0.82;
-const CARD_CLEARANCE = 24;
+const CARD_CLEARANCE = 16;
 const MIN_SIZE = Math.ceil((fieldCrossHeight(CARD_BASE_WIDTHS.field) + CARD_CLEARANCE) / FACE_HEIGHT);
 const MAX_SIZE = 320;
 const CHROME_WIDTH = 40;

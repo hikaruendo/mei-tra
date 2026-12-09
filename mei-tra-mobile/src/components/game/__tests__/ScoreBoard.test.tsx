@@ -122,12 +122,11 @@ describe('ScoreBoard', () => {
       renderer.root.findByProps({ testID: 'scoreboard-score-0' }).props.style,
     ) as TextStyle;
 
-    expect(scoreboardStyle).toMatchObject({ paddingVertical: 3 });
+    expect(scoreboardStyle).toMatchObject({ paddingVertical: 2 });
     expect(scoreboardStyle.height).toBeUndefined();
     expect(scoreStyle).toMatchObject({
-      marginTop: 5,
-      fontSize: 24,
-      lineHeight: 27,
+      fontSize: 19,
+      lineHeight: 24,
     });
   });
 });

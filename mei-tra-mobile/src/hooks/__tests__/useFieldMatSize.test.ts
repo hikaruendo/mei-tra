@@ -19,7 +19,7 @@ describe('field card layout', () => {
       const card = computeFieldCardWidth(mat);
       const offsets = fieldCardOffsets(card);
       expect(mat).toBeLessThanOrEqual(width - 40);
-      expect(fieldCrossHeight(card) + 24).toBeLessThanOrEqual(mat * FACE_HEIGHT + 0.01);
+      expect(fieldCrossHeight(card) + 16).toBeLessThanOrEqual(mat * FACE_HEIGHT + 0.01);
       expect(card + offsets.right.x - offsets.left.x).toBeLessThanOrEqual(mat * 0.96);
       expect(offsets.top.y).toBeLessThan(0);
       expect(offsets.bottom.y).toBeGreaterThan(0);

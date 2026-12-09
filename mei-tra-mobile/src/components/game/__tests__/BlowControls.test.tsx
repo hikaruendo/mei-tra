@@ -2,6 +2,7 @@ import type { BlowActionContract } from '@meitra/contracts/game';
 import { asSeatId } from '@meitra/contracts/ids';
 import React from 'react';
 import {
+  Modal,
   ScrollView,
   StyleSheet,
   type StyleProp,
@@ -108,6 +109,89 @@ describe('BlowControls', () => {
     expect(onPass).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps compact history in a sheet and resets it when the round clears', () => {
+    const actionHistory: BlowActionContract[] = Array.from(
+      { length: 24 },
+      (_, i) => ({
+        type: 'pass',
+        seatId: player.seatId,
+        timestamp: i,
+      }),
+    );
+    const props = {
+      compact: true,
+      currentSeatId: player.seatId,
+      currentTurn: player.seatId,
+      highest: null,
+      players: [player],
+      onDeclare: jest.fn(),
+      onPass: jest.fn(),
+    };
+    let renderer!: {
+      root: {
+        findByType: (type: typeof Modal) => { props: { visible: boolean } };
+        findByProps: (props: Record<string, unknown>) => {
+          props: { onPress: () => void };
+        };
+        findAll: (
+          predicate: (node: {
+            type: unknown;
+            props: Record<string, unknown>;
+          }) => boolean,
+        ) => unknown[];
+      };
+      update: (element: React.ReactElement) => void;
+      unmount: () => void;
+    };
+    act(() => {
+      renderer = TestRenderer.create(
+        <BlowControls {...props} actionHistory={actionHistory} />,
+      ) as unknown as typeof renderer;
+    });
+    const historyModal = () => renderer.root.findByType(Modal);
+    expect(historyModal().props.visible).toBe(false);
+    act(() =>
+      renderer.root
+        .findByProps({ testID: 'blow-history-trigger' })
+        .props.onPress(),
+    );
+    expect(historyModal().props.visible).toBe(true);
+    expect(
+      renderer.root.findAll(
+        (node: { type: unknown; props: Record<string, unknown> }) =>
+          typeof node.type !== 'string' &&
+          node.props.testID === 'blow-history-entry',
+      ),
+    ).toHaveLength(24);
+    act(() =>
+      renderer.root
+        .findByProps({ testID: 'modal-sheet-close' })
+        .props.onPress(),
+    );
+    expect(historyModal().props.visible).toBe(false);
+    act(() =>
+      renderer.root
+        .findByProps({ testID: 'blow-history-trigger' })
+        .props.onPress(),
+    );
+    act(() => renderer.update(<BlowControls {...props} actionHistory={[]} />));
+    act(() =>
+      renderer.update(
+        <BlowControls {...props} actionHistory={actionHistory} />,
+      ),
+    );
+    expect(historyModal().props.visible).toBe(false);
+    act(() => {
+      renderer.root.findByProps({ testID: 'blow-trump-zuppe' }).props.onPress();
+      renderer.root.findByProps({ testID: 'blow-pairs-6' }).props.onPress();
+    });
+    act(() =>
+      renderer.root.findByProps({ testID: 'blow-declare' }).props.onPress(),
+    );
+    expect(props.onDeclare).toHaveBeenCalledWith('zuppe', 6);
+    act(() => renderer.unmount());
+  });
+
   it("shows every player's blow action in the history without scrolling it", () => {
     const players = [1, 2, 3, 4].map((n) => ({
       ...player,
@@ -122,10 +206,28 @@ describe('BlowControls', () => {
     );
     // Each player declares or passes once in a blow phase.
     const actionHistory: BlowActionContract[] = [
-      { type: 'declare', seatId: first, trumpType: 'zuppe', numberOfPairs: 6, timestamp: 1 },
+      {
+        type: 'declare',
+        seatId: first,
+        trumpType: 'zuppe',
+        numberOfPairs: 6,
+        timestamp: 1,
+      },
       { type: 'pass', seatId: second, timestamp: 2 },
-      { type: 'declare', seatId: third, trumpType: 'club', numberOfPairs: 6, timestamp: 3 },
-      { type: 'declare', seatId: fourth, trumpType: 'herz', numberOfPairs: 7, timestamp: 4 },
+      {
+        type: 'declare',
+        seatId: third,
+        trumpType: 'club',
+        numberOfPairs: 6,
+        timestamp: 3,
+      },
+      {
+        type: 'declare',
+        seatId: fourth,
+        trumpType: 'herz',
+        numberOfPairs: 7,
+        timestamp: 4,
+      },
     ];
     let renderer!: {
       root: {
@@ -165,7 +267,7 @@ describe('BlowControls', () => {
     const entries = renderer.root
       .findByProps({ testID: 'blow-history' })
       .findAll(
-        (node) =>
+        (node: { type: unknown; props: Record<string, unknown> }) =>
           typeof node.type !== 'string' &&
           node.props.testID === 'blow-history-entry',
       );

@@ -807,13 +807,10 @@
   margin-bottom: 0;
 }
 
+/* アゲの表示は情報枠の高さに含め、上端や固定ヘッダーとの重なりを防ぐ。 */
 .playerPosition.top .declarationBadge {
-  position: absolute;
-  bottom: calc(100% + 0.15rem);
-  left: 50%;
-  z-index: 2;
-  margin: 0;
-  transform: translateX(-50%);
+  grid-column: 1 / -1;
+  justify-self: center;
 }
 
 .playerPosition.top .playerInfoContainer,
@@ -1395,9 +1392,10 @@
 
   @media (min-width: 769px) {
     .playerPosition.top .playerInfo {
-      flex-direction: row;
+      display: grid;
+      grid-template-columns: auto auto;
       justify-content: center;
-      gap: 0.5rem;
+      gap: 0.25rem 0.5rem;
     }
 
     .playerPosition.top .otherPlayerHandContainer {

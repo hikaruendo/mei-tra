@@ -16,6 +16,7 @@ import type {
 } from '@meitra/contracts/game-history';
 import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { PropsWithChildren } from 'react';
 import {
   AccessibilityInfo,
   Modal,
@@ -146,7 +147,8 @@ export function GameBoard({
   );
   // The player's own seat info, where a card is let go to become the Negri.
   const selfInfoRef = useRef<View>(null);
-  const [handDockHeight, setHandDockHeight] = useState(240);
+  const [boardHeight, setBoardHeight] = useState(0);
+  const [fieldAreaHeight, setFieldAreaHeight] = useState<number | null>(null);
   const [handAreaWidth, setHandAreaWidth] = useState(0);
   const [reducedMotion, setReducedMotion] = useState<boolean | null>(null);
   const [spectatorPerspectiveId, setSpectatorPerspectiveId] = useState<
@@ -195,8 +197,9 @@ export function GameBoard({
     (player) => player.seatId === perspectiveSeatId,
   );
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
-  const floatingSelfInfo = windowHeight >= 760;
-  const fieldMatSize = useFieldMatSize();
+  const preferredFieldMatSize = useFieldMatSize();
+  const fieldMatSize = Math.min(preferredFieldMatSize,
+    fieldAreaHeight === null ? preferredFieldMatSize : Math.max(0, Math.floor(fieldAreaHeight) - 1));
   const fieldCardWidth = computeFieldCardWidth(fieldMatSize);
   const fieldOffsets = fieldCardOffsets(fieldCardWidth);
   // Size the fan from the hand it actually renders. Spectators have no
@@ -217,7 +220,7 @@ export function GameBoard({
   // 手札には情報枠を含めず、実測した横幅から扇の内側の余白を引く。
   const fanAvailableWidth = (handAreaWidth || windowWidth - 20) - HAND_FAN_HORIZONTAL_PADDING * 2;
   const { cardWidth: handCardWidth, cardMargin: handCardMargin } =
-    useHandFanMetrics(fanAvailableWidth, shownHand.length);
+    useHandFanMetrics(fanAvailableWidth, shownHand.length, Math.min(1, (boardHeight || windowHeight) / 620));
   const orderedPlayers = useMemo(
     () => getSeatOrderWithSelfBottom(game.players, perspectiveSeatId),
     [game.players, perspectiveSeatId],
@@ -474,20 +477,20 @@ export function GameBoard({
     <View style={styles.selfSpecialCards}>
       {game.gamePhase === 'play' && game.negriCard && highest?.seatId === self.seatId ? (
         <View style={styles.selfSpecialRow}>
-          <NegriCard canReveal card={game.negriCard} />
+          <NegriCard canReveal card={game.negriCard} size="large" />
           <Text style={styles.selfSpecialLabel}>{t('seat.negri')}</Text>
         </View>
       ) : null}
       {game.gamePhase === 'play' && game.revealedAgari ? (
         <View style={styles.selfSpecialRow}>
-          <MiniCard card={game.revealedAgari} />
+          <MiniCard card={game.revealedAgari} size="large" />
           <Text style={styles.selfSpecialLabel}>{t('seat.agariShort')}</Text>
         </View>
       ) : null}
     </View>
   ) : null;
 
-  const selfPlayerInfo = self && (game.gamePhase === 'play' || game.gamePhase === 'blow') ? (
+  const selfPlayerInfo = self && game.gamePhase === 'play' ? (
     <View
       // Androidでもネグリのドロップ先を実測できるようにする。
       collapsable={false}
@@ -500,7 +503,7 @@ export function GameBoard({
           : isMyTurn) && styles.selfCardTurn,
       ]}
     >
-      <PlayerAvatar player={self} size={40} />
+      <PlayerAvatar player={self} size={28} />
       <Text numberOfLines={1} style={styles.selfName}>
         {self.name}
       </Text>
@@ -510,12 +513,9 @@ export function GameBoard({
         </Text>
       </View>
       <Text style={styles.selfFieldCountText}>
-        {t('seat.fieldsWon', {
+        {t('seat.fieldsWonShort', {
           count: teamFieldCounts[self.team] ?? 0,
         })}
-      </Text>
-      <Text style={styles.selfHandCount} testID="self-hand-count">
-        {t('seat.cardsRemaining', { count: shownHand.length })}
       </Text>
       {/* ハイライトで実測済みのドロップ先の大きさを変えない。 */}
       {handDragActive && handDropPreview === 'negri' ? (
@@ -529,7 +529,7 @@ export function GameBoard({
   ) : null;
 
   return (
-    <View style={styles.container}>
+    <View style={styles.container} testID="game-board" onLayout={(event) => setBoardHeight(event.nativeEvent.layout.height)}>
       <View style={styles.headerRow}>
         <ScoreBoard
           pointsToWin={game.pointsToWin}
@@ -543,6 +543,7 @@ export function GameBoard({
           testID="game-options-trigger-surface"
         >
           <Pressable
+            hitSlop={6}
             onPress={() => setShowOptions(true)}
             style={styles.optionsButton}
             testID="game-options-trigger"
@@ -552,16 +553,11 @@ export function GameBoard({
         </LiquidGlassSurface>
       </View>
 
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        scrollEnabled={!handDragActive}
-        showsVerticalScrollIndicator={false}
-        testID="game-board-scroll"
-      >
+      <BoardContent fitted={game.gamePhase === 'play' || game.gamePhase === 'blow'} dragging={handDragActive}>
         <View style={styles.topBar}>
           <Text style={styles.phase}>{phaseLabel}</Text>
           {canRevealBrokenHand ? (
-            <Button onPress={onRevealBrokenHand}>{t('board.revealBroken')}</Button>
+            <Button onPress={onRevealBrokenHand} style={styles.compactButton}>{t('board.revealBroken')}</Button>
           ) : null}
           {highest ? (
             <Text style={styles.trumpBadge}>
@@ -686,6 +682,7 @@ export function GameBoard({
             <View
               style={styles.fieldStage}
               testID="field-stage"
+              onLayout={(event) => setFieldAreaHeight(event.nativeEvent.layout.height)}
             >
               {/* 座布団と親の枠を同じ大きさに揃える。 */}
               <View
@@ -721,12 +718,12 @@ export function GameBoard({
                   })
                 ) : null}
               </View>
+              {selfPlayerInfo ? (
+                <View style={styles.fieldSelfInfo} testID="field-self-info">
+                  {selfPlayerInfo}
+                </View>
+              ) : null}
             </View>
-            {!floatingSelfInfo && selfPlayerInfo ? (
-              <View style={styles.inlineSelfInfo} testID="field-self-info">
-                {selfPlayerInfo}
-              </View>
-            ) : null}
             {game.currentField?.baseSuit ? (
               <Text style={styles.baseSuit}>
                 {t('board.baseSuit', {
@@ -761,6 +758,7 @@ export function GameBoard({
 
         {game.gamePhase === 'blow' ? (
           <BlowControls
+            compact
             actionHistory={game.blowState.actionHistory}
             actionsDisabled={actionsDisabled || game.isSpectator}
             currentSeatId={game.youSeatId}
@@ -772,45 +770,34 @@ export function GameBoard({
           />
         ) : null}
 
-        {game.gamePhase === 'blow' ? (
-          <View style={styles.selfRow}>{selfPlayerInfo}</View>
-        ) : null}
-        {game.gamePhase === 'play' && self ? (
-          <CompletedTrickPiles
-            fields={game.fields.filter((field) => field.winnerTeam === self.team)}
-            reducedMotion={reducedMotion}
-          />
-        ) : null}
-      </ScrollView>
-      {game.gamePhase === 'play' && floatingSelfInfo && selfPlayerInfo ? (
-        <View style={[styles.fieldSelfInfo, { bottom: handDockHeight + 8 }]} testID="field-self-info">
-          {selfPlayerInfo}
-        </View>
-      ) : null}
+      </BoardContent>
       {(game.gamePhase === 'blow' || game.gamePhase === 'play') && self ? (
         <View
           style={styles.handSection}
           testID="game-hand-dock"
-          onLayout={(event) => setHandDockHeight(event.nativeEvent.layout.height)}
         >
           <View
             style={styles.handArea}
             testID="full-width-hand"
             onLayout={(event) => setHandAreaWidth(event.nativeEvent.layout.width)}
           >
-            <View style={styles.handInstructionRow}>
-              {game.gamePhase === 'play' ? (
-                <Text style={styles.instruction}>
+            <View style={[styles.handInstructionRow, !isProMode && game.gamePhase === 'play' && styles.actionInstructionRow]}>
+              {game.gamePhase === 'blow' ? <>
+                <PlayerAvatar player={self} size={24} />
+                <Text numberOfLines={1} style={styles.instruction}>
+                  {self.name} · {getTeamDisplayName(self.team, game.teamNames)}
+                </Text>
+              </> : null}
+              {game.gamePhase === 'play' && (game.isSpectator || mustSelectNegri || !isMyTurn) && !(!isProMode && selectedCard) ? (
+                <Text style={styles.instruction} numberOfLines={2}>
                   {game.isSpectator
                     ? t('board.spectatingHand', { name: self.name })
                     : mustSelectNegri
                       ? t('board.chooseNegri')
-                      : isMyTurn
-                        ? t('board.choosePlayCard')
-                        : t('board.waitingTurn')}
+                      : t('board.waitingTurn')}
                 </Text>
               ) : null}
-              {selfSpecialCards}
+              {!isProMode && selectedCard ? null : selfSpecialCards}
             </View>
             <HandFan
               canReorder={!game.isSpectator}
@@ -852,6 +839,7 @@ export function GameBoard({
                 {/* Cancel sits left, confirm right — the destructive/back action
                     on the outside, the primary action under the thumb. */}
                 <Button
+                  hitSlop={4}
                   disabled={actionsDisabled || Boolean(pendingAction)}
                   onPress={() => {
                     onCancel();
@@ -863,6 +851,7 @@ export function GameBoard({
                   {t('common.cancel')}
                 </Button>
                 <Button
+                  hitSlop={4}
                   disabled={
                     actionsDisabled ||
                     !selectedPlayable ||
@@ -877,6 +866,12 @@ export function GameBoard({
               </View>
             ) : null}
           </View>
+          {game.gamePhase === 'play' ? (
+            <CompletedTrickPiles
+              fields={game.fields.filter((field) => field.winnerTeam === self.team)}
+              reducedMotion={reducedMotion}
+            />
+          ) : null}
         </View>
       ) : null}
 
@@ -1080,6 +1075,18 @@ export function GameBoard({
 
 const noop = () => {};
 
+function BoardContent({ children, fitted, dragging }: PropsWithChildren<{ fitted: boolean; dragging: boolean }>) {
+  if (fitted) {
+    return <View style={styles.playContent} testID="game-board-content">{children}</View>;
+  }
+  return (
+    <ScrollView contentContainerStyle={styles.scrollContent} scrollEnabled={!dragging}
+      showsVerticalScrollIndicator={false} testID="game-board-scroll">
+      {children}
+    </ScrollView>
+  );
+}
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -1089,6 +1096,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.backgroundElevated,
+    minHeight: 32,
+  },
+  playContent: {
+    flex: 1,
+    minHeight: 0,
+    gap: 4,
+    padding: 6,
+    paddingBottom: 0,
   },
   scrollContent: {
     gap: 10,
@@ -1102,7 +1117,7 @@ const styles = StyleSheet.create({
   },
   phase: {
     color: colors.gold,
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: '800',
   },
   trumpBadge: {
@@ -1116,7 +1131,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   optionsButtonSurface: {
-    width: 44,
+    width: 40,
     alignSelf: 'stretch',
     borderLeftWidth: 1,
     borderLeftColor: colors.border,
@@ -1195,13 +1210,13 @@ const styles = StyleSheet.create({
     maxWidth: 110,
   },
   seatLeft: {
-    marginTop: 24,
+    marginTop: 4,
   },
   seatTop: {
     marginTop: 0,
   },
   seatRight: {
-    marginTop: 24,
+    marginTop: 4,
   },
   replacePanel: {
     alignItems: 'center',
@@ -1232,9 +1247,11 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   field: {
+    flex: 1,
+    minHeight: 0,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 10,
+    paddingVertical: 0,
   },
   sectionLabel: {
     color: colors.text,
@@ -1242,17 +1259,17 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   fieldStage: {
+    flex: 1,
+    minHeight: 0,
     position: 'relative',
     width: '100%',
     alignItems: 'center',
-  },
-  inlineSelfInfo: {
-    alignSelf: 'flex-start',
-    marginTop: 8,
+    justifyContent: 'center',
   },
   fieldSelfInfo: {
     position: 'absolute',
-    left: 10,
+    left: 0,
+    bottom: 0,
   },
   fieldCenter: {
     alignItems: 'center',
@@ -1285,32 +1302,31 @@ const styles = StyleSheet.create({
   handSection: {
     flexShrink: 0,
     paddingHorizontal: 10,
-    paddingTop: 6,
-    paddingBottom: 8,
+    paddingTop: 4,
+    paddingBottom: 4,
     backgroundColor: colors.background,
   },
   handInstructionRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+    minHeight: 28,
+  },
+  actionInstructionRow: {
+    minHeight: 44,
   },
   selfSpecialCards: {
+    marginLeft: 'auto',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-  },
-  selfRow: {
-    flexDirection: 'row',
     gap: 8,
   },
   selfCard: {
-    width: 82,
-    minWidth: 72,
-    maxWidth: 82,
+    width: 68,
     alignSelf: 'flex-start',
     alignItems: 'center',
-    gap: 3,
-    padding: 6,
+    gap: 2,
+    padding: 4,
     borderRadius: 10,
     borderWidth: 1,
     borderColor: colors.border,
@@ -1323,7 +1339,7 @@ const styles = StyleSheet.create({
   selfName: {
     maxWidth: 70,
     color: colors.text,
-    fontSize: 12,
+    fontSize: 10,
     fontWeight: '700',
     textAlign: 'center',
   },
@@ -1338,11 +1354,6 @@ const styles = StyleSheet.create({
     fontSize: 9,
     fontWeight: '700',
   },
-  selfHandCount: {
-    color: colors.text,
-    fontSize: 14,
-    fontWeight: '800',
-  },
   selfFieldCountText: {
     color: colors.textMuted,
     fontSize: 9,
@@ -1355,18 +1366,19 @@ const styles = StyleSheet.create({
   },
   selfSpecialLabel: {
     color: colors.textMuted,
-    fontSize: 9,
+    fontSize: 12,
     fontWeight: '700',
   },
   handArea: {
     width: '100%',
     minWidth: 0,
-    gap: 6,
+    gap: 4,
   },
   instruction: {
     flex: 1,
     color: colors.textMuted,
-    fontSize: 13,
+    fontSize: 11,
+    lineHeight: 14,
   },
   negriDropTarget: {
     ...StyleSheet.absoluteFillObject,
@@ -1376,11 +1388,20 @@ const styles = StyleSheet.create({
     backgroundColor: colors.goldSubtle,
   },
   selectedActions: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
     flexDirection: 'row',
     gap: 10,
   },
   actionButton: {
     flex: 1,
+    minHeight: 44,
+  },
+  compactButton: {
+    minHeight: 32,
+    paddingHorizontal: 8,
   },
   roundEndPanel: {
     alignItems: 'center',
