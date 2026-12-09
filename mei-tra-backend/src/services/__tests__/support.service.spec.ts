@@ -76,6 +76,24 @@ describe('support intake and operator isolation', () => {
     };
   });
 
+  it('keeps inbox view selection behind operator authorization', async () => {
+    const service = setup();
+    repository.listOperatorConversations.mockResolvedValue({
+      conversations: [],
+      nextCursor: null,
+    });
+    await service.adminConversations(actor, undefined, 'open');
+    expect(repository.listOperatorConversations).toHaveBeenCalledWith(
+      { userId: actor.id, operatorId: actor.id },
+      undefined,
+      'open',
+    );
+    expect(() =>
+      service.adminConversations({ ...actor, id: 'other' }, undefined, 'all'),
+    ).toThrow();
+    expect(repository.listOperatorConversations).toHaveBeenCalledTimes(1);
+  });
+
   it.each([false, true])(
     'only links an existing registered author (anonymous=%s)',
     async (isAnonymous) => {

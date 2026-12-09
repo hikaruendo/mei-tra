@@ -9,21 +9,23 @@ export function SupportConversationList({
   onMore,
   onSelect,
   operator = false,
+  emptyLabel,
 }: {
   page: SupportConversationPage | null;
   loading: boolean;
   onMore: () => void;
   onSelect: (id: string) => void;
   operator?: boolean;
+  emptyLabel?: string;
 }) {
   const t = useTranslations('support');
   const locale = useLocale();
   return (
     <>
       {!page && loading && <p role="status">{t('loading')}</p>}
-      {page?.conversations.length === 0 && (
+      {page?.conversations.length === 0 && !page.nextCursor && (
         <p className={styles.empty}>
-          {t(operator ? 'emptyInbox' : 'emptyHistory')}
+          {emptyLabel ?? t(operator ? 'emptyInbox' : 'emptyHistory')}
         </p>
       )}
       <ul className={styles.list}>

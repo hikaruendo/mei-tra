@@ -1,5 +1,6 @@
 import type {
   SupportAdministration,
+  SupportInboxView,
   SupportCapabilities,
   SupportConversationCursor,
   SupportConversationPage,
@@ -78,9 +79,10 @@ export function createSupportApiClient({
       token: string,
       cursor?: SupportConversationCursor | null,
       signal?: AbortSignal,
+      view: SupportInboxView = 'all',
     ) =>
       request<SupportConversationPage>(
-        pagePath('/admin/conversations', cursor),
+        `${pagePath('/admin/conversations', cursor)}${cursor ? '&' : '?'}view=${view}`,
         token,
         'GET',
         undefined,

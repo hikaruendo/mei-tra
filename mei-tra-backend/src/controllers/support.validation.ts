@@ -2,6 +2,7 @@ import { BadRequestException } from '@nestjs/common';
 import { SUPPORT_AI_CONSENT_VERSION } from '@contracts/support';
 import type {
   SupportConversationCursor,
+  SupportInboxView,
   SupportSettings,
   SupportStatus,
   SupportSubmission,
@@ -98,4 +99,11 @@ export function parseSupportStatus(value: unknown): SupportStatus {
   if (!['unreviewed', 'planned', 'done'].includes(String(v.status)))
     throw new BadRequestException('Invalid status');
   return v.status as SupportStatus;
+}
+
+export function parseSupportInboxView(value: unknown): SupportInboxView {
+  if (value === undefined) return 'all';
+  if (value !== 'open' && value !== 'all')
+    throw new BadRequestException('Invalid inbox view');
+  return value;
 }

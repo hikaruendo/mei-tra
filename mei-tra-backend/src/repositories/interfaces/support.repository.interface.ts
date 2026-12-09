@@ -4,6 +4,7 @@ import type {
   SupportConversation,
   SupportConversationCursor,
   SupportConversationPage,
+  SupportInboxView,
   SupportSettings,
   SupportStatus,
 } from '@contracts/support';
@@ -34,6 +35,7 @@ export interface ISupportRepository {
   listOperatorConversations(
     actor: SupportActor,
     cursor?: SupportConversationCursor,
+    view?: SupportInboxView,
   ): Promise<SupportConversationPage>;
   updateSettings(
     actor: SupportActor,
