@@ -105,8 +105,8 @@
     padding: 9px 8px;
     font-size: 0.9rem;
   }
-  button[aria-pressed='true'],
-  button[aria-selected='true'] {
+  button[aria-pressed="true"],
+  button[aria-selected="true"] {
     background: var(--mt-surface-raised-2);
     border-color: var(--mt-border-hairline);
     font-weight: 700;
@@ -304,7 +304,7 @@
   flex-wrap: wrap;
   gap: 8px;
   margin: 16px 0;
-  button[aria-pressed='true'] {
+  button[aria-pressed="true"] {
     color: var(--mt-accent);
     border-color: var(--mt-accent);
   }
@@ -562,7 +562,9 @@
   text-decoration: none;
   min-width: 0;
 
-  &:hover { border-color: var(--mt-accent); }
+  &:hover {
+    border-color: var(--mt-accent);
+  }
   &:focus-visible {
     outline: 2px solid var(--mt-accent);
     outline-offset: 3px;
@@ -590,4 +592,48 @@
 .authorArrow {
   flex-shrink: 0;
   color: var(--mt-text-secondary);
+}
+
+.inboxControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 24px 0 18px;
+
+  h2 {
+    margin: 0;
+  }
+}
+.panel .inboxToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  font-size: 0.875rem;
+}
+.switchTrack {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 20px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--mt-border-hairline);
+  box-sizing: border-box;
+
+  > span {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--mt-text-primary);
+  }
+}
+.inboxToggle[aria-checked="true"] .switchTrack {
+  background: var(--mt-accent);
+  > span {
+    transform: translateX(14px);
+  }
 }

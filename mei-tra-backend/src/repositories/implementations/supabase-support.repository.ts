@@ -14,6 +14,7 @@ import type {
   SupportConversation,
   SupportConversationCursor,
   SupportConversationPage,
+  SupportInboxView,
   SupportSettings,
   SupportStatus,
 } from '@contracts/support';
@@ -74,9 +75,11 @@ export class SupabaseSupportRepository implements ISupportRepository {
   listOperatorConversations(
     actor: SupportActor,
     cursor?: SupportConversationCursor,
+    view: SupportInboxView = 'all',
   ): Promise<SupportConversationPage> {
     return this.command('admin_list', actor.userId, actor.operatorId, {
       cursor: cursor ?? null,
+      includeDone: view === 'all',
     });
   }
 

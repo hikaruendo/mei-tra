@@ -18,6 +18,7 @@ import { SupportService } from '../services/support.service';
 import {
   parseSupportSubmission,
   parseSupportCursor,
+  parseSupportInboxView,
   parseSupportSettings,
   parseSupportStatus,
 } from './support.validation';
@@ -68,8 +69,13 @@ export class SupportController {
   adminConversations(
     @CurrentUser() user: AuthenticatedUser,
     @Query('cursor') cursor?: string,
+    @Query('view') view?: string,
   ) {
-    return this.support.adminConversations(user, parseSupportCursor(cursor));
+    return this.support.adminConversations(
+      user,
+      parseSupportCursor(cursor),
+      parseSupportInboxView(view),
+    );
   }
   @Put('admin/settings')
   @Header('Cache-Control', 'private, no-store')

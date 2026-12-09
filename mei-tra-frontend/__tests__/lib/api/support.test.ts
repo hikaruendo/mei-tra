@@ -62,3 +62,22 @@ it('forwards the untouched cursor through the owned and operator paging routes',
     ),
   ).toEqual(cursor);
 });
+
+it('forwards the inbox view alongside its cursor without affecting player history', async () => {
+  const fetcher = jest.fn().mockResolvedValue({
+    ok: true,
+    json: async () => ({ conversations: [], nextCursor: null }),
+  });
+  const client = createSupportApiClient({
+    baseUrl: '/api/support',
+    fetchImpl: fetcher,
+  });
+  await client.adminConversations('session', null, undefined, 'open');
+  await client.adminConversations('session');
+  expect(fetcher.mock.calls[0][0]).toBe(
+    '/api/support/admin/conversations?view=open',
+  );
+  expect(fetcher.mock.calls[1][0]).toBe(
+    '/api/support/admin/conversations?view=all',
+  );
+});

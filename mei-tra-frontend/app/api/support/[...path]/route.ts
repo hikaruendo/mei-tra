@@ -27,12 +27,15 @@ async function forward(request: NextRequest, { path }: { path: string[] }) {
   const body = request.method === 'GET' ? undefined : await request.text();
   if (body && Buffer.byteLength(body) > 100000)
     return NextResponse.json({ error: 'Request too large' }, { status: 413 });
+  const query = new URLSearchParams();
+  for (const key of ['cursor', 'view']) {
+    if (request.nextUrl.searchParams.has(key))
+      query.set(key, request.nextUrl.searchParams.get(key) || '');
+  }
   try {
     const response = await fetch(
       getBackendApiUrl('/support/' + path.join('/')) +
-        (request.nextUrl.searchParams.has('cursor')
-          ? `?cursor=${encodeURIComponent(request.nextUrl.searchParams.get('cursor') || '')}`
-          : ''),
+        (query.size ? `?${query}` : ''),
       {
         method: request.method,
         headers: {

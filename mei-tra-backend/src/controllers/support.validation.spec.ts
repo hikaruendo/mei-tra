@@ -1,5 +1,6 @@
 import {
   parseSupportCursor,
+  parseSupportInboxView,
   parseSupportSubmission,
   parseSupportSettings,
   parseSupportStatus,
@@ -72,4 +73,12 @@ describe('support.validation', () => {
       'Invalid status',
     );
   });
+});
+
+it('validates operator inbox views while keeping old clients compatible', () => {
+  expect(parseSupportInboxView(undefined)).toBe('all');
+  expect(parseSupportInboxView('open')).toBe('open');
+  expect(parseSupportInboxView('all')).toBe('all');
+  for (const value of ['', 'done', ['open'], null])
+    expect(() => parseSupportInboxView(value)).toThrow();
 });

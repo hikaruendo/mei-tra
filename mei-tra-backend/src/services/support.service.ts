@@ -11,6 +11,7 @@ import { Interval } from '@nestjs/schedule';
 import type {
   SupportCapabilities,
   SupportConversation,
+  SupportInboxView,
   SupportConversationCursor,
   SupportSettings,
   SupportStatus,
@@ -134,9 +135,14 @@ export class SupportService {
   adminConversations(
     user: AuthenticatedUser,
     cursor?: SupportConversationCursor,
+    view: SupportInboxView = 'all',
   ) {
     this.requireOperator(user);
-    return this.repository.listOperatorConversations(this.actor(user), cursor);
+    return this.repository.listOperatorConversations(
+      this.actor(user),
+      cursor,
+      view,
+    );
   }
 
   settings(settings: SupportSettings, user: AuthenticatedUser) {

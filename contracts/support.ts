@@ -1,3 +1,4 @@
+export type SupportInboxView = 'open' | 'all';
 export type SupportStatus = 'unreviewed' | 'planned' | 'done';
 export type SupportLocale = 'ja' | 'en';
 export const SUPPORT_AI_CONSENT_VERSION = 1;

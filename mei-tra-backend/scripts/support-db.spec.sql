@@ -157,3 +157,56 @@ do $$declare old_attempts bigint;begin
 end $$;
 rollback to no_consent_job;
 rollback;
+
+-- 運営一覧の絞り込み・ページ送り・状態更新を、保存済みの問い合わせで確認する。
+begin;
+insert into auth.users(id,email,is_anonymous) values
+ ('81000001-0000-4000-8000-000000000001','inbox-operator@example.invalid',false),
+ ('81000002-0000-4000-8000-000000000002','inbox-player@example.invalid',false);
+set local role service_role;
+do $$
+declare
+ actor uuid := '81000001-0000-4000-8000-000000000001';
+ cid uuid; first_open uuid; page jsonb; cursor_value jsonb; ids uuid[]; seen uuid[] := '{}';
+begin
+ for i in 1..46 loop
+  cid := gen_random_uuid();
+  insert into public.support_conversations(id,user_id,locale,status,updated_at)
+  values(cid,actor,'ja',case when i<=24 then 'done' when i%2=0 then 'planned' else 'unreviewed' end,
+   now() + (case when i<=24 then 100+i else i end)*interval '1 second');
+  insert into public.support_messages(id,conversation_id,body,created_at)
+  values(gen_random_uuid(),cid,'inbox filter fixture',now()-interval '1 hour');
+  if i=25 then first_open:=cid;end if;
+ end loop;
+ cursor_value := null;
+ loop
+  page:=public.support_command('admin_list',actor,actor,jsonb_build_object('cursor',cursor_value,'includeDone',false));
+  assert not exists(select 1 from jsonb_array_elements(page->'conversations') x where x->>'status'='done'),'対応済みが未対応一覧に含まれる';
+  ids:=array(select (x->>'id')::uuid from jsonb_array_elements(page->'conversations') x);
+  assert not (seen && ids),'ページ間で問い合わせが重複する';
+  seen:=seen||ids;
+  if cursor_value is null then
+   assert cardinality(ids)=20,'対応済みの除外がページ分割より後に実行されている';
+  end if;
+  cursor_value:=nullif(page->'nextCursor','null'::jsonb);
+  exit when cursor_value is null;
+ end loop;
+ assert cardinality(seen)=22,'未対応の問い合わせを取りこぼしている';
+ page:=public.support_command('admin_list',actor,actor,'{"includeDone":true}');
+ assert exists(select 1 from jsonb_array_elements(page->'conversations') x where x->>'status'='done'),'全件表示に対応済みがない';
+ assert page=public.support_command('admin_list',actor,actor,'{}'),'指定を省略したクライアントの全件表示が変わる';
+ page:=public.support_command('list',actor,actor,'{"includeDone":false}');
+ assert exists(select 1 from jsonb_array_elements(page->'conversations') x where x->>'status'='done'),'本人の会話履歴から対応済みが消えている';
+ perform public.support_command('status',actor,actor,jsonb_build_object('conversationId',first_open,'status','done'));
+ page:=public.support_command('admin_list',actor,actor,'{"includeDone":false}');
+ assert not exists(select 1 from jsonb_array_elements(page->'conversations') x where (x->>'id')::uuid=first_open),'対応済みへの更新が一覧に反映されない';
+ perform public.support_command('submit',actor,actor,jsonb_build_object('conversationId',first_open,'requestId',gen_random_uuid(),'body','追加の要望','locale','ja','context',jsonb_build_object('screen','rooms'),'aiConsentVersion',1));
+ assert (select status='unreviewed' from public.support_conversations where id=first_open),'追加投稿で未確認に戻らない';
+ begin
+  perform public.support_command('admin_list','81000002-0000-4000-8000-000000000002',actor,'{"includeDone":false}');
+  raise exception '一般ユーザーに運営一覧を公開した';
+ exception when others then if sqlerrm<>'support:forbidden' then raise;end if;end;
+ assert not has_function_privilege('anon','private.support_conversation_page(uuid,boolean,jsonb,boolean)','execute'),'匿名クライアントに検索関数を公開した';
+ assert not has_function_privilege('authenticated','private.support_conversation_page(uuid,boolean,jsonb,boolean)','execute'),'一般クライアントに検索関数を公開した';
+end $$;
+rollback;
