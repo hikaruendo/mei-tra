@@ -11,6 +11,8 @@ import { UserProfile } from '@/types/user.types';
 import { supabase } from '@/lib/supabase';
 import { useLocale, useTranslations } from 'next-intl';
 import { ConfirmModal } from '@/components/shared/ConfirmModal';
+import { useSearchParams } from 'next/navigation';
+import { useRouter } from '@/i18n/routing';
 import styles from './ProfilePage.module.scss';
 
 export function ProfilePage() {
@@ -19,7 +21,11 @@ export function ProfilePage() {
   const authT = useTranslations('auth');
   const locale = useLocale();
   const [showAuthModal, setShowAuthModal] = useState(false);
-  const [isEditing, setIsEditing] = useState(false);
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const showGameLogSettings = searchParams.get('settings') === 'game-log';
+  const [editingFromProfile, setIsEditing] = useState(false);
+  const isEditing = editingFromProfile || showGameLogSettings;
   const [currentProfile, setCurrentProfile] = useState<UserProfile | null>(user?.profile || null);
   const [isSendingPasswordReset, setIsSendingPasswordReset] = useState(false);
   const [showPasswordResetConfirm, setShowPasswordResetConfirm] = useState(false);
@@ -104,13 +110,14 @@ export function ProfilePage() {
   const winRate = profile?.gamesPlayed ? (profile.gamesWon / profile.gamesPlayed * 100).toFixed(1) : '0.0';
   const isGuest = Boolean(user.isAnonymous);
 
-  const handleEditSave = (updatedProfile: UserProfile) => {
-    setCurrentProfile(updatedProfile);
+  const closeEdit = () => {
     setIsEditing(false);
+    if (showGameLogSettings) router.replace('/profile', { scroll: false });
   };
 
-  const handleEditCancel = () => {
-    setIsEditing(false);
+  const handleEditSave = (updatedProfile: UserProfile) => {
+    setCurrentProfile(updatedProfile);
+    closeEdit();
   };
 
   const sendPasswordReset = async () => {
@@ -177,7 +184,8 @@ export function ProfilePage() {
             <ProfileEditForm
               profile={profile}
               onSave={handleEditSave}
-              onCancel={handleEditCancel}
+              onCancel={closeEdit}
+              focusGameLogLearning={showGameLogSettings}
             />
           </div>
         </div>
