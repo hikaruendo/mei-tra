@@ -150,3 +150,41 @@ describe('ComSessionService.convertPlayerToCOM', () => {
     expect(gameState.detachSeatOccupant).not.toHaveBeenCalled();
   });
 });
+
+describe('ComSessionService waiting-room recovery', () => {
+  it.each([1, 3])(
+    'counts %i ready COM seats when filling the waiting room',
+    async (comCount) => {
+      const service = new ComSessionService({} as IComPlayerService);
+      const { gameState } = createGameStateStub();
+      const room = createRoom();
+      room.status = RoomStatus.WAITING;
+      room.settings = {
+        maxPlayers: 4,
+        pointsToWin: 5,
+        allowSpectators: true,
+        isPrivate: false,
+        password: null,
+      };
+      const human = room.players[0];
+      for (let i = 0; i < comCount; i++)
+        room.players.push({
+          ...human,
+          seatId: asSeatId(`com-${i}`),
+          name: 'COM',
+          socketId: `com-${i}`,
+          isCOM: true,
+          isReady: true,
+          isHost: false,
+          team: i % 2 === 0 ? 1 : 0,
+        });
+      const originalSeats = room.players.map((p) => p.seatId);
+      await service.initCOMPlaceholders(room, gameState);
+      expect(room.players).toHaveLength(4);
+      expect(new Set(room.players.map((p) => p.seatId)).size).toBe(4);
+      expect(room.players.map((p) => p.seatId)).toEqual(
+        expect.arrayContaining(originalSeats),
+      );
+    },
+  );
+});

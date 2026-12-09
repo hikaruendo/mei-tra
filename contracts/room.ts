@@ -50,6 +50,8 @@ export interface RoomContract {
 }
 
 export interface RoomSyncPayload {
+  /** 部屋の状態と同時に読んだ最新対局ID。初回開始前はnull。未指定の通知は復元判定に使わない。 */
+  latestMatchId?: string | null;
   room: RoomContract;
   players: PlayerContract[];
 }

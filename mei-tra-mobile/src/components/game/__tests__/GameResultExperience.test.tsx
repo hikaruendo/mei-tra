@@ -109,6 +109,20 @@ describe("GameResultExperience", () => {
     await act(async () => renderer!.unmount());
   });
 
+  it("prepares teams without immediately starting a rematch", async () => {
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
+    const prepare = jest.fn().mockResolvedValue(true);
+    const start = jest.fn();
+    let renderer!: RendererHandle;
+    await act(async () => {
+      renderer = TestRenderer.create(<GameResultExperience result={result} onClose={jest.fn()} onRematch={start} onPrepareRematch={prepare} />) as unknown as RendererHandle;
+    });
+    await act(async () => renderer.root.findByProps({ testID: "prepare-rematch" }).props.onPress());
+    expect(prepare).toHaveBeenCalledTimes(1);
+    expect(start).not.toHaveBeenCalled();
+    await act(async () => renderer.unmount());
+  });
+
   it("shows the static result immediately with reduced motion", async () => {
     jest
       .spyOn(AccessibilityInfo, "isReduceMotionEnabled")

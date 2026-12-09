@@ -74,8 +74,10 @@ export class StartGameUseCase implements IStartGameUseCase {
       }
 
       if (
-        lifecycle === 'finished' &&
-        process.env.ROOM_REMATCH_ENABLED === 'false'
+        process.env.ROOM_REMATCH_ENABLED === 'false' &&
+        (lifecycle === 'finished' ||
+          (await this.roomService.getRoomLifecycleSnapshot(roomId))
+            ?.latestMatchId != null)
       ) {
         return { success: false, errorMessage: 'Rematches are disabled' };
       }

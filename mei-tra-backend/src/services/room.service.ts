@@ -1,3 +1,4 @@
+import type { RoomLifecycleSnapshot } from '../types/room.types';
 import {
   Injectable,
   Inject,
@@ -147,6 +148,21 @@ export class RoomService implements IRoomService, OnModuleDestroy {
       await this.updateRoomActivity(roomId);
     }
     return updatedRoom;
+  }
+
+  getRoomLifecycleSnapshot(
+    roomId: string,
+  ): Promise<RoomLifecycleSnapshot | null> {
+    return this.roomRepository.getRoomLifecycleSnapshot(roomId);
+  }
+
+  async prepareRematch(roomId: string): Promise<Room | null> {
+    const room = await this.roomRepository.prepareRematch(roomId);
+    if (!room) return null;
+    // 待機状態をDBの投影から読み直し、完了した対局の状態と切り離す。
+    const gameState = await this.getRoomGameState(roomId);
+    await gameState.loadState(roomId);
+    return this.normalizeRoomHostFlags(room);
   }
 
   async deleteRoom(roomId: string): Promise<void> {

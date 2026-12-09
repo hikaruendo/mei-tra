@@ -65,6 +65,7 @@ import { SpectatorGatewayEffectsService } from './services/spectator-gateway-eff
 import { TurnMonitorService } from './services/turn-monitor.service';
 import { ReconnectionUseCase } from './use-cases/reconnection.use-case';
 import { ModeratePlayerUseCase } from './use-cases/moderate-player.use-case';
+import { PrepareRematchUseCase } from './use-cases/prepare-rematch.use-case';
 import { ShuffleTeamsUseCase } from './use-cases/shuffle-teams.use-case';
 import { UpdateTeamNamesUseCase } from './use-cases/update-team-names.use-case';
 import { ConfirmRoundResultsUseCase } from './use-cases/confirm-round-results.use-case';
@@ -165,6 +166,8 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
     @Optional()
     @Inject('IDevChomboScenarioUseCase')
     private readonly devChomboScenarioUseCase?: IDevChomboScenarioUseCase,
+    @Optional()
+    private readonly prepareRematchUseCase?: PrepareRematchUseCase,
   ) {}
 
   /**
@@ -1013,6 +1016,12 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
       if (!result.success || !result.data) {
         const errorMessage = result.error ?? 'Failed to watch room';
+        if (
+          result.returnToLobby &&
+          !this.spectatorGatewayEffectsService.isSpectatorSocket(client.id)
+        ) {
+          client.emit('back-to-lobby', { reason: 'rematch-preparation' });
+        }
         client.emit('error-message', errorMessage);
         return { success: false, error: errorMessage };
       }
@@ -1506,6 +1515,63 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
     } catch (error) {
       console.error('Error in handleChangePlayerTeam:', error);
       client.emit('error-message', 'Internal server error');
+      return { success: false };
+    }
+  }
+
+  @SubscribeMessage('prepare-rematch')
+  async handlePrepareRematch(
+    @ConnectedSocket() client: Socket,
+    @MessageBody() data: RoomActionPayload,
+  ): Promise<{ success: boolean }> {
+    if (
+      this.spectatorGatewayEffectsService.rejectAction(
+        client,
+        'prepare rematch',
+      )
+    )
+      return { success: false };
+    if (await this.rejectInactiveMutatingAction(client, 'prepare rematch'))
+      return { success: false };
+    try {
+      const actorSeatId = await this.resolveClientRoomSeatId(
+        data.roomId,
+        client,
+      );
+      return await this.roomGameActionQueueService.run(
+        data.roomId,
+        async () => {
+          if (!this.prepareRematchUseCase)
+            throw new Error('Rematch preparation unavailable');
+          const result = await this.prepareRematchUseCase.execute({
+            roomId: data.roomId,
+            actorSeatId,
+          });
+          if (!result.success || !result.room) {
+            client.emit(
+              'error-message',
+              result.error || 'Failed to prepare rematch',
+            );
+            return { success: false };
+          }
+          await this.spectatorGatewayEffectsService.sendRoomBackToLobby(
+            this.server,
+            data.roomId,
+            { reason: 'rematch-preparation' },
+          );
+          this.dispatchEvents(
+            await this.roomUpdateGatewayEffectsService.buildRoomEvents({
+              room: result.room,
+              scope: 'room',
+              roomId: data.roomId,
+            }),
+          );
+          this.emitRoomsListToAll(await this.roomService.listRooms());
+          return { success: true };
+        },
+      );
+    } catch {
+      client.emit('error-message', 'Failed to prepare rematch');
       return { success: false };
     }
   }
