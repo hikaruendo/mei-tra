@@ -18,7 +18,7 @@ export function SupportAdminLink() {
   const open = async () => {
     setError(false);
     try {
-      await Linking.openURL(`${config.publicWebBaseUrl}/${locale}/support/admin`);
+      await Linking.openURL(`${config.publicWebBaseUrl}/${locale}/auth/login?next=%2Fsupport%2Fadmin`);
     } catch {
       setError(true);
     }

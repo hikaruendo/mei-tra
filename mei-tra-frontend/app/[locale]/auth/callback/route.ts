@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase-server';
+import { safeAuthReturnPath } from '@/lib/auth-return-path';
 
 function buildLocalizedPath(locale: string, path: string): string {
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
@@ -18,7 +19,7 @@ export async function GET(
   const { locale } = await params;
   const code = request.nextUrl.searchParams.get('code');
   const nextPath = request.nextUrl.searchParams.get('next') ?? '/';
-  const safeNextPath = nextPath.startsWith('/') ? nextPath : '/';
+  const safeNextPath = safeAuthReturnPath(nextPath);
 
   if (code) {
     const supabase = await createClient();
@@ -36,6 +37,7 @@ export async function GET(
     request.url,
   );
   errorUrl.searchParams.set('error', 'auth_callback_failed');
+  if (safeNextPath !== '/') errorUrl.searchParams.set('next', safeNextPath);
 
   return NextResponse.redirect(errorUrl);
 }

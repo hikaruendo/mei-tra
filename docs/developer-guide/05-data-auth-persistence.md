@@ -23,6 +23,8 @@ Supabase Auth、Postgres、Storageの責務と、Web・mobile・バックエン�
 
 Webの`AuthContext`とSupabaseクライアントは、サインアップ・サインイン・サインアウト・パスワード再設定を扱います。認証コールバックは`app/[locale]/auth/callback/route.ts`で認証コードをセッションへ交換し、Cookieを確定してからリダイレクトします。mobileはアプリの認証プロバイダーでセッションを管理します。
 
+アプリから運営画面を開く導線は、Webの`/auth/login?next=/support/admin`を経由します。ブラウザにセッションがなければ同じアカウントでログインし、既存セッションがあれば運営画面へ移動します。Googleログインのコールバックも移動先を保持します。移動先は同一サイト内のパスに限定し、運営画面とAPIで運営権限を確認します。アプリの認証トークンはURLへ渡しません。
+
 バックエンドの`AuthService.validateToken()`は、`supabase.client.auth.getUser(token)`でアクセストークンを検証し、アプリ用のプロフィールを取得します。プロフィールがなければ作成し、最終アクセス日時を更新します。ログインセッションの発行はSupabase Authが担当します。
 
 ゲーム用Socketは接続時のトークンと`update-auth`を扱います。social用Socketは接続時の認証が必須で、失敗すると切断します。Gatewayはクライアントが送った席IDだけで操作主体を決めず、認証ユーザー・参加状態・Socketセッションから本人の席を解決します。

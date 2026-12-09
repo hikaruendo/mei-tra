@@ -4,8 +4,9 @@ import { Linking } from 'react-native';
 import { SupportAdminLink } from '../SupportAdminLink';
 import { SettingsLinkRow } from '@/components/settings/SettingsScaffold';
 let mockOperator = false;
+let mockLocale = 'ja';
 jest.mock('@/hooks/useSupportAccess', () => ({ useSupportAccess: () => ({ operator: mockOperator, available: true }) }));
-jest.mock('@/context/LocaleContext', () => ({ useLocale: () => ({ locale: 'ja' }) }));
+jest.mock('@/context/LocaleContext', () => ({ useLocale: () => ({ locale: mockLocale }) }));
 jest.mock('@/components/settings/SettingsScaffold', () => ({ SettingsLinkRow: () => null }));
 jest.mock('@/lib/config', () => ({ config: { publicWebBaseUrl: 'https://meitra.kando1.com' } }));
 type Renderer = { root: { findAllByType: (type: unknown) => { props: { onPress: () => void } }[] }; unmount: () => void; toJSON: () => unknown };
@@ -16,12 +17,13 @@ it.each([false, true])('only displays the entry for operator=%s', async operator
   await act(async () => { view = TestRenderer.create(<SupportAdminLink />) as unknown as Renderer; });
   expect(view.root.findAllByType(SettingsLinkRow)).toHaveLength(operator ? 1 : 0);
 });
-it('opens the localized page without app credentials', async () => {
+it.each(['ja', 'en'])('opens browser login without app credentials (%s)', async locale => {
+  mockLocale = locale;
   mockOperator = true;
   const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
   await act(async () => { view = TestRenderer.create(<SupportAdminLink />) as unknown as Renderer; });
   await act(async () => view.root.findAllByType(SettingsLinkRow)[0].props.onPress());
-  expect(open).toHaveBeenCalledWith('https://meitra.kando1.com/ja/support/admin');
+  expect(open).toHaveBeenCalledWith(`https://meitra.kando1.com/${locale}/auth/login?next=%2Fsupport%2Fadmin`);
 });
 it('shows an error if the browser cannot open', async () => {
   mockOperator = true;
