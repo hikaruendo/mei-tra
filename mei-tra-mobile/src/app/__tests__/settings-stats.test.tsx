@@ -23,6 +23,7 @@ jest.mock('@/components/settings/SettingsScaffold', () => ({
   SettingsCard: ({ children }: React.PropsWithChildren) => children,
   SettingsLinkRow: () => null,
 }));
+jest.mock('@/components/support/SupportAdminLink', () => ({ SupportAdminLink: () => null }));
 jest.mock('@/components/ui/Button', () => ({ Button: () => null }));
 
 type Node = { props: Record<string, unknown>; children: (Node | string)[] };
