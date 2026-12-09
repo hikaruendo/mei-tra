@@ -1,6 +1,7 @@
 import {
   GameMode,
   Room,
+  RoomLifecycleSnapshot,
   RoomMetadataUpdates,
   RoomPlayerUpdates,
 } from '../../types/room.types';
@@ -16,6 +17,9 @@ export interface IRoomService {
     updates: RoomMetadataUpdates,
   ): Promise<Room | null>;
   prepareRematch(roomId: string): Promise<Room | null>;
+  getRoomLifecycleSnapshot(
+    roomId: string,
+  ): Promise<RoomLifecycleSnapshot | null>;
   deleteRoom(roomId: string): Promise<void>;
   releaseRoomResources(roomId: string): Promise<void>;
   listRooms(): Promise<Room[]>;

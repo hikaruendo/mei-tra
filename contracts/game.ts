@@ -122,9 +122,9 @@ export type ReconnectionFailureCode =
   | 'sessionInvalid'
   | 'stateInconsistent';
 
-export interface BackToLobbyPayload {
-  code: ReconnectionFailureCode;
-}
+export type BackToLobbyPayload =
+  | { code: ReconnectionFailureCode; reason?: never }
+  | { reason: 'rematch-preparation'; code?: never };
 
 export interface UpdatePhasePayload {
   phase: TransportGamePhase;

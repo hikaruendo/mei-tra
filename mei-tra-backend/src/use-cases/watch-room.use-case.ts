@@ -39,7 +39,11 @@ export class WatchRoomUseCase implements IWatchRoomUseCase {
 
       const gameState = await this.buildSnapshotForRoom(room);
       if (!gameState) {
-        return { success: false, error: 'Game is not active' };
+        return {
+          success: false,
+          error: 'Game is not active',
+          returnToLobby: true,
+        };
       }
 
       return {

@@ -8,6 +8,9 @@ import { RoomUpdateGatewayEffectsService } from '../room-update-gateway-effects.
 describe('RoomUpdateGatewayEffectsService', () => {
   it('builds transport players for a room update', async () => {
     const roomService = {
+      getRoomLifecycleSnapshot: jest
+        .fn()
+        .mockResolvedValue({ status: RoomStatus.WAITING, latestMatchId: null }),
       getRoomGameState: jest.fn().mockResolvedValue({
         getState: jest.fn(() => ({
           players: [
@@ -125,6 +128,9 @@ describe('RoomUpdateGatewayEffectsService', () => {
       isComplete: false,
     };
     const roomService = {
+      getRoomLifecycleSnapshot: jest
+        .fn()
+        .mockResolvedValue({ status: RoomStatus.WAITING, latestMatchId: null }),
       getRoomGameState: jest.fn().mockResolvedValue({
         getState: jest.fn(() => ({
           players: [],
@@ -181,5 +187,47 @@ describe('RoomUpdateGatewayEffectsService', () => {
         isComplete: false,
       },
     });
+  });
+});
+
+describe('room sync lifecycle projection', () => {
+  it('does not label a new match as waiting when a lobby event was delayed', async () => {
+    const now = new Date();
+    const room = {
+      id: 'room',
+      name: 'Room',
+      status: RoomStatus.WAITING,
+      hostSeatId: asSeatId('host'),
+      players: [],
+      settings: {
+        maxPlayers: 4,
+        pointsToWin: 5,
+        allowSpectators: true,
+        isPrivate: false,
+        password: null,
+      },
+      createdAt: now,
+      updatedAt: now,
+      lastActivityAt: now,
+    };
+    const rooms = {
+      getRoomGameState: jest.fn().mockResolvedValue({
+        getState: () => ({
+          players: [],
+          gamePhase: 'blow',
+          matchId: 'new-match',
+        }),
+        getTransportPlayers: () => [],
+      }),
+      getRoomLifecycleSnapshot: jest.fn().mockResolvedValue({
+        status: RoomStatus.PLAYING,
+        latestMatchId: 'new-match',
+      }),
+    } as unknown as IRoomService;
+    const view = await new RoomUpdateGatewayEffectsService(rooms).buildRoomView(
+      room,
+    );
+    expect(view.room.status).toBe(RoomStatus.PLAYING);
+    expect(view.latestMatchId).toBe('new-match');
   });
 });

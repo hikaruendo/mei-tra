@@ -54,6 +54,7 @@ describe('CreateRoomUseCase', () => {
   beforeEach(() => {
     roomService = {
       prepareRematch: jest.fn(),
+      getRoomLifecycleSnapshot: jest.fn(),
       createNewRoom: jest.fn().mockResolvedValue(createdRoom),
       cancelRoomMembershipReservation: jest.fn().mockResolvedValue(false),
       listRooms: jest.fn().mockResolvedValue([updatedRoom]),

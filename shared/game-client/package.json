@@ -67,6 +67,10 @@
       "types": "./sound-effects.ts",
       "default": "./sound-effects.ts"
     },
-    "./assets/densho/*": "./assets/densho/*"
+    "./assets/densho/*": "./assets/densho/*",
+    "./room-sync": {
+      "types": "./room-sync.ts",
+      "default": "./room-sync.ts"
+    }
   }
 }

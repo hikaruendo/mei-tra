@@ -165,6 +165,7 @@ describe('WatchRoomUseCase', () => {
       expect(await useCase.execute({ roomId: roomValue.id })).toEqual({
         success: false,
         error: 'Game is not active',
+        returnToLobby: true,
       });
       expect(await useCase.buildSnapshot(roomValue.id)).toBeNull();
     },

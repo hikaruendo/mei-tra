@@ -1,3 +1,4 @@
+import type { RoomLifecycleSnapshot } from '../../types/room.types';
 import { Injectable, Logger } from '@nestjs/common';
 import { SupabaseService } from '../../database/supabase.service';
 import { toJsonObject } from '../../database/json-value';
@@ -124,6 +125,30 @@ export class SupabaseRoomRepository implements IRoomRepository {
       this.logger.error('Error finding room by ID:', error);
       throw error;
     }
+  }
+
+  async getRoomLifecycleSnapshot(
+    roomId: string,
+  ): Promise<RoomLifecycleSnapshot | null> {
+    const { data, error } = await this.supabase
+      .from('rooms')
+      .select('status, game_matches(id, started_at)')
+      .eq('id', roomId)
+      .order('started_at', {
+        referencedTable: 'game_matches',
+        ascending: false,
+      })
+      .order('id', { referencedTable: 'game_matches', ascending: false })
+      .limit(1, { referencedTable: 'game_matches' })
+      .maybeSingle();
+    if (error)
+      throw new Error(`Failed to load room lifecycle: ${error.message}`);
+    return data
+      ? {
+          status: data.status as RoomStatus,
+          latestMatchId: data.game_matches[0]?.id ?? null,
+        }
+      : null;
   }
 
   async prepareRematch(roomId: string): Promise<Room | null> {

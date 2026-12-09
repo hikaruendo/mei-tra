@@ -119,9 +119,11 @@ Webのアップロードは次の経路を通ります。
 
 待機室には`game_states`の行を作りません。`load_room_game_state()`が部屋と席から待機状態を投影します。対局開始は`StartGameUseCase`から`atomic_update_game_state()`へ進み、新しい対局と状態を同じトランザクションで作成します。
 
-初回開始と再戦の許可判定は、`domain/room-lifecycle.ts`の`allowsRoomAction()`で共通化します。終了した部屋の再戦は、部屋ID・席ID・チームを維持し、対局ID・得点・手札・ラウンドを初期化します。`ROOM_REMATCH_ENABLED=false`で再戦開始を停止できます。
+初回開始と再戦の許可判定は、`domain/room-lifecycle.ts`の`allowsRoomAction()`で共通化します。終了した部屋の再戦は、部屋ID・席ID・チームを維持し、対局ID・得点・手札・ラウンドを初期化します。`ROOM_REMATCH_ENABLED=false`で再戦開始を停止できます。準備済みの待機室も、`game_matches`に対局記録があれば停止対象です。
 
 対局終了時は`game_matches.status`を確定し、DBトリガーで`rooms.status`へ反映します。両者の不整合は遅延制約で拒否します。終了した部屋は接続を保持しますが、公開の部屋一覧には出しません。
+
+ホストの再戦準備で部屋を待機状態へ戻し、チーム変更後に開始できます。状態復元用の`room-sync.latestMatchId`は部屋の状態と最新対局を同じDB読取で取得した値です。Web・mobileは表示中の対局IDと照合し、終了通知の受信有無に依存せず待機画面を復元します。異なる対局に属する待機通知は適用しません。観戦者は準備開始時にロビーへ戻り、準備中の観戦復帰でも画面と保存した観戦情報を解除します。
 
 ### 席変更の共通経路
 

@@ -1,3 +1,4 @@
+import type { RoomLifecycleSnapshot } from '../types/room.types';
 import {
   Injectable,
   Inject,
@@ -147,6 +148,12 @@ export class RoomService implements IRoomService, OnModuleDestroy {
       await this.updateRoomActivity(roomId);
     }
     return updatedRoom;
+  }
+
+  getRoomLifecycleSnapshot(
+    roomId: string,
+  ): Promise<RoomLifecycleSnapshot | null> {
+    return this.roomRepository.getRoomLifecycleSnapshot(roomId);
   }
 
   async prepareRematch(roomId: string): Promise<Room | null> {

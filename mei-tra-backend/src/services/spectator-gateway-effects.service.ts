@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Server, Socket } from 'socket.io';
-import type { GameStatePayload } from '@contracts/game';
+import type { BackToLobbyPayload, GameStatePayload } from '@contracts/game';
 
 type BuildSpectatorSnapshot = () => Promise<GameStatePayload | null>;
 
@@ -71,7 +71,11 @@ export class SpectatorGatewayEffectsService {
     return true;
   }
 
-  async sendRoomBackToLobby(server: Server, roomId: string): Promise<void> {
+  async sendRoomBackToLobby(
+    server: Server,
+    roomId: string,
+    payload?: BackToLobbyPayload,
+  ): Promise<void> {
     const roomName = this.getRoomName(roomId);
     const socketIds = Array.from(
       server.sockets.adapter.rooms.get(roomName) ?? [],
@@ -83,7 +87,8 @@ export class SpectatorGatewayEffectsService {
 
       if (socket) {
         await socket.leave(roomName);
-        server.to(socketId).emit('back-to-lobby');
+        if (payload) server.to(socketId).emit('back-to-lobby', payload);
+        else server.to(socketId).emit('back-to-lobby');
       }
     }
   }

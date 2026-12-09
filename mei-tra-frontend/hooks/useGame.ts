@@ -1,3 +1,4 @@
+import { resolveWaitingRoomSync } from '@meitra/game-client/room-sync';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useTranslations } from 'next-intl';
 import type {
@@ -751,6 +752,8 @@ export const useGame = () => {
         setCurrentRoomId(roomId);
       },
       'room-sync': (payload: RoomSyncPayload) => {
+        const waitingSync = resolveWaitingRoomSync(payload.room.status, payload.latestMatchId, matchIdentityRef.current?.matchId);
+        if (waitingSync === 'ignore') return;
         const { room: nextRoom, players: nextPlayers } =
           fromRoomSyncPayload(payload);
         const selfSeatId = resolveCurrentUserSeatId(
@@ -792,7 +795,16 @@ export const useGame = () => {
           setCurrentRoomId(nextRoom.id);
         }
 
-        if (nextRoom.status === 'waiting' && gameOverShownRef.current) {
+        if (waitingSync === 'apply' || (nextRoom.status === 'waiting' && gameOverShownRef.current)) {
+          matchIdentityRef.current = null;
+          pendingNegriCardRef.current = null;
+          updateFirstTurnReveal(null);
+          setPendingHandCard(null);
+          setRoundSettlement(null);
+          setRevealedAgari(null);
+          setRevealedHands({});
+          setPaused(false);
+          gameEventStateRef.current = { ...createEmptyGameEventState(), players: payload.players };
           setGameResult(null);
           setGameStarted(false);
           setGamePhase(null);
@@ -1233,6 +1245,7 @@ export const useGame = () => {
               : null,
         });
         resetRoomState();
+        if (payload?.reason === 'rematch-preparation' || (payload?.code && isSpectator)) setGameResult(null);
         if (payload?.code) {
           setNotification({
             message: t(reconnectRecoveryMessageKeys[payload.code]),

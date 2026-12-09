@@ -287,16 +287,44 @@ describe('useGame rematch', () => {
     expect(result.current.isHost).toBe(true);
   });
 
-  it('does not hide a new match when a waiting-room update arrives late', () => {
+  it('restores the waiting lobby after missing both completion and preparation events', () => {
     const { result } = renderHook(() => useGame());
-    const active = snapshot(false);
+    const active = { ...snapshot(false), matchId: 'match-1' };
     act(() => mockHandlers.get('game-state')?.(active));
     act(() => mockHandlers.get('room-sync')?.({
+      latestMatchId: 'match-1',
       room: { id: active.roomId, hostSeatId: active.hostSeatId, status: 'waiting', name: 'Rematch', players: active.players, settings: { maxPlayers: 4, pointsToWin: 12 } },
       players: active.players,
     }));
+    expect(result.current.gameStarted).toBe(false);
+    expect(result.current.gamePhase).toBeNull();
+    expect(result.current.currentRoomId).toBe(active.roomId);
+    act(() => mockHandlers.get('game-over')?.({ winningTeam: 1, finalScores: active.teamScores, matchId: 'match-1' }));
+    expect(result.current.gameResult).toBeNull();
+  });
+
+  it('ignores a waiting-room update from the previous match', () => {
+    const { result } = renderHook(() => useGame());
+    const active = { ...snapshot(false), matchId: 'match-2' };
+    act(() => mockHandlers.get('game-state')?.(active));
+    act(() => mockHandlers.get('room-sync')?.({
+      latestMatchId: 'match-1',
+      room: { id: active.roomId, hostSeatId: active.hostSeatId, status: 'waiting', name: 'Rematch', players: [], settings: { maxPlayers: 4, pointsToWin: 12 } },
+      players: [],
+    }));
     expect(result.current.gameStarted).toBe(true);
     expect(result.current.gamePhase).toBe('play');
+    expect(result.current.players).toHaveLength(active.players.length);
+  });
+
+  it.each([{ reason: 'rematch-preparation' }, { code: 'sessionInvalid' }])('clears a spectator result on lobby recovery %j', payload => {
+    const { result } = renderHook(() => useGame());
+    const active = snapshot(true);
+    act(() => mockHandlers.get('game-state')?.(active));
+    act(() => mockHandlers.get('game-over')?.({ winningTeam: 1, finalScores: active.teamScores }));
+    act(() => mockHandlers.get('back-to-lobby')?.(payload));
+    expect(result.current.gameResult).toBeNull();
+    expect(result.current.currentRoomId).toBeNull();
   });
 
   it('keeps room identity after completion, clears the result on a new start and deduplicates starts', async () => {

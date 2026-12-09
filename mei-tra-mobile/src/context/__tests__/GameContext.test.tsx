@@ -598,31 +598,39 @@ describe('GameProvider realtime resync safety', () => {
     } finally { await screen.unmount(); }
   });
 
-  it.each([false, true])('moves to the rematch lobby without losing spectator=%s identity', async isSpectator => {
+  it('restores a waiting lobby after missing the completion and preparation events', async () => {
     const screen = await renderProvider();
     try {
-      const active = { ...createGameState(), isSpectator };
-      const outcome = { winningTeam: 0 as const, finalScores: active.teamScores };
-      await act(async () => { mockSocket.trigger('game-state', { ...active, gameOver: outcome }); await flushPromises(); });
-      await act(async () => { mockSocket.trigger('room-sync', { room: { ...createRoom(), status: 'waiting' }, players: active.players }); await flushPromises(); });
+      const active = { ...createGameState(), matchId: 'match-1' };
+      await act(async () => { mockSocket.trigger('game-state', active); await flushPromises(); });
+      await act(async () => { mockSocket.trigger('room-sync', { latestMatchId: 'match-1', room: { ...createRoom(), status: 'waiting' }, players: active.players }); await flushPromises(); });
       expect(screen.latestGame.gameResult).toBeNull();
+      expect(screen.latestGame.game).toBeNull();
       expect(screen.latestGame.currentRoom?.id).toBe(active.roomId);
-      if (isSpectator) {
-        expect(screen.latestGame.game?.isSpectator).toBe(true);
-        expect(screen.latestGame.game?.gamePhase).toBe('waiting');
-      } else {
-        expect(screen.latestGame.game).toBeNull();
-      }
     } finally { await screen.unmount(); }
   });
 
-  it('does not clear a new game on a late waiting-room update', async () => {
+  it('ignores a waiting-room update from a previous match', async () => {
     const screen = await renderProvider();
     try {
-      const active = createGameState();
+      const active = { ...createGameState(), matchId: 'match-2' };
       await act(async () => { mockSocket.trigger('game-state', active); await flushPromises(); });
-      await act(async () => { mockSocket.trigger('room-sync', { room: { ...createRoom(), status: 'waiting' }, players: active.players }); await flushPromises(); });
+      await act(async () => { mockSocket.trigger('room-sync', { latestMatchId: 'match-1', room: { ...createRoom(), status: 'waiting' }, players: [] }); await flushPromises(); });
       expect(screen.latestGame.game?.gamePhase).toBe(active.gamePhase);
+      expect(screen.latestGame.game?.players).toHaveLength(active.players.length);
+    } finally { await screen.unmount(); }
+  });
+
+  it('clears the spectator result and recovery record on a preparation lobby return', async () => {
+    const screen = await renderProvider();
+    try {
+      const active = { ...createGameState(), isSpectator: true };
+      await act(async () => { mockSocket.trigger('game-state', { ...active, gameOver: { winningTeam: 0, finalScores: active.teamScores } }); await flushPromises(); });
+      await act(async () => { mockSocket.trigger('back-to-lobby', { reason: 'rematch-preparation' }); await flushPromises(); });
+      expect(screen.latestGame.gameResult).toBeNull();
+      expect(screen.latestGame.game).toBeNull();
+      expect(screen.latestGame.currentRoom).toBeNull();
+      expect(mockStoredRoomId).toBeNull();
     } finally { await screen.unmount(); }
   });
 

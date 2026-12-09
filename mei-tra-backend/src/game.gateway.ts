@@ -1016,6 +1016,12 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
       if (!result.success || !result.data) {
         const errorMessage = result.error ?? 'Failed to watch room';
+        if (
+          result.returnToLobby &&
+          !this.spectatorGatewayEffectsService.isSpectatorSocket(client.id)
+        ) {
+          client.emit('back-to-lobby', { reason: 'rematch-preparation' });
+        }
         client.emit('error-message', errorMessage);
         return { success: false, error: errorMessage };
       }
@@ -1548,6 +1554,11 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
             );
             return { success: false };
           }
+          await this.spectatorGatewayEffectsService.sendRoomBackToLobby(
+            this.server,
+            data.roomId,
+            { reason: 'rematch-preparation' },
+          );
           this.dispatchEvents(
             await this.roomUpdateGatewayEffectsService.buildRoomEvents({
               room: result.room,
