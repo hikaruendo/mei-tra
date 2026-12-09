@@ -12,7 +12,8 @@
     "scenario": "シナリオ:",
     "declaration": "宣言:",
     "example": "例:",
-    "menu": "メニュー"
+    "menu": "メニュー",
+    "appName": "明トラ Online"
   },
   "gameInfo": {
     "reach": "リーチ",

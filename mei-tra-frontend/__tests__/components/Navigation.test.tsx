@@ -59,6 +59,7 @@ jest.mock('next-intl', () => ({
   useTranslations: () => {
     const labels: Record<string, string> = {
       rooms: 'ルーム一覧',
+      appName: '明トラ Online',
       tutorial: 'ドキュメント',
       discord: 'Discord',
       x: 'X',
@@ -104,6 +105,12 @@ jest.mock('@/components/profile/UserProfile', () => ({
 describe('Navigation', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+  });
+
+  it('モバイルと同じロゴ表記を表示する', () => {
+    render(<Navigation />);
+    expect(screen.getByText('明トラ Online')).toBeInTheDocument();
+    expect(screen.getByAltText('明トラ Online')).toBeInTheDocument();
   });
 
   it('opens the font size menu and updates the selected preset', () => {
@@ -167,7 +174,7 @@ describe('Navigation', () => {
       expect(link).toHaveAttribute('aria-disabled', 'true');
       expect(link).not.toHaveAttribute('href');
     }
-    expect(screen.getByText('Meitra').closest('a')).toBeNull();
+    expect(screen.getByText('明トラ Online').closest('a')).toBeNull();
     expect(screen.getByTestId('user-profile-compact')).toHaveAttribute('data-game-in-progress', 'true');
     expect(screen.getByTestId('user-profile-default')).toHaveAttribute('data-game-in-progress', 'true');
 
