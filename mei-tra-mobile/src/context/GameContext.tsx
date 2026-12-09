@@ -211,7 +211,7 @@ function reducer(state: MobileState, action: Action): MobileState {
     }
     case 'room': {
       const room = action.room;
-      const waitingSync = room ? resolveWaitingRoomSync(room.status, action.latestMatchId, state.game?.matchId) : null;
+      const waitingSync = room ? resolveWaitingRoomSync(room, action.latestMatchId, state.game) : null;
       if (waitingSync === 'ignore') return state;
       return {
         ...state,
@@ -849,7 +849,7 @@ export function GameProvider({ children }: PropsWithChildren) {
       }
     });
     socket.on('room-sync', ({ room, players, latestMatchId }) => {
-      const waitingSync = resolveWaitingRoomSync(room.status, latestMatchId, matchIdentityRef.current?.matchId);
+      const waitingSync = resolveWaitingRoomSync(room, latestMatchId, matchIdentityRef.current);
       if (waitingSync === 'ignore') return;
       if (waitingSync === 'apply') {
         matchIdentityRef.current = null;

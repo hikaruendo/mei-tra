@@ -752,7 +752,7 @@ export const useGame = () => {
         setCurrentRoomId(roomId);
       },
       'room-sync': (payload: RoomSyncPayload) => {
-        const waitingSync = resolveWaitingRoomSync(payload.room.status, payload.latestMatchId, matchIdentityRef.current?.matchId);
+        const waitingSync = resolveWaitingRoomSync(payload.room, payload.latestMatchId, matchIdentityRef.current);
         if (waitingSync === 'ignore') return;
         const { room: nextRoom, players: nextPlayers } =
           fromRoomSyncPayload(payload);
