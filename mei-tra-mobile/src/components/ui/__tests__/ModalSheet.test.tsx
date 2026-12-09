@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   Modal,
+  KeyboardAvoidingView,
   StyleSheet,
   Text,
   type StyleProp,
@@ -15,12 +16,19 @@ interface RendererHandle {
     findByProps: (props: Record<string, unknown>) => {
       props: { style?: StyleProp<ViewStyle> };
     };
+    findAllByProps: (
+      props: Record<string, unknown>,
+    ) => { props: { style?: StyleProp<ViewStyle> } }[];
     findByType: (type: unknown) => {
       props: { onRequestClose: () => void };
     };
   };
   toJSON: () => unknown;
 }
+
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 47, bottom: 34, left: 0, right: 0 }),
+}));
 
 describe('ModalSheet', () => {
   it('renders the shared sheet and delegates the native close request', () => {
@@ -51,5 +59,34 @@ describe('ModalSheet', () => {
 
     act(() => renderer.root.findByType(Modal).props.onRequestClose());
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+it('keeps the chat above the keyboard and the home indicator inside its native modal', async () => {
+  let renderer!: RendererHandle;
+  await act(async () => {
+    renderer = TestRenderer.create(
+      <ModalSheet
+        avoidKeyboard
+        closeLabel="Close"
+        onClose={jest.fn()}
+        testID="chat-sheet"
+        title="Chat"
+        visible
+      >
+        <Text>Messages and composer</Text>
+      </ModalSheet>,
+    ) as unknown as RendererHandle;
+  });
+  const sheet = StyleSheet.flatten(
+    renderer.root
+      .findAllByProps({ testID: 'chat-sheet' })
+      .find((node) => node.props.style)?.props.style,
+  );
+  expect(sheet?.paddingBottom).toBeGreaterThanOrEqual(34);
+  expect(renderer.root.findByType(KeyboardAvoidingView).props).toMatchObject({
+    enabled: true,
+    behavior: 'padding',
+    keyboardVerticalOffset: 0,
   });
 });
