@@ -31,7 +31,7 @@ export function GameLogNotice() {
     <aside className={styles.notice} aria-label={t('settings')}>
       <p>{t('notice')}</p>
       <div className={styles.actions}>
-        <Link href="/profile" onClick={dismiss}>
+        <Link href="/profile?settings=game-log" onClick={dismiss}>
           {t('settings')}
         </Link>
         <button type="button" onClick={dismiss}>
