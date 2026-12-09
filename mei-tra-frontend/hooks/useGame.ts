@@ -792,6 +792,11 @@ export const useGame = () => {
           setCurrentRoomId(nextRoom.id);
         }
 
+        if (nextRoom.status === 'waiting' && gameOverShownRef.current) {
+          setGameResult(null);
+          setGameStarted(false);
+          setGamePhase(null);
+        }
         setCurrentHostSeatId(nextRoom.hostSeatId);
         setTeamNames(nextRoom.settings.teamNames);
         setGameMode(nextRoom.settings.gameMode ?? 'normal');
@@ -1414,7 +1419,9 @@ export const useGame = () => {
 
   const pendingStartRef = useRef(false);
   const pendingRoundConfirmRef = useRef<string | null>(null);
-  const startGame = async (): Promise<boolean> => {
+  const runRoomStartAction = async (
+    event: 'start-game' | 'prepare-rematch',
+  ): Promise<boolean> => {
     const selfSeatId = getCurrentUserSeatId();
     if (!socket?.connected || !currentRoomId || !selfSeatId || pendingStartRef.current) {
       return false;
@@ -1423,7 +1430,7 @@ export const useGame = () => {
     try {
       return await new Promise<boolean>((resolve) => {
         socket.timeout(15_000).emit(
-          'start-game',
+          event,
           { roomId: currentRoomId },
           (error: Error | null, response?: GatewayAck) => {
             resolve(!error && response?.success === true);
@@ -1434,6 +1441,9 @@ export const useGame = () => {
       pendingStartRef.current = false;
     }
   };
+
+  const startGame = () => runRoomStartAction('start-game');
+  const prepareRematch = () => runRoomStartAction('prepare-rematch');
 
   const removePlayerFromRoom = (targetSeatId: string) => {
     const selfSeatId = getCurrentUserSeatId();
@@ -1676,6 +1686,7 @@ export const useGame = () => {
     isSpectator,
     teamNames,
     startGame,
+    prepareRematch,
     shuffleTeams,
     updateTeamNames,
     removePlayerFromRoom,

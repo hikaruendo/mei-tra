@@ -157,6 +157,7 @@ type Action =
 type CurrentPlayerAckEvent = Extract<
   AckableClientEvent,
   | 'fill-with-com'
+  | 'prepare-rematch'
   | 'shuffle-teams'
   | 'start-game'
   | 'confirm-round-results'
@@ -212,6 +213,16 @@ function reducer(state: MobileState, action: Action): MobileState {
       return {
         ...state,
         currentRoom: room,
+        ...(room?.status === 'waiting' && (state.gameResult || state.game?.gameOver)
+          ? {
+              game: state.game?.isSpectator
+                ? { ...state.game, gamePhase: 'waiting' as const, gameOver: null }
+                : null,
+              gameResult: null,
+              pendingGamePatches: null,
+              pendingHandCard: null,
+            }
+          : {}),
         closedRoomId: room ? null : state.closedRoomId,
         rooms: room
           ? [
@@ -416,6 +427,7 @@ interface GameContextValue extends MobileState {
   fillWithCOM: () => void;
   shuffleTeams: () => void;
   startGame: () => Promise<boolean>;
+  prepareRematch: () => Promise<boolean>;
   confirmRoundResults: () => void;
   declareBlow: (trumpType: TrumpType, numberOfPairs: number) => void;
   passBlow: () => void;
@@ -1443,6 +1455,11 @@ export function GameProvider({ children }: PropsWithChildren) {
     void withCurrentPlayer('shuffle-teams');
   }, [withCurrentPlayer]);
 
+  const prepareRematch = useCallback(
+    () => withCurrentPlayer('prepare-rematch'),
+    [withCurrentPlayer],
+  );
+
   const startGame = useCallback(() => {
     return withCurrentPlayer('start-game');
   }, [withCurrentPlayer]);
@@ -1666,6 +1683,7 @@ export function GameProvider({ children }: PropsWithChildren) {
       fillWithCOM,
       shuffleTeams,
       startGame,
+      prepareRematch,
       confirmRoundResults,
       declareBlow,
       passBlow,
@@ -1733,6 +1751,7 @@ export function GameProvider({ children }: PropsWithChildren) {
       selectNegri,
       shuffleTeams,
       startGame,
+      prepareRematch,
       confirmRoundResults,
       state,
       updateTeamNames,

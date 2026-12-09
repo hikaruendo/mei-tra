@@ -112,6 +112,22 @@ describe('GameResultExperience', () => {
     await act(async () => complete(true));
   });
 
+  it('prepares teams without starting and disables other actions while pending', async () => {
+    mockReducedMotion(true);
+    let finish!: (success: boolean) => void;
+    const prepare = jest.fn(() => new Promise<boolean>(resolve => { finish = resolve; }));
+    const start = jest.fn();
+    render(<GameResultExperience result={result} onClose={jest.fn()} onRematch={start} onPrepareRematch={prepare} />);
+    fireEvent.click(screen.getByRole('button', { name: 'prepareRematch' }));
+    expect(prepare).toHaveBeenCalledTimes(1);
+    expect(start).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'rematch' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'preparingRematch' }));
+    expect(prepare).toHaveBeenCalledTimes(1);
+    await act(async () => finish(false));
+    expect(screen.getByRole('alert')).toHaveTextContent('rematchFailed');
+  });
+
   it('shows the host wait message without a start control for other seated players', () => {
     mockReducedMotion(true);
     render(<GameResultExperience result={result} onClose={jest.fn()} waitingForHost />);

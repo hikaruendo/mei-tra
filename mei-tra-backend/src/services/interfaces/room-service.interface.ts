@@ -15,6 +15,7 @@ export interface IRoomService {
     roomId: string,
     updates: RoomMetadataUpdates,
   ): Promise<Room | null>;
+  prepareRematch(roomId: string): Promise<Room | null>;
   deleteRoom(roomId: string): Promise<void>;
   releaseRoomResources(roomId: string): Promise<void>;
   listRooms(): Promise<Room[]>;

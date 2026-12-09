@@ -126,6 +126,23 @@ export class SupabaseRoomRepository implements IRoomRepository {
     }
   }
 
+  async prepareRematch(roomId: string): Promise<Room | null> {
+    const { data, error } = await this.supabase
+      .from('rooms')
+      .update({
+        status: RoomStatus.WAITING,
+        last_activity_at: new Date().toISOString(),
+      })
+      .eq('id', roomId)
+      .eq('status', RoomStatus.FINISHED)
+      .select()
+      .maybeSingle();
+    if (error) throw new Error(`Failed to prepare rematch: ${error.message}`);
+    if (!data) return null;
+    const players = await this.fetchPlayersByRoomIds([roomId]);
+    return this.mapDatabaseToRoom(data, players.get(roomId) ?? []);
+  }
+
   async update(
     roomId: string,
     updates: RoomMetadataUpdates,

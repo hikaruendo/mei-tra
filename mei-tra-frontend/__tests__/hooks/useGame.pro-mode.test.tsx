@@ -271,6 +271,34 @@ describe('useGame rematch', () => {
     expect(result.current.gameResult?.token).toBe(nextToken);
   });
 
+  it('returns to the same lobby on preparation and keeps the seat and host', () => {
+    const { result } = renderHook(() => useGame());
+    const active = snapshot(false);
+    act(() => mockHandlers.get('game-state')?.(active));
+    act(() => mockHandlers.get('game-over')?.({ winningTeam: 1, finalScores: active.teamScores }));
+    act(() => mockHandlers.get('room-sync')?.({
+      room: { id: active.roomId, hostSeatId: active.hostSeatId, status: 'waiting', name: 'Rematch', players: active.players, settings: { maxPlayers: 4, pointsToWin: 12 } },
+      players: active.players,
+    }));
+    expect(result.current.gameResult).toBeNull();
+    expect(result.current.gameStarted).toBe(false);
+    expect(result.current.currentRoomId).toBe(active.roomId);
+    expect(result.current.currentSeatId).toBe('viewer');
+    expect(result.current.isHost).toBe(true);
+  });
+
+  it('does not hide a new match when a waiting-room update arrives late', () => {
+    const { result } = renderHook(() => useGame());
+    const active = snapshot(false);
+    act(() => mockHandlers.get('game-state')?.(active));
+    act(() => mockHandlers.get('room-sync')?.({
+      room: { id: active.roomId, hostSeatId: active.hostSeatId, status: 'waiting', name: 'Rematch', players: active.players, settings: { maxPlayers: 4, pointsToWin: 12 } },
+      players: active.players,
+    }));
+    expect(result.current.gameStarted).toBe(true);
+    expect(result.current.gamePhase).toBe('play');
+  });
+
   it('keeps room identity after completion, clears the result on a new start and deduplicates starts', async () => {
     const { result } = renderHook(() => useGame());
     sessionStorage.setItem('roomId', 'pro-room');

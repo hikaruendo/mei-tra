@@ -13,6 +13,7 @@ interface Props {
   onClose: () => void;
   onRegister?: () => void;
   onRematch?: () => Promise<boolean>;
+  onPrepareRematch?: () => Promise<boolean>;
   waitingForHost?: boolean;
 }
 
@@ -31,21 +32,24 @@ export function GameResultExperience({
   onClose,
   onRegister,
   onRematch,
+  onPrepareRematch,
   waitingForHost,
 }: Props) {
   const t = useTranslations("game.gameOver");
   const gameT = useTranslations("game");
   const [revealing, setRevealing] = useState(true);
   const [starting, setStarting] = useState(false);
+  const [preparing, setPreparing] = useState(false);
   const [startFailed, setStartFailed] = useState(false);
   const startingRef = useRef(false);
-  const rematch = async () => {
-    if (!onRematch || startingRef.current) return;
+  const rematch = async (action = onRematch, prepare = false) => {
+    if (!action || startingRef.current) return;
     startingRef.current = true;
     setStarting(true);
+    setPreparing(prepare);
     setStartFailed(false);
     try {
-      if (!(await onRematch())) setStartFailed(true);
+      if (!(await action())) setStartFailed(true);
     } catch {
       setStartFailed(true);
     } finally {
@@ -217,7 +221,17 @@ export function GameResultExperience({
                 void rematch();
               }}
             >
-              {t(starting ? "startingRematch" : "rematch")}
+              {t(starting && !preparing ? "startingRematch" : "rematch")}
+            </button>
+          )}
+          {onPrepareRematch && (
+            <button
+              className={`${styles.closeButton} ${styles.secondaryButton}`}
+              type="button"
+              disabled={starting}
+              onClick={() => { void rematch(onPrepareRematch, true); }}
+            >
+              {t(preparing && starting ? "preparingRematch" : "prepareRematch")}
             </button>
           )}
           {waitingForHost && <p role="status">{t("waitingForHost")}</p>}

@@ -15,6 +15,7 @@ export interface IRoomRepository {
   ): Promise<Room>;
   findById(roomId: string): Promise<Room | null>;
   update(roomId: string, updates: RoomMetadataUpdates): Promise<Room | null>;
+  prepareRematch(roomId: string): Promise<Room | null>;
   delete(roomId: string): Promise<void>;
   findAll(): Promise<Room[]>;
 

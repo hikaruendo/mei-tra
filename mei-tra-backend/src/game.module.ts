@@ -50,6 +50,7 @@ import { StartGameGatewayEffectsService } from './services/start-game-gateway-ef
 import { SpectatorGatewayEffectsService } from './services/spectator-gateway-effects.service';
 import { ReconnectionUseCase } from './use-cases/reconnection.use-case';
 import { ModeratePlayerUseCase } from './use-cases/moderate-player.use-case';
+import { PrepareRematchUseCase } from './use-cases/prepare-rematch.use-case';
 import { ShuffleTeamsUseCase } from './use-cases/shuffle-teams.use-case';
 import { UpdateTeamNamesUseCase } from './use-cases/update-team-names.use-case';
 import { GameEventLogService } from './services/game-event-log.service';
@@ -247,6 +248,7 @@ import { RoomGameActionQueueService } from './services/room-game-action-queue.se
     ReconnectionUseCase,
     ModeratePlayerUseCase,
     ShuffleTeamsUseCase,
+    PrepareRematchUseCase,
     UpdateTeamNamesUseCase,
   ],
   exports: [
