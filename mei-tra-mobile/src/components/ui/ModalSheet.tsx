@@ -1,10 +1,10 @@
+import { Text } from '@/components/ui/Text';
 import type { ReactNode } from 'react';
 import {
   Modal,
   KeyboardAvoidingView,
   Platform,
   StyleSheet,
-  Text,
   View,
   type StyleProp,
   type ViewStyle,

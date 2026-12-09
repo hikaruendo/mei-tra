@@ -1,6 +1,7 @@
+import { Text } from '@/components/ui/Text';
 import type { TeamNames } from '@meitra/contracts/game';
 import type { DealAnimationCue } from '@meitra/game-client/deal-animation';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { PlayingCard } from '@/components/game/PlayingCard';
 import { MiniCard } from '@/components/game/MiniCard';
@@ -210,6 +211,7 @@ const styles = StyleSheet.create({
   },
   teamMeta: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 3,
   },
@@ -220,7 +222,8 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   teamBadge: {
-    flexShrink: 1,
+    flexShrink: 0,
+    maxWidth: '100%',
     paddingHorizontal: 3,
     paddingVertical: 1,
     borderRadius: 4,

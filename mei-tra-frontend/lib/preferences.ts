@@ -1,12 +1,20 @@
+import { DEFAULT_FONT_SIZE_PRESET, normalizeFontSizePreset } from '@meitra/game-client/font-size';
 import { normalizeHandSortDirection } from '@meitra/game-client/hand-order';
 import { normalizeCardDesign } from '@meitra/game-client/card-art';
 import { FontSizePreset, UserPreferences } from '@/types/user.types';
+
+export {
+  DEFAULT_FONT_SIZE_PRESET,
+  FONT_SIZE_PRESET_ORDER,
+  NORMALIZED_FONT_SIZE_PRESETS,
+  normalizeFontSizePreset,
+  isFontSizePreset,
+} from '@meitra/game-client/font-size';
 
 export const THEME_STORAGE_KEY = 'theme';
 export const FONT_SIZE_STORAGE_KEY = 'fontSize';
 
 export const DEFAULT_THEME_PREFERENCE: UserPreferences['theme'] = 'dark';
-export const DEFAULT_FONT_SIZE_PRESET: FontSizePreset = 'standard';
 
 export const FONT_SIZE_PRESETS: Record<
   FontSizePreset,
@@ -34,11 +42,6 @@ export const FONT_SIZE_PRESETS: Record<
   },
 };
 
-export const FONT_SIZE_PRESET_ORDER: FontSizePreset[] = [
-  'standard',
-  'xlarge',
-];
-
 export const DEFAULT_USER_PREFERENCES: UserPreferences = {
   notifications: true,
   sound: true,
@@ -52,23 +55,6 @@ export const DEFAULT_USER_PREFERENCES: UserPreferences = {
 
 export function isThemePreference(value: unknown): value is UserPreferences['theme'] {
   return value === 'system' || value === 'light' || value === 'dark';
-}
-
-export function isFontSizePreset(value: unknown): value is FontSizePreset {
-  return value === 'standard' || value === 'large' || value === 'xlarge' || value === 'xxlarge';
-}
-
-export const NORMALIZED_FONT_SIZE_PRESETS: Record<FontSizePreset, 'standard' | 'xlarge'> = {
-  standard: 'standard',
-  large: 'xlarge',
-  xlarge: 'xlarge',
-  xxlarge: 'xlarge',
-};
-
-export function normalizeFontSizePreset(value: unknown): FontSizePreset {
-  return isFontSizePreset(value)
-    ? NORMALIZED_FONT_SIZE_PRESETS[value]
-    : DEFAULT_FONT_SIZE_PRESET;
 }
 
 export function normalizeUserPreferences(

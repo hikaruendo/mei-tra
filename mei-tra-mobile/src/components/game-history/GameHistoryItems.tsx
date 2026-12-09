@@ -1,7 +1,8 @@
+import { Text } from '@/components/ui/Text';
 import type { Team } from '@meitra/contracts/game';
 import type { RecentGameHistoryItemContract } from '@meitra/contracts/game-history';
 import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { getLocaleTag, t } from '@/i18n';
 import { getTeamDisplayName } from '@/lib/team-labels';

@@ -1,3 +1,4 @@
+import { Text } from '@/components/ui/Text';
 import { ChomboReportPanel } from '@/components/game/ChomboReportPanel';
 import { ChomboScenarioPanel } from '@/components/game/ChomboScenarioPanel';
 import { RoundSettlementPanel } from '@/components/game/RoundSettlementPanel';
@@ -23,7 +24,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   useWindowDimensions,
   View,
 } from 'react-native';

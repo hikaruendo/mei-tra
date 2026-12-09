@@ -71,6 +71,10 @@
     "./room-sync": {
       "types": "./room-sync.ts",
       "default": "./room-sync.ts"
+    },
+    "./font-size": {
+      "types": "./font-size.ts",
+      "default": "./font-size.ts"
     }
   }
 }

@@ -1,7 +1,8 @@
+import { Text } from '@/components/ui/Text';
 import type { CardDesign } from '@meitra/contracts/profile';
 import { CARD_DESIGNS, normalizeCardDesign } from '@meitra/game-client/card-art';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { CardArtwork } from '@/components/game/CardArtwork';
 import { SettingsCard } from './SettingsScaffold';
 import { useAuth } from '@/context/AuthContext';

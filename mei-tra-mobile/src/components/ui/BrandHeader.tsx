@@ -1,4 +1,5 @@
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Text } from '@/components/ui/Text';
+import { Image, StyleSheet, View } from 'react-native';
 
 import { colors } from '@/theme/colors';
 import { t } from '@/i18n';
@@ -32,6 +33,8 @@ export function BrandHeader({ subtitle }: BrandHeaderProps) {
 const styles = StyleSheet.create({
   container: {
     gap: 4,
+    flexShrink: 1,
+    minWidth: 0,
   },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   mark: { width: 44, height: 44, borderRadius: 8 },

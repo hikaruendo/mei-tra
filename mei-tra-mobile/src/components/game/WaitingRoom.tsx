@@ -1,11 +1,10 @@
+import { Text, TextInput } from '@/components/ui/Text';
 import type { TeamNames } from '@meitra/contracts/game';
 import { useEffect, useRef, useState } from 'react';
 import {
   Alert,
   Pressable,
   StyleSheet,
-  Text,
-  TextInput,
   View,
   useWindowDimensions,
 } from 'react-native';

@@ -1,5 +1,6 @@
+import { Text } from '@/components/ui/Text';
 import { useRouter } from 'expo-router';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import {
   SettingsCard,
