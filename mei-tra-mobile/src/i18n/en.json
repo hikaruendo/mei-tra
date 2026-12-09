@@ -604,6 +604,7 @@
     "a11yLabel": "{name}{self}, {status}, {count} cards in hand",
     "a11ySelf": ", you",
     "agari": "Agari: {card}",
+    "cardsRemaining": "{count} cards",
     "fieldsWon": "{count} tricks won",
     "negri": "Negri",
     "agariShort": "Agari",

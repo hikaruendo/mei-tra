@@ -42,6 +42,8 @@ backend がゲームロジックの source of truth だとしても、frontend �
 - テーマ、文字サイズ、言語
 - backend 起動状況
 
+文字サイズは「標準」「特大」の2段階です。保存済みの `large`・`xxlarge` は `lib/preferences.ts` の共通対応表で `xlarge` に揃え、初期描画のbootstrapとプロフィールの読み取りに適用します。特大表示では手札と場の領域を広げ、場の十字配置を保ちます。高さが足りない画面では縦にスクロールできます。
+
 ### 1.3 ルーティングと公開サイト機能
 
 - locale-aware route

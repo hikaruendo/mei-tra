@@ -27,7 +27,7 @@ export const FONT_SIZE_PRESETS: Record<
     scale: 2,
     percent: 200,
   },
-  // Legacy value kept so old persisted preferences do not break.
+  // 保存済みの値を読み取るため、通信契約の全プリセットを受け付ける。
   xxlarge: {
     scale: 2,
     percent: 200,
@@ -36,7 +36,6 @@ export const FONT_SIZE_PRESETS: Record<
 
 export const FONT_SIZE_PRESET_ORDER: FontSizePreset[] = [
   'standard',
-  'large',
   'xlarge',
 ];
 
@@ -59,12 +58,17 @@ export function isFontSizePreset(value: unknown): value is FontSizePreset {
   return value === 'standard' || value === 'large' || value === 'xlarge' || value === 'xxlarge';
 }
 
-export function normalizeFontSizePreset(value: unknown): FontSizePreset {
-  if (value === 'xxlarge') {
-    return 'xlarge';
-  }
+export const NORMALIZED_FONT_SIZE_PRESETS: Record<FontSizePreset, 'standard' | 'xlarge'> = {
+  standard: 'standard',
+  large: 'xlarge',
+  xlarge: 'xlarge',
+  xxlarge: 'xlarge',
+};
 
-  return isFontSizePreset(value) ? value : DEFAULT_FONT_SIZE_PRESET;
+export function normalizeFontSizePreset(value: unknown): FontSizePreset {
+  return isFontSizePreset(value)
+    ? NORMALIZED_FONT_SIZE_PRESETS[value]
+    : DEFAULT_FONT_SIZE_PRESET;
 }
 
 export function normalizeUserPreferences(

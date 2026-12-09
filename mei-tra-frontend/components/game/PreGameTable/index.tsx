@@ -125,10 +125,10 @@ export const PreGameTable: React.FC<PreGameTableProps> = ({
                   <span className={styles.teamNameSummaryLabel}>
                     {tRoot('room.teamNames')}
                   </span>
-                  <span className={`${styles.teamNamePill} ${styles.teamRedPill}`}>
+                  <span className={`${styles.teamNamePill} ${styles.teamRedPill}`} title={resolvedTeamNames[0]}>
                     {resolvedTeamNames[0]}
                   </span>
-                  <span className={`${styles.teamNamePill} ${styles.teamBlackPill}`}>
+                  <span className={`${styles.teamNamePill} ${styles.teamBlackPill}`} title={resolvedTeamNames[1]}>
                     {resolvedTeamNames[1]}
                   </span>
                   <button

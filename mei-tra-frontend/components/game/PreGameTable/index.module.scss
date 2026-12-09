@@ -4,10 +4,10 @@
   position: relative;
   display: grid;
   grid-template-areas:
-    ".    top    ."
-    "left center right"
-    ".    bottom .";
-  grid-template-columns: 280px 240px 280px;
+    ". . top . ."
+    ". left center right ."
+    ". . bottom . .";
+  grid-template-columns: minmax(0, 1fr) minmax(6rem, 9rem) minmax(14rem, 20rem) minmax(6rem, 9rem) minmax(0, 1fr);
   grid-template-rows: auto auto auto;
   gap: 0.55rem 1.1rem;
   justify-content: center;
@@ -22,6 +22,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .seatContent {
@@ -29,6 +31,9 @@
   flex-direction: column;
   align-items: center;
   gap: 0.5rem;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
 }
 
 .seatActionButton {
@@ -60,14 +65,14 @@
 .left {
   grid-area: left;
   align-self: start;
-  justify-self: center;
+  justify-self: end;
   margin-top: 0.15rem;
 }
 
 .right {
   grid-area: right;
   align-self: start;
-  justify-self: center;
+  justify-self: start;
   margin-top: 0.15rem;
 }
 
@@ -79,71 +84,91 @@
   justify-content: center;
   gap: 0.65rem;
   margin-top: 0.35rem;
+  width: 100%;
+  min-width: 0;
 }
 
 .teamNamePanel {
-  width: min(100%, 240px);
+  width: 100%;
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
 }
 
 .teamNameSummary {
-  display: flex;
+  display: grid;
+  grid-template-areas:
+    "label edit"
+    "red black";
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.65rem;
   min-height: 2.1rem;
-  padding: 0.25rem 0.35rem;
+  padding: 0.75rem;
   border: 1px solid var(--mt-border-hairline);
-  border-radius: 8px;
+  border-radius: var(--mt-radius);
   background: color-mix(in srgb, var(--mt-surface-raised) 78%, transparent);
 }
 
 .teamNameSummaryLabel {
-  flex: 0 0 auto;
+  grid-area: label;
   color: var(--mt-text-secondary);
-  font-size: typography.scale(0.7rem);
+  font-size: typography.scale(0.78rem);
   font-weight: 800;
-  white-space: nowrap;
-  margin-right: 0.05rem;
+  line-height: 1.4;
 }
 
 .teamNamePill {
-  flex: 0 1 auto;
-  max-width: 4.2rem;
-  padding: 2px 6px;
-  border-radius: 4px;
+  min-width: 0;
+  width: 100%;
+  padding: 0.5rem 0.65rem;
+  border-radius: 999px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: typography.scale(0.68rem);
+  font-size: typography.scale(0.8rem);
   font-weight: 800;
+  line-height: 1.4;
+  text-align: center;
 }
 
 .teamRedPill {
+  grid-area: red;
   border: 1px solid color-mix(in srgb, var(--mt-team-red) 48%, transparent);
   background: color-mix(in srgb, var(--mt-team-red) 14%, var(--mt-surface-raised));
   color: var(--mt-team-red);
 }
 
 .teamBlackPill {
+  grid-area: black;
   border: 1px solid color-mix(in srgb, var(--mt-team-black) 42%, transparent);
   background: color-mix(in srgb, var(--mt-team-black) 10%, var(--mt-surface-raised));
   color: var(--mt-team-black);
 }
 
 .teamNameEditButton {
-  flex: 0 0 auto;
-  margin-left: auto;
-  min-height: 1.6rem;
-  padding: 0 0.45rem;
+  grid-area: edit;
+  justify-self: end;
+  min-height: 2.25rem;
+  padding: 0.35rem 0.7rem;
   border: 1px solid var(--mt-border-hairline);
-  border-radius: 999px;
+  border-radius: var(--mt-radius);
   background: var(--mt-surface);
-  color: var(--mt-text-secondary);
-  font-size: typography.scale(0.7rem);
+  color: var(--mt-text-primary);
+  font-size: typography.scale(0.78rem);
   font-weight: 800;
   cursor: pointer;
+  line-height: 1.4;
+  text-shadow: none;
+
+  &:hover {
+    border-color: var(--mt-accent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mt-accent);
+    outline-offset: 2px;
+  }
 }
 
 .teamNameForm {
@@ -213,7 +238,7 @@
 .shuffleButton,
 .leaveButton {
   min-width: 0;
-  width: min(100%, 220px);
+  width: 100%;
   min-height: 3.15rem;
   padding: 0.72rem 1rem;
   border-radius: var(--mt-radius);
@@ -266,8 +291,8 @@
 .teamBadge {
   display: block;
   font-size: typography.scale(0.7rem);
-  padding: 2px 7px;
-  border-radius: 4px;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
   margin-top: 4px;
   font-weight: 600;
   max-width: min(8rem, 100%);
@@ -316,7 +341,11 @@
 
 @media (max-width: 768px) {
   .playerPositions {
-    grid-template-columns: minmax(3.75rem, 1fr) minmax(8.75rem, 11rem) minmax(3.75rem, 1fr);
+    grid-template-areas:
+      "left top right"
+      "center center center"
+      ". bottom .";
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     grid-template-rows: auto auto auto;
     gap: 0.625rem;
     min-height: 100%;
@@ -327,7 +356,13 @@
 
   .center {
     gap: 0.625rem;
-    width: 100%;
+    width: min(100%, 20rem);
+    justify-self: center;
+  }
+
+  .left,
+  .right {
+    justify-self: center;
   }
 
   .teamNamePanel,
@@ -368,7 +403,7 @@
 :global(html[data-font-size='xlarge']) {
   @media (min-width: 769px) {
     .playerPositions {
-      grid-template-columns: minmax(7rem, 10rem) minmax(0, 1fr) minmax(7rem, 10rem);
+      grid-template-columns: minmax(0, 1fr) minmax(7rem, 10rem) minmax(16rem, 20rem) minmax(7rem, 10rem) minmax(0, 1fr);
       grid-template-rows: auto minmax(10rem, 1fr) auto;
       gap: 0.5rem;
       min-height: 100%;
@@ -383,7 +418,7 @@
     .shuffleButton,
     .leaveButton {
       width: 100%;
-      max-width: 14rem;
+      max-width: none;
       min-height: 3.25rem;
       white-space: nowrap;
     }

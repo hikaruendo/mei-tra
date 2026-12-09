@@ -33,13 +33,13 @@ it('saves the chosen design with the existing settings and restores it on reopen
   fireEvent.click(screen.getByRole('radio', { name: 'cardDesign_densho' }));
   fireEvent.click(screen.getByRole('button', { name: 'save' }));
   await waitFor(() => expect(onSave).toHaveBeenCalledWith(updated));
-  expect(updateMock).toHaveBeenCalledWith('viewer', 'test-token', expect.objectContaining({ preferences: updated.preferences }));
+  expect(updateMock).toHaveBeenCalledWith('viewer', 'test-token', expect.objectContaining({ preferences: { ...updated.preferences, fontSize: 'xlarge' } }));
   expect(refreshMock).toHaveBeenCalledTimes(1);
   rerender(<ProfileEditForm key="reopened" profile={updated} onSave={onSave} onCancel={jest.fn()} />);
   expect(screen.getByRole('radio', { name: 'cardDesign_densho' })).toBeChecked();
   fireEvent.click(screen.getByRole('radio', { name: 'cardDesign_standard' }));
   fireEvent.click(screen.getByRole('button', { name: 'save' }));
-  await waitFor(() => expect(updateMock).toHaveBeenLastCalledWith('viewer', 'test-token', expect.objectContaining({ preferences: { ...profile.preferences, cardDesign: 'standard' } })));
+  await waitFor(() => expect(updateMock).toHaveBeenLastCalledWith('viewer', 'test-token', expect.objectContaining({ preferences: { ...profile.preferences, fontSize: 'xlarge', cardDesign: 'standard' } })));
 });
 
 it('keeps failed and cancelled edits out of the saved profile', async () => {
@@ -66,7 +66,7 @@ it('saves and restores hand order without losing the other profile settings', as
   fireEvent.click(screen.getByRole('radio', { name: 'handSortDirection_strong-left' }));
   fireEvent.click(screen.getByRole('button', { name: 'save' }));
   await waitFor(() => expect(onSave).toHaveBeenCalledWith(updated));
-  expect(updateMock).toHaveBeenCalledWith('viewer', 'test-token', expect.objectContaining({ preferences: updated.preferences }));
+  expect(updateMock).toHaveBeenCalledWith('viewer', 'test-token', expect.objectContaining({ preferences: { ...updated.preferences, fontSize: 'xlarge' } }));
   rerender(<ProfileEditForm key="reopen-sort" profile={updated} onSave={onSave} onCancel={jest.fn()} />);
   expect(screen.getByRole('radio', { name: 'handSortDirection_strong-left' })).toBeChecked();
 });

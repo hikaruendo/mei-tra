@@ -11,17 +11,7 @@ html {
   --mt-card-scale: 1;
 }
 
-html[data-font-size='large'] {
-  --mt-font-scale: 1.5;
-  --mt-card-scale: 1.1;
-}
-
 html[data-font-size='xlarge'] {
-  --mt-font-scale: 2;
-  --mt-card-scale: 1.2;
-}
-
-html[data-font-size='xxlarge'] {
   --mt-font-scale: 2;
   --mt-card-scale: 1.2;
 }

@@ -94,7 +94,7 @@ jest.mock('@/components/ui/Button', () => ({
   },
 }));
 jest.mock('@/hooks/useHandFanMetrics', () => ({
-  useHandFanMetrics: () => ({ cardWidth: 70, cardMargin: -10 }),
+  useHandFanMetrics: jest.fn(() => ({ cardWidth: 70, cardMargin: -10 })),
 }));
 
 const game: MobileGameSnapshot = {
@@ -1375,5 +1375,83 @@ describe('GameBoard repeated tap play', () => {
     await board.tap('S-3'); await board.tap('S-3');
     expect(board.onPlayCard).not.toHaveBeenCalled();
     await act(async () => board.renderer.unmount());
+  });
+});
+
+
+describe('GameBoard large-card layout', () => {
+  interface LayoutNode {
+    props: {
+      testID?: string;
+      width?: number;
+      style?: unknown;
+      onLayout?: (event: { nativeEvent: { layout: { width: number; height: number } } }) => void;
+    };
+    parent: LayoutNode | null;
+  }
+  type Renderer = {
+    root: { findByProps: (props: Record<string, unknown>) => LayoutNode; findByType: (type: typeof HandFan) => LayoutNode };
+    unmount: () => void;
+  };
+  const ancestors = (node: LayoutNode) => {
+    const ids: string[] = [];
+    for (let parent = node.parent; parent; parent = parent.parent) {
+      if (parent.props.testID) ids.push(parent.props.testID);
+    }
+    return ids;
+  };
+
+  it.each(['play', 'blow'] as const)('keeps the full-width hand outside the scrolling table in %s', async (phase) => {
+    const { useHandFanMetrics } = require('@/hooks/useHandFanMetrics') as typeof import('@/hooks/useHandFanMetrics');
+    let renderer!: Renderer;
+    await act(async () => {
+      renderer = TestRenderer.create(<GameBoard
+        game={{ ...game, gamePhase: phase }} isHost onDeclare={jest.fn()} onLeave={jest.fn()}
+        onPass={jest.fn()} onPlayCard={jest.fn()} onReplaceWithCOM={jest.fn()}
+        onSelectBaseSuit={jest.fn()} onSelectNegri={jest.fn()}
+      />) as unknown as Renderer;
+    });
+    const fan = renderer.root.findByType(HandFan);
+    expect(ancestors(fan)).toContain('game-hand-dock');
+    expect(ancestors(fan)).not.toContain('game-board-scroll');
+    if (phase === 'play') {
+      expect(ancestors(renderer.root.findByProps({ testID: 'self-player-info' }))).toContain('field-self-info');
+    }
+    const hand = renderer.root.findByProps({ testID: 'full-width-hand' });
+    await act(async () => hand.props.onLayout?.({ nativeEvent: { layout: { width: 320, height: 200 } } }));
+    expect(useHandFanMetrics).toHaveBeenLastCalledWith(300, 2);
+    await act(async () => renderer.unmount());
+  });
+
+  it('keeps the self frame in the scrolling region on a short screen', async () => {
+    const native = require('react-native') as typeof import('react-native');
+    const dimensions = jest.spyOn(native, 'useWindowDimensions').mockReturnValue({ width: 375, height: 667, scale: 1, fontScale: 1 });
+    let renderer!: Renderer;
+    try {
+      await act(async () => {
+        renderer = TestRenderer.create(<GameBoard game={game} isHost onDeclare={jest.fn()}
+          onLeave={jest.fn()} onPass={jest.fn()} onPlayCard={jest.fn()} onReplaceWithCOM={jest.fn()}
+          onSelectBaseSuit={jest.fn()} onSelectNegri={jest.fn()}
+        />) as unknown as Renderer;
+      });
+      expect(ancestors(renderer.root.findByProps({ testID: 'self-player-info' }))).toContain('game-board-scroll');
+      expect(ancestors(renderer.root.findByType(HandFan))).not.toContain('game-board-scroll');
+    } finally {
+      await act(async () => renderer?.unmount());
+      dimensions.mockRestore();
+    }
+  });
+
+  it('anchors the Negri target above the measured hand dock', async () => {
+    let renderer!: Renderer;
+    await act(async () => {
+      renderer = TestRenderer.create(<GameBoard game={game} isHost onDeclare={jest.fn()}
+        onLeave={jest.fn()} onPass={jest.fn()} onPlayCard={jest.fn()} onReplaceWithCOM={jest.fn()}
+        onSelectBaseSuit={jest.fn()} onSelectNegri={jest.fn()}
+      />) as unknown as Renderer;
+    });
+    await act(async () => renderer.root.findByProps({ testID: 'game-hand-dock' }).props.onLayout?.({ nativeEvent: { layout: { width: 390, height: 220 } } }));
+    expect(StyleSheet.flatten(renderer.root.findByProps({ testID: 'field-self-info' }).props.style as ViewStyle)).toMatchObject({ bottom: 228 });
+    await act(async () => renderer.unmount());
   });
 });
