@@ -1,3 +1,4 @@
+import type { GameHistoryHandSnapshotContract } from '@contracts/game-history';
 import { GamePhase, TeamNames, TeamScores } from './game.types';
 import type { SeatId } from './identity.types';
 
@@ -92,6 +93,7 @@ export interface GameHistoryReplayRound {
   startedAt: Date | null;
   endedAt: Date | null;
   viewerStartingHand?: string[];
+  handSnapshots?: GameHistoryHandSnapshotContract[];
   actionTypes: GameHistoryReplayActionType[];
   actorSeatIds: SeatId[];
   entries: GameHistoryEntry[];
@@ -333,4 +335,10 @@ export interface CreateGameHistoryEntry {
   actionType: GameHistoryActionType;
   actorSeatId?: SeatId | null;
   actionData?: Record<string, unknown>;
+}
+
+/** 対局ログに含まれる手札の公開範囲を決める読取結果。 */
+export interface GameHistoryMatchAccess {
+  matchId: string;
+  status: 'active' | 'completed' | 'aborted';
 }

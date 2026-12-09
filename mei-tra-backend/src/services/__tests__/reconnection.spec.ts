@@ -395,6 +395,7 @@ describe('Reconnection Token Management', () => {
         findByHostId: jest.fn(),
         findRecentFinishedByUserId: jest.fn(),
         findGameParticipants: jest.fn(),
+        findHistoryMatchAccessByUser: jest.fn(),
         updateStatus: jest.fn(),
         updateLastActivity: jest.fn(),
         deleteExpiredRooms: jest.fn(),

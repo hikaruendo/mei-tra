@@ -87,6 +87,9 @@ describe('GameHistoryController', () => {
     ({
       findById: jest.fn().mockResolvedValue(nextRoom),
       findGameParticipants: jest.fn().mockResolvedValue(gameParticipants),
+      findHistoryMatchAccessByUser: jest
+        .fn()
+        .mockResolvedValue([{ matchId: 'state-1', status: 'active' }]),
     }) as unknown as jest.Mocked<IRoomRepository>;
 
   const createRoomMembershipService = (
@@ -301,6 +304,126 @@ describe('GameHistoryController', () => {
       },
       { 'player-1': 'Player 1' },
     );
+  });
+
+  it('shows every participant hand only for a completed match, including redeals', async () => {
+    const start = {
+      id: 'deal',
+      roomId: 'room-1',
+      gameStateId: 'state-1',
+      actionType: 'game_started',
+      actorSeatId: null,
+      actionData: {
+        startingHandsBySeatId: {
+          'player-1': ['A♠'],
+          'player-2': ['K♥'],
+          'player-3': ['9♦'],
+          'player-4': ['7♣'],
+        },
+      },
+      timestamp: new Date(),
+    };
+    const end = {
+      ...start,
+      id: 'end',
+      actionType: 'game_over',
+      actionData: {},
+    };
+    const redeal = {
+      ...start,
+      id: 'redeal',
+      actionType: 'broken_hand_revealed',
+      actionData: {
+        startingHandsBySeatId: { 'player-1': ['A♣'], 'player-2': ['K♦'] },
+      },
+    };
+    const round = {
+      roundNumber: 1,
+      startedAt: new Date(),
+      endedAt: new Date(),
+      actionTypes: ['game_started'],
+      actorSeatIds: [],
+      entries: [start, redeal, end],
+      events: [],
+    };
+    const useCase = {
+      execute: jest.fn(),
+      summarize: jest.fn(),
+      replay: jest.fn().mockResolvedValue({
+        roomId: 'room-1',
+        totalEntries: 3,
+        rounds: [round],
+      }),
+    };
+    const repository = createRoomRepository();
+    repository.findHistoryMatchAccessByUser.mockResolvedValue([
+      { matchId: 'state-1', status: 'completed' },
+    ]);
+    const controller = createController(useCase, repository);
+    const result = await controller.replayByRoomId('room-1', {}, currentUser);
+    const previousFlag = process.env.GAME_HISTORY_ALL_HANDS_ENABLED;
+    try {
+      process.env.GAME_HISTORY_ALL_HANDS_ENABLED = 'false';
+      expect(
+        (await controller.replayByRoomId('room-1', {}, currentUser)).rounds[0]
+          .handSnapshots,
+      ).toBeUndefined();
+    } finally {
+      if (previousFlag === undefined)
+        delete process.env.GAME_HISTORY_ALL_HANDS_ENABLED;
+      else process.env.GAME_HISTORY_ALL_HANDS_ENABLED = previousFlag;
+    }
+    const snapshots = result.rounds[0].handSnapshots!;
+    expect(snapshots).toHaveLength(2);
+    expect(snapshots[0]).toMatchObject({ eventId: 'deal', redealt: false });
+    expect(
+      snapshots[0].hands.map(({ seatId, cards }) => ({ seatId, cards })),
+    ).toEqual([
+      { seatId: 'player-1', cards: ['A♠'] },
+      { seatId: 'player-2', cards: ['K♥'] },
+      { seatId: 'player-3', cards: ['9♦'] },
+      { seatId: 'player-4', cards: ['7♣'] },
+    ]);
+    expect(snapshots[1]).toMatchObject({ eventId: 'redeal', redealt: true });
+    expect(snapshots[1].hands[1].cards).toEqual(['K♦']);
+    expect(JSON.stringify(result.rounds[0].entries)).not.toContain(
+      'startingHandsBySeatId',
+    );
+    const newcomerRepository = createRoomRepository(room, []);
+    newcomerRepository.findHistoryMatchAccessByUser.mockResolvedValue([]);
+    const newcomerController = createController(useCase, newcomerRepository);
+    expect(
+      (await newcomerController.replayByRoomId('room-1', {}, currentUser))
+        .rounds[0].handSnapshots ?? [],
+    ).toEqual([]);
+
+    repository.findHistoryMatchAccessByUser.mockResolvedValue([]);
+    useCase.replay.mockResolvedValue({
+      roomId: 'room-1',
+      totalEntries: 1,
+      rounds: [{ ...round, entries: [start] }],
+    });
+    expect(
+      (await controller.replayByRoomId('room-1', {}, currentUser)).rounds[0]
+        .handSnapshots ?? [],
+    ).toEqual([]);
+    repository.findHistoryMatchAccessByUser.mockResolvedValue([
+      { matchId: 'previous-match-state', status: 'completed' },
+    ]);
+    useCase.replay.mockResolvedValue({
+      roomId: 'room-1',
+      totalEntries: 2,
+      rounds: [
+        {
+          ...round,
+          entries: [start, { ...end, gameStateId: 'previous-match-state' }],
+        },
+      ],
+    });
+    expect(
+      (await controller.replayByRoomId('room-1', {}, currentUser)).rounds[0]
+        .handSnapshots ?? [],
+    ).toEqual([]);
   });
 
   it('does not expose starting hands to spectators', async () => {

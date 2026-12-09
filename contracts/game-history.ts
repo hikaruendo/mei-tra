@@ -75,11 +75,18 @@ export interface RecentGameHistoryItemContract {
   lastActionType: GameHistoryActionType | null;
 }
 
+export interface GameHistoryHandSnapshotContract {
+  eventId: string;
+  redealt: boolean;
+  hands: { seatId: SeatId; playerName: string | null; cards: string[] }[];
+}
+
 export interface GameHistoryReplayRoundContract {
   roundNumber: number | null;
   startedAt: string | null;
   endedAt: string | null;
   viewerStartingHand?: string[];
+  handSnapshots?: GameHistoryHandSnapshotContract[];
   actionTypes: GameHistoryReplayActionType[];
   actorSeatIds: SeatId[];
   entries: GameHistoryEntryContract[];

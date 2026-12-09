@@ -1,0 +1,57 @@
+.snapshots {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+.snapshot {
+  min-width: 0;
+  h5 {
+    margin: 0 0 12px;
+    color: var(--mt-text-primary);
+    font-size: 1rem;
+  }
+}
+.players {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+@media (max-width: 600px) {
+  .players { grid-template-columns: minmax(0, 1fr); }
+}
+
+.player {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--mt-border-hairline);
+  border-radius: 12px;
+  background: var(--mt-surface-felt);
+}
+.playerHeading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 12px;
+  strong {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  span {
+    flex-shrink: 0;
+    color: var(--mt-text-secondary);
+    font-size: 0.8rem;
+  }
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 40px));
+  gap: 6px;
+}
+.card {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2 / 3;
+  flex-shrink: 0;
+  border-radius: 5px;
+}

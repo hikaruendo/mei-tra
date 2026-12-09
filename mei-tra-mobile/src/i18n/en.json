@@ -654,7 +654,12 @@
     "brokenHandRevealed": "{player} revealed a broken hand. Next: {nextPlayer}",
     "title": "Game log",
     "subtitle": "Review past games",
-    "back": "Back"
+    "back": "Back",
+    "allStartingHands": "Everyone’s starting hands",
+    "allRedealtHands": "Everyone’s hands after the redeal",
+    "playerNumber": "Player {number}",
+    "handCardCount": "{count} cards",
+    "showEventTimeline": "Show bids and plays"
   },
   "board": {
     "phaseBlow": "Bid",

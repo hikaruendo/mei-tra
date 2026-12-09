@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { useGameHistory } from '@/hooks/useGameHistory';
 import { Link } from '@/i18n/routing';
+import { GameHistoryHands } from '@/components/game/GameHistoryHands';
 import { CardFace } from '@/components/game/CardFace';
 import type {
   GameHistoryReplayActionType,
@@ -733,10 +734,11 @@ export function GameHistoryDock({
     events: GameHistoryReplayEvent[],
   ) => {
     const items: ReactNode[] = [];
-    let renderedInitialHand = false;
+    const snapshots = round.handSnapshots ?? [];
+    let renderedInitialHand = snapshots.length > 0;
 
     events.forEach((event) => {
-      const hand = extractViewerHand(event);
+      const hand = snapshots.length ? [] : extractViewerHand(event);
       const isBrokenHand = event.actionType === 'broken_hand_revealed';
 
       if (hand.length > 0 && !isBrokenHand && !renderedInitialHand) {
@@ -788,7 +790,13 @@ export function GameHistoryDock({
       );
     }
 
-    return <ul className={styles.eventList}>{items}</ul>;
+    return snapshots.length ? <>
+      <GameHistoryHands snapshots={snapshots} />
+      <details className={styles.timelineDetails}>
+        <summary>{t('showEventTimeline')}</summary>
+        <ul className={styles.eventList}>{items}</ul>
+      </details>
+    </> : <ul className={styles.eventList}>{items}</ul>;
   };
 
   if (variant === 'dock' && isMinimized) {

@@ -802,7 +802,12 @@
       "finalScores": "最終得点",
       "updated": "更新成功",
       "failed": "更新失敗"
-    }
+    },
+    "allStartingHands": "全員の開始時の手札",
+    "allRedealtHands": "配り直し後の全員の手札",
+    "playerNumber": "プレイヤー{number}",
+    "handCardCount": "{count}枚",
+    "showEventTimeline": "宣言とプレイの経過を表示"
   },
   "playerHand": {
     "cards": "枚",
