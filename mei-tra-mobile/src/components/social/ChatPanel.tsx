@@ -3,8 +3,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Alert,
   FlatList,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -91,6 +89,9 @@ export function ChatPanel({ roomId }: ChatPanelProps) {
   const [text, setText] = useState('');
   const listRef = useRef<FlatList<ChatMessage>>(null);
   const typingThrottleRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (typingThrottleRef.current) clearTimeout(typingThrottleRef.current);
+  }, []);
 
   useEffect(() => {
     joinRoom(roomId);
@@ -99,9 +100,10 @@ export function ChatPanel({ roomId }: ChatPanelProps) {
 
   useEffect(() => {
     if (messages.length > 0) {
-      setTimeout(() => {
+      const timer = setTimeout(() => {
         listRef.current?.scrollToEnd({ animated: true });
       }, 100);
+      return () => clearTimeout(timer);
     }
   }, [messages.length]);
 
@@ -154,11 +156,7 @@ export function ChatPanel({ roomId }: ChatPanelProps) {
   const keyExtractor = useCallback((item: ChatMessage) => item.id, []);
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      keyboardVerticalOffset={100}
-      style={styles.container}
-    >
+    <View style={styles.container}>
       {notice ? (
         <Text accessibilityLiveRegion="polite" style={styles.notice}>
           {t(`chat.${notice}`)}
@@ -188,6 +186,9 @@ export function ChatPanel({ roomId }: ChatPanelProps) {
         }
         renderItem={renderItem}
         showsVerticalScrollIndicator={false}
+        style={styles.messageViewport}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="interactive"
       />
 
       {typingUserIds.length > 0 ? (
@@ -227,14 +228,16 @@ export function ChatPanel({ roomId }: ChatPanelProps) {
           </Pressable>
         </View>
       </View>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    minHeight: 0,
   },
+  messageViewport: { flex: 1, minHeight: 0 },
   messageList: {
     gap: 4,
     padding: 12,
@@ -277,6 +280,7 @@ const styles = StyleSheet.create({
   },
   messageBubble: {
     flex: 1,
+    minWidth: 0,
     gap: 2,
   },
   messageHeader: {
@@ -285,11 +289,14 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   senderName: {
+    flexShrink: 1,
+    minWidth: 0,
     color: colors.text,
     fontSize: 13,
     fontWeight: '700',
   },
   messageTime: {
+    flexShrink: 0,
     color: colors.textMuted,
     fontSize: 10,
     fontVariant: ['tabular-nums'],
@@ -330,6 +337,7 @@ const styles = StyleSheet.create({
     fontStyle: 'italic',
   },
   composer: {
+    flexShrink: 0,
     flexDirection: 'row',
     alignItems: 'flex-end',
     gap: 8,
@@ -341,6 +349,8 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
+    minWidth: 0,
+    minHeight: 44,
     maxHeight: 80,
     padding: 10,
     borderRadius: 12,

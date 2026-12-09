@@ -326,6 +326,7 @@ export function WaitingRoom({
         closeLabel={t('waiting.close')}
         onClose={() => setShowChat(false)}
         testID="waiting-chat-sheet"
+        avoidKeyboard
         title={t('waiting.chat')}
         visible={showChat}
       >
