@@ -209,6 +209,7 @@
     }
   },
   "auth": {
+    "browserLoginHint": "Sign in to this browser with the same account you use in the app.",
     "login": "Login",
     "signup": "Sign Up",
     "logout": "Logout",
@@ -1220,6 +1221,8 @@
     "info": "Info"
   },
   "support": {
+    "showAllInquiries": "Show all inquiries",
+    "emptyOpenInbox": "No unreviewed or planned inquiries.",
     "title": "Meitra AI chat",
     "disclosure": "An AI listens to your feedback and improvement requests and passes them to the operator. It also answers rules questions. AI can make mistakes. For automatic answers, messages are also sent to the AI provider, Anthropic. Do not include names, contact details or secrets. Individual replies from the operator are not available.",
     "retention": "Meitra deletes each message after 90 days, or earlier when your account or inactive guest account is deleted. See the privacy policy for the AI provider’s retention terms.",
