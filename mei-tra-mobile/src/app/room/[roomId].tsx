@@ -1,6 +1,7 @@
+import { Text } from '@/components/ui/Text';
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef } from "react";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
 
 import { GameBoard } from "@/components/game/GameBoard";
 import { GameResultExperience } from "@/components/game/GameResultExperience";

@@ -1,3 +1,4 @@
+import { Text } from '@/components/ui/Text';
 import {
   buildFirstTurnRevealScript,
   isFirstTurnRevealStale,
@@ -6,7 +7,7 @@ import {
   type JankenHand,
 } from '@meitra/game-client/first-turn-reveal';
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Modal, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Modal, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { colors } from '@/theme/colors';

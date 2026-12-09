@@ -1,3 +1,4 @@
+import { Text } from '@/components/ui/Text';
 import type { TeamNames } from '@meitra/contracts/game';
 import type {
   GameHistoryReplayEventContract,
@@ -10,7 +11,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
 

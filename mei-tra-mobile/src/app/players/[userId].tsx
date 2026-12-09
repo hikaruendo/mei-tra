@@ -1,5 +1,6 @@
+import { Text } from '@/components/ui/Text';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
-import { ActivityIndicator, Image, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, StyleSheet, View } from 'react-native';
 import { GAME_MODES } from '@meitra/contracts/room';
 import { LEADERBOARD_MODE_LABEL_KEYS } from '@meitra/game-client/leaderboard-standing';
 import { SettingsCard, SettingsScaffold } from '@/components/settings/SettingsScaffold';

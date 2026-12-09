@@ -1,4 +1,6 @@
 import { normalizeHandSortDirection } from '@meitra/game-client/hand-order';
+import { normalizeFontSizePreset } from '@meitra/game-client/font-size';
+import { FontSizeContext } from './FontSizeContext';
 import { HandSortContext } from './HandSortContext';
 import { CardDesignContext } from '@/context/CardDesignContext';
 import { normalizeCardDesign } from '@meitra/game-client/card-art';
@@ -82,6 +84,7 @@ const mapProfile = (
 ): MobileUserProfile => {
   return {
     cardDesign: normalizeCardDesign(record.preferences.cardDesign),
+    fontSize: record.preferences.fontSize,
     gameLogLearningEnabled: record.preferences.gameLogLearningEnabled !== false,
     handSortDirection: normalizeHandSortDirection(record.preferences.handSortDirection),
     displayName: record.displayName,
@@ -431,7 +434,9 @@ export function AuthProvider({ children }: PropsWithChildren) {
     <AuthContext.Provider value={value}>
       <CardDesignContext.Provider value={normalizeCardDesign(user?.profile?.cardDesign)}>
         <HandSortContext.Provider value={normalizeHandSortDirection(user?.profile?.handSortDirection)}>
-          {children}
+          <FontSizeContext.Provider value={normalizeFontSizePreset(user?.profile?.fontSize)}>
+            {children}
+          </FontSizeContext.Provider>
         </HandSortContext.Provider>
       </CardDesignContext.Provider>
     </AuthContext.Provider>

@@ -1,8 +1,9 @@
+import { Text } from '@/components/ui/Text';
 import type {
   TeamNames,
   TransportTeamScores,
 } from '@meitra/contracts/game';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { t } from '@/i18n';
 import { getTeamDisplayName } from '@/lib/team-labels';

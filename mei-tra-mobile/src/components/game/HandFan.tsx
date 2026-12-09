@@ -1,3 +1,4 @@
+import { Text } from '@/components/ui/Text';
 import type { DealAnimationCue } from '@meitra/game-client/deal-animation';
 import { useHandSortDirection } from '@/context/HandSortContext';
 import { orientDealtHand, reorderHand, syncHandOrder } from '@meitra/game-client/hand-order';
@@ -7,7 +8,6 @@ import {
   PanResponder,
   Platform,
   StyleSheet,
-  Text,
   View,
   type PanResponderGestureState,
   type PanResponderInstance,

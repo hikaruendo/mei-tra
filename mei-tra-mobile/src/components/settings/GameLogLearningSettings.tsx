@@ -1,5 +1,6 @@
+import { Text } from '@/components/ui/Text';
 import { useState } from 'react';
-import { StyleSheet, Switch, Text } from 'react-native';
+import { StyleSheet, Switch } from 'react-native';
 import { SettingsCard } from './SettingsScaffold';
 import { useAuth } from '@/context/AuthContext';
 import { updateProfile } from '@/lib/profile-api';

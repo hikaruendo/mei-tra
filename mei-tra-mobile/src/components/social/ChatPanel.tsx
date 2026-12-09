@@ -1,3 +1,4 @@
+import { Text, TextInput } from '@/components/ui/Text';
 import type { ChatMessage } from '@meitra/contracts/social';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -5,8 +6,6 @@ import {
   FlatList,
   Pressable,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
 

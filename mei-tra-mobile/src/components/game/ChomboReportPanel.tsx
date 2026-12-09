@@ -1,6 +1,7 @@
+import { Text } from '@/components/ui/Text';
 import type { ChomboViolationType } from '@meitra/contracts/game';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { confirmAction } from '@/lib/confirm-action';

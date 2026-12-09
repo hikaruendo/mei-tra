@@ -1,18 +1,10 @@
+import { Text } from '@/components/ui/Text';
 import {
   GAME_RESULT_REVEAL_MS,
   type GameResultSnapshot,
 } from "@meitra/game-client/game-result";
 import { useEffect, useRef, useState } from "react";
-import {
-  AccessibilityInfo,
-  Animated,
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { AccessibilityInfo, Animated, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button } from "@/components/ui/Button";

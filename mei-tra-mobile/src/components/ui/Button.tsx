@@ -1,15 +1,16 @@
+import { Text } from '@/components/ui/Text';
 import type { PropsWithChildren } from 'react';
 import {
   ActivityIndicator,
   Pressable,
   StyleSheet,
-  Text,
   type PressableProps,
   type ViewStyle,
   type TextStyle,
 } from 'react-native';
 
 import { colors } from '@/theme/colors';
+import { useTextScale } from '@/context/FontSizeContext';
 import { t } from '@/i18n';
 
 interface ButtonProps
@@ -30,6 +31,7 @@ export function Button({
   labelStyle,
   ...props
 }: ButtonProps) {
+  const textScale = useTextScale();
   const isBusy = Boolean(loading);
   const isDisabled = Boolean(disabled || isBusy);
   const activityColor = variant === 'primary' ? colors.cardText : colors.text;
@@ -41,6 +43,7 @@ export function Button({
       disabled={isDisabled}
       style={({ pressed }) => [
         styles.base,
+        textScale > 1 && styles.largeTextSpacing,
         styles[variant],
         pressed && styles.pressed,
         isDisabled && styles.disabled,
@@ -71,6 +74,9 @@ const styles = StyleSheet.create({
   primary: {
     backgroundColor: colors.gold,
     borderColor: colors.gold,
+  },
+  largeTextSpacing: {
+    paddingVertical: 4,
   },
   secondary: {
     backgroundColor: colors.panelStrong,

@@ -534,7 +534,11 @@
     "cumulativeExplanation": "Completed matches, including COM games, are combined across both modes. A win is counted when your team wins at match end. Win rate = wins ÷ matches × 100. Total score is the sum of your team’s final score in each match.",
     "cumulativeUnavailable": "Your overall record is not available yet. Please reopen this screen to retry.",
     "gameLogLearning": "Provide game data for COM training",
-    "gameLogLearningHint": "Game logs are stored privately. Training data excludes names and email addresses. This setting is on by default. Turning it off also excludes earlier data that has not been used for training."
+    "gameLogLearningHint": "Game logs are stored privately. Training data excludes names and email addresses. This setting is on by default. Turning it off also excludes earlier data that has not been used for training.",
+    "fontSize": "Text size",
+    "fontSizeHint": "Extra large uses 1.35× text.",
+    "fontSize_standard": "Standard",
+    "fontSize_xlarge": "Extra large"
   },
   "connection": {
     "connected": "Connected",
