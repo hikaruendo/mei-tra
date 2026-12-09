@@ -1,7 +1,7 @@
 'use client';
 import { useLocale, useTranslations } from 'next-intl';
 import type { SupportConversation } from '@contracts/support';
-import { Link } from '@/i18n/routing';
+import { SupportAuthor } from './SupportAuthor';
 import styles from './SupportPanel.module.scss';
 
 export function SupportMessages({
@@ -16,13 +16,7 @@ export function SupportMessages({
   return (
     <div className={styles.messages} aria-live="polite">
       {operator && conversation.authorUserId && (
-        <Link
-          className={styles.backLink}
-          href={`/players/${conversation.authorUserId}`}
-        >
-          {t('playerProfile')}
-          <span aria-hidden> →</span>
-        </Link>
+        <SupportAuthor key={conversation.authorUserId} userId={conversation.authorUserId} />
       )}
       {conversation.messages?.map((m, index, messages) => (
         <article
