@@ -43,6 +43,7 @@ export function Navigation({ gameStarted = false, inRoom = false }: NavigationPr
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [openUtilityMenu, setOpenUtilityMenu] = useState<UtilityMenu | null>(null);
   const t = useTranslations('nav');
+  const tBrand = useTranslations('common');
   const locale = useLocale();
   const pathname = usePathname();
   const router = useRouter();
@@ -207,13 +208,13 @@ export function Navigation({ gameStarted = false, inRoom = false }: NavigationPr
             {renderGameSafeLink('/', styles.brandLink, <>
               <Image
                 src="/brand/meitra-spade.png"
-                alt="Meitra"
+                alt={tBrand('appName')}
                 width={48}
                 height={48}
                 className={styles.brandLogo}
                 priority
               />
-              <span className={styles.brandName}>Meitra</span>
+              <span className={styles.brandName}>{tBrand('appName')}</span>
             </>, closeMobileMenu)}
           </div>
 

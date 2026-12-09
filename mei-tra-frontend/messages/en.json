@@ -12,7 +12,8 @@
     "scenario": "Scenario:",
     "declaration": "Declaration:",
     "example": "Example:",
-    "menu": "Menu"
+    "menu": "Menu",
+    "appName": "Meitra Online"
   },
   "gameInfo": {
     "reach": "Reach",
