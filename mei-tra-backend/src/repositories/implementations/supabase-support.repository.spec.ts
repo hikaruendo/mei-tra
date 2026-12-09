@@ -126,8 +126,23 @@ describe('support persistence boundary', () => {
       p_action: 'admin_list',
       p_actor: 'user',
       p_operator: 'operator',
-      p_data: { cursor: null },
+      p_data: { cursor: null, includeDone: true },
     });
+  });
+
+  it('excludes done inquiries before paging only when requested by the operator view', async () => {
+    rpc.mockResolvedValue({
+      data: { conversations: [], nextCursor: null },
+      error: null,
+    });
+    await repository.listOperatorConversations(actor, undefined, 'open');
+    expect(rpc).toHaveBeenCalledWith(
+      'support_command',
+      expect.objectContaining({
+        p_action: 'admin_list',
+        p_data: { cursor: null, includeDone: false },
+      }),
+    );
   });
 
   it('claims and completes background work without acting as a user or refunding unknown costs', async () => {

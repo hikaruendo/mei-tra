@@ -92,7 +92,8 @@
       "\\.svg$": "<rootDir>/jest/svgMock.js"
     },
     "setupFilesAfterEnv": [
-      "<rootDir>/jest/setup-i18n.js"
+      "<rootDir>/jest/setup-i18n.js",
+      "<rootDir>/jest/setup-safe-area.js"
     ]
   }
 }

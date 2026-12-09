@@ -107,21 +107,31 @@ function AdminInbox({ token }: { token: Token }) {
   const t = useTranslations('support');
   const [page, setPage] = useState<SupportConversationPage | null>(null);
   const [loading, setLoading] = useState(false);
+  const [showAll, setShowAll] = useState(false);
   const [error, setError] = useState(false);
   const anchor = useRef<HTMLDivElement>(null);
   const previousSelection = useRef<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const alive = useRef(true);
-  const flight = useRef(false);
+  const request = useRef<AbortController | null>(null);
   const load = useCallback(
     async (cursor: SupportConversationPage['nextCursor'] = null) => {
-      if (flight.current) return;
-      flight.current = true;
+      if (request.current && cursor) return;
+      request.current?.abort();
+      const controller = new AbortController();
+      request.current = controller;
       setLoading(true);
       setError(false);
       try {
-        const next = await supportApi.adminConversations(await token(), cursor);
-        if (alive.current)
+        const accessToken = await token();
+        if (controller.signal.aborted) return;
+        const next = await supportApi.adminConversations(
+          accessToken,
+          cursor,
+          controller.signal,
+          showAll ? 'all' : 'open',
+        );
+        if (alive.current && request.current === controller)
           setPage((previous) =>
             cursor && previous
               ? {
@@ -137,19 +147,27 @@ function AdminInbox({ token }: { token: Token }) {
               : next,
           );
       } catch {
-        if (alive.current) setError(true);
+        if (
+          alive.current &&
+          request.current === controller &&
+          !controller.signal.aborted
+        )
+          setError(true);
       } finally {
-        flight.current = false;
-        if (alive.current) setLoading(false);
+        if (request.current === controller) {
+          request.current = null;
+          if (alive.current) setLoading(false);
+        }
       }
     },
-    [token],
+    [token, showAll],
   );
   useEffect(() => {
     alive.current = true;
     void load();
     return () => {
       alive.current = false;
+      request.current?.abort();
     };
   }, [load]);
   const updated = useCallback(
@@ -195,7 +213,24 @@ function AdminInbox({ token }: { token: Token }) {
         </>
       ) : (
         <>
-          <h2>{t('inbox')}</h2>
+          <div className={styles.inboxControls}>
+            <h2>{t('inbox')}</h2>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={showAll}
+              className={styles.inboxToggle}
+              onClick={() => {
+                setPage(null);
+                setShowAll((value) => !value);
+              }}
+            >
+              <span className={styles.switchTrack} aria-hidden="true">
+                <span />
+              </span>
+              {t('showAllInquiries')}
+            </button>
+          </div>
           {error && (
             <p role="alert" className={styles.error}>
               {t('error')}
@@ -203,7 +238,15 @@ function AdminInbox({ token }: { token: Token }) {
           )}
           <SupportConversationList
             operator
-            page={page}
+            page={
+              page && {
+                ...page,
+                conversations: page.conversations.filter(
+                  (row) => showAll || row.status !== 'done',
+                ),
+              }
+            }
+            emptyLabel={showAll ? t('emptyInbox') : t('emptyOpenInbox')}
             loading={loading}
             onMore={() => void load(page?.nextCursor)}
             onSelect={setSelected}

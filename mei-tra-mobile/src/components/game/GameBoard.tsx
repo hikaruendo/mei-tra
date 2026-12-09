@@ -984,6 +984,7 @@ export function GameBoard({
           closeLabel={t('board.close')}
           onClose={() => setShowChat(false)}
           testID="game-chat-sheet"
+          avoidKeyboard
           title={t('board.chat')}
           visible={showChat}
         >

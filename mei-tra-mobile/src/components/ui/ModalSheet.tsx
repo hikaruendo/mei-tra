@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import {
   Modal,
+  KeyboardAvoidingView,
+  Platform,
   StyleSheet,
   Text,
   View,
@@ -8,12 +10,15 @@ import {
   type ViewStyle,
 } from 'react-native';
 
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
 import { Button } from '@/components/ui/Button';
 import { LiquidGlassSurface } from '@/components/ui/LiquidGlassSurface';
 import { colors } from '@/theme/colors';
 
 interface ModalSheetProps {
   children: ReactNode;
+  avoidKeyboard?: boolean;
   closeLabel: string;
   contentStyle?: StyleProp<ViewStyle>;
   onClose: () => void;
@@ -24,6 +29,7 @@ interface ModalSheetProps {
 
 export function ModalSheet({
   children,
+  avoidKeyboard = false,
   closeLabel,
   contentStyle,
   onClose,
@@ -31,6 +37,7 @@ export function ModalSheet({
   title,
   visible,
 }: ModalSheetProps) {
+  const insets = useSafeAreaInsets();
   return (
     <Modal
       animationType="slide"
@@ -39,8 +46,17 @@ export function ModalSheet({
       transparent
       visible={visible}
     >
-      <View style={styles.backdrop}>
-        <View accessibilityViewIsModal style={styles.sheet} testID={testID}>
+      <KeyboardAvoidingView
+        enabled={avoidKeyboard}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={0}
+        style={styles.backdrop}
+      >
+        <View
+          accessibilityViewIsModal
+          style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 12) }]}
+          testID={testID}
+        >
           <LiquidGlassSurface
             fallbackStyle={styles.headerFallback}
             style={styles.header}
@@ -59,7 +75,7 @@ export function ModalSheet({
           </LiquidGlassSurface>
           <View style={[styles.content, contentStyle]}>{children}</View>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -107,5 +123,6 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
+    minHeight: 0,
   },
 });
