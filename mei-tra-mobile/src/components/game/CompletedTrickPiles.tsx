@@ -1,24 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Pressable, ScrollView, StyleSheet } from 'react-native';
 
 import { MiniCard } from '@/components/game/MiniCard';
 import { colors } from '@/theme/colors';
+import { MINI_CARD_DIMENSIONS } from '@/theme/cards';
 import { t } from '@/i18n';
 import { completedFieldKey } from '@meitra/game-client/completed-field';
 import type { CompletedFieldContract } from '@meitra/contracts/game';
 
-/**
- * How far each card is pulled back over the one before it, face-down and once
- * the pile is turned over. A chip is 22 wide, so -14 leaves 8 of each card
- * showing — enough to count four of them. Web can afford a tighter stack
- * because it fans the cards with a small rotation, which the flip transform
- * here is already using.
- *
- * Pulled from the left only, and never on the first card: a margin on both
- * sides would reach outside the pile's own padding and run neighbouring piles
- * together into one band.
- */
-const CLOSED_OVERLAP = -14;
+/** 取得した組は大きな札で表示し、閉じた束では各札の端を残す。 */
+const CARD_SIZE = MINI_CARD_DIMENSIONS.large;
+const CLOSED_OVERLAP = -20;
 const OPEN_OVERLAP = -4;
 const FLIP_MS = 260;
 /** Staggered so the four cards read as one movement. Matches web. */
@@ -89,14 +81,14 @@ function TrickCard({
       ]}
     >
       <Animated.View style={[styles.face, { opacity: backOpacity }]}>
-        <MiniCard card={card} faceDown />
+        <MiniCard card={card} faceDown size="large" />
       </Animated.View>
       {/* Rotated back the other way so the parent's flip does not mirror the
           rank and suit. */}
       <Animated.View
         style={[styles.face, styles.frontFace, { opacity: frontOpacity }]}
       >
-        <MiniCard card={card} />
+        <MiniCard card={card} size="large" />
       </Animated.View>
     </Animated.View>
   );
@@ -130,7 +122,8 @@ export function CompletedTrickPiles({
   if (fields.length === 0) return null;
 
   return (
-    <View style={styles.wrap}>
+    <ScrollView horizontal style={styles.scroll} contentContainerStyle={styles.wrap}
+      showsHorizontalScrollIndicator={false} testID="completed-trick-piles">
       {fields.map((field, index) => {
         const key = completedFieldKey(field);
         // Read straight from the set rather than pruning it: a new round
@@ -163,16 +156,20 @@ export function CompletedTrickPiles({
           </Pressable>
         );
       })}
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
+  scroll: {
+    flexGrow: 0,
+    height: CARD_SIZE.height + 12,
+  },
   wrap: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 4,
+    alignItems: 'center',
+    gap: 6,
     paddingVertical: 4,
+    paddingHorizontal: 2,
   },
   pile: {
     flexDirection: 'row',
@@ -182,8 +179,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.backgroundElevated,
   },
   slot: {
-    width: 22,
-    height: 28,
+    width: CARD_SIZE.width,
+    height: CARD_SIZE.height,
   },
   face: {
     ...StyleSheet.absoluteFillObject,

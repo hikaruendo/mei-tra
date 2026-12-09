@@ -84,7 +84,7 @@ interface HandFanProps {
   negriDropTarget?: RefObject<View | null>;
   /** What letting go right now would do, among the drops that act. */
   onDropPreview?: (action: CardDropAction | null) => void;
-  /** Lets the parent stop its scroll view from panning while a card is held. */
+  /** ドラッグ中の状態を親へ通知する。 */
   onDragActiveChange?: (active: boolean) => void;
 }
 
@@ -116,8 +116,7 @@ export function HandFan({
   // The release event can arrive before React has re-rendered the last move, so
   // the drop the reorder commits is read from here rather than from state.
   const dropRef = useRef<HandDropPlacement | null>(null);
-  // Where the Negri target sat on screen when the drag started. The parent
-  // stops its scroll view while a card is held, so it stays put until release.
+  // ドラッグ開始時のネグリ対象枠を画面座標で保持し、離した位置を判定する。
   const negriRectRef = useRef<DropTargetRect | null>(null);
   const syncedHandRef = useRef(cards);
 
@@ -219,7 +218,7 @@ export function HandFan({
   };
 
   return (
-    <View style={styles.fanContainer}>
+    <View style={[styles.fanContainer, !onSelectCard && styles.nonSelectableFan]}>
       {order.map((card, index) => {
         const half = Math.max((total - 1) / 2, 1);
         const norm = (index - (total - 1) / 2) / half;
@@ -399,9 +398,7 @@ function HandFanCard({
         pan.setValue({ x: gesture.dx, y: gesture.dy });
         live.current.onDragMove(gesture);
       },
-      // Once the card is held, the surrounding scroll view must not take it away.
-      // Refusing only covers JS responders; the parent also disables scrolling
-      // through onDragActiveChange, or the platform scroll pans anyway.
+      // カードを離すまでドラッグ操作を継続する。
       onPanResponderTerminationRequest: () => false,
       // The gesture state keeps the last move's values here, so the release
       // is judged at the same point the last move showed.
@@ -498,6 +495,9 @@ function HandFanCard({
 }
 
 const styles = StyleSheet.create({
+  nonSelectableFan: {
+    paddingTop: 4,
+  },
   fanContainer: {
     minHeight: 104,
     flexShrink: 1,
@@ -506,7 +506,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: HAND_FAN_HORIZONTAL_PADDING,
     paddingTop: HAND_FAN_SELECTED_LIFT + 4,
-    paddingBottom: HAND_FAN_SPREAD_LIFT + 18,
+    paddingBottom: HAND_FAN_SPREAD_LIFT + 12,
   },
   fanCard: {
     zIndex: 1,

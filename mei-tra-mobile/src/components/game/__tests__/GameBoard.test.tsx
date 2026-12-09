@@ -11,6 +11,7 @@ import { ChomboReportPanel } from '@/components/game/ChomboReportPanel';
 import { ChomboScenarioPanel } from '@/components/game/ChomboScenarioPanel';
 import { ScreenTapBoundary } from '@/components/ui/ScreenTapBoundary';
 import { HandFan } from '@/components/game/HandFan';
+import { CompletedTrickPiles } from '@/components/game/CompletedTrickPiles';
 import { NegriCard } from '@/components/game/NegriCard';
 
 import { GameBoard } from '../GameBoard';
@@ -335,7 +336,7 @@ describe('GameBoard interactions', () => {
           testID: 'game-options-trigger-surface',
         }).props.style,
       ),
-    ).toMatchObject({ width: 44 });
+    ).toMatchObject({ width: 40 });
     expect(
       StyleSheet.flatten(
         renderer.root.findByProps({ testID: 'game-options-close' }).props.style,
@@ -911,27 +912,25 @@ describe('GameBoard pro drag gating', () => {
     };
 
     expect(root.findAllByType(NegriCard).map((negri) => negri.props)).toEqual([
-      { canReveal: true, card: 'H-4' },
+      { canReveal: true, card: 'H-4', size: 'large' },
     ]);
 
     act(() => renderer.unmount());
   });
 
-  it('stops the board scrolling while a card is held', () => {
+  it('keeps the play board non-scrolling before, during and after dragging', () => {
     const handlers = { onPlayCard: jest.fn(), onSelectNegri: jest.fn() };
     const renderer = renderProBoard('play', handlers);
-    const scrollEnabled = () =>
-      renderer.root.findByProps({ testID: 'game-board-scroll' }).props
-        .scrollEnabled;
+    const scrollCount = () => renderer.root.findAllByProps({ testID: 'game-board-scroll' }).length;
 
-    expect(scrollEnabled()).toBe(true);
+    expect(scrollCount()).toBe(0);
 
     const handFan = renderer.root.findByType(HandFan);
     act(() => handFan.props.onDragActiveChange?.(true));
-    expect(scrollEnabled()).toBe(false);
+    expect(scrollCount()).toBe(0);
 
     act(() => handFan.props.onDragActiveChange?.(false));
-    expect(scrollEnabled()).toBe(true);
+    expect(scrollCount()).toBe(0);
 
     act(() => renderer.unmount());
   });
@@ -1419,11 +1418,35 @@ describe('GameBoard large-card layout', () => {
     }
     const hand = renderer.root.findByProps({ testID: 'full-width-hand' });
     await act(async () => hand.props.onLayout?.({ nativeEvent: { layout: { width: 320, height: 200 } } }));
-    expect(useHandFanMetrics).toHaveBeenLastCalledWith(300, 2);
+    expect(useHandFanMetrics).toHaveBeenLastCalledWith(300, 2, 1);
     await act(async () => renderer.unmount());
   });
 
-  it('keeps the self frame in the scrolling region on a short screen', async () => {
+  it('places won tricks below the fan in the hand dock and omits the play instruction', async () => {
+    let renderer!: {
+      root: {
+        findByType: (type: typeof CompletedTrickPiles | typeof HandFan) => LayoutNode;
+        findAllByProps: (props: Record<string, unknown>) => LayoutNode[];
+        findByProps: (props: Record<string, unknown>) => { props: { children: { props: { testID?: string } }[] } };
+      };
+      unmount: () => void;
+    };
+    await act(async () => {
+      renderer = TestRenderer.create(<GameBoard game={game} isHost onDeclare={jest.fn()}
+        onLeave={jest.fn()} onPass={jest.fn()} onPlayCard={jest.fn()} onReplaceWithCOM={jest.fn()}
+        onSelectBaseSuit={jest.fn()} onSelectNegri={jest.fn()}
+      />) as unknown as typeof renderer;
+    });
+    expect(ancestors(renderer.root.findByType(CompletedTrickPiles))).toContain('game-hand-dock');
+    expect(ancestors(renderer.root.findByType(CompletedTrickPiles))).not.toContain('full-width-hand');
+    expect(ancestors(renderer.root.findByType(HandFan))).toContain('full-width-hand');
+    const dock = renderer.root.findByProps({ testID: 'game-hand-dock' });
+    expect(dock.props.children[0].props.testID).toBe('full-width-hand');
+    expect(renderer.root.findAllByProps({ children: 'プレイするカードを選んでください' })).toHaveLength(0);
+    await act(async () => renderer.unmount());
+  });
+
+  it('keeps the Negri target beside the field on a short screen', async () => {
     const native = require('react-native') as typeof import('react-native');
     const dimensions = jest.spyOn(native, 'useWindowDimensions').mockReturnValue({ width: 375, height: 667, scale: 1, fontScale: 1 });
     let renderer!: Renderer;
@@ -1434,7 +1457,7 @@ describe('GameBoard large-card layout', () => {
           onSelectBaseSuit={jest.fn()} onSelectNegri={jest.fn()}
         />) as unknown as Renderer;
       });
-      expect(ancestors(renderer.root.findByProps({ testID: 'self-player-info' }))).toContain('game-board-scroll');
+      expect(ancestors(renderer.root.findByProps({ testID: 'self-player-info' }))).toContain('field-stage');
       expect(ancestors(renderer.root.findByType(HandFan))).not.toContain('game-board-scroll');
     } finally {
       await act(async () => renderer?.unmount());
@@ -1442,7 +1465,8 @@ describe('GameBoard large-card layout', () => {
     }
   });
 
-  it('anchors the Negri target above the measured hand dock', async () => {
+  it('fits the field to the remaining height and sizes the hand from the board height', async () => {
+    const { useHandFanMetrics } = require('@/hooks/useHandFanMetrics') as typeof import('@/hooks/useHandFanMetrics');
     let renderer!: Renderer;
     await act(async () => {
       renderer = TestRenderer.create(<GameBoard game={game} isHost onDeclare={jest.fn()}
@@ -1450,8 +1474,11 @@ describe('GameBoard large-card layout', () => {
         onSelectBaseSuit={jest.fn()} onSelectNegri={jest.fn()}
       />) as unknown as Renderer;
     });
-    await act(async () => renderer.root.findByProps({ testID: 'game-hand-dock' }).props.onLayout?.({ nativeEvent: { layout: { width: 390, height: 220 } } }));
-    expect(StyleSheet.flatten(renderer.root.findByProps({ testID: 'field-self-info' }).props.style as ViewStyle)).toMatchObject({ bottom: 228 });
+    await act(async () => renderer.root.findByProps({ testID: 'game-board' }).props.onLayout?.({ nativeEvent: { layout: { width: 390, height: 500 } } }));
+    expect(useHandFanMetrics).toHaveBeenLastCalledWith(expect.any(Number), 2, 500 / 620);
+    await act(async () => renderer.root.findByProps({ testID: 'field-stage' }).props.onLayout?.({ nativeEvent: { layout: { width: 390, height: 150 } } }));
+    expect(StyleSheet.flatten(renderer.root.findByProps({ testID: 'field-center' }).props.style as ViewStyle)).toMatchObject({ width: 149, height: 149 });
+    expect(StyleSheet.flatten(renderer.root.findByProps({ testID: 'field-self-info' }).props.style as ViewStyle)).toMatchObject({ bottom: 0 });
     await act(async () => renderer.unmount());
   });
 });

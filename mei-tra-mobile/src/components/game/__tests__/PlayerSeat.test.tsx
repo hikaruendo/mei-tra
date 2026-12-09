@@ -172,9 +172,12 @@ describe('PlayerSeat layout', () => {
 });
 
 
-it('shows the full hand count even when only five card backs are drawn', async () => {
+it('keeps the hand count accessible without a visible count label', async () => {
   let renderer!: {
-    root: { findByProps: (props: Record<string, unknown>) => { props: { children?: unknown } } };
+    root: {
+      findByProps: (props: Record<string, unknown>) => { props: { accessibilityLabel?: string } };
+      findAllByProps: (props: Record<string, unknown>) => unknown[];
+    };
     unmount: () => void;
   };
   await act(async () => {
@@ -183,6 +186,7 @@ it('shows the full hand count even when only five card backs are drawn', async (
       hand: Array(11).fill('hidden'), isCOM: true,
     }} />) as unknown as typeof renderer;
   });
-  expect(renderer.root.findByProps({ testID: 'hand-count-seat-count' }).props.children).toBe('11枚');
+  expect(renderer.root.findAllByProps({ testID: 'hand-count-seat-count' })).toHaveLength(0);
+  expect(renderer.root.findByProps({ testID: 'player-seat-seat-count' }).props.accessibilityLabel).toContain('11');
   await act(async () => renderer.unmount());
 });

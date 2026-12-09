@@ -5,6 +5,7 @@ import { parseCard } from '@/lib/cards';
 import { palette } from '@/theme/palette';
 import { radius } from '@/theme/radius';
 import { t } from '@/i18n';
+import { MINI_CARD_DIMENSIONS } from '@/theme/cards';
 
 /**
  * A rank+suit chip, mirroring the web app's completed-field cards
@@ -18,10 +19,14 @@ import { t } from '@/i18n';
 export function MiniCard({
   card,
   faceDown = false,
+  size = 'small',
 }: {
   card: string;
   faceDown?: boolean;
+  size?: keyof typeof MINI_CARD_DIMENSIONS;
 }) {
+  const dimensions = MINI_CARD_DIMENSIONS[size];
+  const chipStyle = [styles.chip, dimensions];
   const { rank, suit, isRed } = parseCard(card);
   const ink = isRed ? palette.card.red : palette.card.ink;
 
@@ -29,10 +34,10 @@ export function MiniCard({
     return (
       <View
         accessibilityLabel={t('a11y.faceDownCard')}
-        style={[styles.chip, styles.backChip]}
+        style={[chipStyle, styles.backChip]}
       >
         <View style={styles.artClip}>
-          <CardArtwork card={card} faceDown fill width={22} />
+          <CardArtwork card={card} faceDown fill width={dimensions.width} />
         </View>
       </View>
     );
@@ -44,29 +49,27 @@ export function MiniCard({
   // preserveAspectRatio="none" is what reproduces that fill on the SVG side.
   if (card === 'JOKER') {
     return (
-      <View accessibilityLabel={t('a11y.joker')} style={styles.chip}>
+      <View accessibilityLabel={t('a11y.joker')} style={chipStyle}>
         {/* The clip lives on an inner view, as in PlayingCard: `overflow:
             hidden` on the chip itself would set masksToBounds and swallow the
             iOS layer shadow, which is painted outside the layer bounds. */}
         <View style={styles.artClip}>
-          <CardArtwork card={card} fill width={22} />
+          <CardArtwork card={card} fill width={dimensions.width} />
         </View>
       </View>
     );
   }
 
   return (
-    <View accessibilityLabel={card} style={styles.chip}>
-      <Text style={[styles.rank, { color: ink }]}>{rank}</Text>
-      <Text style={[styles.suit, { color: ink }]}>{suit}</Text>
+    <View accessibilityLabel={card} style={chipStyle}>
+      <Text style={[styles.rank, size === 'large' && styles.largeRank, { color: ink }]}>{rank}</Text>
+      <Text style={[styles.suit, size === 'large' && styles.largeSuit, { color: ink }]}>{suit}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   chip: {
-    width: 22,
-    height: 28,
     // Web's .cardCorner uses margin: 0 -0.16rem — barely overlapping, so every
     // card in a won set stays readable. A face-down-style stack would hide all
     // but the last one.
@@ -95,6 +98,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     borderRadius: radius.sm,
   },
+  largeRank: { fontSize: 16, lineHeight: 18 },
+  largeSuit: { fontSize: 17, lineHeight: 19 },
   rank: {
     fontSize: 11,
     fontWeight: '900',

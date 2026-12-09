@@ -16,6 +16,7 @@ const styles = [
   cssModule('components/game/GameField/index.module.scss', 'field'),
   cssModule('components/game/PreGameTable/index.module.scss', 'lobby'),
   cssModule('components/game/CompletedFields/index.module.scss', 'taken'),
+  cssModule('components/game/GameInfo/index.module.scss', 'info'),
 ].join('\n');
 
 const fixture = (count: number, preset: string, selected = -1) => {
@@ -38,6 +39,46 @@ const fixture = (count: number, preset: string, selected = -1) => {
       </div></div>
     </div></div></div></body></html>`;
 };
+
+for (const width of [390, 1280]) {
+  for (const preset of ['standard', 'xlarge']) {
+    test(`対面のアゲ表示をプレイヤー領域内に収める ${preset} ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 720 });
+      for (const theme of ['light', 'dark']) {
+        const badge = '<div data-testid="top-declaration" class="hand-declarationBadge"><span class="hand-declarationLabel">アゲ:</span><span class="hand-declarationValue">ズッペ ♠ 7</span></div>';
+        await page.setContent(fixture(11, preset)
+          .replace(`<html data-font-size="${preset}">`, `<html data-font-size="${preset}" data-theme="${theme}">`)
+          .replace('<div class="hand-playerInfo">', `<div class="hand-playerInfo">${badge}`));
+        const info = (await page.locator('.hand-top .hand-playerInfo').boundingBox())!;
+        const declaration = (await page.getByTestId('top-declaration').boundingBox())!;
+        expect(declaration.y).toBeGreaterThanOrEqual(info.y);
+        expect(declaration.y + declaration.height).toBeLessThanOrEqual(info.y + info.height);
+      }
+    });
+  }
+}
+
+for (const [width, height] of [[1280, 720], [1440, 900], [2560, 900]]) {
+  test(`スクロール後も得点と操作ボタンを画面内に保つ ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    for (const theme of ['light', 'dark']) {
+      const header = `<div class="info-gameInfoContainer">
+        <div class="info-gameInfoContent"><div class="info-gameInfoScores">${['赤', '黒'].map(team => `<div class="info-gameInfoScore"><div class="info-gameInfoScoreContent"><span data-testid="score-team" class="info-gameInfoScoreTeam">${team}</span><span class="info-gameInfoScoreValue">0/5</span></div></div>`).join('')}</div></div>
+        <div class="info-gameInfoActions">${['チャット', '対局ログ', 'チョンボ', 'オプション', '退出'].map(label => `<button class="info-leaveButton">${label}</button>`).join('')}</div>
+      </div>`;
+      await page.setContent(fixture(11, 'xlarge')
+        .replace('<html data-font-size="xlarge">', `<html data-font-size="xlarge" data-theme="${theme}">`)
+        .replace('<div class="table-gameTable">', `<div class="table-gameTable" style="min-height:calc(100vh + 240px)">${header}`));
+      await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+      expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
+      for (const item of await page.locator('[data-testid="score-team"], .info-gameInfoActions button').all()) {
+        const rect = (await item.boundingBox())!;
+        expect(rect.y).toBeGreaterThanOrEqual(8);
+        expect(rect.y + rect.height).toBeLessThanOrEqual(height);
+      }
+    }
+  });
+}
 
 for (const width of [320, 390, 769, 1280, 1920]) {
   for (const preset of ['standard', 'xlarge']) {

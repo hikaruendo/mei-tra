@@ -58,6 +58,14 @@ describe('NegriCard', () => {
     act(() => renderer.unmount());
   });
 
+  it('preserves the larger size when the owner flips it', () => {
+    const renderer = render(<NegriCard canReveal card="A♠" size="large" />);
+    expect(miniCard(renderer)).toMatchObject({ size: 'large', faceDown: true });
+    act(() => pressable(renderer)?.onPress());
+    expect(miniCard(renderer)).toMatchObject({ size: 'large', faceDown: false });
+    act(() => renderer.unmount());
+  });
+
   it('stays face down, with nothing to tap, for a viewer who may not look', () => {
     const renderer = render(<NegriCard canReveal={false} card="hidden" />);
 

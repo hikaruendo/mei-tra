@@ -203,7 +203,16 @@
   }
 }
 
-  @media (max-width: 768px) {
+@media (min-width: 769px) {
+  .gameInfoContainer {
+    position: sticky;
+    top: 0.5rem;
+    z-index: 50;
+    background: var(--mt-surface-felt);
+  }
+}
+
+@media (max-width: 768px) {
   .gameInfoContainer {
     position: relative;
     display: flex;
