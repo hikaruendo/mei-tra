@@ -9,6 +9,7 @@ import {
 } from '@/components/settings/SettingsScaffold';
 import { Screen } from '@/components/ui/Screen';
 import { CardDesignSettings } from '@/components/settings/CardDesignSettings';
+import { DefaultVictoryPointsSettings } from '@/components/settings/DefaultVictoryPointsSettings';
 import { FontSizeSettings } from '@/components/settings/FontSizeSettings';
 import { HandSortSettings } from '@/components/settings/HandSortSettings';
 import { useAuth } from '@/context/AuthContext';
@@ -98,6 +99,7 @@ export default function PreferencesSettingsScreen() {
       onBack={() => router.replace('/settings')}
       title={t('settings.preferences')}
     >
+      <DefaultVictoryPointsSettings />
       <FontSizeSettings />
       <CardDesignSettings />
       <HandSortSettings />

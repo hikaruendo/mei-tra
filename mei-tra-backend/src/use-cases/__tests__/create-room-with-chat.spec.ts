@@ -112,6 +112,30 @@ describe('CreateRoomUseCase', () => {
     expect(result.data?.hostPlayer).toEqual(hostPlayer);
   });
 
+  it.each([0, 1000, 1.5, NaN, undefined])(
+    '不正な勝利点数 %s は部屋を作成しない',
+    async (points) => {
+      const result = await createRoomUseCase.execute({
+        roomName: 'Test',
+        pointsToWin: points as number,
+        playerName: 'Host',
+        socketId: 'socket',
+        authenticatedUser: {
+          id: userId,
+          isAnonymous: false,
+          profile: {} as any,
+        },
+      });
+      expect(result).toMatchObject({
+        success: false,
+        errorMessage: 'Invalid victory points',
+      });
+      expect(roomService.createNewRoom).not.toHaveBeenCalled();
+      expect(
+        roomService.cancelRoomMembershipReservation,
+      ).not.toHaveBeenCalled();
+    },
+  );
   it('does not publish a room when atomic room/chat creation fails', async () => {
     roomService.createNewRoom.mockRejectedValueOnce(
       new Error('chat storage failed'),

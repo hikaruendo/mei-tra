@@ -4,6 +4,7 @@ import {
   UpdateUserProfileRequestDto,
   UserProfileDto,
 } from '@contracts/profile';
+import { isPointsToWin } from '@contracts/room';
 import { RecentGameHistoryItemContract } from '@contracts/game-history';
 import {
   Controller,
@@ -97,6 +98,20 @@ export class UserProfileController {
   ) {
     try {
       this.assertProfileOwnership(id, currentUser);
+      if (updateData.preferences?.defaultPointsToWin !== undefined) {
+        if (currentUser.isAnonymous) {
+          throw new ForbiddenException(
+            'Guests cannot save default victory points',
+          );
+        }
+        if (!isPointsToWin(updateData.preferences.defaultPointsToWin)) {
+          throw new HttpException(
+            'Invalid default victory points',
+            HttpStatus.BAD_REQUEST,
+          );
+        }
+      }
+
       if (
         updateData.preferences?.cardDesign !== undefined &&
         updateData.preferences.cardDesign !== 'standard' &&
@@ -346,6 +361,7 @@ export class UserProfileController {
       preferences: {
         notifications: profile.preferences.notifications,
         sound: profile.preferences.sound,
+        defaultPointsToWin: profile.preferences.defaultPointsToWin,
         theme: profile.preferences.theme,
         fontSize: profile.preferences.fontSize,
         startPlayerAnimation: profile.preferences.startPlayerAnimation ?? true,

@@ -243,7 +243,8 @@
     "invalidTeamForSeat": "座席 {seatId} のチーム指定が不正です",
     "seatNotFound": "座席 {seatId} が見つかりません",
     "youMustPlayACardOfSuit": "{suit} のカードを出してください",
-    "youMustPlayTheJokerSinceYouHaveNoSuitCards": "{suit} のカードがないため、ジョーカーを出してください"
+    "youMustPlayTheJokerSinceYouHaveNoSuitCards": "{suit} のカードがないため、ジョーカーを出してください",
+    "invalidVictoryPoints": "勝利点数は1〜999の整数で入力してください。"
   },
   "upgrade": {
     "title": "アカウント登録",
@@ -312,7 +313,8 @@
     "join": "参加",
     "watch": "観戦",
     "noMatch": "条件に合う部屋はありません",
-    "noneAvailable": "現在参加できる部屋はありません"
+    "noneAvailable": "現在参加できる部屋はありません",
+    "invalidVictoryPoints": "勝利点数は1〜999の整数で入力してください。"
   },
   "scoreboard": {
     "firstTo": "{points}点先取",
@@ -541,7 +543,10 @@
     "fontSize": "文字サイズ",
     "fontSizeHint": "特大は標準の約1.35倍です。",
     "fontSize_standard": "標準",
-    "fontSize_xlarge": "特大"
+    "fontSize_xlarge": "特大",
+    "defaultVictoryPoints": "部屋作成時の勝利点数",
+    "defaultVictoryPointsHint": "新しく作る部屋の初期値です。1〜999点で設定できます。",
+    "invalidVictoryPoints": "勝利点数は1〜999の整数で入力してください。"
   },
   "connection": {
     "connected": "サーバー接続済み",

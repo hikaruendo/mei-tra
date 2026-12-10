@@ -79,6 +79,10 @@
     "./chombo-confirmation": {
       "types": "./chombo-confirmation.ts",
       "default": "./chombo-confirmation.ts"
+    },
+    "./room-preferences": {
+      "types": "./room-preferences.ts",
+      "default": "./room-preferences.ts"
     }
   }
 }

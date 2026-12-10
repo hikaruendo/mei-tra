@@ -1,3 +1,4 @@
+import { defaultPointsToWin } from '@meitra/game-client/room-preferences';
 import { DEFAULT_FONT_SIZE_PRESET, normalizeFontSizePreset } from '@meitra/game-client/font-size';
 import { normalizeHandSortDirection } from '@meitra/game-client/hand-order';
 import { normalizeCardDesign } from '@meitra/game-client/card-art';
@@ -51,6 +52,7 @@ export const DEFAULT_USER_PREFERENCES: UserPreferences = {
   cardDesign: 'standard',
   handSortDirection: 'strong-right',
   gameLogLearningEnabled: true,
+  defaultPointsToWin: defaultPointsToWin(undefined),
 };
 
 export function isThemePreference(value: unknown): value is UserPreferences['theme'] {
@@ -62,6 +64,7 @@ export function normalizeUserPreferences(
 ): UserPreferences {
   return {
     gameLogLearningEnabled: preferences?.gameLogLearningEnabled !== false,
+    defaultPointsToWin: defaultPointsToWin(preferences?.defaultPointsToWin),
     notifications:
       typeof preferences?.notifications === 'boolean'
         ? preferences.notifications

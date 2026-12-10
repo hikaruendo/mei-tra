@@ -243,7 +243,8 @@
     "invalidTeamForSeat": "Invalid team for seat {seatId}",
     "seatNotFound": "Seat {seatId} not found",
     "youMustPlayACardOfSuit": "You must play a card of suit {suit}.",
-    "youMustPlayTheJokerSinceYouHaveNoSuitCards": "You must play the Joker since you have no {suit} cards."
+    "youMustPlayTheJokerSinceYouHaveNoSuitCards": "You must play the Joker since you have no {suit} cards.",
+    "invalidVictoryPoints": "Enter a whole number from 1 to 999 for victory points."
   },
   "upgrade": {
     "title": "Create your account",
@@ -312,7 +313,8 @@
     "join": "Join",
     "watch": "Watch",
     "noMatch": "No rooms match your search",
-    "noneAvailable": "No rooms are available right now"
+    "noneAvailable": "No rooms are available right now",
+    "invalidVictoryPoints": "Enter a whole number from 1 to 999 for victory points."
   },
   "scoreboard": {
     "firstTo": "First to {points}",
@@ -541,7 +543,10 @@
     "fontSize": "Text size",
     "fontSizeHint": "Extra large uses 1.35× text.",
     "fontSize_standard": "Standard",
-    "fontSize_xlarge": "Extra large"
+    "fontSize_xlarge": "Extra large",
+    "defaultVictoryPoints": "Default victory points",
+    "defaultVictoryPointsHint": "Used for new rooms. Choose a whole number from 1 to 999.",
+    "invalidVictoryPoints": "Enter a whole number from 1 to 999 for victory points."
   },
   "connection": {
     "connected": "Connected",

@@ -7,6 +7,7 @@ import {
 } from './interfaces/create-room.use-case.interface';
 import { SessionUser } from '../types/session.types';
 import { ActiveRoomMembershipConflictError } from '../types/room-membership.types';
+import { isPointsToWin } from '@contracts/room';
 import { isGameMode } from '../types/room.types';
 
 @Injectable()
@@ -28,6 +29,10 @@ export class CreateRoomUseCase implements ICreateRoomUseCase {
         socketId,
         authenticatedUser,
       } = request;
+
+      if (!isPointsToWin(pointsToWin)) {
+        return { success: false, errorMessage: 'Invalid victory points' };
+      }
 
       if (gameMode !== undefined && !isGameMode(gameMode)) {
         return { success: false, errorMessage: 'Invalid game mode' };

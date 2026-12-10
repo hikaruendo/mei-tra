@@ -84,6 +84,7 @@ const mapProfile = (
 ): MobileUserProfile => {
   return {
     cardDesign: normalizeCardDesign(record.preferences.cardDesign),
+    defaultPointsToWin: record.preferences.defaultPointsToWin,
     fontSize: record.preferences.fontSize,
     gameLogLearningEnabled: record.preferences.gameLogLearningEnabled !== false,
     handSortDirection: normalizeHandSortDirection(record.preferences.handSortDirection),

@@ -1,3 +1,4 @@
+import { defaultPointsToWin, parsePointsToWinInput } from '@meitra/game-client/room-preferences';
 import { Text, TextInput } from '@/components/ui/Text';
 import { Redirect, useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -46,7 +47,10 @@ export default function RoomsScreen() {
     clearFeedback,
   } = useGame();
   const [roomName, setRoomName] = useState('');
-  const [pointsToWin, setPointsToWin] = useState('5');
+  const [pointsDraft, setPointsDraft] = useState<{ userId: string; value: string } | null>(null);
+  const savedDefault = defaultPointsToWin(user?.profile?.defaultPointsToWin, user?.isAnonymous);
+  const pointsToWin = pointsDraft && pointsDraft.userId === user?.id ? pointsDraft.value : String(savedDefault);
+  const [pointsError, setPointsError] = useState<string | null>(null);
   const [creatingMode, setCreatingMode] = useState<GameMode | null>(null);
   const [activeModeTooltip, setActiveModeTooltip] = useState<GameMode | null>(null);
   const creatingRoomRef = useRef(false);
@@ -101,17 +105,19 @@ export default function RoomsScreen() {
 
   const handleCreate = async (gameMode: GameMode) => {
     if (submitting || creatingRoomRef.current || connectionStatus !== 'connected') return;
+    const points = parsePointsToWinInput(pointsToWin);
+    if (points === null) { setPointsError(t('rooms.invalidVictoryPoints')); return; }
+    setPointsError(null);
     creatingRoomRef.current = true;
     setSubmitting(true);
     setCreatingMode(gameMode);
     try {
-      const points = Math.max(1, Number(pointsToWin) || 5);
       const name =
         roomName.trim() || t('rooms.defaultRoomName', { name: displayName });
       const success = await createRoom(name, points, gameMode);
       if (success) {
         setRoomName('');
-        setPointsToWin('5');
+        setPointsDraft(null);
       }
     } finally {
       creatingRoomRef.current = false;
@@ -196,14 +202,12 @@ export default function RoomsScreen() {
             <TextInput
               accessibilityLabel={t('rooms.pointsToWin')}
               keyboardType="number-pad"
-              maxLength={3}
-              onChangeText={(value) =>
-                setPointsToWin(value.replace(/\D/g, '').slice(0, 3))
-              }
+              onChangeText={(value) => { setPointsDraft({ userId: user.id, value }); setPointsError(null); }}
               style={[styles.input, styles.pointsInput]}
               value={pointsToWin}
             />
           </View>
+          {pointsError ? <Text accessibilityRole="alert" style={styles.pointsError}>{pointsError}</Text> : null}
           <View style={styles.createActions}>
             <View style={[styles.modeAction, activeModeTooltip === 'normal' && styles.activeModeAction]}>
               <Button
@@ -368,6 +372,7 @@ export default function RoomsScreen() {
 }
 
 const styles = StyleSheet.create({
+  pointsError: { color: colors.dangerText, fontSize: 14 },
   content: {
     width: '100%',
     maxWidth: 720,

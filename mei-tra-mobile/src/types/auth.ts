@@ -2,6 +2,7 @@ import type { HandSortDirection, CardDesign, FontSizePreset, UserProfileDto } fr
 
 export interface MobileUserProfile extends Pick<UserProfileDto, 'gamesPlayed' | 'gamesWon' | 'totalScore'> {
   displayName: string;
+  defaultPointsToWin?: number;
   username: string;
   avatarUrl?: string;
   /** Defaults to true for profiles saved before sound effects existed. */

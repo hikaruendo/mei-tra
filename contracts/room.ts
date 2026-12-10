@@ -3,6 +3,15 @@ import type { SeatId } from './ids';
 
 export const GAME_MODES = ['normal', 'pro'] as const;
 
+export const DEFAULT_POINTS_TO_WIN = 17;
+export const MIN_POINTS_TO_WIN = 1;
+export const MAX_POINTS_TO_WIN = 999;
+
+export function isPointsToWin(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) &&
+    value >= MIN_POINTS_TO_WIN && value <= MAX_POINTS_TO_WIN;
+}
+
 export type GameMode = (typeof GAME_MODES)[number];
 
 export function isGameMode(value: unknown): value is GameMode {

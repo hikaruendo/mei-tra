@@ -12,11 +12,12 @@ jest.mock('@react-native-async-storage/async-storage', () => ({ getItem: jest.fn
 const mockPush = jest.fn();
 const mockButtons: { label: string; onPress: () => unknown; disabled?: boolean; variant?: string; style?: ViewStyle }[] = [];
 let mockGame: Record<string, unknown>;
+const mockAuthUser = { id: 'user-1', email: 'player@example.com', isAnonymous: false, profile: { defaultPointsToWin: undefined as number | undefined } };
 type RoomsRenderer = {
   update: (node: React.ReactNode) => void;
   root: {
     findAllByType: (type: typeof TextInput) => {
-      props: { accessibilityLabel?: string; onChangeText: (value: string) => void };
+      props: { accessibilityLabel?: string; onChangeText: (value: string) => void; value: string };
     }[];
     findAllByProps: (props: Record<string, unknown>) => unknown[];
   };
@@ -34,7 +35,7 @@ jest.mock('expo-router', () => ({
 
 jest.mock('@/context/AuthContext', () => ({
   useAuth: () => ({
-    user: { id: 'user-1', email: 'player@example.com', profile: null },
+    user: mockAuthUser,
     loading: false,
   }),
 }));
@@ -142,6 +143,8 @@ const render = async () => {
 describe('RoomsScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockAuthUser.isAnonymous = false;
+    mockAuthUser.profile.defaultPointsToWin = undefined;
     mockGame = {
       rooms: [playingRoom('room-1'), playingRoom('room-2')],
       currentRoom: null,
@@ -275,4 +278,40 @@ describe('RoomsScreen', () => {
 
     await act(async () => { complete(true); });
   });
+  it('設定の遅延読込と手入力を区別し、作成後に既定値へ戻す', async () => {
+    const tree = await render();
+    const input = () => tree.root.findAllByType(TextInput).find(n => n.props.accessibilityLabel === 'rooms.pointsToWin')!;
+    expect(input().props.value).toBe('17');
+    mockAuthUser.profile.defaultPointsToWin = 20;
+    await act(async () => tree.update(<RoomsScreen />));
+    expect(input().props.value).toBe('20');
+    act(() => input().props.onChangeText('12'));
+    mockAuthUser.profile.defaultPointsToWin = 25;
+    await act(async () => tree.update(<RoomsScreen />));
+    expect(input().props.value).toBe('12');
+    await act(async () => { await mockButtons.filter(b => b.label === 'rooms.createNormal').slice(-1)[0].onPress(); });
+    expect(mockGame.createRoom).toHaveBeenCalledWith('rooms.defaultRoomName', 12, 'normal');
+    expect(input().props.value).toBe('25');
+  });
+  it.each(['normal', 'pro'])('%sの不正な点数はそのまま表示し、作成しない', async mode => {
+    const tree = await render();
+    const input = () => tree.root.findAllByType(TextInput).find(n => n.props.accessibilityLabel === 'rooms.pointsToWin')!;
+    for (const value of ['', '0', '1.5', '1000']) {
+      act(() => input().props.onChangeText(value));
+      await act(async () => { await mockButtons.filter(b => b.label === (mode === 'normal' ? 'rooms.createNormal' : 'rooms.createPro')).slice(-1)[0].onPress(); });
+      expect(input().props.value).toBe(value);
+    }
+    expect(mockGame.createRoom).not.toHaveBeenCalled();
+  });
+  it('ゲストは初期値17点で、その部屋だけ点数を変更できる', async () => {
+    mockAuthUser.isAnonymous = true; mockAuthUser.profile.defaultPointsToWin = 50;
+    const tree = await render();
+    const input = () => tree.root.findAllByType(TextInput).find(n => n.props.accessibilityLabel === 'rooms.pointsToWin')!;
+    expect(input().props.value).toBe('17');
+    act(() => input().props.onChangeText('30'));
+    await act(async () => { await mockButtons.filter(b => b.label === 'rooms.createPro').slice(-1)[0].onPress(); });
+    expect(mockGame.createRoom).toHaveBeenCalledWith('rooms.defaultRoomName', 30, 'pro');
+    expect(input().props.value).toBe('17');
+  });
+
 });

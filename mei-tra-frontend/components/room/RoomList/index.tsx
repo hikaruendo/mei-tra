@@ -1,3 +1,4 @@
+import { defaultPointsToWin, parsePointsToWinInput } from '@meitra/game-client/room-preferences';
 import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { useRoom } from '@/hooks/useRoom';
@@ -6,7 +7,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { GameLogNotice } from '@/components/profile/GameLogNotice';
 import { SupportWidget } from '@/components/support/SupportWidget';
 import { RoomStatus } from '@/types/room.types';
-import type { GameMode } from '@contracts/room';
+import { MAX_POINTS_TO_WIN, MIN_POINTS_TO_WIN, type GameMode } from '@contracts/room';
 import { ConnectionUser } from '@/types/game.types';
 import styles from './index.module.scss';
 
@@ -66,7 +67,10 @@ export const RoomList: React.FC<RoomListProps> = ({
   } = useRoom({ users: memoizedUsers, currentSeatId: currentSeatIdProp ?? null });
   const [newRoomName, setNewRoomName] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
-  const [pointsToWin, setPointsToWin] = useState(5);
+  const [pointsDraft, setPointsDraft] = useState<{ userId: string | null; value: string } | null>(null);
+  const savedDefault = defaultPointsToWin(user?.profile?.preferences?.defaultPointsToWin, user?.isAnonymous);
+  const pointsToWin = pointsDraft && pointsDraft.userId === (user?.id ?? null) ? pointsDraft.value : String(savedDefault);
+  const [pointsError, setPointsError] = useState<string | null>(null);
   const [isCreatingRoom, setIsCreatingRoom] = useState(false);
   const [activeModeTooltip, setActiveModeTooltip] = useState<GameMode | null>(null);
   const creatingRoomRef = useRef(false);
@@ -98,6 +102,9 @@ export const RoomList: React.FC<RoomListProps> = ({
 
   const handleCreateRoom = async (gameMode: GameMode) => {
     if (disableRoomActions || creatingRoomRef.current) return;
+    const points = parsePointsToWinInput(pointsToWin);
+    if (points === null) { setPointsError(t('room.invalidVictoryPoints')); return; }
+    setPointsError(null);
     creatingRoomRef.current = true;
     setIsCreatingRoom(true);
     const hostDisplayName =
@@ -107,10 +114,10 @@ export const RoomList: React.FC<RoomListProps> = ({
       'Host';
     const fallbackRoomName = t('room.defaultRoomName', { name: hostDisplayName });
     try {
-      const created = await createRoom(newRoomName.trim() || fallbackRoomName, pointsToWin, gameMode);
+      const created = await createRoom(newRoomName.trim() || fallbackRoomName, points, gameMode);
       if (created) {
         setNewRoomName('');
-        setPointsToWin(5);
+        setPointsDraft(null);
       }
     } finally {
       creatingRoomRef.current = false;
@@ -123,7 +130,7 @@ export const RoomList: React.FC<RoomListProps> = ({
       <GameLogNotice />
       <section className={`${styles.panel} ${styles.createPanel}`} aria-labelledby="room-create-title">
         <h2 id="room-create-title" className={styles.sectionTitle}>{t('room.create')}</h2>
-        <form onSubmit={(event) => { event.preventDefault(); void handleCreateRoom('normal'); }} className={styles.createForm}>
+        <form noValidate onSubmit={(event) => { event.preventDefault(); void handleCreateRoom('normal'); }} className={styles.createForm}>
           <div className={styles.formFields}>
             <label className={styles.field}>
               <span className={styles.fieldLabel}>{t('room.roomNameLabel')}</span>
@@ -139,9 +146,11 @@ export const RoomList: React.FC<RoomListProps> = ({
               <span className={styles.fieldLabel}>{t('room.pointsToWin')}</span>
               <input
                 type="number"
-                min={1}
+                min={MIN_POINTS_TO_WIN}
+                max={MAX_POINTS_TO_WIN}
+                step={1}
                 value={pointsToWin}
-                onChange={(e) => setPointsToWin(Number(e.target.value))}
+                onChange={(event) => { setPointsDraft({ userId: user?.id ?? null, value: event.target.value }); setPointsError(null); }}
                 className={styles.pointsToWinInput}
               />
             </label>
@@ -196,6 +205,7 @@ export const RoomList: React.FC<RoomListProps> = ({
             </div>
           </div>
         </form>
+        {pointsError ? <p role="alert" className={styles.error}>{pointsError}</p> : null}
         {!isLoading && backendStatus.status !== 'ok' && (
           <div className={`${styles.backendStatus} ${styles[`status-${backendStatus.status}`]}`}>
             {backendStatus.status === 'degraded' && t('room.backendStatus.degraded')}
