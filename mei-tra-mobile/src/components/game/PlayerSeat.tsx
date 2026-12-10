@@ -1,6 +1,7 @@
 import { Text } from '@/components/ui/Text';
 import type { TeamNames } from '@meitra/contracts/game';
 import type { DealAnimationCue } from '@meitra/game-client/deal-animation';
+import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { PlayingCard } from '@/components/game/PlayingCard';
@@ -18,7 +19,6 @@ import { t } from '@/i18n';
 const SEAT_CARD_ROW_SIZE = 5;
 const SEAT_CARD_WIDTH = 18;
 const HIDDEN_CARD_WIDTH = 14;
-const HIDDEN_CARD_COUNT = 3;
 
 interface PlayerSeatProps {
   player: MobilePlayer;
@@ -57,6 +57,7 @@ export function PlayerSeat({
   dealAnimationCue = null,
   reducedMotion = false,
 }: PlayerSeatProps) {
+  const [hiddenHandWidth, setHiddenHandWidth] = useState(0);
   const statusLabel = isDisconnected
     ? t('seat.disconnected')
     : isIdle
@@ -65,7 +66,15 @@ export function PlayerSeat({
         ? t('seat.currentTurn')
         : t('seat.waitingTurn');
 
-  const faceDownCount = Math.min(player.hand.length, HIDDEN_CARD_COUNT);
+  const faceDownCount = player.hand.length;
+  const hiddenCardWidth = Math.min(HIDDEN_CARD_WIDTH, hiddenHandWidth || HIDDEN_CARD_WIDTH);
+  // 小数座標の丸めで端がはみ出さないよう、1pxの余裕を残す。
+  const hiddenCardStep = faceDownCount > 1
+    ? Math.min(
+      hiddenCardWidth + cardStackMargin(hiddenCardWidth),
+      Math.max(0, (hiddenHandWidth - hiddenCardWidth - 1) / (faceDownCount - 1)),
+    )
+    : 0;
   const revealedRows = revealedHand
     ? Array.from(
         { length: Math.ceil(revealedHand.length / SEAT_CARD_ROW_SIZE) },
@@ -110,16 +119,24 @@ export function PlayerSeat({
       ) : null}
       <PlayerIdentity player={player} avatarSize={avatarSize} teamNames={teamNames} teamFieldCounts={teamFieldCounts}>
         {!revealedRows && faceDownCount > 0 ? (
-          <View style={styles.cardRow}>
+          <View
+            style={[styles.cardRow, styles.hiddenHandRow]}
+            testID={`hidden-hand-${player.seatId}`}
+            onLayout={(event) => setHiddenHandWidth(event.nativeEvent.layout.width)}
+          >
             {Array.from({ length: faceDownCount }).map((_, i) => (
-              <View key={i} style={i > 0 ? styles.cardOverlap : undefined}>
+              <View
+                key={i}
+                style={[styles.hiddenHandCard, { marginLeft: i > 0 ? hiddenCardStep - hiddenCardWidth : 0 }]}
+                testID={`hidden-hand-card-${player.seatId}-${i}`}
+              >
                 <DealtCard
                   cue={dealAnimationCue}
                   index={i}
                   reducedMotion={reducedMotion}
                   seatId={player.seatId}
                 >
-                  <PlayingCard faceDown size="seat" width={HIDDEN_CARD_WIDTH} />
+                  <PlayingCard faceDown size="seat" width={hiddenCardWidth} />
                 </DealtCard>
               </View>
             ))}
@@ -230,7 +247,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: 2,
   },
-  cardOverlap: {
-    marginLeft: cardStackMargin(HIDDEN_CARD_WIDTH),
+  hiddenHandRow: {
+    width: '100%',
+  },
+  hiddenHandCard: {
+    flexShrink: 0,
   },
 });

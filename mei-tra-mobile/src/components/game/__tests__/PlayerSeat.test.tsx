@@ -6,6 +6,7 @@ import TestRenderer, { act } from 'react-test-renderer';
 import { NegriCard } from '../NegriCard';
 import { PlayerSeat } from '../PlayerSeat';
 import { PlayerAvatar } from '../PlayerAvatar';
+import { PlayingCard } from '../PlayingCard';
 
 jest.mock('@/components/game/PlayerAvatar', () => ({
   PlayerAvatar: () => null,
@@ -21,6 +22,43 @@ jest.mock('@/components/game/TurnClock', () => ({
 }));
 
 describe('PlayerSeat layout', () => {
+  it.each([0, 1, 2, 5, 10, 11])('renders all %i hidden cards and fits them inside the measured row', async (count) => {
+    type Node = { props: { style?: unknown; width?: number; faceDown?: boolean; onLayout?: (event: { nativeEvent: { layout: { width: number } } }) => void } };
+    let renderer!: {
+      root: {
+        findByProps: (props: Record<string, unknown>) => Node;
+        findAllByType: (type: unknown) => Node[];
+        findAllByProps: (props: Record<string, unknown>) => Node[];
+      };
+      unmount: () => void;
+    };
+    await act(async () => {
+      renderer = TestRenderer.create(<PlayerSeat avatarSize={56} isTurn={false} player={{
+        socketId: '', seatId: asSeatId('stack-seat'), name: 'COM', team: 1,
+        hand: Array(count).fill('hidden'), isCOM: true,
+      }} />) as unknown as typeof renderer;
+    });
+    const hiddenCards = () => renderer.root.findAllByType(PlayingCard).filter((node) => node.props.faceDown);
+    expect(hiddenCards()).toHaveLength(count);
+    if (count === 0) {
+      expect(renderer.root.findAllByProps({ testID: 'hidden-hand-stack-seat' })).toHaveLength(0);
+    } else {
+      for (const width of [42, 32, 64, 8]) {
+        await act(async () => renderer.root.findByProps({ testID: 'hidden-hand-stack-seat' }).props.onLayout?.({ nativeEvent: { layout: { width } } }));
+        const cards = hiddenCards();
+        let right = 0;
+        for (let i = 0; i < cards.length; i++) {
+          const wrapper = renderer.root.findByProps({ testID: `hidden-hand-card-stack-seat-${i}` });
+          const style = StyleSheet.flatten(wrapper.props.style) as { marginLeft?: number };
+          right += (style.marginLeft ?? 0) + cards[i].props.width!;
+        }
+        expect(right).toBeGreaterThan(0);
+        expect(right).toBeLessThanOrEqual(width + 0.001);
+      }
+    }
+    await act(async () => renderer.unmount());
+  });
+
   it('keeps the player info at its intrinsic height inside an opponent slot', async () => {
     let renderer!: {
       root: {
