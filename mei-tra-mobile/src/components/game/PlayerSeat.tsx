@@ -8,10 +8,10 @@ import { MiniCard } from '@/components/game/MiniCard';
 import { NegriCard } from '@/components/game/NegriCard';
 import { DealtCard } from '@/components/game/DealtCard';
 import { TurnClock } from '@/components/game/TurnClock';
-import { PlayerAvatar } from '@/components/game/PlayerAvatar';
-import { getTeamDisplayName } from '@/lib/team-labels';
+import { PlayerIdentity } from '@/components/game/PlayerIdentity';
 import { cardStackMargin } from '@/theme/cards';
-import { colors, teamColors } from '@/theme/colors';
+import { colors } from '@/theme/colors';
+import { PLAYER_SEAT_WIDTH } from '@/theme/players';
 import type { MobilePlayer } from '@/types/game';
 import { t } from '@/i18n';
 
@@ -108,42 +108,24 @@ export function PlayerSeat({
           <TurnClock size={22} />
         </View>
       ) : null}
-      <View style={styles.identityRow}>
-        <PlayerAvatar player={player} size={avatarSize} />
-        <View style={styles.identityText}>
-          <Text numberOfLines={1} style={styles.name}>
-            {player.name}{isSelf ? t('blow.youSuffix') : ''}
-          </Text>
-          <View style={styles.teamMeta}>
-            <View style={[styles.teamBadge, { borderColor: teamColors[player.team] }]}>
-              <Text numberOfLines={1} style={[styles.teamBadgeText, { color: teamColors[player.team] }]}>
-                {getTeamDisplayName(player.team, teamNames)}
-              </Text>
-            </View>
-            {teamFieldCounts ? (
-              <Text numberOfLines={1} style={styles.fieldCountText}>
-                {t('seat.fieldsWonShort', { count: teamFieldCounts[player.team] ?? 0 })}
-              </Text>
-            ) : null}
+      <PlayerIdentity player={player} avatarSize={avatarSize} teamNames={teamNames} teamFieldCounts={teamFieldCounts}>
+        {!revealedRows && faceDownCount > 0 ? (
+          <View style={styles.cardRow}>
+            {Array.from({ length: faceDownCount }).map((_, i) => (
+              <View key={i} style={i > 0 ? styles.cardOverlap : undefined}>
+                <DealtCard
+                  cue={dealAnimationCue}
+                  index={i}
+                  reducedMotion={reducedMotion}
+                  seatId={player.seatId}
+                >
+                  <PlayingCard faceDown size="seat" width={HIDDEN_CARD_WIDTH} />
+                </DealtCard>
+              </View>
+            ))}
           </View>
-          {!revealedRows && faceDownCount > 0 ? (
-            <View style={styles.cardRow}>
-              {Array.from({ length: faceDownCount }).map((_, i) => (
-                <View key={i} style={i > 0 ? styles.cardOverlap : undefined}>
-                  <DealtCard
-                    cue={dealAnimationCue}
-                    index={i}
-                    reducedMotion={reducedMotion}
-                    seatId={player.seatId}
-                  >
-                    <PlayingCard faceDown size="seat" width={HIDDEN_CARD_WIDTH} />
-                  </DealtCard>
-                </View>
-              ))}
-            </View>
-          ) : null}
-        </View>
-      </View>
+        ) : null}
+      </PlayerIdentity>
       {isDisconnected ? (
         <Text style={styles.statusBadge}>{t('seat.disconnected')}</Text>
       ) : isIdle ? (
@@ -188,7 +170,7 @@ const styles = StyleSheet.create({
   container: {
     width: '100%',
     minWidth: 0,
-    maxWidth: 110,
+    maxWidth: PLAYER_SEAT_WIDTH,
     flexGrow: 0,
     flexShrink: 1,
     alignItems: 'center',
@@ -202,44 +184,6 @@ const styles = StyleSheet.create({
   turn: {
     borderColor: colors.turnRing,
     borderWidth: 2,
-  },
-  identityRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2,
-    width: '100%',
-  },
-  identityText: {
-    flex: 1,
-    minWidth: 0,
-    gap: 2,
-  },
-  teamMeta: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 2,
-  },
-  name: {
-    maxWidth: 96,
-    color: colors.text,
-    fontSize: 10,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-  teamBadge: {
-    flexShrink: 0,
-    maxWidth: '100%',
-    paddingHorizontal: 3,
-    paddingVertical: 1,
-    borderRadius: 4,
-    backgroundColor: colors.panelStrong,
-    borderWidth: 1,
-  },
-  teamBadgeText: {
-    fontSize: 9,
-    fontWeight: '700',
   },
   // A disconnected or idle seat keeps its text at full strength; the border
   // and the status label below the name say what is wrong.
@@ -280,10 +224,6 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     fontSize: 9,
     fontWeight: '700',
-  },
-  fieldCountText: {
-    color: colors.textMuted,
-    fontSize: 8,
   },
   cardRow: {
     flexDirection: 'row',
