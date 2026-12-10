@@ -40,6 +40,11 @@ describe('チョンボのホスト確認', () => {
           scorePending: true,
           awardedTeam: isCorrect ? 1 : 0,
           pointsAwarded: 5,
+          chomboReport: {
+            reporterSeatId: asSeatId('opponent'),
+            violatorSeatId: asSeatId('winner'),
+            violationType: 'wrong-suit',
+          },
         });
         expect(
           fixture.loggedEvents.some(
@@ -273,7 +278,14 @@ describe('チョンボ確認の遷移・復元', () => {
     const fixture = await reportPending();
     try {
       await fixture.game.loadState('room-1');
-      expect(fixture.game.getState().roundSettlement?.scorePending).toBe(true);
+      expect(fixture.game.getState().roundSettlement).toMatchObject({
+        scorePending: true,
+        chomboReport: {
+          reporterSeatId: 'opponent',
+          violatorSeatId: 'winner',
+          violationType: 'wrong-suit',
+        },
+      });
       expect(fixture.game.getState().teamScores[1].total).toBe(0);
       fixture.room.hostSeatId = asSeatId('opponent');
       expect(

@@ -81,3 +81,5 @@
 @media (prefers-reduced-motion: reduce) {
   .claim, .ruling { animation: none; }
 }
+
+.claimDetails { margin: 0 0 0.75rem; color: var(--mt-text-primary); font-size: typography.scale(1rem); line-height: 1.6; overflow-wrap: anywhere; text-align: center; }

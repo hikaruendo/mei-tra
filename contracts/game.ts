@@ -212,6 +212,8 @@ export type RoundSettlement = {
       kind: 'chombo-correct' | 'chombo-incorrect' | 'failed-open';
       awardedTeam: Team;
       pointsAwarded: number;
+      /** 指摘内容の正本。未設定の結果には指摘の詳細を表示しない。 */
+      chomboReport?: Pick<ChomboResolvedPayload, 'reporterSeatId' | 'violatorSeatId' | 'violationType'>;
     });
 
 export interface RoundCancelledPayload {

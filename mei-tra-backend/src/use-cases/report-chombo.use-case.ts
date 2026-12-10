@@ -105,6 +105,11 @@ export class ReportChomboUseCase implements IReportChomboUseCase {
         awardedTeam,
         pointsAwarded: 5,
         scorePending: true,
+        chomboReport: {
+          reporterSeatId: payload.reporterSeatId,
+          violatorSeatId: payload.violatorSeatId,
+          violationType: payload.violationType,
+        },
       },
     );
 

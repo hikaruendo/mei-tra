@@ -423,6 +423,7 @@ export const GameTable: React.FC<GameTableProps> = ({
       </div>
 
       <ChomboConfirmation
+        players={players}
         scope={currentMatchId ?? currentRoomId ?? ''}
         phase={gamePhase}
         settlement={roundSettlement}
