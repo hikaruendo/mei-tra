@@ -1,0 +1,137 @@
+import React from 'react';
+import TestRenderer, { act } from 'react-test-renderer';
+import { View as MockView } from 'react-native';
+
+import SettingsScreen from '../settings';
+import ProfileSettingsScreen from '../settings/profile';
+import PreferencesSettingsScreen from '../settings/preferences';
+import LanguageSettingsScreen from '../settings/language';
+import AccountSettingsScreen from '../settings/account';
+import { SettingsLinkRow } from '@/components/settings/SettingsScaffold';
+import { GameLogNotice } from '@/components/settings/GameLogNotice';
+import { t } from '@/i18n';
+
+const mockPush = jest.fn();
+const mockUpdate = jest.fn().mockResolvedValue({});
+const mockRefresh = jest.fn().mockResolvedValue(undefined);
+const mockSetLocale = jest.fn().mockResolvedValue(undefined);
+jest.mock('@react-native-async-storage/async-storage', () => ({
+  getItem: jest.fn().mockResolvedValue(null),
+  setItem: jest.fn().mockResolvedValue(undefined),
+}));
+let mockUser: Record<string, unknown> | null;
+jest.mock('expo-router', () => ({
+  Redirect: () => null,
+  useRouter: () => ({ push: mockPush, replace: jest.fn() }),
+  useFocusEffect: () => undefined,
+}));
+jest.mock('expo-image-picker', () => ({}));
+jest.mock('@/context/AuthContext', () => ({
+  useAuth: () => ({ user: mockUser, loading: false, getAccessToken: async () => 'token', refreshProfile: mockRefresh }),
+}));
+jest.mock('@/context/GameContext', () => ({ useGame: () => ({ connectionStatus: 'connected' }) }));
+jest.mock('@/context/LocaleContext', () => ({
+  useLocale: () => ({ preference: 'ja', setPreference: mockSetLocale }),
+}));
+jest.mock('@/lib/profile-api', () => ({ updateProfile: (...args: unknown[]) => mockUpdate(...args) }));
+jest.mock('@/components/support/SupportAdminLink', () => ({ SupportAdminLink: () => null }));
+jest.mock('@/components/settings/SettingsScaffold', () => ({
+  SettingsScaffold: ({ children }: React.PropsWithChildren) => children,
+  SettingsCard: ({ children }: React.PropsWithChildren) => children,
+  SettingsLinkRow: () => null,
+}));
+jest.mock('@/components/settings/FontSizeSettings', () => ({ FontSizeSettings: () => <MockView testID="font-settings" /> }));
+jest.mock('@/components/settings/CardDesignSettings', () => ({ CardDesignSettings: () => <MockView testID="card-settings" /> }));
+jest.mock('@/components/settings/HandSortSettings', () => ({ HandSortSettings: () => <MockView testID="hand-settings" /> }));
+jest.mock('@/components/settings/GameLogLearningSettings', () => ({ GameLogLearningSettings: () => <MockView testID="learning-settings" /> }));
+
+type Node = { type: unknown; props: {
+  label: string;
+  onPress: () => void;
+  onValueChange: (value: boolean) => void;
+  accessibilityState: { checked: boolean };
+} };
+let renderer: {
+  root: {
+    findAllByType: (type: unknown) => Node[];
+    findAllByProps: (props: Record<string, unknown>) => Node[];
+  };
+  toJSON: () => unknown;
+  unmount: () => void;
+};
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockUser = { id: 'viewer', email: 'viewer@example.com', profile: { displayName: 'Player', sound: true, startPlayerAnimation: true } };
+});
+afterEach(async () => { await act(async () => renderer?.unmount()); });
+const render = async (element: React.ReactElement) => {
+  await act(async () => { renderer = TestRenderer.create(element) as unknown as typeof renderer; });
+};
+
+it('provides separate game and language entries', async () => {
+  await render(<SettingsScreen />);
+  const links = renderer.root.findAllByType(SettingsLinkRow);
+  for (const [key, route] of [['preferences', '/settings/preferences'], ['language', '/settings/language']]) {
+    const link = links.find((node) => node.props.label === t(`settings.${key}`));
+    expect(link).toBeDefined();
+    act(() => link!.props.onPress());
+    expect(mockPush).toHaveBeenLastCalledWith(route);
+  }
+});
+
+it('keeps game and data-sharing controls out of profile editing', async () => {
+  await render(<ProfileSettingsScreen />);
+  for (const testID of ['font-settings', 'card-settings', 'hand-settings', 'learning-settings']) {
+    expect(renderer.root.findAllByProps({ testID })).toHaveLength(0);
+  }
+  expect(renderer.root.findAllByProps({ accessibilityLabel: t('settings.changeAvatar') }).length).toBeGreaterThan(0);
+});
+
+it('groups display and hand settings with effects while preserving the profile write path', async () => {
+  await render(<PreferencesSettingsScreen />);
+  for (const testID of ['font-settings', 'card-settings', 'hand-settings']) {
+    expect(renderer.root.findAllByProps({ testID }).length).toBeGreaterThan(0);
+  }
+  const switches = ['jankenToggle', 'soundEffects'].map((key) =>
+    renderer.root.findAllByProps({ accessibilityLabel: t(`settings.${key}`) })[0]);
+  await act(async () => switches[0].props.onValueChange(false));
+  expect(mockUpdate).toHaveBeenLastCalledWith('viewer', 'token', { preferences: { startPlayerAnimation: false } });
+  await act(async () => switches[1].props.onValueChange(false));
+  expect(mockUpdate).toHaveBeenLastCalledWith('viewer', 'token', { preferences: { sound: false } });
+  expect(mockRefresh).toHaveBeenCalledTimes(2);
+  expect(renderer.root.findAllByProps({ accessibilityRole: 'radio' })).toHaveLength(0);
+});
+
+it('changes language through the existing device preference without updating the profile', async () => {
+  await render(<LanguageSettingsScreen />);
+  const options = renderer.root.findAllByProps({ accessibilityRole: 'radio' }).filter((node) => typeof node.type === 'string');
+  expect(options).toHaveLength(3);
+  expect(options.map((option) => option.props.accessibilityState.checked)).toEqual([false, true, false]);
+  const actions = renderer.root.findAllByProps({ accessibilityRole: 'radio' })
+    .filter((node) => typeof node.props.onPress === 'function');
+  await act(async () => actions[actions.length - 1].props.onPress());
+  expect(mockSetLocale).toHaveBeenCalledWith('en');
+  expect(mockUpdate).not.toHaveBeenCalled();
+});
+
+it('keeps data sharing available in account settings', async () => {
+  await render(<AccountSettingsScreen />);
+  expect(renderer.root.findAllByProps({ testID: 'learning-settings' }).length).toBeGreaterThan(0);
+});
+
+it('links the game-log notice directly to the data-sharing controls', async () => {
+  await render(<GameLogNotice />);
+  const actions = renderer.root.findAllByProps({ accessibilityRole: 'link' })
+    .filter((node) => typeof node.props.onPress === 'function');
+  act(() => actions[0].props.onPress());
+  expect(mockPush).toHaveBeenCalledWith('/settings/account');
+});
+
+it.each([ProfileSettingsScreen, PreferencesSettingsScreen, LanguageSettingsScreen, AccountSettingsScreen])(
+  'does not expose settings controls when signed out', async (Screen) => {
+    mockUser = null;
+    await render(<Screen />);
+    expect(renderer.toJSON()).toBeNull();
+    expect(mockUpdate).not.toHaveBeenCalled();
+  },
+);

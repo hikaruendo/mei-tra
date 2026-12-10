@@ -124,6 +124,10 @@ export default function SettingsScreen() {
           onPress={() => router.push('/settings/preferences')}
         />
         <SettingsLinkRow
+          label={t('settings.language')}
+          onPress={() => router.push('/settings/language')}
+        />
+        <SettingsLinkRow
           description={t('settings.helpHint')}
           label={t('settings.help')}
           onPress={() => router.push('/settings/help')}

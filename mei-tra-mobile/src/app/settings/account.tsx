@@ -14,6 +14,7 @@ import {
 } from '@/components/settings/SettingsScaffold';
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
+import { GameLogLearningSettings } from '@/components/settings/GameLogLearningSettings';
 import { useAuth } from '@/context/AuthContext';
 import { useLocale } from '@/context/LocaleContext';
 import { t } from '@/i18n';
@@ -120,6 +121,8 @@ export default function AccountSettingsScreen() {
             {t('settings.signOut')}
           </Button>
         </SettingsCard>
+
+        <GameLogLearningSettings />
 
         <View style={styles.dangerZone}>
           <Text style={styles.dangerTitle}>{t('settings.deleteAccount')}</Text>

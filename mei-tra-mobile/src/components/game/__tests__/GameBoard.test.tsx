@@ -25,20 +25,22 @@ jest.mock('@/components/game/GameHistory', () => ({
   GameHistory: () => null,
 }));
 jest.mock('@/components/game/PlayerSeat', () => ({
-  PlayerSeat: ({ player }: { player: { seatId: string } }) => {
+  PlayerSeat: ({ player, avatarSize }: { player: { seatId: string }; avatarSize: number }) => {
     const ReactModule = require('react') as typeof React;
     const { View } = require('react-native') as typeof import('react-native');
     return ReactModule.createElement(View, {
       testID: `mock-player-seat-${player.seatId}`,
+      accessibilityValue: { text: String(avatarSize) },
     });
   },
 }));
 jest.mock('@/components/game/PlayerAvatar', () => ({
-  PlayerAvatar: ({ player }: { player: { seatId: string } }) => {
+  PlayerAvatar: ({ player, size }: { player: { seatId: string }; size: number }) => {
     const ReactModule = require('react') as typeof React;
     const { View } = require('react-native') as typeof import('react-native');
     return ReactModule.createElement(View, {
       testID: `mock-player-avatar-${player.seatId}`,
+      accessibilityValue: { text: String(size) },
     });
   },
 }));
@@ -1240,6 +1242,22 @@ describe('GameBoard repeated tap play', () => {
     return { ...handlers, renderer, fan, tap, update };
   };
 
+  it('keeps the normal-mode action slot available after cancelling and omits it in pro and spectator views', async () => {
+    const board = await mount();
+    expect(board.renderer.root.findAllByProps({ testID: 'hand-action-slot' }).length).toBeGreaterThan(0);
+    expect(board.renderer.root.findAllByProps({ testID: 'selected-card-actions' })).toHaveLength(0);
+    await board.tap('S-3');
+    expect(board.renderer.root.findAllByProps({ testID: 'selected-card-actions' }).length).toBeGreaterThan(0);
+    await act(async () => board.renderer.root.findAllByProps({ variant: 'secondary' })[0].props.onPress?.());
+    expect(board.renderer.root.findAllByProps({ testID: 'selected-card-actions' })).toHaveLength(0);
+    expect(board.renderer.root.findAllByProps({ testID: 'hand-action-slot' }).length).toBeGreaterThan(0);
+    await board.update({ game: { ...game, gameMode: 'pro' } });
+    expect(board.renderer.root.findAllByProps({ testID: 'hand-action-slot' })).toHaveLength(0);
+    await board.update({ game: { ...game, isSpectator: true } });
+    expect(board.renderer.root.findAllByProps({ testID: 'hand-action-slot' })).toHaveLength(0);
+    await act(async () => board.renderer.unmount());
+  });
+
   it('keeps chat available in the iOS and Android game menus', async () => {
     const originalPlatform = Platform.OS;
     try {
@@ -1384,6 +1402,45 @@ describe('GameBoard repeated tap play', () => {
 
 
 describe('GameBoard large-card layout', () => {
+  it.each([
+    ['play', false, 390, 760, 56],
+    ['blow', false, 390, 760, 56],
+    ['play', true, 390, 760, 56],
+    ['play', false, 320, 540, 48],
+    ['blow', true, 320, 540, 48],
+  ] as const)('uses equal avatars in %s (spectator=%s, %dx%d)', async (phase, spectator, width, height, expectedSize) => {
+    const native = require('react-native') as typeof import('react-native');
+    const dimensions = jest.spyOn(native, 'useWindowDimensions').mockReturnValue({ width, height, scale: 1, fontScale: 1 });
+    let renderer!: {
+      root: {
+        findAllByProps: (props: Record<string, unknown>) => { props: { accessibilityValue: { text: string } } }[];
+      };
+      unmount: () => void;
+    };
+    const players = [0, 1, 2, 3].map((i) => ({
+      ...game.players[0], seatId: asSeatId(`player-${i + 1}`), isHost: i === 0,
+    }));
+    try {
+      await act(async () => {
+        renderer = TestRenderer.create(<GameBoard
+          game={{ ...game, gamePhase: phase, players, isSpectator: spectator }} isHost
+          onDeclare={jest.fn()} onLeave={jest.fn()} onPass={jest.fn()} onPlayCard={jest.fn()}
+          onReplaceWithCOM={jest.fn()} onSelectBaseSuit={jest.fn()} onSelectNegri={jest.fn()}
+        />) as unknown as typeof renderer;
+      });
+      const avatar = renderer.root.findAllByProps({ testID: 'mock-player-avatar-player-1' });
+      expect(avatar.length).toBeGreaterThan(0);
+      expect(avatar[0].props.accessibilityValue.text).toBe(String(expectedSize));
+      for (const i of [2, 3, 4]) {
+        const seat = renderer.root.findAllByProps({ testID: `mock-player-seat-player-${i}` });
+        expect(seat[0].props.accessibilityValue.text).toBe(String(expectedSize));
+      }
+    } finally {
+      await act(async () => renderer?.unmount());
+      dimensions.mockRestore();
+    }
+  });
+
   interface LayoutNode {
     props: {
       testID?: string;
@@ -1420,6 +1477,9 @@ describe('GameBoard large-card layout', () => {
     expect(ancestors(fan)).not.toContain('game-board-scroll');
     if (phase === 'play') {
       expect(ancestors(renderer.root.findByProps({ testID: 'self-player-info' }))).toContain('field-self-info');
+      expect(renderer.root.findByProps({ testID: 'game-board-content' })).toBeDefined();
+    } else {
+      expect(renderer.root.findByProps({ testID: 'game-board-scroll' })).toBeDefined();
     }
     const hand = renderer.root.findByProps({ testID: 'full-width-hand' });
     await act(async () => hand.props.onLayout?.({ nativeEvent: { layout: { width: 320, height: 200 } } }));

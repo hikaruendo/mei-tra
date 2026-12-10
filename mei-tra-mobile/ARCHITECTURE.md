@@ -60,9 +60,10 @@ src/
 │   ├── settings/                 ← プロフィールハブと各設定画面
 │   │   ├── index.tsx             ← プロフィール概要・対局履歴・設定導線
 │   │   ├── profile.tsx           ← 表示名・アバター編集
-│   │   ├── preferences.tsx       ← 対局演出・言語
+│   │   ├── preferences.tsx       ← 文字サイズ・カード・手札順・演出・効果音
+│   │   ├── language.tsx          ← 表示言語
 │   │   ├── help.tsx              ← 規約・プライバシー・問い合わせ
-│   │   └── account.tsx           ← ログアウト・アカウント削除
+│   │   └── account.tsx           ← 学習用データ提供・ログアウト・アカウント削除
 │   ├── game-history/             ← 対局履歴一覧・詳細
 │   ├── leaderboard.tsx           ← 対人戦の勝率ランキング (設定から開く)
 │   ├── auth/callback.tsx         ← OAuth コールバック (deep link)

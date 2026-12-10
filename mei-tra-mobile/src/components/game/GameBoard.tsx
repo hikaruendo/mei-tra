@@ -26,7 +26,8 @@ import { AccessibilityInfo, Modal, Pressable, ScrollView, StyleSheet, useWindowD
 import { BlowControls } from '@/components/game/BlowControls';
 import { GameHistory } from '@/components/game/GameHistory';
 import { PlayerSeat } from '@/components/game/PlayerSeat';
-import { PlayerAvatar } from '@/components/game/PlayerAvatar';
+import { PlayerIdentity } from '@/components/game/PlayerIdentity';
+import { PLAYER_SEAT_WIDTH, playerAvatarSize } from '@/theme/players';
 import { StartPlayerJanken } from '@/components/game/StartPlayerJanken';
 import { CompletedTrickPiles } from '@/components/game/CompletedTrickPiles';
 import { FieldMat } from '@/components/game/FieldMat';
@@ -49,9 +50,8 @@ import {
   getSeatOrderWithSelfBottom,
 } from '@/lib/table-order';
 import { getStrengthOrderLabel } from '@/lib/trump-display';
-import { getTeamDisplayName } from '@/lib/team-labels';
 import { trumpLabel } from '@/lib/trump-labels';
-import { colors, teamColors } from '@/theme/colors';
+import { colors } from '@/theme/colors';
 import { fieldCardOffsets, HAND_FAN_HORIZONTAL_PADDING } from '@/theme/cards';
 import type { MobileFirstTurnReveal } from '@/context/GameContext';
 import type { MobileGameSnapshot, MobilePlayer } from '@/types/game';
@@ -211,6 +211,7 @@ export function GameBoard({
     (player) => player.seatId === perspectiveSeatId,
   );
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const avatarSize = playerAvatarSize(windowWidth, boardHeight || windowHeight);
   const preferredFieldMatSize = useFieldMatSize();
   const fieldMatSize = Math.min(preferredFieldMatSize,
     fieldAreaHeight === null ? preferredFieldMatSize : Math.max(0, Math.floor(fieldAreaHeight) - 1));
@@ -504,7 +505,7 @@ export function GameBoard({
     </View>
   ) : null;
 
-  const selfPlayerInfo = self && game.gamePhase === 'play' ? (
+  const selfPlayerInfo = self && (game.gamePhase === 'blow' || game.gamePhase === 'play') ? (
     <View
       // Androidでもネグリのドロップ先を実測できるようにする。
       collapsable={false}
@@ -517,20 +518,7 @@ export function GameBoard({
           : isMyTurn) && styles.selfCardTurn,
       ]}
     >
-      <PlayerAvatar player={self} size={28} />
-      <Text numberOfLines={1} style={styles.selfName}>
-        {self.name}
-      </Text>
-      <View style={[styles.selfTeamBadge, { borderColor: teamColors[self.team] }]}>
-        <Text style={[styles.selfTeamBadgeText, { color: teamColors[self.team] }]}>
-          {getTeamDisplayName(self.team, game.teamNames)}
-        </Text>
-      </View>
-      <Text style={styles.selfFieldCountText}>
-        {t('seat.fieldsWonShort', {
-          count: teamFieldCounts[self.team] ?? 0,
-        })}
-      </Text>
+      <PlayerIdentity player={self} avatarSize={avatarSize} teamNames={game.teamNames} teamFieldCounts={teamFieldCounts} />
       {/* ハイライトで実測済みのドロップ先の大きさを変えない。 */}
       {handDragActive && handDropPreview === 'negri' ? (
         <View
@@ -567,7 +555,7 @@ export function GameBoard({
         </LiquidGlassSurface>
       </View>
 
-      <BoardContent fitted={game.gamePhase === 'play' || game.gamePhase === 'blow'} dragging={handDragActive}>
+      <BoardContent fitted={game.gamePhase === 'play'} dragging={handDragActive}>
         <View style={styles.topBar}>
           <Text style={styles.phase}>{phaseLabel}</Text>
           {canRevealBrokenHand ? (
@@ -621,6 +609,7 @@ export function GameBoard({
             const seatEl = (
               <PlayerSeat
                 key={player.seatId}
+                avatarSize={avatarSize}
                 agariCard={hasAgari ? game.revealedAgari ?? undefined : undefined}
                 declaration={
                   highest && highest.seatId === player.seatId
@@ -795,13 +784,8 @@ export function GameBoard({
             testID="full-width-hand"
             onLayout={(event) => setHandAreaWidth(event.nativeEvent.layout.width)}
           >
-            <View style={[styles.handInstructionRow, !isProMode && game.gamePhase === 'play' && styles.actionInstructionRow]}>
-              {game.gamePhase === 'blow' ? <>
-                <PlayerAvatar player={self} size={24} />
-                <Text numberOfLines={1} style={styles.instruction}>
-                  {self.name} · {getTeamDisplayName(self.team, game.teamNames)}
-                </Text>
-              </> : null}
+            <View style={[styles.handInstructionRow, !isProMode && game.gamePhase === 'play' && styles.compactInstructionRow]}>
+              {game.gamePhase === 'blow' ? selfPlayerInfo : null}
               {game.gamePhase === 'play' && (game.isSpectator || mustSelectNegri || !isMyTurn) && !(!isProMode && selectedCard) ? (
                 <Text style={styles.instruction} numberOfLines={2}>
                   {game.isSpectator
@@ -848,35 +832,38 @@ export function GameBoard({
               selectedCard={selectedCard}
             />
 
-            {!isProMode && game.gamePhase === 'play' && selectedCard ? (
-              <View {...protectSelectionActions} style={styles.selectedActions} testID="selected-card-actions">
-                {/* Cancel sits left, confirm right — the destructive/back action
-                    on the outside, the primary action under the thumb. */}
-                <Button
-                  hitSlop={4}
-                  disabled={actionsDisabled || Boolean(pendingAction)}
-                  onPress={() => {
-                    onCancel();
-                    setSelectedCard(null);
-                  }}
-                  style={styles.actionButton}
-                  variant="secondary"
-                >
-                  {t('common.cancel')}
-                </Button>
-                <Button
-                  hitSlop={4}
-                  disabled={
-                    actionsDisabled ||
-                    !selectedPlayable ||
-                    Boolean(pendingAction)
-                  }
-                  loading={pendingAction === 'card' || pendingAction === 'negri'}
-                  onPress={confirmSelected}
-                  style={styles.actionButton}
-                >
-                  {mustSelectNegri ? t('board.setNegri') : t('board.play')}
-                </Button>
+            {!isProMode && game.gamePhase === 'play' && !game.isSpectator ? (
+              <View style={styles.selectionActionSlot} testID="hand-action-slot">
+                {selectedCard ? (
+                  <View {...protectSelectionActions} style={styles.selectedActions} testID="selected-card-actions">
+                    {/* キャンセルを左、確定を右に配置する。 */}
+                    <Button
+                      hitSlop={4}
+                      disabled={actionsDisabled || Boolean(pendingAction)}
+                      onPress={() => {
+                        onCancel();
+                        setSelectedCard(null);
+                      }}
+                      style={styles.actionButton}
+                      variant="secondary"
+                    >
+                      {t('common.cancel')}
+                    </Button>
+                    <Button
+                      hitSlop={4}
+                      disabled={
+                        actionsDisabled ||
+                        !selectedPlayable ||
+                        Boolean(pendingAction)
+                      }
+                      loading={pendingAction === 'card' || pendingAction === 'negri'}
+                      onPress={confirmSelected}
+                      style={styles.actionButton}
+                    >
+                      {mustSelectNegri ? t('board.setNegri') : t('board.play')}
+                    </Button>
+                  </View>
+                ) : null}
               </View>
             ) : null}
           </View>
@@ -1237,7 +1224,7 @@ const styles = StyleSheet.create({
   opponentSeatSlot: {
     flex: 1,
     minWidth: 0,
-    maxWidth: 110,
+    maxWidth: PLAYER_SEAT_WIDTH,
   },
   seatLeft: {
     marginTop: 4,
@@ -1342,8 +1329,8 @@ const styles = StyleSheet.create({
     gap: 8,
     minHeight: 28,
   },
-  actionInstructionRow: {
-    minHeight: 44,
+  compactInstructionRow: {
+    minHeight: 0,
   },
   selfSpecialCards: {
     marginLeft: 'auto',
@@ -1352,7 +1339,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   selfCard: {
-    width: 68,
+    width: PLAYER_SEAT_WIDTH,
     alignSelf: 'flex-start',
     alignItems: 'center',
     gap: 2,
@@ -1365,29 +1352,6 @@ const styles = StyleSheet.create({
   selfCardTurn: {
     borderColor: colors.gold,
     borderWidth: 2,
-  },
-  selfName: {
-    maxWidth: 70,
-    color: colors.text,
-    fontSize: 10,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-  selfTeamBadge: {
-    paddingHorizontal: 6,
-    paddingVertical: 1,
-    borderRadius: 4,
-    backgroundColor: colors.panelStrong,
-    borderWidth: 1,
-  },
-  selfTeamBadgeText: {
-    fontSize: 9,
-    fontWeight: '700',
-  },
-  selfFieldCountText: {
-    color: colors.textMuted,
-    fontSize: 9,
-    marginTop: 1,
   },
   selfSpecialRow: {
     flexDirection: 'row',
@@ -1418,12 +1382,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.goldSubtle,
   },
   selectedActions: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
     flexDirection: 'row',
     gap: 10,
+  },
+  selectionActionSlot: {
+    minHeight: 44,
   },
   actionButton: {
     flex: 1,

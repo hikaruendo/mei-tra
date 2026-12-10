@@ -1,6 +1,7 @@
 import { Text } from '@/components/ui/Text';
 import type { TeamNames } from '@meitra/contracts/game';
 import type { DealAnimationCue } from '@meitra/game-client/deal-animation';
+import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { PlayingCard } from '@/components/game/PlayingCard';
@@ -8,18 +9,20 @@ import { MiniCard } from '@/components/game/MiniCard';
 import { NegriCard } from '@/components/game/NegriCard';
 import { DealtCard } from '@/components/game/DealtCard';
 import { TurnClock } from '@/components/game/TurnClock';
-import { PlayerAvatar } from '@/components/game/PlayerAvatar';
-import { getTeamDisplayName } from '@/lib/team-labels';
+import { PlayerIdentity } from '@/components/game/PlayerIdentity';
 import { cardStackMargin } from '@/theme/cards';
-import { colors, teamColors } from '@/theme/colors';
+import { colors } from '@/theme/colors';
+import { PLAYER_SEAT_WIDTH } from '@/theme/players';
 import type { MobilePlayer } from '@/types/game';
 import { t } from '@/i18n';
 
 const SEAT_CARD_ROW_SIZE = 5;
 const SEAT_CARD_WIDTH = 18;
+const HIDDEN_CARD_WIDTH = 14;
 
 interface PlayerSeatProps {
   player: MobilePlayer;
+  avatarSize: number;
   isTurn: boolean;
   isSelf?: boolean;
   declaration?: string;
@@ -38,6 +41,7 @@ interface PlayerSeatProps {
 
 export function PlayerSeat({
   player,
+  avatarSize,
   isTurn,
   isSelf = false,
   declaration,
@@ -53,6 +57,7 @@ export function PlayerSeat({
   dealAnimationCue = null,
   reducedMotion = false,
 }: PlayerSeatProps) {
+  const [hiddenHandWidth, setHiddenHandWidth] = useState(0);
   const statusLabel = isDisconnected
     ? t('seat.disconnected')
     : isIdle
@@ -61,7 +66,15 @@ export function PlayerSeat({
         ? t('seat.currentTurn')
         : t('seat.waitingTurn');
 
-  const faceDownCount = Math.min(player.hand.length, SEAT_CARD_ROW_SIZE);
+  const faceDownCount = player.hand.length;
+  const hiddenCardWidth = Math.min(HIDDEN_CARD_WIDTH, hiddenHandWidth || HIDDEN_CARD_WIDTH);
+  // 小数座標の丸めで端がはみ出さないよう、1pxの余裕を残す。
+  const hiddenCardStep = faceDownCount > 1
+    ? Math.min(
+      hiddenCardWidth + cardStackMargin(hiddenCardWidth),
+      Math.max(0, (hiddenHandWidth - hiddenCardWidth - 1) / (faceDownCount - 1)),
+    )
+    : 0;
   const revealedRows = revealedHand
     ? Array.from(
         { length: Math.ceil(revealedHand.length / SEAT_CARD_ROW_SIZE) },
@@ -104,26 +117,32 @@ export function PlayerSeat({
           <TurnClock size={22} />
         </View>
       ) : null}
-      <View style={styles.identityRow}>
-        <PlayerAvatar player={player} size={24} />
-        <View style={styles.identityText}>
-          <Text numberOfLines={1} style={styles.name}>
-            {player.name}{isSelf ? t('blow.youSuffix') : ''}
-          </Text>
-          <View style={styles.teamMeta}>
-            <View style={[styles.teamBadge, { borderColor: teamColors[player.team] }]}>
-              <Text numberOfLines={1} style={[styles.teamBadgeText, { color: teamColors[player.team] }]}>
-                {getTeamDisplayName(player.team, teamNames)}
-              </Text>
-            </View>
-            {teamFieldCounts ? (
-              <Text numberOfLines={1} style={styles.fieldCountText}>
-                {t('seat.fieldsWonShort', { count: teamFieldCounts[player.team] ?? 0 })}
-              </Text>
-            ) : null}
+      <PlayerIdentity player={player} avatarSize={avatarSize} teamNames={teamNames} teamFieldCounts={teamFieldCounts}>
+        {!revealedRows && faceDownCount > 0 ? (
+          <View
+            style={[styles.cardRow, styles.hiddenHandRow]}
+            testID={`hidden-hand-${player.seatId}`}
+            onLayout={(event) => setHiddenHandWidth(event.nativeEvent.layout.width)}
+          >
+            {Array.from({ length: faceDownCount }).map((_, i) => (
+              <View
+                key={i}
+                style={[styles.hiddenHandCard, { marginLeft: i > 0 ? hiddenCardStep - hiddenCardWidth : 0 }]}
+                testID={`hidden-hand-card-${player.seatId}-${i}`}
+              >
+                <DealtCard
+                  cue={dealAnimationCue}
+                  index={i}
+                  reducedMotion={reducedMotion}
+                  seatId={player.seatId}
+                >
+                  <PlayingCard faceDown size="seat" width={hiddenCardWidth} />
+                </DealtCard>
+              </View>
+            ))}
           </View>
-        </View>
-      </View>
+        ) : null}
+      </PlayerIdentity>
       {isDisconnected ? (
         <Text style={styles.statusBadge}>{t('seat.disconnected')}</Text>
       ) : isIdle ? (
@@ -151,21 +170,6 @@ export function PlayerSeat({
             ))}
           </View>
         ))
-      ) : faceDownCount > 0 ? (
-        <View style={styles.cardRow}>
-          {Array.from({ length: faceDownCount }).map((_, i) => (
-            <View key={i} style={i > 0 ? styles.cardOverlap : undefined}>
-              <DealtCard
-                cue={dealAnimationCue}
-                index={i}
-                reducedMotion={reducedMotion}
-                seatId={player.seatId}
-              >
-                <PlayingCard faceDown size="seat" width={SEAT_CARD_WIDTH} />
-              </DealtCard>
-            </View>
-          ))}
-        </View>
       ) : null}
     </Pressable>
   );
@@ -183,7 +187,7 @@ const styles = StyleSheet.create({
   container: {
     width: '100%',
     minWidth: 0,
-    maxWidth: 110,
+    maxWidth: PLAYER_SEAT_WIDTH,
     flexGrow: 0,
     flexShrink: 1,
     alignItems: 'center',
@@ -197,42 +201,6 @@ const styles = StyleSheet.create({
   turn: {
     borderColor: colors.turnRing,
     borderWidth: 2,
-  },
-  identityRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    width: '100%',
-  },
-  identityText: {
-    flex: 1,
-    minWidth: 0,
-    gap: 2,
-  },
-  teamMeta: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: 3,
-  },
-  name: {
-    maxWidth: 96,
-    color: colors.text,
-    fontSize: 10,
-    fontWeight: '700',
-  },
-  teamBadge: {
-    flexShrink: 0,
-    maxWidth: '100%',
-    paddingHorizontal: 3,
-    paddingVertical: 1,
-    borderRadius: 4,
-    backgroundColor: colors.panelStrong,
-    borderWidth: 1,
-  },
-  teamBadgeText: {
-    fontSize: 9,
-    fontWeight: '700',
   },
   // A disconnected or idle seat keeps its text at full strength; the border
   // and the status label below the name say what is wrong.
@@ -274,15 +242,15 @@ const styles = StyleSheet.create({
     fontSize: 9,
     fontWeight: '700',
   },
-  fieldCountText: {
-    color: colors.textMuted,
-    fontSize: 8,
-  },
   cardRow: {
     flexDirection: 'row',
+    justifyContent: 'center',
     marginTop: 2,
   },
-  cardOverlap: {
-    marginLeft: cardStackMargin(SEAT_CARD_WIDTH),
+  hiddenHandRow: {
+    width: '100%',
+  },
+  hiddenHandCard: {
+    flexShrink: 0,
   },
 });
