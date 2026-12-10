@@ -25,7 +25,9 @@ it('全員に判定を提示し、ホストだけが確定できる', () => {
   const { rerender } = render(<StrictMode><ChomboConfirmation {...defaults} /></StrictMode>);
   expect(defaults.onCue).not.toHaveBeenCalled();
   expect(screen.getByTestId('chombo-claim')).toBeVisible();
-  expect(screen.getByTestId('chombo-claim-details')).toHaveTextContent('あかりが、ひかるの「ネグリ忘れ」を指摘しました。');
+  expect(screen.getByTestId('chombo-claim-violation')).toHaveTextContent('ネグリ忘れ');
+  expect(screen.queryByTestId('chombo-claim-details')).not.toBeInTheDocument();
+  expect(screen.queryByText(/あかり|ひかる/)).not.toBeInTheDocument();
   expect(screen.queryByTestId('chombo-verdict')).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'OK' })).not.toBeInTheDocument();
   act(() => jest.advanceTimersByTime(CHOMBO_CONFIRMATION_DELAY_MS));
@@ -56,6 +58,7 @@ it.each(['chombo-correct', 'chombo-incorrect'] as const)('判定前は%sの正�
   expect(screen.queryByTestId('round-score-line')).not.toBeInTheDocument();
   act(() => jest.advanceTimersByTime(CHOMBO_CONFIRMATION_DELAY_MS - 1));
   expect(screen.queryByTestId('chombo-verdict')).not.toBeInTheDocument();
+  expect(screen.queryByTestId('chombo-claim-details')).not.toBeInTheDocument();
   act(() => jest.advanceTimersByTime(1));
   expect(screen.getByTestId('chombo-verdict')).toBeVisible();
 });
@@ -72,18 +75,21 @@ it.each([
   ['last-tanzen', '最後タンツェン'],
 ] as const)('指摘の正誤によらず%sの指摘者・対象者・種類を示す', (violationType, label) => {
   render(<ChomboConfirmation {...defaults} canConfirm={false} settlement={{ ...settlement, kind: 'chombo-incorrect', chomboReport: { ...settlement.chomboReport!, violationType } }} />);
-  expect(screen.getByTestId('chombo-claim-details')).toHaveTextContent(`あかりが、ひかるの「${label}」を指摘しました。`);
+  expect(screen.getByTestId('chombo-claim-violation')).toHaveTextContent(label);
+  expect(screen.queryByTestId('chombo-claim-details')).not.toBeInTheDocument();
   act(() => jest.advanceTimersByTime(CHOMBO_CONFIRMATION_DELAY_MS));
   expect(screen.getByTestId('chombo-claim-details')).toHaveTextContent(`あかりが、ひかるの「${label}」を指摘しました。`);
 });
 it('参加者が見つからない時は別の席の名前を使わない', () => {
   render(<ChomboConfirmation {...defaults} players={[]} />);
+  expect(screen.queryByTestId('chombo-claim-details')).not.toBeInTheDocument();
+  act(() => jest.advanceTimersByTime(CHOMBO_CONFIRMATION_DELAY_MS));
   expect(screen.getByTestId('chombo-claim-details')).toHaveTextContent('不明なプレイヤーが、不明なプレイヤーの「ネグリ忘れ」を指摘しました。');
 });
 
 it('指摘後に席の表示名が変わっても指摘時点の名前を保持する', () => {
   render(<ChomboConfirmation {...defaults} players={players.map(player => ({ ...player, name: 'COM' }))} settlement={{ ...settlement, chomboReport: { ...settlement.chomboReport!, reporterName: 'あかり', violatorName: 'ひかる' } }} />);
-  expect(screen.getByTestId('chombo-claim-details')).toHaveTextContent('あかりが、ひかるの「ネグリ忘れ」を指摘しました。');
+  expect(screen.queryByTestId('chombo-claim-details')).not.toBeInTheDocument();
   act(() => jest.advanceTimersByTime(CHOMBO_CONFIRMATION_DELAY_MS));
   expect(screen.getByTestId('chombo-claim-details')).toHaveTextContent('あかりが、ひかるの「ネグリ忘れ」を指摘しました。');
 });

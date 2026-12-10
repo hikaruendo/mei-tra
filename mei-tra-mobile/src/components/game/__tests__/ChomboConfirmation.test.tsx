@@ -16,7 +16,8 @@ it('音の後に全員へ判定を表示し、ホストだけにOKを表示す�
   let tree!: Tree;
   await act(async () => { tree = TestRenderer.create(<ChomboConfirmation {...defaults} />) as unknown as Tree; });
   expect(defaults.onCue).not.toHaveBeenCalled();
-  expect(tree.root.findAllByProps({ testID: 'chombo-claim-details' })[0].props.children).toBe('あかりが、ひかるの「ネグリ忘れ」を指摘しました。');
+  expect(tree.root.findAllByProps({ testID: 'chombo-claim-violation' })[0].props.children).toBe('ネグリ忘れ');
+  expect(tree.root.findAllByProps({ testID: 'chombo-claim-details' })).toHaveLength(0);
   expect(tree.root.findAllByProps({ testID: 'chombo-claim' }).length).toBeGreaterThan(0);
   expect(tree.root.findAllByProps({ testID: 'chombo-verdict' })).toHaveLength(0);
   expect(tree.root.findAllByProps({ testID: 'confirm-round-results' })).toHaveLength(0);
@@ -65,12 +66,13 @@ it('判定を閉じた後もネイティブの終了通知を受け取れる', a
   act(() => tree.unmount());
 });
 
-it('英語でも指摘者・対象者・種類を判定の前後に表示する', async () => {
+it('英語でも演出は種類のみ、判定後に指摘者・対象者を表示する', async () => {
   setLocale('en');
   let tree!: Tree;
   await act(async () => { tree = TestRenderer.create(<ChomboConfirmation {...defaults} />) as unknown as Tree; });
   const details = () => tree.root.findAllByProps({ testID: 'chombo-claim-details' })[0].props.children;
-  expect(details()).toBe('あかり reported ひかる for Negri forget.');
+  expect(tree.root.findAllByProps({ testID: 'chombo-claim-violation' })[0].props.children).toBe('Negri forget');
+  expect(tree.root.findAllByProps({ testID: 'chombo-claim-details' })).toHaveLength(0);
   await act(async () => jest.advanceTimersByTime(CHOMBO_CONFIRMATION_DELAY_MS));
   expect(details()).toBe('あかり reported ひかる for Negri forget.');
   act(() => tree.unmount());

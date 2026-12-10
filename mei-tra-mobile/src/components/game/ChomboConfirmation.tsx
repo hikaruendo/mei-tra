@@ -69,8 +69,7 @@ export function ChomboConfirmation({
                     <Text style={styles.overline} accessibilityElementsHidden importantForAccessibility="no">CHOMBO</Text>
                     <Text style={styles.seal} accessibilityElementsHidden importantForAccessibility="no">!</Text>
                     <Text style={styles.claimTitle}>{t('board.result.claimTitle')}</Text>
-                    {claimDetails ? <Text style={styles.claimDetails} testID="chombo-claim-details">{claimDetails}</Text> : null}
-                    <Text style={styles.claimHint}>{t('board.result.claimHint')}</Text>
+                    {claim ? <Text style={styles.claimDetails} testID="chombo-claim-violation">{t(`chomboReport.${claim.violationLabelKey}`)}</Text> : null}
                   </View>
                 ) : (
                   <View style={styles.ruling}>
@@ -100,7 +99,6 @@ const styles = StyleSheet.create({
   overline: { color: colors.gold, fontSize: 11, fontWeight: '800', letterSpacing: 3 },
   seal: { color: colors.gold, fontSize: 62, fontWeight: '800', lineHeight: 78, textAlign: 'center' },
   claimTitle: { color: colors.gold, fontSize: 23, fontWeight: '800', textAlign: 'center' },
-  claimHint: { color: colors.textMuted, fontSize: 15, textAlign: 'center' },
   ruling: { gap: 12 },
   claimDetails: { color: colors.text, fontSize: 16, lineHeight: 24, textAlign: 'center', flexShrink: 1 },
   waiting: { color: colors.textMuted, fontSize: 14, textAlign: 'center' },

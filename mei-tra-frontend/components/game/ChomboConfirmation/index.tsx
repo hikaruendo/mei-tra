@@ -57,8 +57,7 @@ export function ChomboConfirmation({ scope, phase, settlement, teamNames, player
             <span className={styles.overline} aria-hidden="true">CHOMBO</span>
             <span className={styles.seal} aria-hidden="true">!</span>
             <h2 className={styles.claimTitle}>{t('roundResult.claimTitle')}</h2>
-            {claimDetails ? <p className={styles.claimDetails} data-testid="chombo-claim-details">{claimDetails}</p> : null}
-            <p className={styles.claimHint}>{t('roundResult.claimHint')}</p>
+            {claim ? <p className={styles.claimDetails} data-testid="chombo-claim-violation">{tChombo(claim.violationLabelKey)}</p> : null}
           </div>
         ) : (
           <div className={styles.ruling}>
