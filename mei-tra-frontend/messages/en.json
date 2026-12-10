@@ -398,7 +398,9 @@
       "pendingScoreLine": "{team} receives {gain} points after confirmation",
       "confirmationNotice": "The host presses OK to apply the points and continue.",
       "claimTitle": "Chombo claim!",
-      "claimHint": "Is the claim correct?"
+      "claimHint": "Is the claim correct?",
+      "claimDetails": "{reporter} reported {target} for {violation}.",
+      "unknownPlayer": "Unknown player"
     },
     "continueNextRound": "Next round",
     "waitingForRoundHost": "Waiting for the host to confirm",

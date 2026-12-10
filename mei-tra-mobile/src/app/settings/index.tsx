@@ -105,9 +105,6 @@ export default function SettingsScreen() {
           </View>
           <Text style={styles.statsExplanation}>{t('settings.cumulativeExplanation')}</Text>
         </> : <Text style={styles.statsExplanation}>{t('settings.cumulativeUnavailable')}</Text>}
-      </SettingsCard>
-
-      <SettingsCard title={t('settings.settingsAndSupport')}>
         <SettingsLinkRow
           description={t('settings.historyMenuHint')}
           label={t('settings.gameHistory')}
@@ -118,14 +115,13 @@ export default function SettingsScreen() {
           label={t('leaderboard.title')}
           onPress={() => router.push('/leaderboard')}
         />
+      </SettingsCard>
+
+      <SettingsCard title={t('settings.settingsAndSupport')}>
         <SettingsLinkRow
           description={t('settings.preferencesHint')}
           label={t('settings.preferences')}
           onPress={() => router.push('/settings/preferences')}
-        />
-        <SettingsLinkRow
-          label={t('settings.language')}
-          onPress={() => router.push('/settings/language')}
         />
         <SettingsLinkRow
           description={t('settings.helpHint')}
@@ -137,8 +133,8 @@ export default function SettingsScreen() {
           label={t('settings.accountManagement')}
           onPress={() => router.push('/settings/account')}
         />
-        <SupportAdminLink />
       </SettingsCard>
+      <SupportAdminLink />
     </SettingsScaffold>
   );
 }

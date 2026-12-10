@@ -11,6 +11,7 @@ import { Screen } from '@/components/ui/Screen';
 import { CardDesignSettings } from '@/components/settings/CardDesignSettings';
 import { DefaultVictoryPointsSettings } from '@/components/settings/DefaultVictoryPointsSettings';
 import { FontSizeSettings } from '@/components/settings/FontSizeSettings';
+import { LanguageSettings } from '@/components/settings/LanguageSettings';
 import { HandSortSettings } from '@/components/settings/HandSortSettings';
 import { useAuth } from '@/context/AuthContext';
 import { useLocale } from '@/context/LocaleContext';
@@ -19,7 +20,7 @@ import { updateProfile } from '@/lib/profile-api';
 import { colors } from '@/theme/colors';
 
 export default function PreferencesSettingsScreen() {
-  useLocale();
+  const { locale } = useLocale();
   const router = useRouter();
   const { user, loading, getAccessToken, refreshProfile } = useAuth();
   const [savingAnimation, setSavingAnimation] = useState(false);
@@ -96,9 +97,11 @@ export default function PreferencesSettingsScreen() {
 
   return (
     <SettingsScaffold
+      key={locale}
       onBack={() => router.replace('/settings')}
       title={t('settings.preferences')}
     >
+      <LanguageSettings />
       <DefaultVictoryPointsSettings />
       <FontSizeSettings />
       <CardDesignSettings />

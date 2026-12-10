@@ -7,7 +7,7 @@ import ProfileSettingsScreen from '../settings/profile';
 import PreferencesSettingsScreen from '../settings/preferences';
 import LanguageSettingsScreen from '../settings/language';
 import AccountSettingsScreen from '../settings/account';
-import { SettingsLinkRow } from '@/components/settings/SettingsScaffold';
+import { SettingsCard, SettingsLinkRow } from '@/components/settings/SettingsScaffold';
 import { GameLogNotice } from '@/components/settings/GameLogNotice';
 import { t } from '@/i18n';
 
@@ -45,7 +45,8 @@ jest.mock('@/components/settings/CardDesignSettings', () => ({ CardDesignSetting
 jest.mock('@/components/settings/HandSortSettings', () => ({ HandSortSettings: () => <MockView testID="hand-settings" /> }));
 jest.mock('@/components/settings/GameLogLearningSettings', () => ({ GameLogLearningSettings: () => <MockView testID="learning-settings" /> }));
 
-type Node = { type: unknown; props: {
+type Node = { type: unknown; findAllByType: (type: unknown) => Node[]; props: {
+  title: string;
   label: string;
   onPress: () => void;
   onValueChange: (value: boolean) => void;
@@ -68,15 +69,28 @@ const render = async (element: React.ReactElement) => {
   await act(async () => { renderer = TestRenderer.create(element) as unknown as typeof renderer; });
 };
 
-it('provides separate game and language entries', async () => {
+it('separates records from the three settings entries', async () => {
   await render(<SettingsScreen />);
-  const links = renderer.root.findAllByType(SettingsLinkRow);
-  for (const [key, route] of [['preferences', '/settings/preferences'], ['language', '/settings/language']]) {
-    const link = links.find((node) => node.props.label === t(`settings.${key}`));
-    expect(link).toBeDefined();
-    act(() => link!.props.onPress());
-    expect(mockPush).toHaveBeenLastCalledWith(route);
+  const cards = renderer.root.findAllByType(SettingsCard);
+  const settings = cards.find((node) => node.props.title === t('settings.settingsAndSupport'))!;
+  const settingsLinks = settings.findAllByType(SettingsLinkRow);
+  expect(settingsLinks.map((node) => node.props.label)).toEqual([
+    t('settings.preferences'), t('settings.help'), t('settings.accountManagement'),
+  ]);
+  const records = cards.find((node) => node.props.title === t('settings.cumulativeTitle'))!;
+  const recordLinks = records.findAllByType(SettingsLinkRow);
+  expect(recordLinks.map((node) => node.props.label)).toEqual([t('settings.gameHistory'), t('leaderboard.title')]);
+  const routes = ['/settings/preferences', '/settings/help', '/settings/account', '/game-history', '/leaderboard'];
+  for (const [index, link] of [...settingsLinks, ...recordLinks].entries()) {
+    act(() => link.props.onPress());
+    expect(mockPush).toHaveBeenLastCalledWith(routes[index]);
   }
+  expect(settingsLinks.some((node) => node.props.label === t('settings.language'))).toBe(false);
+});
+
+it('redirects the language route to the game settings', async () => {
+  await render(<LanguageSettingsScreen />);
+  expect(renderer.root.findAllByProps({ href: '/settings/preferences' }).length).toBeGreaterThan(0);
 });
 
 it('keeps game and data-sharing controls out of profile editing', async () => {
@@ -99,11 +113,11 @@ it('groups display and hand settings with effects while preserving the profile w
   await act(async () => switches[1].props.onValueChange(false));
   expect(mockUpdate).toHaveBeenLastCalledWith('viewer', 'token', { preferences: { sound: false } });
   expect(mockRefresh).toHaveBeenCalledTimes(2);
-  expect(renderer.root.findAllByProps({ accessibilityRole: 'radio' })).toHaveLength(0);
+  expect(renderer.root.findAllByProps({ accessibilityRole: 'radio' }).filter((node) => typeof node.type === 'string')).toHaveLength(3);
 });
 
 it('changes language through the existing device preference without updating the profile', async () => {
-  await render(<LanguageSettingsScreen />);
+  await render(<PreferencesSettingsScreen />);
   const options = renderer.root.findAllByProps({ accessibilityRole: 'radio' }).filter((node) => typeof node.type === 'string');
   expect(options).toHaveLength(3);
   expect(options.map((option) => option.props.accessibilityState.checked)).toEqual([false, true, false]);
@@ -127,7 +141,7 @@ it('links the game-log notice directly to the data-sharing controls', async () =
   expect(mockPush).toHaveBeenCalledWith('/settings/account');
 });
 
-it.each([ProfileSettingsScreen, PreferencesSettingsScreen, LanguageSettingsScreen, AccountSettingsScreen])(
+it.each([ProfileSettingsScreen, PreferencesSettingsScreen, AccountSettingsScreen])(
   'does not expose settings controls when signed out', async (Screen) => {
     mockUser = null;
     await render(<Screen />);
