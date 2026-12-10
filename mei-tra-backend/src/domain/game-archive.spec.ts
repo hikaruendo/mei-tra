@@ -1,4 +1,6 @@
 import { gunzipSync } from 'zlib';
+import type { RoundSettlement } from '@contracts/game';
+import { asSeatId } from '../types/identity.types';
 import {
   archiveHash,
   buildArchiveChunk,
@@ -54,6 +56,83 @@ describe('private game archive format', () => {
     expect(result.valid).toBe(false);
     expect(result.missing).toEqual([2]);
   });
+  describe.each(['chombo-correct', 'chombo-incorrect'] as const)(
+    '%s',
+    (kind) => {
+      it.each([
+        'negri-forget',
+        'wrong-suit',
+        'four-jack',
+        'last-tanzen',
+      ] as const)(
+        'archives %s without names or raw seat IDs',
+        (violationType) => {
+          const payload = archiveFixture();
+          const state = payload.frames[0].action_data.state!;
+          const [reporter, violator] = payload.frames[0].action_data.roster!;
+          const settlement: RoundSettlement = {
+            kind,
+            roundNumber: 1,
+            awardedTeam: 1,
+            pointsAwarded: 5,
+            scorePending: true,
+            chomboReport: {
+              reporterSeatId: asSeatId(reporter.seatId),
+              violatorSeatId: asSeatId(violator.seatId),
+              violationType,
+              reporterName: '非公開の指摘者',
+              violatorName: '非公開の対象者',
+            },
+          };
+          state.game_phase = 'round-end';
+          state.state_data = {
+            ...(state.state_data as object),
+            roundSettlement: settlement,
+          };
+          const confirmed = structuredClone(payload.frames[0]);
+          confirmed.sequence_no = 2;
+          confirmed.action_data.state!.version = 1;
+          confirmed.action_data.state!.state_data = {
+            ...(state.state_data as object),
+            roundSettlement: { ...settlement, scorePending: false },
+          };
+          payload.frames.push(confirmed);
+          payload.match.pending_to_seq = 2;
+
+          const result = buildArchiveChunk(payload);
+          const text = gunzipSync(result.body).toString();
+          const chunk = JSON.parse(text) as {
+            records: {
+              snapshot: {
+                state_data: { roundSettlement: { chomboReport: unknown } };
+              };
+              delta: {
+                state_data: { roundSettlement: { chomboReport: unknown } };
+              };
+            }[];
+          };
+          const expected = {
+            reporterSeatId: 'seat:0',
+            violatorSeatId: 'seat:1',
+            violationType,
+          };
+          expect(result.valid).toBe(true);
+          expect(result.missing).toEqual([]);
+          expect(
+            chunk.records[0].snapshot.state_data.roundSettlement.chomboReport,
+          ).toEqual(expected);
+          expect(
+            chunk.records[1].delta.state_data.roundSettlement.chomboReport,
+          ).toEqual(expected);
+          expect(text).not.toContain('reporterName');
+          expect(text).not.toContain('violatorName');
+          expect(text).not.toContain('非公開');
+          expect(text).not.toContain(reporter.seatId);
+          expect(text).not.toContain(violator.seatId);
+        },
+      );
+    },
+  );
   it('validates redeal hands when a new archive chunk starts in bidding', () => {
     const p = archiveFixture();
     p.match.archived_through_seq = 1;
