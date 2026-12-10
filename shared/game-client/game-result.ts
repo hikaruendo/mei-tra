@@ -31,6 +31,11 @@ export interface GameResultSnapshot {
   teamNames?: TeamNames;
 }
 
+/** 敗北の演出は敗者、それ以外の演出は勝者のチームを表示する。 */
+export const getGameResultRevealTeam = (
+  result: GameResultSnapshot,
+): GameResultTeam => result.teams[result.viewerRole === "loser" ? 1 : 0];
+
 export const resolveWinningTeam = (
   payload: Pick<GameOverPayload, "winner" | "winningTeam">,
 ): Team | null => {

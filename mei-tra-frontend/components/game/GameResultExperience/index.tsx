@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { GameResultSnapshot } from "@meitra/game-client/game-result";
-import { GAME_RESULT_REVEAL_MS } from "@meitra/game-client/game-result";
+import { GAME_RESULT_REVEAL_MS, getGameResultRevealTeam } from "@meitra/game-client/game-result";
 import { getTeamDisplayName } from "@/lib/utils/teamLabels";
 import { GuestUpgradePrompt } from "@/components/auth/GuestUpgradePrompt";
 import styles from "./GameResultExperience.module.scss";
@@ -65,6 +65,7 @@ export function GameResultExperience({
       gameT(fallbackTeam === 0 ? "teamRed" : "teamBlack"),
     );
   const winnerName = teamName(winner.team);
+  const revealName = teamName(getGameResultRevealTeam(result).team);
 
   useEffect(() => {
     const reduced = window.matchMedia(
@@ -169,7 +170,7 @@ export function GameResultExperience({
         <div className={styles.revealCard}>
           <span className={styles.crownSuit}>♠</span>
           <h1>{headline}</h1>
-          <p>{winnerName}</p>
+          <p>{revealName}</p>
           <small>{t("tapToSkip")}</small>
         </div>
       ) : (
