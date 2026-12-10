@@ -784,7 +784,7 @@ export function GameBoard({
             testID="full-width-hand"
             onLayout={(event) => setHandAreaWidth(event.nativeEvent.layout.width)}
           >
-            <View style={[styles.handInstructionRow, !isProMode && game.gamePhase === 'play' && styles.actionInstructionRow]}>
+            <View style={[styles.handInstructionRow, !isProMode && game.gamePhase === 'play' && styles.compactInstructionRow]}>
               {game.gamePhase === 'blow' ? selfPlayerInfo : null}
               {game.gamePhase === 'play' && (game.isSpectator || mustSelectNegri || !isMyTurn) && !(!isProMode && selectedCard) ? (
                 <Text style={styles.instruction} numberOfLines={2}>
@@ -832,35 +832,38 @@ export function GameBoard({
               selectedCard={selectedCard}
             />
 
-            {!isProMode && game.gamePhase === 'play' && selectedCard ? (
-              <View {...protectSelectionActions} style={styles.selectedActions} testID="selected-card-actions">
-                {/* Cancel sits left, confirm right — the destructive/back action
-                    on the outside, the primary action under the thumb. */}
-                <Button
-                  hitSlop={4}
-                  disabled={actionsDisabled || Boolean(pendingAction)}
-                  onPress={() => {
-                    onCancel();
-                    setSelectedCard(null);
-                  }}
-                  style={styles.actionButton}
-                  variant="secondary"
-                >
-                  {t('common.cancel')}
-                </Button>
-                <Button
-                  hitSlop={4}
-                  disabled={
-                    actionsDisabled ||
-                    !selectedPlayable ||
-                    Boolean(pendingAction)
-                  }
-                  loading={pendingAction === 'card' || pendingAction === 'negri'}
-                  onPress={confirmSelected}
-                  style={styles.actionButton}
-                >
-                  {mustSelectNegri ? t('board.setNegri') : t('board.play')}
-                </Button>
+            {!isProMode && game.gamePhase === 'play' && !game.isSpectator ? (
+              <View style={styles.selectionActionSlot} testID="hand-action-slot">
+                {selectedCard ? (
+                  <View {...protectSelectionActions} style={styles.selectedActions} testID="selected-card-actions">
+                    {/* キャンセルを左、確定を右に配置する。 */}
+                    <Button
+                      hitSlop={4}
+                      disabled={actionsDisabled || Boolean(pendingAction)}
+                      onPress={() => {
+                        onCancel();
+                        setSelectedCard(null);
+                      }}
+                      style={styles.actionButton}
+                      variant="secondary"
+                    >
+                      {t('common.cancel')}
+                    </Button>
+                    <Button
+                      hitSlop={4}
+                      disabled={
+                        actionsDisabled ||
+                        !selectedPlayable ||
+                        Boolean(pendingAction)
+                      }
+                      loading={pendingAction === 'card' || pendingAction === 'negri'}
+                      onPress={confirmSelected}
+                      style={styles.actionButton}
+                    >
+                      {mustSelectNegri ? t('board.setNegri') : t('board.play')}
+                    </Button>
+                  </View>
+                ) : null}
               </View>
             ) : null}
           </View>
@@ -1326,8 +1329,8 @@ const styles = StyleSheet.create({
     gap: 8,
     minHeight: 28,
   },
-  actionInstructionRow: {
-    minHeight: 44,
+  compactInstructionRow: {
+    minHeight: 0,
   },
   selfSpecialCards: {
     marginLeft: 'auto',
@@ -1379,12 +1382,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.goldSubtle,
   },
   selectedActions: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
     flexDirection: 'row',
     gap: 10,
+  },
+  selectionActionSlot: {
+    minHeight: 44,
   },
   actionButton: {
     flex: 1,

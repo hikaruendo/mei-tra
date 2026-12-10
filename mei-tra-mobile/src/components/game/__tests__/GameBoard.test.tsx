@@ -1242,6 +1242,22 @@ describe('GameBoard repeated tap play', () => {
     return { ...handlers, renderer, fan, tap, update };
   };
 
+  it('keeps the normal-mode action slot available after cancelling and omits it in pro and spectator views', async () => {
+    const board = await mount();
+    expect(board.renderer.root.findAllByProps({ testID: 'hand-action-slot' }).length).toBeGreaterThan(0);
+    expect(board.renderer.root.findAllByProps({ testID: 'selected-card-actions' })).toHaveLength(0);
+    await board.tap('S-3');
+    expect(board.renderer.root.findAllByProps({ testID: 'selected-card-actions' }).length).toBeGreaterThan(0);
+    await act(async () => board.renderer.root.findAllByProps({ variant: 'secondary' })[0].props.onPress?.());
+    expect(board.renderer.root.findAllByProps({ testID: 'selected-card-actions' })).toHaveLength(0);
+    expect(board.renderer.root.findAllByProps({ testID: 'hand-action-slot' }).length).toBeGreaterThan(0);
+    await board.update({ game: { ...game, gameMode: 'pro' } });
+    expect(board.renderer.root.findAllByProps({ testID: 'hand-action-slot' })).toHaveLength(0);
+    await board.update({ game: { ...game, isSpectator: true } });
+    expect(board.renderer.root.findAllByProps({ testID: 'hand-action-slot' })).toHaveLength(0);
+    await act(async () => board.renderer.unmount());
+  });
+
   it('keeps chat available in the iOS and Android game menus', async () => {
     const originalPlatform = Platform.OS;
     try {
