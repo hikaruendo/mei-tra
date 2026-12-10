@@ -19,36 +19,39 @@ interface PlayerIdentityProps extends PropsWithChildren {
 /** 自席・相手席で画像とプレイヤー情報の配置を揃える。 */
 export function PlayerIdentity({ player, avatarSize, teamNames, teamFieldCounts, children }: PlayerIdentityProps) {
   return (
-    <View style={styles.row} testID={`player-identity-${player.seatId}`}>
-      <PlayerAvatar player={player} size={avatarSize} />
-      <View style={styles.details}>
-        <Text
-          ellipsizeMode="tail"
-          numberOfLines={1}
-          style={styles.name}
-          testID={`player-name-${player.seatId}`}
-        >
-          {player.name}
-        </Text>
-        <View style={styles.teamMeta}>
-          <View style={[styles.teamBadge, { borderColor: teamColors[player.team] }]}>
-            <Text numberOfLines={1} style={[styles.teamBadgeText, { color: teamColors[player.team] }]}>
-              {getTeamDisplayName(player.team, teamNames)}
-            </Text>
+    <View style={styles.container} testID={`player-identity-${player.seatId}`}>
+      <View style={styles.row} testID={`player-info-row-${player.seatId}`}>
+        <PlayerAvatar player={player} size={avatarSize} />
+        <View style={styles.details}>
+          <View style={styles.teamMeta}>
+            <View style={[styles.teamBadge, { borderColor: teamColors[player.team] }]}>
+              <Text numberOfLines={1} style={[styles.teamBadgeText, { color: teamColors[player.team] }]}>
+                {getTeamDisplayName(player.team, teamNames)}
+              </Text>
+            </View>
+            {teamFieldCounts ? (
+              <Text numberOfLines={1} style={styles.fieldCount}>
+                {t('seat.fieldsWonShort', { count: teamFieldCounts[player.team] ?? 0 })}
+              </Text>
+            ) : null}
           </View>
-          {teamFieldCounts ? (
-            <Text numberOfLines={1} style={styles.fieldCount}>
-              {t('seat.fieldsWonShort', { count: teamFieldCounts[player.team] ?? 0 })}
-            </Text>
-          ) : null}
+          {children}
         </View>
-        {children}
       </View>
+      <Text
+        ellipsizeMode="tail"
+        numberOfLines={1}
+        style={styles.name}
+        testID={`player-name-${player.seatId}`}
+      >
+        {player.name}
+      </Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  container: { width: '100%', gap: 2 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 2, width: '100%' },
   details: { flex: 1, minWidth: 0, gap: 2 },
   name: { alignSelf: 'stretch', minWidth: 0, color: colors.text, fontSize: 10, fontWeight: '700', textAlign: 'center' },
