@@ -24,6 +24,7 @@ export interface UserProfile {
 }
 
 export interface UserPreferences {
+  defaultPointsToWin?: number;
   /** Omitted profiles default to enabled; not an affirmative consent record. */
   gameLogLearningEnabled?: boolean;
   notifications: boolean;

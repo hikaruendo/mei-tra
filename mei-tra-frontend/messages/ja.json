@@ -358,7 +358,8 @@
     "editTeamNames": "編集",
     "teamRedName": "赤",
     "teamBlackName": "黒",
-    "saveTeamNames": "保存"
+    "saveTeamNames": "保存",
+    "invalidVictoryPoints": "勝利点数は1〜999の整数で入力してください。"
   },
   "game": {
     "initializing": "ゲームを初期化中...",
@@ -677,7 +678,8 @@
     "invalidTeamForSeat": "座席 {seatId} のチーム指定が不正です",
     "seatNotFound": "座席 {seatId} が見つかりません",
     "youMustPlayACardOfSuit": "{suit} のカードを出してください",
-    "youMustPlayTheJokerSinceYouHaveNoSuitCards": "{suit} のカードがないため、ジョーカーを出してください"
+    "youMustPlayTheJokerSinceYouHaveNoSuitCards": "{suit} のカードがないため、ジョーカーを出してください",
+    "invalidVictoryPoints": "勝利点数は1〜999の整数で入力してください。"
   },
   "gameHistoryDock": {
     "title": "対局ログ",
@@ -1119,7 +1121,10 @@
     "avatarGuestBlocked": "アバターの設定にはアカウント登録が必要です。",
     "statsExplanation": "COM戦を含む、終了した対局を両モード合算で集計します。対局終了時の所属チームが勝てば1勝です。勝率＝勝利数÷対局数×100。総スコアは各対局で所属チームが得た最終得点の合計です。",
     "gameLogLearning": "COMの学習用に対局データを提供する",
-    "gameLogLearningHint": "対局ログを非公開で保存します。学習用データに名前やメールアドレスは含めません。標準ではONです。OFFにすると、過去の未学習データも学習対象から外れます。"
+    "gameLogLearningHint": "対局ログを非公開で保存します。学習用データに名前やメールアドレスは含めません。標準ではONです。OFFにすると、過去の未学習データも学習対象から外れます。",
+    "defaultVictoryPoints": "部屋作成時の勝利点数",
+    "defaultVictoryPointsHint": "新しく作る部屋の初期値です。1〜999点で設定できます。",
+    "invalidVictoryPoints": "勝利点数は1〜999の整数で入力してください。"
   },
   "terms": {
     "title": "利用規約",

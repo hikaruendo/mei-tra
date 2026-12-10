@@ -5,6 +5,7 @@ import { HandSortContext } from './HandSortContext';
 import { CardDesignContext } from '@/context/CardDesignContext';
 import { normalizeCardDesign } from '@meitra/game-client/card-art';
 import type { Session, User } from '@supabase/supabase-js';
+import type { UserProfileDto } from '@meitra/contracts/profile';
 import { makeRedirectUri } from 'expo-auth-session';
 import * as WebBrowser from 'expo-web-browser';
 import {
@@ -74,7 +75,7 @@ interface AuthContextValue {
   signOut: () => Promise<void>;
   deleteAccount: () => Promise<{ error: AccountDeletionError | null }>;
   getAccessToken: () => Promise<string | null>;
-  refreshProfile: () => Promise<void>;
+  refreshProfile: (savedProfile?: UserProfileDto) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -84,6 +85,7 @@ const mapProfile = (
 ): MobileUserProfile => {
   return {
     cardDesign: normalizeCardDesign(record.preferences.cardDesign),
+    defaultPointsToWin: record.preferences.defaultPointsToWin,
     fontSize: record.preferences.fontSize,
     gameLogLearningEnabled: record.preferences.gameLogLearningEnabled !== false,
     handSortDirection: normalizeHandSortDirection(record.preferences.handSortDirection),
@@ -110,6 +112,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const [loading, setLoading] = useState(true);
   const mountedRef = useRef(true);
   const profileRequestRef = useRef(0);
+  const authenticatedUserIdRef = useRef<string | null>(null);
 
   const loadProfile = useCallback(async (authUser: User) => {
     const requestId = ++profileRequestRef.current;
@@ -153,6 +156,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
           console.warn('[Auth] Failed to restore session:', error.message);
         }
 
+        authenticatedUserIdRef.current = data.session?.user.id ?? null;
         setSession(data.session);
         if (data.session?.user) {
           setUser({
@@ -170,6 +174,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       .catch((error: unknown) => {
         if (!active) return;
         console.warn('[Auth] Failed to restore session:', error);
+        authenticatedUserIdRef.current = null;
         setSession(null);
         setUser(null);
         setLoading(false);
@@ -178,6 +183,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      authenticatedUserIdRef.current = nextSession?.user.id ?? null;
       setSession(nextSession);
 
       if (nextSession?.user) {
@@ -200,6 +206,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     return () => {
       active = false;
       mountedRef.current = false;
+      authenticatedUserIdRef.current = null;
       profileRequestRef.current += 1;
       subscription.unsubscribe();
     };
@@ -352,6 +359,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       });
     } finally {
       profileRequestRef.current += 1;
+      authenticatedUserIdRef.current = null;
       setSession(null);
       setUser(null);
     }
@@ -376,6 +384,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
         clearLocalSession: clearLocalAuthSession,
       });
       profileRequestRef.current += 1;
+      authenticatedUserIdRef.current = null;
       setSession(null);
       setUser(null);
       return { error: null };
@@ -390,7 +399,16 @@ export function AuthProvider({ children }: PropsWithChildren) {
     }
   }, [getAccessToken, user]);
 
-  const refreshProfile = useCallback(async () => {
+  const refreshProfile = useCallback(async (savedProfile?: UserProfileDto) => {
+    if (savedProfile) {
+      if (!mountedRef.current || savedProfile.id !== authenticatedUserIdRef.current) return;
+      // 保存前に開始した取得結果で、保存済みのプロフィールを上書きしない。
+      profileRequestRef.current += 1;
+      setUser((current) => current?.id === savedProfile.id
+        ? { ...current, profile: mapProfile(savedProfile) }
+        : current);
+      return;
+    }
     const { data } = await supabase.auth.getUser();
     if (data?.user) {
       await loadProfile(data.user);

@@ -7,6 +7,7 @@
  * message on the server and it lands here as unknown, so keep the two in step.
  */
 const SERVER_ERROR_KEYS = new Map<string, string>([
+  ["Invalid victory points", 'invalidVictoryPoints'],
   ["Authentication failed", 'authenticationFailed'],
   ["Authentication required", 'authenticationRequired'],
   ["Account deletion is in progress. Please finish deleting this account before continuing.", 'accountDeletionIsInProgressPleaseFinishDeleting'],

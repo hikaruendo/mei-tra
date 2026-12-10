@@ -523,6 +523,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       sound: partial.sound ?? user.profile?.preferences?.sound,
     });
 
+    // テーマ・文字サイズの保存で、部屋作成の初期値を上書きしない。
+    delete nextPreferences.defaultPointsToWin;
+
     try {
       await updateUserProfileViaApi(user.id, accessToken, {
         preferences: nextPreferences,

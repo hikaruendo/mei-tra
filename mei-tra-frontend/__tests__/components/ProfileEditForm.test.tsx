@@ -4,8 +4,9 @@ import type { UserProfile } from '@/types/user.types';
 
 const updateMock = jest.fn();
 const refreshMock = jest.fn();
+let mockIsGuest = true;
 jest.mock('@/hooks/useAuth', () => ({ useAuth: () => ({
-  user: { id: 'viewer', isAnonymous: true },
+  user: { id: 'viewer', isAnonymous: mockIsGuest },
   getAccessToken: async () => 'test-token',
   refreshUserProfile: refreshMock,
 }) }));
@@ -23,7 +24,7 @@ const profile: UserProfile = {
   preferences: { gameLogLearningEnabled: true, notifications: true, sound: false, theme: 'dark', fontSize: 'large', startPlayerAnimation: false, handSortDirection: 'strong-right' },
 };
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => { jest.clearAllMocks(); mockIsGuest = true; });
 
 it('saves the chosen design with the existing settings and restores it on reopen', async () => {
   const updated = { ...profile, preferences: { ...profile.preferences, cardDesign: 'densho' as const } };
@@ -69,4 +70,20 @@ it('saves and restores hand order without losing the other profile settings', as
   expect(updateMock).toHaveBeenCalledWith('viewer', 'test-token', expect.objectContaining({ preferences: { ...updated.preferences, fontSize: 'xlarge' } }));
   rerender(<ProfileEditForm key="reopen-sort" profile={updated} onSave={onSave} onCancel={jest.fn()} />);
   expect(screen.getByRole('radio', { name: 'handSortDirection_strong-left' })).toBeChecked();
+});
+
+it('登録済みアカウントはゲーム設定からデフォルト点数を保存できる', async () => {
+  mockIsGuest = false; updateMock.mockResolvedValue(profile);
+  render(<ProfileEditForm profile={profile} onSave={jest.fn()} onCancel={jest.fn()} />);
+  fireEvent.change(screen.getByLabelText('defaultVictoryPoints'), { target: { value: '20' } });
+  fireEvent.click(screen.getByRole('button', { name: 'save' }));
+  await waitFor(() => expect(updateMock).toHaveBeenCalledWith('viewer', 'test-token', expect.objectContaining({ preferences: expect.objectContaining({ defaultPointsToWin: 20 }) })));
+});
+it('ゲストは点数の設定を送信せず、ほかのプロフィールは更新できる', async () => {
+  updateMock.mockResolvedValue(profile);
+  render(<ProfileEditForm profile={profile} onSave={jest.fn()} onCancel={jest.fn()} />);
+  expect(screen.queryByLabelText('defaultVictoryPoints')).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'save' }));
+  await waitFor(() => expect(updateMock).toHaveBeenCalled());
+  expect(JSON.parse(JSON.stringify(updateMock.mock.calls[0][2])).preferences).not.toHaveProperty('defaultPointsToWin');
 });

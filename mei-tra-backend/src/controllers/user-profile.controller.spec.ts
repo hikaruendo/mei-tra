@@ -46,6 +46,64 @@ describe('UserProfileController', () => {
       overrides.deleteAccountUseCase ?? { execute: jest.fn() },
     );
 
+  it('登録済みアカウントの勝利点数を保存して返す', async () => {
+    const update = jest.fn().mockResolvedValue({
+      ...currentUser.profile,
+      preferences: {
+        ...currentUser.profile.preferences,
+        defaultPointsToWin: 20,
+      },
+    });
+    const controller = new UserProfileController(
+      { update } as unknown as IUserProfileRepository,
+      {} as IAvatarStorage,
+      { execute: jest.fn() },
+      { execute: jest.fn() },
+    );
+    await expect(
+      controller.updateProfile('user-1', currentUser, {
+        preferences: { defaultPointsToWin: 20 },
+      }),
+    ).resolves.toMatchObject({ preferences: { defaultPointsToWin: 20 } });
+    expect(update).toHaveBeenCalledWith('user-1', {
+      preferences: { defaultPointsToWin: 20 },
+    });
+  });
+  it('ゲストのデフォルト点数は保存しない', async () => {
+    const update = jest.fn();
+    const controller = new UserProfileController(
+      { update } as unknown as IUserProfileRepository,
+      {} as IAvatarStorage,
+      { execute: jest.fn() },
+      { execute: jest.fn() },
+    );
+    await expect(
+      controller.updateProfile(
+        'user-1',
+        { ...currentUser, isAnonymous: true },
+        { preferences: { defaultPointsToWin: 20 } },
+      ),
+    ).rejects.toThrow(ForbiddenException);
+    expect(update).not.toHaveBeenCalled();
+  });
+  it.each([0, 1000, 1.5, null, '20'])(
+    '不正なデフォルト点数 %s は保存しない',
+    async (points) => {
+      const update = jest.fn();
+      const controller = new UserProfileController(
+        { update } as unknown as IUserProfileRepository,
+        {} as IAvatarStorage,
+        { execute: jest.fn() },
+        { execute: jest.fn() },
+      );
+      await expect(
+        controller.updateProfile('user-1', currentUser, {
+          preferences: { defaultPointsToWin: points as number },
+        }),
+      ).rejects.toMatchObject({ status: 400 });
+      expect(update).not.toHaveBeenCalled();
+    },
+  );
   it('persists and returns the requested card design', async () => {
     const update = jest.fn().mockResolvedValue({
       ...currentUser.profile,

@@ -1,5 +1,6 @@
 'use client';
 
+import { defaultPointsToWin, parsePointsToWinInput } from '@meitra/game-client/room-preferences';
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { UserProfile, UserPreferences } from '@/types/user.types';
@@ -52,6 +53,8 @@ export function ProfileEditForm({ profile, onSave, onCancel, focusGameLogLearnin
     displayName: profile.displayName,
     preferences: normalizeUserPreferences(profile.preferences),
   });
+
+  const [defaultPointsInput, setDefaultPointsInput] = useState(String(defaultPointsToWin(profile.preferences.defaultPointsToWin)));
 
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
@@ -168,7 +171,10 @@ export function ProfileEditForm({ profile, onSave, onCancel, focusGameLogLearnin
       // existing value unchanged so the update never clears it.
       username: profile.username,
       displayName: formData.displayName,
-      preferences: formData.preferences,
+      preferences: {
+        ...formData.preferences,
+        defaultPointsToWin: isGuest ? undefined : parsePointsToWinInput(defaultPointsInput) ?? undefined,
+      },
     });
   };
 
@@ -181,6 +187,11 @@ export function ProfileEditForm({ profile, onSave, onCancel, focusGameLogLearnin
       // バリデーション
       if (!formData.displayName.trim()) {
         setError(t('enterDisplayName'));
+        return;
+      }
+
+      if (!isGuest && parsePointsToWinInput(defaultPointsInput) === null) {
+        setError(t('invalidVictoryPoints'));
         return;
       }
 
@@ -313,6 +324,16 @@ export function ProfileEditForm({ profile, onSave, onCancel, focusGameLogLearnin
 
       <div className={styles.formSection}>
         <h3 className={styles.sectionTitle}>{t('settings')}</h3>
+        {!isGuest ? (
+          <div className={styles.inputGroup}>
+            <label htmlFor="defaultVictoryPoints" className={styles.label}>{t('defaultVictoryPoints')}</label>
+            <input id="defaultVictoryPoints" type="text" inputMode="numeric" value={defaultPointsInput}
+              disabled={isSaving} onChange={(event) => setDefaultPointsInput(event.target.value)} className={styles.input}
+              aria-describedby="defaultVictoryPointsHint" />
+            <p id="defaultVictoryPointsHint">{t('defaultVictoryPointsHint')}</p>
+          </div>
+        ) : null}
+
 
         <div className={styles.checkboxGroup}>
           <label className={styles.checkboxLabel}>

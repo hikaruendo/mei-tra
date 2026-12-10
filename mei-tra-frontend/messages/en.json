@@ -358,7 +358,8 @@
     "editTeamNames": "Edit",
     "teamRedName": "Red",
     "teamBlackName": "Black",
-    "saveTeamNames": "Save"
+    "saveTeamNames": "Save",
+    "invalidVictoryPoints": "Enter a whole number from 1 to 999 for victory points."
   },
   "game": {
     "initializing": "Initializing game...",
@@ -677,7 +678,8 @@
     "invalidTeamForSeat": "Invalid team for seat {seatId}",
     "seatNotFound": "Seat {seatId} not found",
     "youMustPlayACardOfSuit": "You must play a card of suit {suit}.",
-    "youMustPlayTheJokerSinceYouHaveNoSuitCards": "You must play the Joker since you have no {suit} cards."
+    "youMustPlayTheJokerSinceYouHaveNoSuitCards": "You must play the Joker since you have no {suit} cards.",
+    "invalidVictoryPoints": "Enter a whole number from 1 to 999 for victory points."
   },
   "gameHistoryDock": {
     "title": "Replay Log",
@@ -1119,7 +1121,10 @@
     "avatarGuestBlocked": "Setting an avatar requires a registered account.",
     "statsExplanation": "Completed matches, including COM games, are combined across both modes. A win is counted when your team wins at match end. Win rate = wins ÷ matches × 100. Total score is the sum of your team’s final score in each match.",
     "gameLogLearning": "Provide game data for COM training",
-    "gameLogLearningHint": "Game logs are stored privately. Training data excludes names and email addresses. This setting is on by default. Turning it off also excludes earlier data that has not been used for training."
+    "gameLogLearningHint": "Game logs are stored privately. Training data excludes names and email addresses. This setting is on by default. Turning it off also excludes earlier data that has not been used for training.",
+    "defaultVictoryPoints": "Default victory points",
+    "defaultVictoryPointsHint": "Used for new rooms. Choose a whole number from 1 to 999.",
+    "invalidVictoryPoints": "Enter a whole number from 1 to 999 for victory points."
   },
   "terms": {
     "title": "Terms of Service",

@@ -51,6 +51,7 @@ function mapPreferencesForTransport(
   const mapped: Partial<TransportUserPreferences> = {
     notifications: preferences.notifications,
     sound: preferences.sound,
+    defaultPointsToWin: preferences.defaultPointsToWin,
     fontSize: preferences.fontSize,
     startPlayerAnimation: preferences.startPlayerAnimation,
     cardDesign: preferences.cardDesign,
