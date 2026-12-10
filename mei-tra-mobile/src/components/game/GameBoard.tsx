@@ -555,7 +555,7 @@ export function GameBoard({
         </LiquidGlassSurface>
       </View>
 
-      <BoardContent fitted={game.gamePhase === 'play' || game.gamePhase === 'blow'} dragging={handDragActive}>
+      <BoardContent fitted={game.gamePhase === 'play'} dragging={handDragActive}>
         <View style={styles.topBar}>
           <Text style={styles.phase}>{phaseLabel}</Text>
           {canRevealBrokenHand ? (

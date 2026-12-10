@@ -1477,6 +1477,9 @@ describe('GameBoard large-card layout', () => {
     expect(ancestors(fan)).not.toContain('game-board-scroll');
     if (phase === 'play') {
       expect(ancestors(renderer.root.findByProps({ testID: 'self-player-info' }))).toContain('field-self-info');
+      expect(renderer.root.findByProps({ testID: 'game-board-content' })).toBeDefined();
+    } else {
+      expect(renderer.root.findByProps({ testID: 'game-board-scroll' })).toBeDefined();
     }
     const hand = renderer.root.findByProps({ testID: 'full-width-hand' });
     await act(async () => hand.props.onLayout?.({ nativeEvent: { layout: { width: 320, height: 200 } } }));
