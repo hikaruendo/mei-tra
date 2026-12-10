@@ -1,5 +1,29 @@
-import type { RoundSettlement } from '@meitra/contracts/game';
+import type { ChomboViolationType, RoundSettlement } from '@meitra/contracts/game';
 import timing from './chombo-cue.json';
+
+export const CHOMBO_VIOLATION_LABEL_KEYS = {
+  'negri-forget': 'negriForget',
+  'wrong-suit': 'wrongSuit',
+  'four-jack': 'fourJack',
+  'last-tanzen': 'lastTanzen',
+} as const satisfies Record<ChomboViolationType, string>;
+
+export function getChomboClaim(
+  settlement: RoundSettlement | null | undefined,
+  players: readonly { seatId: string; name: string }[],
+) {
+  if (
+    !settlement ||
+    (settlement.kind !== 'chombo-correct' && settlement.kind !== 'chombo-incorrect') ||
+    !settlement.chomboReport
+  ) return null;
+  const report = settlement.chomboReport;
+  return {
+    reporter: report.reporterName ?? players.find((player) => player.seatId === report.reporterSeatId)?.name,
+    target: report.violatorName ?? players.find((player) => player.seatId === report.violatorSeatId)?.name,
+    violationLabelKey: CHOMBO_VIOLATION_LABEL_KEYS[report.violationType],
+  };
+}
 
 export const CHOMBO_CUE_DELAY_MS = timing.noticeMs;
 export const CHOMBO_FILL_DURATION_MS = timing.fillMs;
