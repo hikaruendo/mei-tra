@@ -41,6 +41,8 @@ describe('チョンボのホスト確認', () => {
           awardedTeam: isCorrect ? 1 : 0,
           pointsAwarded: 5,
           chomboReport: {
+            reporterName: 'Opponent',
+            violatorName: 'Winner',
             reporterSeatId: asSeatId('opponent'),
             violatorSeatId: asSeatId('winner'),
             violationType: 'wrong-suit',
@@ -281,6 +283,8 @@ describe('チョンボ確認の遷移・復元', () => {
       expect(fixture.game.getState().roundSettlement).toMatchObject({
         scorePending: true,
         chomboReport: {
+          reporterName: 'Opponent',
+          violatorName: 'Winner',
           reporterSeatId: 'opponent',
           violatorSeatId: 'winner',
           violationType: 'wrong-suit',

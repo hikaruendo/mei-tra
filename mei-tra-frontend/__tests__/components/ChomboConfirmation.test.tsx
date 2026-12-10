@@ -80,3 +80,10 @@ it('参加者が見つからない時は別の席の名前を使わない', () =
   render(<ChomboConfirmation {...defaults} players={[]} />);
   expect(screen.getByTestId('chombo-claim-details')).toHaveTextContent('不明なプレイヤーが、不明なプレイヤーの「ネグリ忘れ」を指摘しました。');
 });
+
+it('指摘後に席の表示名が変わっても指摘時点の名前を保持する', () => {
+  render(<ChomboConfirmation {...defaults} players={players.map(player => ({ ...player, name: 'COM' }))} settlement={{ ...settlement, chomboReport: { ...settlement.chomboReport!, reporterName: 'あかり', violatorName: 'ひかる' } }} />);
+  expect(screen.getByTestId('chombo-claim-details')).toHaveTextContent('あかりが、ひかるの「ネグリ忘れ」を指摘しました。');
+  act(() => jest.advanceTimersByTime(CHOMBO_CONFIRMATION_DELAY_MS));
+  expect(screen.getByTestId('chombo-claim-details')).toHaveTextContent('あかりが、ひかるの「ネグリ忘れ」を指摘しました。');
+});

@@ -213,7 +213,11 @@ export type RoundSettlement = {
       awardedTeam: Team;
       pointsAwarded: number;
       /** 指摘内容の正本。未設定の結果には指摘の詳細を表示しない。 */
-      chomboReport?: Pick<ChomboResolvedPayload, 'reporterSeatId' | 'violatorSeatId' | 'violationType'>;
+      chomboReport?: Pick<ChomboResolvedPayload, 'reporterSeatId' | 'violatorSeatId' | 'violationType'> & {
+        /** 指摘時点の表示名。席の交代後も指摘者と対象者を保持する。 */
+        reporterName?: string;
+        violatorName?: string;
+      };
     });
 
 export interface RoundCancelledPayload {

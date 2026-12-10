@@ -19,8 +19,8 @@ export function getChomboClaim(
   ) return null;
   const report = settlement.chomboReport;
   return {
-    reporter: players.find((player) => player.seatId === report.reporterSeatId)?.name,
-    target: players.find((player) => player.seatId === report.violatorSeatId)?.name,
+    reporter: report.reporterName ?? players.find((player) => player.seatId === report.reporterSeatId)?.name,
+    target: report.violatorName ?? players.find((player) => player.seatId === report.violatorSeatId)?.name,
     violationLabelKey: CHOMBO_VIOLATION_LABEL_KEYS[report.violationType],
   };
 }
