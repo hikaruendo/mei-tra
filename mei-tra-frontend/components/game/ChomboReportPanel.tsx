@@ -1,3 +1,4 @@
+import { CHOMBO_VIOLATION_LABEL_KEYS as violationLabelKeys } from '@meitra/game-client/chombo-confirmation';
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import type { Player } from '@/types/game.types';
@@ -10,13 +11,6 @@ const violationTypes: ChomboViolationType[] = [
   'four-jack',
   'last-tanzen',
 ];
-
-const violationLabelKeys = {
-  'negri-forget': 'negriForget',
-  'wrong-suit': 'wrongSuit',
-  'four-jack': 'fourJack',
-  'last-tanzen': 'lastTanzen',
-} as const satisfies Record<ChomboViolationType, string>;
 
 interface ChomboReportPanelProps {
   players: Player[];

@@ -1003,6 +1003,7 @@ export function GameBoard({
       </Modal>
 
       <ChomboConfirmation
+        players={game.players}
         scope={game.matchId ?? game.roomId}
         phase={game.gamePhase}
         settlement={game.roundSettlement}
