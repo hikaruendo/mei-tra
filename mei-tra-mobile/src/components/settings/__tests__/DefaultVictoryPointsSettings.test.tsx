@@ -12,12 +12,13 @@ type Tree = { root: { findAllByType: (type: unknown) => Node[]; findAllByProps: 
 const input = (tree: Tree) => tree.root.findAllByType(TextInput)[0];
 const save = (tree: Tree) => tree.root.findAllByProps({ accessibilityRole: 'button' }).find(n => n.props.onPress)?.props.onPress?.();
 async function render() { let tree!: Tree; await act(async () => { tree = TestRenderer.create(<DefaultVictoryPointsSettings />) as unknown as Tree; }); return tree; }
-beforeEach(() => { jest.resetAllMocks(); mockToken.mockResolvedValue('token'); mockUser.isAnonymous = false; mockUser.profile.defaultPointsToWin = 5; mockUpdate.mockResolvedValue({}); mockRefresh.mockImplementation(async () => { mockUser.profile.defaultPointsToWin = 20; }); });
+beforeEach(() => { jest.resetAllMocks(); mockToken.mockResolvedValue('token'); mockUser.isAnonymous = false; mockUser.profile.defaultPointsToWin = 5; mockUpdate.mockResolvedValue({ id: 'viewer', preferences: { defaultPointsToWin: 20 } }); mockRefresh.mockImplementation(async (profile) => { mockUser.profile.defaultPointsToWin = profile.preferences.defaultPointsToWin; }); });
 it('変更した初期値だけを保存し、再表示で復元する', async () => {
   const tree = await render();
   act(() => input(tree).props.onChangeText('20'));
   await act(async () => save(tree));
   expect(mockUpdate).toHaveBeenCalledWith('viewer', 'token', { preferences: { defaultPointsToWin: 20 } });
+  expect(mockRefresh).toHaveBeenCalledWith({ id: 'viewer', preferences: { defaultPointsToWin: 20 } });
   expect(input(tree).props.value).toBe('20');
   act(() => tree.unmount());
   const reopened = await render(); expect(input(reopened).props.value).toBe('20'); act(() => reopened.unmount());

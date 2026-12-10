@@ -30,8 +30,8 @@ export function DefaultVictoryPointsSettings() {
     try {
       const token = await getAccessToken();
       if (!token) throw new Error(t('settings.authExpired'));
-      await updateProfile(user.id, token, { preferences: { defaultPointsToWin: points } });
-      await refreshProfile();
+      const savedProfile = await updateProfile(user.id, token, { preferences: { defaultPointsToWin: points } });
+      await refreshProfile(savedProfile);
       setDraft(null);
     } catch (error) {
       setError(error instanceof Error ? error.message : t('settings.settingUpdateFailed'));

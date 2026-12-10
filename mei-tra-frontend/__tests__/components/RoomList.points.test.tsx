@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { RoomList } from '@/components/room/RoomList';
 
 const mockCreate = jest.fn();
-const mockUser = { id: 'viewer', isAnonymous: false, profile: { displayName: 'Viewer', preferences: { defaultPointsToWin: undefined as number | undefined } } };
+const mockUser = { id: 'viewer', isAnonymous: false, profile: { id: 'viewer', displayName: 'Viewer', preferences: { defaultPointsToWin: undefined as number | undefined } } };
 jest.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: mockUser }) }));
 jest.mock('@/hooks/useRoom', () => ({ useRoom: () => ({ availableRooms: [], currentRoom: null, createRoom: mockCreate, isConnected: true, isConnecting: false }) }));
 jest.mock('@/hooks/useBackendStatus', () => ({ useBackendStatus: () => ({ backendStatus: { status: 'ok', isStarting: false }, isLoading: false }) }));
@@ -10,7 +10,23 @@ jest.mock('@/components/profile/GameLogNotice', () => ({ GameLogNotice: () => nu
 jest.mock('@/components/support/SupportWidget', () => ({ SupportWidget: () => null }));
 jest.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }));
 const points = () => screen.getByRole('spinbutton', { name: 'room.pointsToWin' });
-beforeEach(() => { jest.clearAllMocks(); mockCreate.mockResolvedValue(true); mockUser.isAnonymous = false; mockUser.profile.preferences.defaultPointsToWin = undefined; });
+beforeEach(() => { jest.clearAllMocks(); mockCreate.mockResolvedValue(true); mockUser.id = 'viewer'; mockUser.profile.id = 'viewer'; mockUser.isAnonymous = false; mockUser.profile.preferences.defaultPointsToWin = undefined; });
+
+it('認証が切り替わりプロフィールが届くまでは別アカウントの点数を使わない', async () => {
+  mockUser.profile.preferences.defaultPointsToWin = 30;
+  const { rerender } = render(<RoomList />);
+  expect(points()).toHaveValue(30);
+  fireEvent.change(points(), { target: { value: '40' } });
+  mockUser.id = 'next-viewer';
+  rerender(<RoomList />);
+  expect(points()).toHaveValue(17);
+  fireEvent.click(screen.getByRole('button', { name: 'room.createNormal', exact: true }));
+  await waitFor(() => expect(mockCreate).toHaveBeenCalledWith('room.defaultRoomName', 17, 'normal'));
+  mockUser.profile.id = 'next-viewer';
+  mockUser.profile.preferences.defaultPointsToWin = 25;
+  rerender(<RoomList />);
+  expect(points()).toHaveValue(25);
+});
 
 it('遅れて読んだ設定を反映し、入力中の値を上書きせず、作成後は保存値に戻す', async () => {
   const { rerender } = render(<RoomList />);

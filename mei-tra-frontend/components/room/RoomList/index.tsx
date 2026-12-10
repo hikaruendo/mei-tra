@@ -68,7 +68,10 @@ export const RoomList: React.FC<RoomListProps> = ({
   const [newRoomName, setNewRoomName] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [pointsDraft, setPointsDraft] = useState<{ userId: string | null; value: string } | null>(null);
-  const savedDefault = defaultPointsToWin(user?.profile?.preferences?.defaultPointsToWin, user?.isAnonymous);
+  const savedDefault = defaultPointsToWin(
+    user?.profile?.id === user?.id ? user?.profile?.preferences?.defaultPointsToWin : undefined,
+    user?.isAnonymous,
+  );
   const pointsToWin = pointsDraft && pointsDraft.userId === (user?.id ?? null) ? pointsDraft.value : String(savedDefault);
   const [pointsError, setPointsError] = useState<string | null>(null);
   const [isCreatingRoom, setIsCreatingRoom] = useState(false);
