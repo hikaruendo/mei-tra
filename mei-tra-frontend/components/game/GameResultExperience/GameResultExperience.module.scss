@@ -34,7 +34,7 @@
 .revealCard h1 {
   margin: 10px 0;
   color: var(--mt-accent-strong);
-  font-family: Georgia, serif;
+  font-family: var(--mt-font-heading);
   font-size: clamp(
     calc(3rem * var(--mt-font-scale)),
     12vw,
@@ -80,7 +80,7 @@
 }
 .panel h1 {
   margin: 8px 0;
-  font-family: Georgia, serif;
+  font-family: var(--mt-font-heading);
   font-size: clamp(
     calc(2rem * var(--mt-font-scale)),
     6vw,
@@ -150,7 +150,7 @@
   border: 1px solid var(--mt-accent);
   border-radius: 50%;
   color: var(--mt-text-primary);
-  font-family: Georgia, serif;
+  font-family: var(--mt-font-heading);
 }
 .closeButton {
   width: 100%;

@@ -500,7 +500,7 @@
     "noEmail": "No email set",
     "game": "Game",
     "preferences": "Game settings",
-    "preferencesHint": "Text size, cards, hand order, effects and sound",
+    "preferencesHint": "Text size, cards, hand order, effects, sound and language",
     "effectsAndSound": "Effects and sound",
     "jankenToggle": "Janken intro at game start",
     "soundEffects": "Sound effects",

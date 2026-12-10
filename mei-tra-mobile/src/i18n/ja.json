@@ -500,7 +500,7 @@
     "noEmail": "メールアドレス未設定",
     "game": "対局",
     "preferences": "ゲーム設定",
-    "preferencesHint": "文字サイズ、カード、手札順、演出・効果音",
+    "preferencesHint": "文字サイズ、カード、手札順、演出・効果音、言語",
     "effectsAndSound": "演出・効果音",
     "jankenToggle": "ゲーム開始時のじゃんけん演出",
     "soundEffects": "効果音",
