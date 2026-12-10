@@ -39,7 +39,7 @@ export function GameLogNotice() {
         <Pressable
           onPress={() => {
             dismiss();
-            router.push('/settings/profile');
+            router.push('/settings/account');
           }}
           accessibilityRole="link"
         >

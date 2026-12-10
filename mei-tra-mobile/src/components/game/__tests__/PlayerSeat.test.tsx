@@ -5,6 +5,7 @@ import TestRenderer, { act } from 'react-test-renderer';
 
 import { NegriCard } from '../NegriCard';
 import { PlayerSeat } from '../PlayerSeat';
+import { PlayerAvatar } from '../PlayerAvatar';
 
 jest.mock('@/components/game/PlayerAvatar', () => ({
   PlayerAvatar: () => null,
@@ -23,6 +24,7 @@ describe('PlayerSeat layout', () => {
   it('keeps the player info at its intrinsic height inside an opponent slot', async () => {
     let renderer!: {
       root: {
+        findAllByType: (type: unknown) => { props: { size: number } }[];
         findByProps: (props: Record<string, unknown>) => {
           props: { style?: unknown };
         };
@@ -33,6 +35,7 @@ describe('PlayerSeat layout', () => {
     await act(async () => {
       renderer = TestRenderer.create(
         <PlayerSeat
+          avatarSize={56}
           isTurn={false}
           player={{
             socketId: 'socket-2',
@@ -50,6 +53,7 @@ describe('PlayerSeat layout', () => {
     });
 
     const seat = renderer.root.findByProps({ testID: 'player-seat-seat-2' });
+    expect(renderer.root.findAllByType(PlayerAvatar)[0].props.size).toBe(56);
     expect(StyleSheet.flatten(seat.props.style)).toMatchObject({
       width: '100%',
       flexGrow: 0,
@@ -72,6 +76,7 @@ describe('PlayerSeat layout', () => {
     await act(async () => {
       renderer = TestRenderer.create(
         <PlayerSeat
+          avatarSize={56}
           isDisconnected
           isTurn={false}
           player={{
@@ -111,6 +116,7 @@ describe('PlayerSeat layout', () => {
     await act(async () => {
       renderer = TestRenderer.create(
         <PlayerSeat
+          avatarSize={56}
           isTurn={false}
           negriCard="hidden"
           player={{
@@ -146,6 +152,7 @@ describe('PlayerSeat layout', () => {
     await act(async () => {
       renderer = TestRenderer.create(
         <PlayerSeat
+          avatarSize={56}
           isTurn={false}
           player={{
             socketId: 'socket-2',
@@ -181,7 +188,7 @@ it('keeps the hand count accessible without a visible count label', async () => 
     unmount: () => void;
   };
   await act(async () => {
-    renderer = TestRenderer.create(<PlayerSeat isTurn={false} player={{
+    renderer = TestRenderer.create(<PlayerSeat avatarSize={56} isTurn={false} player={{
       socketId: '', seatId: asSeatId('seat-count'), name: 'COM', team: 1,
       hand: Array(11).fill('hidden'), isCOM: true,
     }} />) as unknown as typeof renderer;

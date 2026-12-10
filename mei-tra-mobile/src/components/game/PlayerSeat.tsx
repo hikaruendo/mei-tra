@@ -17,9 +17,12 @@ import { t } from '@/i18n';
 
 const SEAT_CARD_ROW_SIZE = 5;
 const SEAT_CARD_WIDTH = 18;
+const HIDDEN_CARD_WIDTH = 14;
+const HIDDEN_CARD_COUNT = 3;
 
 interface PlayerSeatProps {
   player: MobilePlayer;
+  avatarSize: number;
   isTurn: boolean;
   isSelf?: boolean;
   declaration?: string;
@@ -38,6 +41,7 @@ interface PlayerSeatProps {
 
 export function PlayerSeat({
   player,
+  avatarSize,
   isTurn,
   isSelf = false,
   declaration,
@@ -61,7 +65,7 @@ export function PlayerSeat({
         ? t('seat.currentTurn')
         : t('seat.waitingTurn');
 
-  const faceDownCount = Math.min(player.hand.length, SEAT_CARD_ROW_SIZE);
+  const faceDownCount = Math.min(player.hand.length, HIDDEN_CARD_COUNT);
   const revealedRows = revealedHand
     ? Array.from(
         { length: Math.ceil(revealedHand.length / SEAT_CARD_ROW_SIZE) },
@@ -105,7 +109,7 @@ export function PlayerSeat({
         </View>
       ) : null}
       <View style={styles.identityRow}>
-        <PlayerAvatar player={player} size={24} />
+        <PlayerAvatar player={player} size={avatarSize} />
         <View style={styles.identityText}>
           <Text numberOfLines={1} style={styles.name}>
             {player.name}{isSelf ? t('blow.youSuffix') : ''}
@@ -122,6 +126,22 @@ export function PlayerSeat({
               </Text>
             ) : null}
           </View>
+          {!revealedRows && faceDownCount > 0 ? (
+            <View style={styles.cardRow}>
+              {Array.from({ length: faceDownCount }).map((_, i) => (
+                <View key={i} style={i > 0 ? styles.cardOverlap : undefined}>
+                  <DealtCard
+                    cue={dealAnimationCue}
+                    index={i}
+                    reducedMotion={reducedMotion}
+                    seatId={player.seatId}
+                  >
+                    <PlayingCard faceDown size="seat" width={HIDDEN_CARD_WIDTH} />
+                  </DealtCard>
+                </View>
+              ))}
+            </View>
+          ) : null}
         </View>
       </View>
       {isDisconnected ? (
@@ -151,21 +171,6 @@ export function PlayerSeat({
             ))}
           </View>
         ))
-      ) : faceDownCount > 0 ? (
-        <View style={styles.cardRow}>
-          {Array.from({ length: faceDownCount }).map((_, i) => (
-            <View key={i} style={i > 0 ? styles.cardOverlap : undefined}>
-              <DealtCard
-                cue={dealAnimationCue}
-                index={i}
-                reducedMotion={reducedMotion}
-                seatId={player.seatId}
-              >
-                <PlayingCard faceDown size="seat" width={SEAT_CARD_WIDTH} />
-              </DealtCard>
-            </View>
-          ))}
-        </View>
       ) : null}
     </Pressable>
   );
@@ -201,7 +206,7 @@ const styles = StyleSheet.create({
   identityRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: 2,
     width: '100%',
   },
   identityText: {
@@ -213,13 +218,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
-    gap: 3,
+    justifyContent: 'center',
+    gap: 2,
   },
   name: {
     maxWidth: 96,
     color: colors.text,
     fontSize: 10,
     fontWeight: '700',
+    textAlign: 'center',
   },
   teamBadge: {
     flexShrink: 0,
@@ -280,9 +287,10 @@ const styles = StyleSheet.create({
   },
   cardRow: {
     flexDirection: 'row',
+    justifyContent: 'center',
     marginTop: 2,
   },
   cardOverlap: {
-    marginLeft: cardStackMargin(SEAT_CARD_WIDTH),
+    marginLeft: cardStackMargin(HIDDEN_CARD_WIDTH),
   },
 });

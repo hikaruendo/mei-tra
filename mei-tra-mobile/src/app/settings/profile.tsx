@@ -14,10 +14,6 @@ import {
   SettingsCard,
   SettingsScaffold,
 } from '@/components/settings/SettingsScaffold';
-import { FontSizeSettings } from '@/components/settings/FontSizeSettings';
-import { HandSortSettings } from '@/components/settings/HandSortSettings';
-import { GameLogLearningSettings } from '@/components/settings/GameLogLearningSettings';
-import { CardDesignSettings } from '@/components/settings/CardDesignSettings';
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
 import { useAuth } from '@/context/AuthContext';
@@ -197,10 +193,6 @@ export default function ProfileSettingsScreen() {
           </Text>
         ) : null}
       </SettingsCard>
-      <FontSizeSettings />
-      <CardDesignSettings />
-      <HandSortSettings />
-      <GameLogLearningSettings />
     </SettingsScaffold>
   );
 }

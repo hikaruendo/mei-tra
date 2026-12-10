@@ -27,6 +27,7 @@ import { BlowControls } from '@/components/game/BlowControls';
 import { GameHistory } from '@/components/game/GameHistory';
 import { PlayerSeat } from '@/components/game/PlayerSeat';
 import { PlayerAvatar } from '@/components/game/PlayerAvatar';
+import { playerAvatarSize } from '@/theme/players';
 import { StartPlayerJanken } from '@/components/game/StartPlayerJanken';
 import { CompletedTrickPiles } from '@/components/game/CompletedTrickPiles';
 import { FieldMat } from '@/components/game/FieldMat';
@@ -211,6 +212,7 @@ export function GameBoard({
     (player) => player.seatId === perspectiveSeatId,
   );
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const avatarSize = playerAvatarSize(windowWidth, boardHeight || windowHeight);
   const preferredFieldMatSize = useFieldMatSize();
   const fieldMatSize = Math.min(preferredFieldMatSize,
     fieldAreaHeight === null ? preferredFieldMatSize : Math.max(0, Math.floor(fieldAreaHeight) - 1));
@@ -517,7 +519,7 @@ export function GameBoard({
           : isMyTurn) && styles.selfCardTurn,
       ]}
     >
-      <PlayerAvatar player={self} size={28} />
+      <PlayerAvatar player={self} size={avatarSize} />
       <Text numberOfLines={1} style={styles.selfName}>
         {self.name}
       </Text>
@@ -621,6 +623,7 @@ export function GameBoard({
             const seatEl = (
               <PlayerSeat
                 key={player.seatId}
+                avatarSize={avatarSize}
                 agariCard={hasAgari ? game.revealedAgari ?? undefined : undefined}
                 declaration={
                   highest && highest.seatId === player.seatId
@@ -797,7 +800,7 @@ export function GameBoard({
           >
             <View style={[styles.handInstructionRow, !isProMode && game.gamePhase === 'play' && styles.actionInstructionRow]}>
               {game.gamePhase === 'blow' ? <>
-                <PlayerAvatar player={self} size={24} />
+                <PlayerAvatar player={self} size={avatarSize} />
                 <Text numberOfLines={1} style={styles.instruction}>
                   {self.name} · {getTeamDisplayName(self.team, game.teamNames)}
                 </Text>
