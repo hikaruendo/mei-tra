@@ -520,7 +520,7 @@ export function GameBoard({
       ]}
     >
       <PlayerAvatar player={self} size={avatarSize} />
-      <Text numberOfLines={1} style={styles.selfName}>
+      <Text ellipsizeMode="tail" numberOfLines={1} style={styles.selfName} testID="self-player-name">
         {self.name}
       </Text>
       <View style={[styles.selfTeamBadge, { borderColor: teamColors[self.team] }]}>
@@ -1370,7 +1370,8 @@ const styles = StyleSheet.create({
     borderWidth: 2,
   },
   selfName: {
-    maxWidth: 70,
+    alignSelf: 'stretch',
+    minWidth: 0,
     color: colors.text,
     fontSize: 10,
     fontWeight: '700',
