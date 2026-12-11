@@ -1,3 +1,4 @@
+import { recordDecision } from '../domain/game-decision';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
   ISelectBaseSuitUseCase,
@@ -51,6 +52,7 @@ export class SelectBaseSuitUseCase implements ISelectBaseSuitUseCase {
       }
 
       state.playState.currentField.baseSuit = suit;
+      recordDecision(state, player, { kind: 'base-suit', baseSuit: suit });
 
       const events: GatewayEvent[] = [
         {

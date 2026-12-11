@@ -1,3 +1,4 @@
+import { recordDecision } from '../domain/game-decision';
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import type { BrokenHandRevealedPayload, BrokenPayload } from '@contracts/game';
 import {
@@ -74,6 +75,7 @@ export class RevealBrokenHandUseCase implements IRevealBrokenHandUseCase {
       }
 
       const handSnapshot = [...player.hand];
+      recordDecision(state, player, { kind: 'broken-reveal' });
       state.pendingBrokenHandReveal = {
         seatId,
         handSnapshot,

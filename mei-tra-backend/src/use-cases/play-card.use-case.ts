@@ -1,3 +1,4 @@
+import { recordDecision } from '../domain/game-decision';
 import {
   appendChomboCandidate,
   isLastTanzenAwaitingReport,
@@ -278,6 +279,12 @@ export class PlayCardUseCase implements IPlayCardUseCase {
       if (currentField.cards.length === 1) {
         currentField.baseCard = card;
       }
+
+      recordDecision(state, player, {
+        kind: 'play',
+        card,
+        legal: !legalPlayError,
+      });
 
       await this.gameEventLogService?.log({
         roomId,

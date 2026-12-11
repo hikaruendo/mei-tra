@@ -69,6 +69,51 @@ describe('archive worker', () => {
     )!;
     expect(JSON.parse(manifest[1].body.toString()).learning_allowed).toBe(true);
   });
+  it('continues a schema 1 manifest and rewrites it as schema 2', async () => {
+    const { worker, repository, storage, payload } = setup();
+    const key = `matches/${payload.match.id}/manifest.json`;
+    const oldFile = {
+      key: `matches/${payload.match.id}/chunks/1-1-r1.json.gz`,
+      sha256: 'a'.repeat(64),
+      from: 1,
+      to: 1,
+      missing: [],
+    };
+    const legacy: ArchiveManifest = {
+      schema_version: 1,
+      match_id: payload.match.id,
+      archive_revision: 1,
+      through: 1,
+      deleted: false,
+      learning_allowed: false,
+      files: [oldFile],
+    };
+    await storage.put(key, Buffer.from(JSON.stringify(legacy)));
+    payload.match.archive_revision = 2;
+    payload.match.archived_through_seq = 1;
+    payload.match.pending_to_seq = 2;
+    payload.frames[0].sequence_no = 2;
+    payload.frames[0].action_data.state!.version = 1;
+    expect(await worker.run(1)).toEqual({ processed: 1, failed: 0, pruned: 0 });
+    expect(repository.finish).toHaveBeenCalledWith(expect.anything(), 'passed');
+    const manifest = JSON.parse(
+      storage.objects.get(key)!.body.toString(),
+    ) as ArchiveManifest;
+    expect(manifest.schema_version).toBe(2);
+    expect(manifest.files[0]).toEqual(oldFile);
+    expect(manifest.files).toHaveLength(2);
+  });
+  it('rejects a manifest from an unknown schema', async () => {
+    const { worker, repository, storage, payload } = setup();
+    await storage.put(
+      `matches/${payload.match.id}/manifest.json`,
+      Buffer.from(
+        JSON.stringify({ schema_version: 3, match_id: payload.match.id }),
+      ),
+    );
+    expect((await worker.run(1)).failed).toBe(1);
+    expect(repository.finish).not.toHaveBeenCalled();
+  });
   it('replaces a published range after failure to commit its DB watermark', async () => {
     const { worker, repository, storage, payload } = setup();
     repository.finish.mockResolvedValueOnce(false).mockResolvedValue(true);

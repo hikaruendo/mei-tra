@@ -1,3 +1,4 @@
+import { recordDecision } from '../domain/game-decision';
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import {
   SelectNegriRequest,
@@ -92,6 +93,7 @@ export class SelectNegriUseCase implements ISelectNegriUseCase {
         state.playState.chomboRoundNumber ??= state.roundNumber;
       }
       state.playState.negriCard = card;
+      recordDecision(state, player, { kind: 'negri', card });
       state.playState.negriSeatId = asSeatId(player.seatId);
       state.playState.chomboViolations = (
         state.playState.chomboViolations ?? []

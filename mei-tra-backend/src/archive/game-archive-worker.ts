@@ -3,6 +3,7 @@ import type { IGameArchiveStorage } from './interfaces/game-archive-storage.inte
 import type { IGameArchiveAlerts } from './interfaces/game-archive-alerts.interface';
 import type { ArchiveManifest } from '../types/game-archive.types';
 import {
+  ARCHIVE_SCHEMA_VERSION,
   archiveHash,
   archivePrefix,
   buildArchiveChunk,
@@ -33,14 +34,19 @@ export class GameArchiveWorker {
         const prior = old
           ? (JSON.parse(old.body.toString()) as ArchiveManifest)
           : null;
-        if (prior && (prior.match_id !== job.id || prior.schema_version !== 1))
+        if (
+          prior &&
+          (prior.match_id !== job.id ||
+            (prior.schema_version !== 1 &&
+              prior.schema_version !== ARCHIVE_SCHEMA_VERSION))
+        )
           throw new Error('archive_manifest_identity_mismatch');
         if (prior && prior.archive_revision > job.archive_revision)
           throw new Error('archive_manifest_ahead_of_database');
         if (!(await this.repository.valid(job)))
           throw new Error('archive_lease_lost');
         let manifest: ArchiveManifest = {
-          schema_version: 1,
+          schema_version: ARCHIVE_SCHEMA_VERSION,
           match_id: job.id,
           archive_revision: job.archive_revision,
           through: job.archived_through_seq,

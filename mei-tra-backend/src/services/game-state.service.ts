@@ -270,14 +270,20 @@ export class GameStateService implements IGameStateService {
   async saveState(): Promise<void> {
     this.state = await this.enqueuePersistence(async () => {
       const committed = this.state;
-      const persisted = await this.stateManager.saveState(
-        this.roomId,
-        committed,
-      );
-      // Event callers hold getState() references across saveState(). Keep that
-      // snapshot tied to the exact committed frame, including a new match's v0.
-      committed.version = persisted.version;
-      return persisted;
+      try {
+        const persisted = await this.stateManager.saveState(
+          this.roomId,
+          committed,
+        );
+        // Event callers hold getState() references across saveState(). Keep that
+        // snapshot tied to the exact committed frame, including a new match's v0.
+        committed.version = persisted.version;
+        persisted.lastAction = null;
+        return persisted;
+      } finally {
+        // A decision belongs to the one frame it produced.
+        committed.lastAction = null;
+      }
     });
   }
 

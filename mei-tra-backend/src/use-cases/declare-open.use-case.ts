@@ -1,3 +1,4 @@
+import { recordDecision } from '../domain/game-decision';
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import type { OpenDeclaredPayload } from '@contracts/game';
 import type { DomainPlayer, Team } from '../types/game.types';
@@ -89,6 +90,7 @@ export class DeclareOpenUseCase implements IDeclareOpenUseCase {
       };
     }
     state.playState.openDeclared = true;
+    recordDecision(state, player, { kind: 'open' });
     state.playState.openDeclarerSeatId = asSeatId(player.seatId);
     state.playState.revealedHands = {
       ...(state.playState.revealedHands ?? {}),
