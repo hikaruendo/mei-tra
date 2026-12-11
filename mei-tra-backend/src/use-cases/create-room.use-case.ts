@@ -8,7 +8,7 @@ import {
 import { SessionUser } from '../types/session.types';
 import { ActiveRoomMembershipConflictError } from '../types/room-membership.types';
 import { isPointsToWin } from '@contracts/room';
-import { isGameMode } from '../types/room.types';
+import { isComLevel, isGameMode } from '../types/room.types';
 
 @Injectable()
 export class CreateRoomUseCase implements ICreateRoomUseCase {
@@ -25,6 +25,7 @@ export class CreateRoomUseCase implements ICreateRoomUseCase {
         roomName,
         pointsToWin,
         gameMode,
+        comLevel,
         playerName,
         socketId,
         authenticatedUser,
@@ -36,6 +37,10 @@ export class CreateRoomUseCase implements ICreateRoomUseCase {
 
       if (gameMode !== undefined && !isGameMode(gameMode)) {
         return { success: false, errorMessage: 'Invalid game mode' };
+      }
+
+      if (comLevel !== undefined && !isComLevel(comLevel)) {
+        return { success: false, errorMessage: 'Invalid COM level' };
       }
 
       if (!playerName) {
@@ -68,6 +73,7 @@ export class CreateRoomUseCase implements ICreateRoomUseCase {
         hostUser,
         pointsToWin,
         gameMode,
+        comLevel,
       );
       createdRoomId = room.id;
 

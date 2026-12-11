@@ -1,4 +1,5 @@
 import {
+  ComLevel,
   GameMode,
   Room,
   RoomLifecycleSnapshot,
@@ -28,6 +29,7 @@ export interface IRoomService {
     hostUser: SessionUser,
     pointsToWin: number,
     gameMode?: GameMode,
+    comLevel?: ComLevel,
   ): Promise<Room>;
   cancelRoomMembershipReservation(userId: string): Promise<boolean>;
   leaveRoom(

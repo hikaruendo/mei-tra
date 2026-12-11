@@ -1,9 +1,9 @@
-import type { GameMode } from '@contracts/room';
+import type { ComLevel, GameMode } from '@contracts/room';
 import { PlayerGameplayState, TeamNames } from './game.types';
 import type { SeatId } from './identity.types';
 import { SessionUser } from './session.types';
 
-export { isGameMode } from '@contracts/room';
+export { isComLevel, isGameMode } from '@contracts/room';
 
 export enum RoomStatus {
   WAITING = 'waiting',
@@ -13,7 +13,7 @@ export enum RoomStatus {
   ABANDONED = 'abandoned',
 }
 
-export type { GameMode };
+export type { ComLevel, GameMode };
 
 export interface RoomPlayer extends SessionUser, PlayerGameplayState {
   seatId: SeatId;
@@ -43,6 +43,7 @@ export interface RoomSettings {
   pointsToWin: number;
   allowSpectators: boolean;
   gameMode?: GameMode;
+  comLevel?: ComLevel;
   teamNames?: TeamNames;
 }
 

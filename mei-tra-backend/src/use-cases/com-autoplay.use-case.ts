@@ -48,6 +48,7 @@ import {
 import { isHostSeatPlayedByCom } from '../domain/host-election';
 import { isWaitingForAbsentOwner } from '../domain/absent-owner';
 import { Room } from '../types/room.types';
+import { ComSearchService } from '../services/com-search/com-search.service';
 
 type ResponseWithDelayed<T> = T & {
   delayedEvents?: GatewayEvent[];
@@ -82,7 +83,46 @@ export class ComAutoPlayUseCase implements IComAutoPlayUseCase {
     @Optional()
     @Inject('IGameEventLogService')
     private readonly gameEventLogService?: IGameEventLogService,
+    @Optional()
+    private readonly comSearchService?: ComSearchService,
   ) {}
+
+  /** The つよい COM searches only while the server switch COM_SEARCH_ENABLED is 'true'. */
+  private searchFor(room: Room | null): ComSearchService | null {
+    if (
+      process.env.COM_SEARCH_ENABLED !== 'true' ||
+      room?.settings.comLevel !== 'strong'
+    ) {
+      return null;
+    }
+    return this.comSearchService ?? null;
+  }
+
+  private async searchOrRule(
+    room: Room | null,
+    comPlayer: DomainPlayer,
+    kind: 'play' | 'base-suit',
+    search: (service: ComSearchService) => Promise<string>,
+    rule: () => string,
+  ): Promise<string> {
+    const service = this.searchFor(room);
+    if (service) {
+      try {
+        const choice = await search(service);
+        if (kind === 'base-suit' || comPlayer.hand.includes(choice)) {
+          return choice;
+        }
+        this.logger.warn(`COM search chose ${choice}, which is not in hand`);
+      } catch (error) {
+        this.logger.warn(
+          `COM search failed, playing the rule move: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        );
+      }
+    }
+    return rule();
+  }
 
   // Skipping a human's turn is normal, so this stays quiet unless nobody can act:
   // auto-play declines (not a COM) AND the turn holder has no live socket. That
@@ -159,7 +199,12 @@ export class ComAutoPlayUseCase implements IComAutoPlayUseCase {
       const phase = gameState.getState().gamePhase;
 
       if (phase === 'play') {
-        return await this.handleComPlayPhase(roomId, currentPlayer, gameState);
+        return await this.handleComPlayPhase(
+          roomId,
+          currentPlayer,
+          gameState,
+          room,
+        );
       } else if (phase === 'blow') {
         if (currentPlayer.hasRequiredBroken) {
           return await this.handleComRequiredBrokenHand(roomId, currentPlayer);
@@ -218,6 +263,7 @@ export class ComAutoPlayUseCase implements IComAutoPlayUseCase {
     roomId: string,
     comPlayer: DomainPlayer,
     gameState: GameStateService,
+    room: Room | null,
   ): Promise<ComAutoPlayResponse> {
     const state = gameState.getState();
 
@@ -261,7 +307,14 @@ export class ComAutoPlayUseCase implements IComAutoPlayUseCase {
       };
     }
 
-    const bestCard = this.comStrategyService.choosePlayCard(state, comPlayer);
+    const mode = room?.settings.gameMode ?? 'normal';
+    const bestCard = await this.searchOrRule(
+      room,
+      comPlayer,
+      'play',
+      (service) => service.choosePlayCard(state, comPlayer.seatId, mode),
+      () => this.comStrategyService.choosePlayCard(state, comPlayer),
+    );
 
     const result: PlayCardResponse = await this.playCardUseCase.execute({
       roomId,
@@ -283,9 +336,13 @@ export class ComAutoPlayUseCase implements IComAutoPlayUseCase {
       !updatedField.baseSuit &&
       updatedField.dealerSeatId === comPlayer.seatId
     ) {
-      updatedField.baseSuit = this.comStrategyService.chooseBaseSuit(
-        updatedState,
+      updatedField.baseSuit = await this.searchOrRule(
+        room,
         comPlayer,
+        'base-suit',
+        (service) =>
+          service.chooseBaseSuit(updatedState, comPlayer.seatId, mode),
+        () => this.comStrategyService.chooseBaseSuit(updatedState, comPlayer),
       );
       recordDecision(updatedState, comPlayer, {
         kind: 'base-suit',

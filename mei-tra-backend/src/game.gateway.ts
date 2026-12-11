@@ -926,6 +926,7 @@ export class GameGateway
         roomName: data.name,
         pointsToWin: data.pointsToWin,
         gameMode: data.gameMode,
+        comLevel: data.comLevel,
         playerName,
         socketId: client.id,
         authenticatedUser,

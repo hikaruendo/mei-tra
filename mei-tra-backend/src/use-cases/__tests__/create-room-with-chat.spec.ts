@@ -85,6 +85,7 @@ describe('CreateRoomUseCase', () => {
       roomName: 'Test Game Room',
       pointsToWin: 10,
       gameMode: 'pro',
+      comLevel: 'strong',
       playerName: 'Test Player',
       socketId: 'socket-1',
       authenticatedUser: { id: userId, isAnonymous: false, profile: {} as any },
@@ -99,6 +100,7 @@ describe('CreateRoomUseCase', () => {
       }),
       10,
       'pro',
+      'strong',
     );
     expect(roomService.joinRoom).toHaveBeenCalledWith(
       roomId,
@@ -182,6 +184,23 @@ describe('CreateRoomUseCase', () => {
     expect(result).toEqual({
       success: false,
       errorMessage: 'Invalid game mode',
+    });
+    expect(roomService.createNewRoom).not.toHaveBeenCalled();
+  });
+
+  it('rejects an unknown COM level before creating a room', async () => {
+    const result = await createRoomUseCase.execute({
+      roomName: 'Invalid COM room',
+      pointsToWin: 10,
+      comLevel: 'expert' as never,
+      playerName: 'Test Player',
+      socketId: 'socket-1',
+      authenticatedUser: { id: userId, isAnonymous: false, profile: {} as any },
+    });
+
+    expect(result).toEqual({
+      success: false,
+      errorMessage: 'Invalid COM level',
     });
     expect(roomService.createNewRoom).not.toHaveBeenCalled();
   });

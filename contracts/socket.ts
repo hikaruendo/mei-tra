@@ -36,6 +36,7 @@ import type {
   UpdateTurnPayload,
 } from './game';
 import type {
+  ComLevel,
   GameMode,
   GamePlayerJoinedPayload,
   RoomContract,
@@ -57,6 +58,7 @@ export interface CreateRoomPayload {
   name: string;
   pointsToWin: number;
   gameMode?: GameMode;
+  comLevel?: ComLevel;
 }
 
 export interface JoinRoomPayload {

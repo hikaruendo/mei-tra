@@ -2,6 +2,7 @@ import type { BlowService } from '../../services/blow.service';
 import type { CardService } from '../../services/card.service';
 import type { ChomboService } from '../../services/chombo.service';
 import type { IComStrategyService } from '../../services/interfaces/com-strategy-service.interface';
+import type { IPlayService } from '../../services/interfaces/play-service.interface';
 import type { PlayService } from '../../services/play.service';
 import type { ScoreService } from '../../services/score.service';
 import type {
@@ -37,6 +38,95 @@ export interface DecisionTiming {
 }
 
 const SEAT_IDS = ['seat-0', 'seat-1', 'seat-2', 'seat-3'].map(asSeatId);
+
+type Timed = <T>(
+  seatIndex: number,
+  kind: DecisionTiming['kind'],
+  decide: () => T,
+) => T;
+
+/** Tricks still to finish, the one in progress included. */
+export function remainingTricks(state: GameState): number {
+  const field = state.playState?.currentField;
+  const inHands = state.players.reduce((sum, p) => sum + p.hand.length, 0);
+  const onField = field && !field.isComplete ? field.cards.length : 0;
+  return Math.ceil((inHands + onField) / state.players.length);
+}
+
+/**
+ * Plays the round on from the current field until `stopAtRemaining` tricks
+ * are left (0 = to the end). `state.players` must be in turn order. Every
+ * card is checked against the server's rules.
+ */
+export function playOut(
+  state: GameState,
+  policyAt: (seatIndex: number) => IComStrategyService,
+  playService: IPlayService,
+  options: { stopAtRemaining?: number; timed?: Timed } = {},
+): void {
+  const playState = state.playState;
+  const trump = state.blowState.currentTrump;
+  if (!playState || !trump) throw new Error('playOut needs the play phase');
+  const players = state.players;
+  const indexOf = (seatId: string) =>
+    players.findIndex((player) => player.seatId === seatId);
+  const timed: Timed = options.timed ?? ((_seat, _kind, decide) => decide());
+  const stopAt = options.stopAtRemaining ?? 0;
+
+  for (;;) {
+    const field = playState.currentField;
+    if (!field) throw new Error('playOut needs a current field');
+    if (field.cards.length === players.length) {
+      field.isComplete = true;
+      const winner = playService.determineFieldWinner(field, players, trump);
+      if (!winner) throw new Error('Field has no winner');
+      playState.fields.push({
+        cards: [...field.cards],
+        winnerSeatId: winner.seatId,
+        winnerTeam: winner.team,
+        dealerSeatId: field.dealerSeatId,
+      });
+      playState.currentField = {
+        cards: [],
+        playedBySeatIds: [],
+        baseCard: '',
+        dealerSeatId: winner.seatId,
+        isComplete: false,
+      };
+      continue;
+    }
+    const remaining = remainingTricks(state);
+    if (remaining === 0 || remaining <= stopAt) return;
+
+    const seatIndex =
+      field.cards.length === 0
+        ? indexOf(field.dealerSeatId)
+        : (indexOf(field.playedBySeatIds[field.playedBySeatIds.length - 1]) +
+            1) %
+          players.length;
+    const player = players[seatIndex];
+    state.currentSeatId = player.seatId;
+    const card = timed(seatIndex, 'play', () =>
+      policyAt(seatIndex).choosePlayCard(state, player),
+    );
+    if (!player.hand.includes(card)) {
+      throw new Error(`Seat ${seatIndex} played ${card} it does not hold`);
+    }
+    const error = playService.getCardPlayError(player.hand, field, trump, card);
+    if (error) throw new Error(`Seat ${seatIndex} played ${card}: ${error}`);
+    player.hand = player.hand.filter((held) => held !== card);
+    field.cards.push(card);
+    field.playedBySeatIds.push(player.seatId);
+    if (field.cards.length === 1) {
+      field.baseCard = card;
+      if (card === 'JOKER') {
+        field.baseSuit = timed(seatIndex, 'base-suit', () =>
+          policyAt(seatIndex).chooseBaseSuit(state, player),
+        );
+      }
+    }
+  }
+}
 
 /**
  * Plays one round of normal mode with the same rule services the server uses,
@@ -92,11 +182,7 @@ export function simulateRound(
     pointsToWin: 17,
   };
 
-  const timed = <T>(
-    seatIndex: number,
-    kind: DecisionTiming['kind'],
-    decide: () => T,
-  ): T => {
+  const timed: Timed = (seatIndex, kind, decide) => {
     const started = performance.now();
     const result = decide();
     timings.push({ seatIndex, kind, ms: performance.now() - started });
@@ -179,58 +265,7 @@ export function simulateRound(
   playState.negriCard = negri;
   playState.negriSeatId = declarer.seatId;
 
-  const trump = declaration.trumpType;
-  let leaderIndex = declarerIndex;
-  for (let trick = 0; trick < 10; trick++) {
-    const field = {
-      cards: [] as string[],
-      playedBySeatIds: [] as typeof SEAT_IDS,
-      baseCard: '',
-      baseSuit: undefined as string | undefined,
-      dealerSeatId: players[leaderIndex].seatId,
-      isComplete: false,
-    };
-    playState.currentField = field;
-    for (let k = 0; k < 4; k++) {
-      const seatIndex = (leaderIndex + k) % 4;
-      const player = players[seatIndex];
-      state.currentSeatId = player.seatId;
-      const card = timed(seatIndex, 'play', () =>
-        policies[seatIndex].choosePlayCard(state, player),
-      );
-      if (!player.hand.includes(card)) {
-        throw new Error(`Seat ${seatIndex} played ${card} it does not hold`);
-      }
-      const error = playService.getCardPlayError(
-        player.hand,
-        field,
-        trump,
-        card,
-      );
-      if (error) throw new Error(`Seat ${seatIndex} played ${card}: ${error}`);
-      player.hand = player.hand.filter((held) => held !== card);
-      field.cards.push(card);
-      field.playedBySeatIds.push(player.seatId);
-      if (k === 0) {
-        field.baseCard = card;
-        if (card === 'JOKER') {
-          field.baseSuit = timed(seatIndex, 'base-suit', () =>
-            policies[seatIndex].chooseBaseSuit(state, player),
-          );
-        }
-      }
-    }
-    field.isComplete = true;
-    const winner = playService.determineFieldWinner(field, players, trump);
-    if (!winner) throw new Error('Field has no winner');
-    playState.fields.push({
-      cards: [...field.cards],
-      winnerSeatId: winner.seatId,
-      winnerTeam: winner.team,
-      dealerSeatId: field.dealerSeatId,
-    });
-    leaderIndex = SEAT_IDS.indexOf(winner.seatId);
-  }
+  playOut(state, (seatIndex) => policies[seatIndex], playService, { timed });
 
   const fieldsWon: Record<Team, number> = { 0: 0, 1: 0 };
   for (const field of playState.fields) fieldsWon[field.winnerTeam] += 1;

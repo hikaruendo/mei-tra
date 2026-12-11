@@ -18,6 +18,15 @@ export function isGameMode(value: unknown): value is GameMode {
   return GAME_MODES.includes(value as GameMode);
 }
 
+/** normal: the rule-based COM. strong: the COM that searches imagined deals. */
+export const COM_LEVELS = ['normal', 'strong'] as const;
+
+export type ComLevel = (typeof COM_LEVELS)[number];
+
+export function isComLevel(value: unknown): value is ComLevel {
+  return COM_LEVELS.includes(value as ComLevel);
+}
+
 export type RoomStatusContract =
   | 'waiting'
   | 'ready'
@@ -38,6 +47,7 @@ export interface RoomSettingsContract {
   pointsToWin: number;
   allowSpectators: boolean;
   gameMode?: GameMode;
+  comLevel?: ComLevel;
   teamNames?: TeamNames;
 }
 
