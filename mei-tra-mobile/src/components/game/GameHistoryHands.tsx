@@ -1,6 +1,7 @@
+import { Text } from '@/components/ui/Text';
 import type { GameHistoryReplayRoundContract } from '@meitra/contracts/game-history';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { PlayingCard } from './PlayingCard';
 import { colors } from '@/theme/colors';
 import { t } from '@/i18n';

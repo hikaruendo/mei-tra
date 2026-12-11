@@ -116,6 +116,7 @@ export default function Home() {
     gameResult = null,
     closeGameResult = () => {},
     currentRoomId = null,
+    currentMatchId = null,
     isHost = false,
     isSpectator = false,
     teamNames,
@@ -140,6 +141,7 @@ export default function Home() {
     playCardSelectionSound = () => {},
     playCancelSound = () => {},
     playHandReorderSound = () => {},
+    playChomboCue = () => {},
   } = gameState;
 
   // Type guard to ensure gameActions exists
@@ -263,6 +265,7 @@ export default function Home() {
                   roundSettlement={roundSettlement}
                   currentSeatId={currentSeatId}
                   currentRoomId={currentRoomId}
+                  currentMatchId={currentMatchId}
                   isHost={isHost}
                   isSpectator={isSpectator}
                   teamNames={teamNames}
@@ -281,6 +284,7 @@ export default function Home() {
                   onCardSelection={playCardSelectionSound}
                   onCancel={playCancelSound}
                   onHandReorder={playHandReorderSound}
+                  onChomboCue={playChomboCue}
                   pendingHandCard={pendingHandCard}
                 />
                 )}

@@ -1,3 +1,5 @@
+@use '../../../styles/base/typography' as typography;
+
 .panel {
   width: 100%;
   padding: 1rem;
@@ -34,4 +36,12 @@
   padding-top: 0.65rem;
   border-top: 1px solid var(--mt-border-hairline);
   font-weight: 700;
+}
+
+.verdict {
+  margin: 0 0 1rem;
+  color: var(--mt-accent);
+  font-size: typography.scale(1.5rem);
+  font-weight: 800;
+  text-align: center;
 }

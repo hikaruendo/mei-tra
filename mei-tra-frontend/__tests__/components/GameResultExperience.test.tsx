@@ -34,6 +34,23 @@ describe('GameResultExperience', () => {
   });
   afterEach(() => jest.useRealTimers());
 
+  it.each([0, 1] as const)('勝者がチーム%sでも勝利・敗北・観戦に合うチーム名を演出する', (winningTeam) => {
+    const winning = result.teams.find(team => team.team === winningTeam)!;
+    const losing = result.teams.find(team => team.team !== winningTeam)!;
+    for (const viewerRole of ['winner', 'loser', 'spectator'] as const) {
+      const snapshot = { ...result, winningTeam, viewerRole, teams: [winning, losing] as GameResultSnapshot['teams'] };
+      const displayedTeam = viewerRole === 'loser' ? losing.team : winning.team;
+      const otherTeam = displayedTeam === 0 ? 1 : 0;
+      const { unmount } = render(<GameResultExperience result={snapshot} onClose={jest.fn()} />);
+      expect(screen.getByText(result.teamNames![displayedTeam]!)).toBeInTheDocument();
+      expect(screen.queryByText(result.teamNames![otherTeam]!)).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('dialog'));
+      expect(screen.getByRole('heading', { level: 2, name: 'Sun' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 2, name: 'Moon' })).toBeInTheDocument();
+      unmount();
+    }
+  });
+
   it('keeps the reveal visible for 4 seconds before showing the result', () => {
     render(<GameResultExperience result={result} onClose={jest.fn()} />);
     expect(screen.getByText('victory')).toBeInTheDocument();

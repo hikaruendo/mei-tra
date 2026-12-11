@@ -81,7 +81,7 @@ it('uses the normal mode for Enter and disables both actions until creation fini
   const pro = screen.getByRole('button', { name: 'room.createPro' });
   fireEvent.submit(normal.closest('form')!);
 
-  expect(mockCreateRoom).toHaveBeenCalledWith(expect.any(String), 5, 'normal');
+  expect(mockCreateRoom).toHaveBeenCalledWith(expect.any(String), 17, 'normal');
   expect(normal).toBeDisabled();
   expect(pro).toBeDisabled();
 

@@ -63,6 +63,13 @@ export class PlayCardUseCase implements IPlayCardUseCase {
         return { success: false, error: 'The game is already over' };
       }
 
+      if (state.gamePhase !== 'play') {
+        return {
+          success: false,
+          error: 'Cards can only be played during play',
+        };
+      }
+
       const room = await this.roomService.getRoom(roomId);
       const player = resolvePlayerByActorId(roomGameState, actorId);
 

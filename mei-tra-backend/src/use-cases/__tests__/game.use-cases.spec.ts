@@ -1873,6 +1873,7 @@ describe('Game Use Cases', () => {
         isComplete: false,
       };
       const state = {
+        gamePhase: 'play' as GamePhase,
         roundNumber: 1,
         players: [
           {
@@ -2001,10 +2002,12 @@ describe('Game Use Cases', () => {
       };
 
       const state: {
+        gamePhase: GamePhase;
         players: DomainPlayer[];
         playState: { currentField: Field };
         currentSeatId: ReturnType<typeof asSeatId>;
       } = {
+        gamePhase: 'play' as GamePhase,
         players: [
           {
             seatId: asSeatId('player-1'),
@@ -2097,10 +2100,12 @@ describe('Game Use Cases', () => {
       };
 
       const state: {
+        gamePhase: GamePhase;
         players: DomainPlayer[];
         playState: { currentField: Field };
         currentSeatId: ReturnType<typeof asSeatId>;
       } = {
+        gamePhase: 'play' as GamePhase,
         players: [
           {
             seatId: asSeatId('player-1'),
@@ -2173,6 +2178,7 @@ describe('Game Use Cases', () => {
         createPlayRulesService(),
       );
       const state = {
+        gamePhase: 'play' as GamePhase,
         players: [
           {
             seatId: asSeatId('player-1'),
@@ -2267,6 +2273,7 @@ describe('Game Use Cases', () => {
         isComplete: false,
       };
       const state = {
+        gamePhase: 'play' as GamePhase,
         players: [
           {
             seatId: asSeatId('player-1'),
@@ -2322,6 +2329,7 @@ describe('Game Use Cases', () => {
         isComplete: false,
       };
       const state = {
+        gamePhase: 'play' as GamePhase,
         players: [
           {
             seatId: asSeatId('player-1'),
@@ -2378,6 +2386,7 @@ describe('Game Use Cases', () => {
         isComplete: false,
       };
       const state = {
+        gamePhase: 'play' as GamePhase,
         players: [
           {
             seatId: asSeatId('player-1'),
@@ -2998,10 +3007,12 @@ describe('Game Use Cases', () => {
       const useCase = new SelectBaseSuitUseCase(roomService);
 
       const state: {
+        gamePhase: GamePhase;
         players: DomainPlayer[];
         playState: { currentField: Field };
         currentSeatId: ReturnType<typeof asSeatId>;
       } = {
+        gamePhase: 'play' as GamePhase,
         players: [
           {
             seatId: asSeatId('player-1'),

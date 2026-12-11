@@ -1,3 +1,4 @@
+import { Text } from '@/components/ui/Text';
 import type {
   BlowActionContract,
   BlowDeclarationContract,
@@ -5,7 +6,7 @@ import type {
 } from '@meitra/contracts/game';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PropsWithChildren } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { LiquidGlassSurface } from '@/components/ui/LiquidGlassSurface';
@@ -294,7 +295,7 @@ function HistorySection({
       title={t('blow.history')}
       visible={visible}
       onClose={onClose}
-      closeLabel={t('common.close')}
+      closeLabel={t('board.close')}
       testID="blow-history-sheet"
     >
       <ScrollView>{children}</ScrollView>
@@ -304,56 +305,58 @@ function HistorySection({
 
 const styles = StyleSheet.create({
   compactContainer: {
-    gap: 4,
-    padding: 6,
+    gap: 8,
+    padding: 12,
     width: '100%',
   },
   headingRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: 8,
   },
   compactTurn: {
     flex: 1,
     minWidth: 0,
-    fontSize: 12,
-    lineHeight: 16,
+    fontSize: 13,
+    lineHeight: 18,
   },
   compactOptions: {
-    flexWrap: 'nowrap',
-    gap: 4,
+    flexWrap: 'wrap',
+    gap: 8,
   },
   compactOptionButton: {
-    flex: 1,
-    width: 0,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: '30%',
     minWidth: 0,
-    minHeight: 36,
-    paddingHorizontal: 2,
+    minHeight: 44,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
   },
   compactPairButton: {
     minWidth: 44,
-    minHeight: 36,
+    minHeight: 44,
     paddingHorizontal: 4,
   },
   compactPairScroll: {
     flexGrow: 0,
-    height: 36,
+    minHeight: 44,
   },
   compactLabel: {
-    fontSize: 11,
-    lineHeight: 14,
+    fontSize: 13,
+    lineHeight: 18,
   },
   compactActionLabel: {
-    fontSize: 14,
-    lineHeight: 18,
+    fontSize: 16,
+    lineHeight: 22,
   },
   compactAction: {
     flex: 1,
-    minHeight: 36,
+    minHeight: 48,
   },
   compactHistoryButton: {
-    minHeight: 24,
-    paddingHorizontal: 6,
+    minHeight: 36,
+    paddingHorizontal: 8,
   },
   container: {
     gap: 8,

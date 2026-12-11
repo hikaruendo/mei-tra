@@ -58,13 +58,14 @@ src/
 │   ├── sign-in.tsx               ← サインイン / サインアップ
 │   ├── rooms.tsx                 ← ルーム一覧・作成・参加・観戦
 │   ├── settings/                 ← プロフィールハブと各設定画面
-│   │   ├── index.tsx             ← プロフィール概要・対局履歴・設定導線
+│   │   ├── index.tsx             ← プロフィール概要・戦績・3項目の設定導線
 │   │   ├── profile.tsx           ← 表示名・アバター編集
-│   │   ├── preferences.tsx       ← 対局演出・言語
+│   │   ├── preferences.tsx       ← 言語・文字サイズ・カード・手札順・演出・効果音
+│   │   ├── language.tsx          ← ゲーム設定への転送
 │   │   ├── help.tsx              ← 規約・プライバシー・問い合わせ
-│   │   └── account.tsx           ← ログアウト・アカウント削除
+│   │   └── account.tsx           ← 学習用データ提供・ログアウト・アカウント削除
 │   ├── game-history/             ← 対局履歴一覧・詳細
-│   ├── leaderboard.tsx           ← 対人戦の勝率ランキング (設定から開く)
+│   ├── leaderboard.tsx           ← 対人戦の勝率ランキング (プロフィールの戦績から開く)
 │   ├── auth/callback.tsx         ← OAuth コールバック (deep link)
 │   └── room/[roomId].tsx         ← WaitingRoom or GameBoard (動的ルート)
 │
@@ -498,7 +499,7 @@ Supabase セッションは SecureStore の 2KB 制限を超えるため、独�
 | `app/room/[roomId].tsx` | `app/[locale]/page.tsx` | Web はルーム別ページなし |
 | `app/rooms.tsx` | `app/[locale]/rooms/page.tsx` | どちらも、入っている部屋（作成・参加・観戦した部屋、サーバーが戻した席）があれば自動でその部屋を開き、その部屋のカードには参加・観戦を出さない |
 | `app/settings/*` | `app/[locale]/profile/page.tsx` | Mobile は設定とアカウント管理を分割 |
-| `app/leaderboard.tsx` | `app/[locale]/leaderboard/page.tsx` | Mobile は設定から、Web は上部ナビから開く |
+| `app/leaderboard.tsx` | `app/[locale]/leaderboard/page.tsx` | Mobile はプロフィールの戦績から、Web は上部ナビから開く |
 | `app/sign-in.tsx` | `components/auth/AuthModal.tsx` | Web はモーダル |
 
 ### Game Components

@@ -1,3 +1,4 @@
+import { Text, TextInput } from '@/components/ui/Text';
 import * as ImagePicker from 'expo-image-picker';
 import { Redirect, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -6,8 +7,6 @@ import {
   Image,
   Pressable,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
 
@@ -15,9 +14,6 @@ import {
   SettingsCard,
   SettingsScaffold,
 } from '@/components/settings/SettingsScaffold';
-import { HandSortSettings } from '@/components/settings/HandSortSettings';
-import { GameLogLearningSettings } from '@/components/settings/GameLogLearningSettings';
-import { CardDesignSettings } from '@/components/settings/CardDesignSettings';
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
 import { useAuth } from '@/context/AuthContext';
@@ -197,9 +193,6 @@ export default function ProfileSettingsScreen() {
           </Text>
         ) : null}
       </SettingsCard>
-      <CardDesignSettings />
-      <HandSortSettings />
-      <GameLogLearningSettings />
     </SettingsScaffold>
   );
 }

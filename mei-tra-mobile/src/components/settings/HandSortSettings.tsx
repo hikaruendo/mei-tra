@@ -1,7 +1,8 @@
+import { Text } from '@/components/ui/Text';
 import type { HandSortDirection } from '@meitra/contracts/profile';
 import { HAND_SORT_DIRECTIONS, normalizeHandSortDirection } from '@meitra/game-client/hand-order';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 import { SettingsCard } from './SettingsScaffold';
 import { useAuth } from '@/context/AuthContext';
 import { t } from '@/i18n';

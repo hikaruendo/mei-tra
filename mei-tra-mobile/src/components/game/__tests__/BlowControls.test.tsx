@@ -33,12 +33,13 @@ interface RendererHandle {
 describe('BlowControls', () => {
   afterEach(() => jest.useRealTimers());
 
-  it('shows every trump option in a wrapping grid without horizontal scrolling', () => {
+  it.each([false, true])('shows every trump option in a wrapping grid with usable touch targets (compact=%s)', (compact) => {
     let renderer!: RendererHandle;
 
     act(() => {
       renderer = TestRenderer.create(
         <BlowControls
+          compact={compact}
           actionHistory={[]}
           currentSeatId={player.seatId}
           currentTurn={player.seatId}
@@ -58,15 +59,12 @@ describe('BlowControls', () => {
       flexWrap: 'wrap',
     });
 
-    const optionWidths = ['zuppe', 'club', 'daiya', 'herz', 'tra'].map(
-      (trump) => {
-        const option = renderer.root.findByProps({
-          testID: `blow-trump-${trump}`,
-        });
-        return StyleSheet.flatten(option.props.style).width;
-      },
-    );
-    expect(optionWidths).toEqual(Array(5).fill('30%'));
+    for (const trump of ['zuppe', 'club', 'daiya', 'herz', 'tra']) {
+      const option = renderer.root.findByProps({ testID: `blow-trump-${trump}` });
+      const style = StyleSheet.flatten(option.props.style);
+      expect(style.minHeight).toBeGreaterThanOrEqual(44);
+      expect(compact ? style.flexBasis : style.width).toBe('30%');
+    }
   });
 
   it('preserves declare and pass actions inside the glass surface', () => {

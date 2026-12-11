@@ -71,6 +71,18 @@
     "./room-sync": {
       "types": "./room-sync.ts",
       "default": "./room-sync.ts"
+    },
+    "./font-size": {
+      "types": "./font-size.ts",
+      "default": "./font-size.ts"
+    },
+    "./chombo-confirmation": {
+      "types": "./chombo-confirmation.ts",
+      "default": "./chombo-confirmation.ts"
+    },
+    "./room-preferences": {
+      "types": "./room-preferences.ts",
+      "default": "./room-preferences.ts"
     }
   }
 }

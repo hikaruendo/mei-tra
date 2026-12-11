@@ -1,6 +1,7 @@
+import { Text } from '@/components/ui/Text';
 import { Redirect, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, StyleSheet, View } from 'react-native';
 import { GAME_MODES, type GameMode } from '@meitra/contracts/room';
 import {
   describeLeaderboardStanding,

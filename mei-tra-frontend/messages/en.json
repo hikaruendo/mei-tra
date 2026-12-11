@@ -12,7 +12,8 @@
     "scenario": "Scenario:",
     "declaration": "Declaration:",
     "example": "Example:",
-    "menu": "Menu"
+    "menu": "Menu",
+    "appName": "Meitra Online"
   },
   "gameInfo": {
     "reach": "Reach",
@@ -357,7 +358,8 @@
     "editTeamNames": "Edit",
     "teamRedName": "Red",
     "teamBlackName": "Black",
-    "saveTeamNames": "Save"
+    "saveTeamNames": "Save",
+    "invalidVictoryPoints": "Enter a whole number from 1 to 999 for victory points."
   },
   "game": {
     "initializing": "Initializing game...",
@@ -389,9 +391,16 @@
       "openFields": "Open: {played} won + {remaining} remaining = {total} sets",
       "successFormula": "({declared} − 5) + ({won} − {declared}) × 0.5 = {points} points",
       "failedFormula": "Missed bid: {won} − {declared} = {points} points",
-      "chombo-correct": "Violation confirmed",
-      "chombo-incorrect": "Violation not confirmed",
-      "failed-open": "Open failed"
+      "chombo-correct": "The Chombo claim is correct",
+      "chombo-incorrect": "The Chombo claim is incorrect",
+      "failed-open": "Open failed",
+      "confirmationTitle": "Review the Chombo ruling",
+      "pendingScoreLine": "{team} receives {gain} points after confirmation",
+      "confirmationNotice": "The host presses OK to apply the points and continue.",
+      "claimTitle": "Chombo claim!",
+      "claimHint": "Is the claim correct?",
+      "claimDetails": "{reporter} reported {target} for {violation}.",
+      "unknownPlayer": "Unknown player"
     },
     "continueNextRound": "Next round",
     "waitingForRoundHost": "Waiting for the host to confirm",
@@ -449,7 +458,10 @@
       "ready": "Shu!",
       "shu": "Shu!",
       "result": "{name} wins — blows last!"
-    }
+    },
+    "chomboCorrectPending": "The report is correct. {teamName} receives 5 points after the host confirms.",
+    "chomboIncorrectPending": "No violation was found. {teamName} receives 5 points after the host confirms.",
+    "confirmChombo": "OK"
   },
   "gamePhase": {
     "deal": "Deal",
@@ -666,7 +678,8 @@
     "invalidTeamForSeat": "Invalid team for seat {seatId}",
     "seatNotFound": "Seat {seatId} not found",
     "youMustPlayACardOfSuit": "You must play a card of suit {suit}.",
-    "youMustPlayTheJokerSinceYouHaveNoSuitCards": "You must play the Joker since you have no {suit} cards."
+    "youMustPlayTheJokerSinceYouHaveNoSuitCards": "You must play the Joker since you have no {suit} cards.",
+    "invalidVictoryPoints": "Enter a whole number from 1 to 999 for victory points."
   },
   "gameHistoryDock": {
     "title": "Replay Log",
@@ -1108,7 +1121,10 @@
     "avatarGuestBlocked": "Setting an avatar requires a registered account.",
     "statsExplanation": "Completed matches, including COM games, are combined across both modes. A win is counted when your team wins at match end. Win rate = wins ÷ matches × 100. Total score is the sum of your team’s final score in each match.",
     "gameLogLearning": "Provide game data for COM training",
-    "gameLogLearningHint": "Game logs are stored privately. Training data excludes names and email addresses. This setting is on by default. Turning it off also excludes earlier data that has not been used for training."
+    "gameLogLearningHint": "Game logs are stored privately. Training data excludes names and email addresses. This setting is on by default. Turning it off also excludes earlier data that has not been used for training.",
+    "defaultVictoryPoints": "Default victory points",
+    "defaultVictoryPointsHint": "Used for new rooms. Choose a whole number from 1 to 999.",
+    "invalidVictoryPoints": "Enter a whole number from 1 to 999 for victory points."
   },
   "terms": {
     "title": "Terms of Service",
@@ -1215,7 +1231,7 @@
     "section8": {
       "title": "Game logs and training data",
       "p1": "We record game progress, results, hands, deck order and actions, and store them privately in Amazon S3. User associations are managed in the database. Training data excludes names, email addresses, authentication user IDs and chat content.",
-      "p2": "Training data sharing is on by default. Turning it off in your Web or mobile profile also excludes earlier data not yet used for training. Turning it on applies to matches started after that change. A default setting is not recorded as affirmative consent.",
+      "p2": "Training data sharing is on by default. Turning it off in your Web profile or mobile account settings also excludes earlier data not yet used for training. Turning it on applies to matches started after that change. A default setting is not recorded as affirmative consent.",
       "p3": "S3 records are retained indefinitely unless deletion is requested. After verifying archival, detailed database records are kept for the most recent 10 completed or abandoned matches, for at most 30 days. Account deletion removes affected raw and derived S3 data; other players’ outcomes are retained without the deleted user association. Private mappings required to retry deletion are retained until their work is complete. Contact contact@kando1.com."
     }
   },
@@ -1312,7 +1328,7 @@
     "aiConsent": "I agree to send this conversation’s messages and screen context to Anthropic for AI responses."
   },
   "gameArchive": {
-    "notice": "Game logs are stored privately to prepare COM training data without names or other account identifiers. Data sharing is on by default. You can change it in your profile.",
+    "notice": "Game logs are stored privately to prepare COM training data without names or other account identifiers. Data sharing is on by default. You can change it in settings.",
     "settings": "View settings",
     "dismiss": "Dismiss"
   }

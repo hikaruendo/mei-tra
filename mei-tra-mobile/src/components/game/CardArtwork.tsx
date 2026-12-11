@@ -19,6 +19,7 @@ function RasterCardArtwork({ source, card, faceDown, width, fill }: {
   const [loaded, setLoaded] = useState(false);
   const [retry, setRetry] = useState(0);
   const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // 読み込み中のカード文字も固定のカード寸法に収める。
   const fallback = faceDown ? 'M' : card;
   const fontSize = card === 'JOKER' && !faceDown
     ? Math.max(6, Math.min((width ?? 72) * 0.16, 16))

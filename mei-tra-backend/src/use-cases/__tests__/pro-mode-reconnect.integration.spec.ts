@@ -53,11 +53,17 @@ describe('pro-mode start-to-reconnect scenario', () => {
         violatorSeatId: asSeatId('winner'),
         violationType: 'last-tanzen',
       });
-      // The report event is the public scoring boundary for the scenario.
+      // ホストの確認まで得点と勝敗を保留する。
       expect(state.pointsToWin).toBe(5);
       expect(report.success).toBe(true);
-      expect(state.teamScores[1].total).toBe(5);
-      expect(report.events).toContainEqual(
+      expect(state.teamScores[1].total).toBe(0);
+      expect(report.gameOver).toBeUndefined();
+      const confirmed = await fixture.confirm.execute(
+        'room-1',
+        asSeatId('winner'),
+      );
+      expect(fixture.game.getState().teamScores[1].total).toBe(5);
+      expect(confirmed.events).toContainEqual(
         expect.objectContaining({ event: 'game-over' }),
       );
       state = fixture.game.getState();

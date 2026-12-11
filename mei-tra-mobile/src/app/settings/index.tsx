@@ -1,6 +1,7 @@
+import { Text } from '@/components/ui/Text';
 import { Redirect, useFocusEffect, useRouter } from 'expo-router';
 import { useCallback } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 
 import {
   SettingsCard,
@@ -104,9 +105,6 @@ export default function SettingsScreen() {
           </View>
           <Text style={styles.statsExplanation}>{t('settings.cumulativeExplanation')}</Text>
         </> : <Text style={styles.statsExplanation}>{t('settings.cumulativeUnavailable')}</Text>}
-      </SettingsCard>
-
-      <SettingsCard title={t('settings.settingsAndSupport')}>
         <SettingsLinkRow
           description={t('settings.historyMenuHint')}
           label={t('settings.gameHistory')}
@@ -117,6 +115,9 @@ export default function SettingsScreen() {
           label={t('leaderboard.title')}
           onPress={() => router.push('/leaderboard')}
         />
+      </SettingsCard>
+
+      <SettingsCard title={t('settings.settingsAndSupport')}>
         <SettingsLinkRow
           description={t('settings.preferencesHint')}
           label={t('settings.preferences')}
@@ -132,8 +133,8 @@ export default function SettingsScreen() {
           label={t('settings.accountManagement')}
           onPress={() => router.push('/settings/account')}
         />
-        <SupportAdminLink />
       </SettingsCard>
+      <SupportAdminLink />
     </SettingsScaffold>
   );
 }

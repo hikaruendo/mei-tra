@@ -1,11 +1,10 @@
+import { Text, TextInput } from '@/components/ui/Text';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AppState,
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';

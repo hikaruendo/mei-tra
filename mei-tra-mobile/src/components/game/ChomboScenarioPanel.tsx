@@ -1,5 +1,6 @@
+import { Text } from '@/components/ui/Text';
 import type { DevChomboScenarioType } from '@meitra/contracts/game';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { colors } from '@/theme/colors';
 import { t } from '@/i18n';

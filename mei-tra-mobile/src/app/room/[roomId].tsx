@@ -1,6 +1,8 @@
+import { useModalDismissGate } from '@/hooks/useModalDismissGate';
+import { Text } from '@/components/ui/Text';
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef } from "react";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { GameBoard } from "@/components/game/GameBoard";
 import { GameResultExperience } from "@/components/game/GameResultExperience";
@@ -50,6 +52,7 @@ export default function RoomScreen() {
     playCardSelectionSound,
     playCancelSound,
     playHandReorderSound,
+    playChomboCue,
     playCard,
     reportChombo,
     setupChomboScenario,
@@ -66,6 +69,9 @@ export default function RoomScreen() {
   } = useGame();
 
   useGameKeepAwake();
+  const { blocked: resultBlocked, onPresent, onDismiss } = useModalDismissGate({});
+  const onChomboPresent = useCallback(() => onPresent('ruling'), [onPresent]);
+  const onChomboDismiss = useCallback(() => onDismiss('ruling'), [onDismiss]);
 
   const gameStarted = Boolean(
     game && game.gamePhase && game.gamePhase !== "waiting",
@@ -188,6 +194,9 @@ export default function RoomScreen() {
             onCardSelection={playCardSelectionSound}
             onCancel={playCancelSound}
             onHandReorder={playHandReorderSound}
+            onChomboCue={playChomboCue}
+            onChomboPresent={onChomboPresent}
+            onChomboDismiss={onChomboDismiss}
             history={history}
             roomId={resolvedRoomId}
             firstTurnReveal={firstTurnReveal}
@@ -200,7 +209,7 @@ export default function RoomScreen() {
             <ActivityIndicator color={colors.gold} size="large" />
           </View>
         )}
-        {gameResult ? (
+        {gameResult && !resultBlocked ? (
           <GameResultExperience
             result={gameResult}
             onRematch={isHost && !game?.isSpectator ? startGame : undefined}

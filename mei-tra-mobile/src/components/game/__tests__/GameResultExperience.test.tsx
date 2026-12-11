@@ -89,6 +89,25 @@ describe("GameResultExperience", () => {
     jest.restoreAllMocks();
   });
 
+  it.each([0, 1] as const)('勝者がチーム%sでも勝利・敗北・観戦に合うチーム名を演出する', async (winningTeam) => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    const winning = result.teams.find(team => team.team === winningTeam)!;
+    const losing = result.teams.find(team => team.team !== winningTeam)!;
+    for (const viewerRole of ['winner', 'loser', 'spectator'] as const) {
+      const snapshot = { ...result, winningTeam, viewerRole, teams: [winning, losing] as GameResultSnapshot['teams'] };
+      const displayedTeam = viewerRole === 'loser' ? losing.team : winning.team;
+      const otherTeam = displayedTeam === 0 ? 1 : 0;
+      let renderer!: RendererHandle;
+      await act(async () => { renderer = TestRenderer.create(<GameResultExperience result={snapshot} onClose={jest.fn()} />) as unknown as RendererHandle; });
+      expect(renderedText(renderer)).toContain(result.teamNames![displayedTeam]!);
+      expect(renderedText(renderer)).not.toContain(result.teamNames![otherTeam]!);
+      await act(async () => renderer.root.findByProps({ accessibilityLabel: 'タップでスキップ' }).props.onPress());
+      expect(renderedText(renderer)).toContain('Sun');
+      expect(renderedText(renderer)).toContain('Moon');
+      await act(async () => renderer.unmount());
+    }
+  });
+
   it("skips the reveal on tap and keeps the final result open", async () => {
     jest
       .spyOn(AccessibilityInfo, "isReduceMotionEnabled")

@@ -10,6 +10,7 @@ const SOUND_URLS: Record<SoundEffect, string> = {
   victory: '/sounds/victory.mp3',
   defeat: '/sounds/defeat.mp3',
   resultNeutral: '/sounds/result-neutral.mp3',
+  chomboReveal: '/sounds/chombo-reveal.mp3',
 };
 
 const SOUND_VOLUMES: Record<SoundEffect, number> = {
@@ -22,6 +23,7 @@ const SOUND_VOLUMES: Record<SoundEffect, number> = {
   victory: 0.25,
   defeat: 0.25,
   resultNeutral: 0.4,
+  chomboReveal: 0.6,
 };
 
 interface WebSoundEffectsPlayerOptions {

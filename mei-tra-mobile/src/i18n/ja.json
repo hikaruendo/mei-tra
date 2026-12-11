@@ -100,7 +100,9 @@
     "playerUnknown": "プレイヤー情報を確認できません",
     "actionFailed": "操作を完了できませんでした",
     "notYourBlowTurn": "あなたの宣言順ではありません",
-    "notYourPlayTurn": "あなたのプレイ順ではありません"
+    "notYourPlayTurn": "あなたのプレイ順ではありません",
+    "chomboCorrectPending": "正しい指摘です。ホストの確認後に{teamName}へ5点を加算します",
+    "chomboIncorrectPending": "違反はありませんでした。ホストの確認後に{teamName}へ5点を加算します"
   },
   "chomboReport": {
     "title": "チョンボの指摘",
@@ -113,7 +115,7 @@
     "fourJack": "4ジャック",
     "lastTanzen": "最後タンツェン",
     "confirmTitle": "チョンボを指摘しますか？",
-    "confirmMessage": "{name}の「{violation}」を指摘します。この操作は取り消せず、ラウンドが終了します。",
+    "confirmMessage": "{name}の「{violation}」について、指摘が正しいか判定します。",
     "confirm": "指摘する",
     "noTargets": "指摘できる相手チームのプレイヤーがいません。COM は違反を記録しないため、指摘できません。"
   },
@@ -241,7 +243,8 @@
     "invalidTeamForSeat": "座席 {seatId} のチーム指定が不正です",
     "seatNotFound": "座席 {seatId} が見つかりません",
     "youMustPlayACardOfSuit": "{suit} のカードを出してください",
-    "youMustPlayTheJokerSinceYouHaveNoSuitCards": "{suit} のカードがないため、ジョーカーを出してください"
+    "youMustPlayTheJokerSinceYouHaveNoSuitCards": "{suit} のカードがないため、ジョーカーを出してください",
+    "invalidVictoryPoints": "勝利点数は1〜999の整数で入力してください。"
   },
   "upgrade": {
     "title": "アカウント登録",
@@ -310,7 +313,8 @@
     "join": "参加",
     "watch": "観戦",
     "noMatch": "条件に合う部屋はありません",
-    "noneAvailable": "現在参加できる部屋はありません"
+    "noneAvailable": "現在参加できる部屋はありません",
+    "invalidVictoryPoints": "勝利点数は1〜999の整数で入力してください。"
   },
   "scoreboard": {
     "firstTo": "{points}点先取",
@@ -437,7 +441,7 @@
     "section8": {
       "title": "対局ログと学習用データ",
       "p1": "対局の進行・結果・手札・山札・操作履歴を記録し、Amazon S3へ非公開で保存します。運営用のユーザーとの対応情報はDBで管理し、学習用データに名前・メールアドレス・認証ユーザーID・チャット内容は含めません。",
-      "p2": "学習用データ提供の設定は標準でONです。Web・モバイルのプロフィールでOFFにすると、過去の未学習データも学習対象から外れます。ONに変更した場合は変更後に始めた対局が対象です。設定の標準値を、明示的な同意として記録することはありません。",
+      "p2": "学習用データ提供の設定は標準でONです。Webのプロフィールまたはモバイルのアカウント管理でOFFにすると、過去の未学習データも学習対象から外れます。ONに変更した場合は変更後に始めた対局が対象です。設定の標準値を、明示的な同意として記録することはありません。",
       "p3": "S3の記録は原則として無期限に保存します。DBの詳細記録は、保存を確認した完了・中断対局の直近10件かつ30日以内を保持します。アカウント削除時は対象対局のS3原本・加工データを削除し、他の参加者の戦績はユーザーとの対応を除いて保持します。削除処理の再試行中は、必要な対応情報を非公開で保持します。問い合わせ先はcontact@kando1.comです。"
     }
   },
@@ -497,8 +501,9 @@
     "upgradeHint": "メールアドレスとパスワードを設定すると、戦績を引き継いだまま次回からログインできるようになります。",
     "noEmail": "メールアドレス未設定",
     "game": "対局",
-    "preferences": "演出・言語",
-    "preferencesHint": "演出と表示言語を設定",
+    "preferences": "ゲーム設定",
+    "preferencesHint": "文字サイズ、カード、手札順、演出・効果音、言語",
+    "effectsAndSound": "演出・効果音",
     "jankenToggle": "ゲーム開始時のじゃんけん演出",
     "soundEffects": "効果音",
     "connection": "接続",
@@ -513,7 +518,7 @@
     "signOut": "ログアウト",
     "settingsAndSupport": "設定・サポート",
     "accountManagement": "アカウント管理",
-    "accountManagementHint": "メール、ログアウト、アカウント削除",
+    "accountManagementHint": "メール、学習用データ提供、ログアウト、アカウント削除",
     "account": "アカウント",
     "emailAddress": "メールアドレス",
     "deleteAccount": "アカウントを削除",
@@ -534,7 +539,14 @@
     "cumulativeExplanation": "COM戦を含む、終了した対局を両モード合算で集計します。対局終了時の所属チームが勝てば1勝です。勝率＝勝利数÷対局数×100。総スコアは各対局で所属チームが得た最終得点の合計です。",
     "cumulativeUnavailable": "累計戦績を取得できていません。画面を開き直してお試しください。",
     "gameLogLearning": "COMの学習用に対局データを提供する",
-    "gameLogLearningHint": "対局ログを非公開で保存します。学習用データに名前やメールアドレスは含めません。標準ではONです。OFFにすると、過去の未学習データも学習対象から外れます。"
+    "gameLogLearningHint": "対局ログを非公開で保存します。学習用データに名前やメールアドレスは含めません。標準ではONです。OFFにすると、過去の未学習データも学習対象から外れます。",
+    "fontSize": "文字サイズ",
+    "fontSizeHint": "特大は標準の約1.35倍です。",
+    "fontSize_standard": "標準",
+    "fontSize_xlarge": "特大",
+    "defaultVictoryPoints": "部屋作成時の勝利点数",
+    "defaultVictoryPointsHint": "新しく作る部屋の初期値です。1〜999点で設定できます。",
+    "invalidVictoryPoints": "勝利点数は1〜999の整数で入力してください。"
   },
   "connection": {
     "connected": "サーバー接続済み",
@@ -675,9 +687,16 @@
       "openFields": "オープン: 獲得{played}組 + 残り{remaining}組 = {total}組",
       "successFormula": "({declared} − 5) + ({won} − {declared}) × 0.5 = {points}点",
       "failedFormula": "未達: {won} − {declared} = {points}点",
-      "chombo-correct": "反則の指摘が成立",
-      "chombo-incorrect": "反則の指摘は不成立",
-      "failed-open": "オープン失敗"
+      "chombo-correct": "チョンボの指摘は正しいです",
+      "chombo-incorrect": "チョンボの指摘は誤りです",
+      "failed-open": "オープン失敗",
+      "confirmationTitle": "チョンボの判定を確認",
+      "pendingScoreLine": "確認後に{team}へ{gain}点を加算",
+      "confirmationNotice": "ホストがOKを押すと得点を反映して進みます。",
+      "claimTitle": "チョンボの指摘！",
+      "claimHint": "指摘は正しいか…",
+      "claimDetails": "{reporter}が、{target}の「{violation}」を指摘しました。",
+      "unknownPlayer": "不明なプレイヤー"
     },
     "continueNextRound": "次のラウンド",
     "waitingForRoundHost": "ホストの確認を待っています",
@@ -702,7 +721,8 @@
     "leave": "退出",
     "close": "閉じる",
     "revealTrick": "取得組 {index} を表にする",
-    "hideTrick": "取得組 {index} を裏に戻す"
+    "hideTrick": "取得組 {index} を裏に戻す",
+    "confirmChombo": "OK"
   },
   "result": {
     "kicker": "RESULT",
@@ -817,7 +837,7 @@
     "aiConsent": "この会話の投稿内容と画面情報をAnthropicへ送り、自動回答に使うことに同意します。"
   },
   "gameArchive": {
-    "notice": "対局ログを非公開で保存し、名前などを除いたCOM学習用データを作成します。提供の設定は標準でONです。プロフィールで変更できます。",
+    "notice": "対局ログを非公開で保存し、名前などを除いたCOM学習用データを作成します。提供の設定は標準でONです。設定で変更できます。",
     "settings": "設定を見る",
     "dismiss": "閉じる"
   }

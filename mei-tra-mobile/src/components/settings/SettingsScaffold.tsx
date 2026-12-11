@@ -1,10 +1,11 @@
+import { Text } from '@/components/ui/Text';
 import {
   type PropsWithChildren,
   type ReactNode,
   useEffect,
   useRef,
 } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { BrandHeader } from '@/components/ui/BrandHeader';
 import { Button } from '@/components/ui/Button';

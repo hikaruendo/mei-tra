@@ -93,7 +93,8 @@ WebのReact componentやhookは共有せず、transport contractと副作用の
 ## リリースシェルの境界
 
 - `src/app/**` と `src/components/**` は、サーバー状態を表示し、入力を既存のContext APIへ渡すだけにします。
-- プロフィール画面は現在読み取り専用です。プロフィール編集・退会APIが整備されるまで、モバイル側に編集ボタンを表示しません。
+- プロフィール編集で表示名・画像、ゲーム設定で文字サイズ・カードデザイン・手札順・演出・効果音、言語で表示言語、アカウント管理で学習用データ提供を変更できます。文字サイズは `profiles.preferences.fontSize` を正とし、Webと共通の「標準／特大」を保存します。
+- 画面の文字と入力欄は `src/components/ui/Text.tsx` を使い、特大を1.35倍で表示します。OSの文字拡大も有効です。カード内のランク・スーツと装飾アニメーションの絵柄は固定寸法に収めます。`check:architecture` が直接のUI文字取り込みを検出します。
 - ルーム復帰の可否、手番、合法手、得点、勝敗は常にバックエンドの状態で確定します。
 - アプリアイコン・起動画面・共通見出しは明トラ伝承プロジェクトのスペードAを使用します。生成と検証は [共有ブランド素材](../shared/brand/README.md) を参照してください。ネイティブのアイコン・起動画面の更新には新しいアプリビルドが必要です。
 - iOSではAppleサインインとGoogleログインを提供します。Appleのネイティブ認証を使うため、Supabase AuthのApple providerに`com.kando1.meitra`を登録し、Apple Developerで同じApp IDのSign in with Apple capabilityを有効化してください。新しいネイティブビルドが必要です。

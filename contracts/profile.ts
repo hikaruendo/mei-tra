@@ -21,6 +21,8 @@ export type CardDesign = 'standard' | 'densho';
 export type TransportTheme = 'light' | 'dark';
 
 export interface TransportUserPreferences {
+  /** 登録済みアカウントの部屋作成時の初期値。未設定は17点。 */
+  defaultPointsToWin?: number;
   /** Omitted profiles default to enabled; not an affirmative consent record. */
   gameLogLearningEnabled?: boolean;
   notifications: boolean;

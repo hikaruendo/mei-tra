@@ -31,6 +31,7 @@ describe('preferences helpers', () => {
       cardDesign: 'standard',
       handSortDirection: 'strong-right',
       gameLogLearningEnabled: true,
+      defaultPointsToWin: 17,
     });
   });
 

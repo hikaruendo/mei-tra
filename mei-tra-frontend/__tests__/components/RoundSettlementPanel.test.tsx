@@ -34,6 +34,12 @@ function renderPanel(settlement: RoundSettlement, locale: 'ja' | 'en' = 'ja') {
 }
 
 describe('RoundSettlementPanel', () => {
+  it.each(['ja', 'en'] as const)('未反映の加点とホスト確認を%sで説明する', (locale) => {
+    renderPanel({ roundNumber: 1, kind: 'chombo-correct', awardedTeam: 1, pointsAwarded: 5, scorePending: true }, locale);
+    expect(screen.getByTestId('pending-score-notice')).toHaveTextContent(mockMessages[locale].game.roundResult.confirmationNotice);
+    expect(screen.getByTestId('round-score-line')).toHaveTextContent(locale === 'ja' ? '確認後に黒へ5点を加算' : 'Black receives 5 points after confirmation');
+  });
+
   it('shows only the scoring team, sets, and half-point calculation', () => {
     renderPanel(playSettlement);
 

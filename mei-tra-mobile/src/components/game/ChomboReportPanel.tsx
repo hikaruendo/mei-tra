@@ -1,6 +1,8 @@
+import { CHOMBO_VIOLATION_LABEL_KEYS as violationLabelKeys } from '@meitra/game-client/chombo-confirmation';
+import { Text } from '@/components/ui/Text';
 import type { ChomboViolationType } from '@meitra/contracts/game';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { confirmAction } from '@/lib/confirm-action';
@@ -11,14 +13,7 @@ const violationTypes: ChomboViolationType[] = [
   'negri-forget', 'wrong-suit', 'four-jack', 'last-tanzen',
 ];
 
-const violationLabelKeys: Record<ChomboViolationType, string> = {
-  'negri-forget': 'chomboReport.negriForget',
-  'wrong-suit': 'chomboReport.wrongSuit',
-  'four-jack': 'chomboReport.fourJack',
-  'last-tanzen': 'chomboReport.lastTanzen',
-};
-
-/** A report is irreversible and moves the score, so submitting only proposes it. */
+/** 指摘は確認して送信し、得点の確定はホストに任せる。 */
 function confirmReport(
   playerName: string,
   violationLabel: string,
@@ -98,7 +93,7 @@ export function ChomboReportPanel({ players, onReport, onReported }: Props) {
         open={openMenu === 'violation'}
         options={violationTypes.map((type) => ({
           value: type,
-          label: t(violationLabelKeys[type]),
+          label: t(`chomboReport.${violationLabelKeys[type]}`),
         }))}
         testID="chombo-report-violation"
         value={violationType}
@@ -107,7 +102,7 @@ export function ChomboReportPanel({ players, onReport, onReported }: Props) {
       <Button
         onPress={() => {
           setOpenMenu(null);
-          confirmReport(target.name, t(violationLabelKeys[violationType]), () => {
+          confirmReport(target.name, t(`chomboReport.${violationLabelKeys[violationType]}`), () => {
             onReport(target.seatId, violationType);
             onReported?.();
           });
