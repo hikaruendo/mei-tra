@@ -26,7 +26,9 @@ import type {
   ModeratePlayerPayload,
   RevealBrokenHandPayload,
   RoomActionPayload,
+  RoomOptionsPayload,
 } from '@contracts/socket';
+import { availableComStrengths } from './domain/com/com-strength';
 import { IGameStateService } from './services/interfaces/game-state-service.interface';
 import { IRoomService } from './services/interfaces/room-service.interface';
 import { TrumpType } from './types/game.types';
@@ -767,6 +769,9 @@ export class GameGateway
         await this.authService.getUserFromSocketToken(supabaseToken);
       if (authenticatedUser) {
         this.setAuthenticatedUser(client, authenticatedUser);
+        client.emit('room-options', {
+          comStrengths: availableComStrengths(),
+        } satisfies RoomOptionsPayload);
       } else {
         console.warn('[Auth] Invalid authentication token');
         client.emit('error', { message: 'Invalid authentication token' });
@@ -926,7 +931,7 @@ export class GameGateway
         roomName: data.name,
         pointsToWin: data.pointsToWin,
         gameMode: data.gameMode,
-        comLevel: data.comLevel,
+        comStrength: data.comStrength,
         playerName,
         socketId: client.id,
         authenticatedUser,

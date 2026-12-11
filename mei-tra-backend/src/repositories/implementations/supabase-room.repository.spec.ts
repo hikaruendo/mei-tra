@@ -128,7 +128,7 @@ describe('SupabaseRoomRepository', () => {
       p_room_settings: {
         ...room.settings,
         gameMode: 'normal',
-        comLevel: 'normal',
+        comStrength: 'normal',
       },
       p_points_to_win: 8,
       p_transition_id: 'transition-1',
@@ -318,7 +318,7 @@ describe('SupabaseRoomRepository', () => {
     expect(room?.settings).toEqual({
       ...storedSettings,
       gameMode: 'normal',
-      comLevel: 'normal',
+      comStrength: 'normal',
     });
   });
 

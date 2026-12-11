@@ -50,6 +50,13 @@ const DEFAULT_OPTIONS: SearchOptions = {
   seed: 1,
 };
 
+/** A play, and whether the search chose it. A forced card or a search with no deal scored in time is the rule move. */
+export interface SearchedPlay {
+  card: string;
+  baseSuit?: string;
+  searched: boolean;
+}
+
 /** One choice to compare: a card to play, and the base suit when it leads the Joker. */
 interface Candidate {
   card: string | null;
@@ -87,10 +94,7 @@ export class SearchComStrategy implements IComStrategyService {
   }
 
   /** The card to play, and the base suit it was scored with when it leads the Joker. */
-  choosePlay(
-    state: GameState,
-    comPlayer: DomainPlayer,
-  ): { card: string; baseSuit?: string } {
+  choosePlay(state: GameState, comPlayer: DomainPlayer): SearchedPlay {
     const observation = buildComObservation(
       state,
       comPlayer.seatId,
@@ -105,7 +109,7 @@ export class SearchComStrategy implements IComStrategyService {
     );
     const cards = [...new Set(legal)];
     if (cards.length === 1 && !(leading && cards[0] === 'JOKER')) {
-      return { card: cards[0] };
+      return { card: cards[0], searched: false };
     }
 
     const candidates: Candidate[] = cards.flatMap((card) =>
@@ -114,11 +118,24 @@ export class SearchComStrategy implements IComStrategyService {
         : [{ card }],
     );
     const best = this.best(observation, candidates);
-    if (best?.card) return { card: best.card, baseSuit: best.baseSuit };
-    return { card: this.deps.rollout.choosePlayCard(state, comPlayer) };
+    if (best?.card) {
+      return { card: best.card, baseSuit: best.baseSuit, searched: true };
+    }
+    return {
+      card: this.deps.rollout.choosePlayCard(state, comPlayer),
+      searched: false,
+    };
   }
 
   chooseBaseSuit(state: GameState, comPlayer: DomainPlayer): string {
+    return this.searchBaseSuit(state, comPlayer).baseSuit;
+  }
+
+  /** The Joker base suit, and whether the search chose it. */
+  searchBaseSuit(
+    state: GameState,
+    comPlayer: DomainPlayer,
+  ): { baseSuit: string; searched: boolean } {
     const observation = buildComObservation(
       state,
       comPlayer.seatId,
@@ -126,7 +143,11 @@ export class SearchComStrategy implements IComStrategyService {
     );
     const candidates = SUITS.map((baseSuit) => ({ card: null, baseSuit }));
     const best = this.best(observation, candidates);
-    return best?.baseSuit ?? this.deps.rollout.chooseBaseSuit(state, comPlayer);
+    if (best?.baseSuit) return { baseSuit: best.baseSuit, searched: true };
+    return {
+      baseSuit: this.deps.rollout.chooseBaseSuit(state, comPlayer),
+      searched: false,
+    };
   }
 
   /**

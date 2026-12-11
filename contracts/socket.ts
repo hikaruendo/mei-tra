@@ -36,7 +36,7 @@ import type {
   UpdateTurnPayload,
 } from './game';
 import type {
-  ComLevel,
+  ComStrength,
   GameMode,
   GamePlayerJoinedPayload,
   RoomContract,
@@ -58,7 +58,12 @@ export interface CreateRoomPayload {
   name: string;
   pointsToWin: number;
   gameMode?: GameMode;
-  comLevel?: ComLevel;
+  comStrength?: ComStrength;
+}
+
+/** Sent on connect: the COM strengths a new room can be created with. */
+export interface RoomOptionsPayload {
+  comStrengths: ComStrength[];
 }
 
 export interface JoinRoomPayload {
@@ -214,6 +219,7 @@ export const CLIENT_OUTDATED_ERROR_PREFIX = 'CLIENT_OUTDATED';
 export interface ServerToClientEvents {
   'update-users': (users: unknown[]) => void;
   'rooms-list': (rooms: RoomContract[]) => void;
+  'room-options': (payload: RoomOptionsPayload) => void;
   'room-sync': (payload: RoomSyncPayload) => void;
   'room-player-joined': (payload: RoomPlayerJoinedPayload) => void;
   'set-room-id': (roomId: string) => void;

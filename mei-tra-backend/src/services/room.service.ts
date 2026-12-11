@@ -7,7 +7,7 @@ import {
   Optional,
 } from '@nestjs/common';
 import {
-  ComLevel,
+  ComStrength,
   GameMode,
   Room,
   RoomMetadataUpdates,
@@ -198,7 +198,7 @@ export class RoomService implements IRoomService, OnModuleDestroy {
     hostUser: SessionUser,
     pointsToWin: number,
     gameMode: GameMode = 'normal',
-    comLevel: ComLevel = 'normal',
+    comStrength: ComStrength = 'normal',
   ): Promise<Room> {
     if (!hostUser.userId) {
       throw new Error('Authenticated host user is required');
@@ -231,7 +231,7 @@ export class RoomService implements IRoomService, OnModuleDestroy {
         pointsToWin,
         allowSpectators: true,
         gameMode,
-        comLevel,
+        comStrength,
       },
       createdAt: new Date(),
       updatedAt: new Date(),

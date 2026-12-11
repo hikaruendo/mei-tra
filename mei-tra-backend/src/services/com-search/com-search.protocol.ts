@@ -17,6 +17,8 @@ export interface ComSearchRequest {
 export interface ComSearchChoice {
   card?: string;
   baseSuit?: string;
+  /** False when the worker answered with the rule move: a forced card, or no deal scored in time. */
+  searched: boolean;
 }
 
 export type ComSearchReply =

@@ -8,8 +8,12 @@ import type { PlayCardRequest } from '../interfaces/play-card.use-case.interface
 const comSeat = asSeatId('com-0');
 
 function setup(options: {
-  comLevel?: 'normal' | 'strong';
-  search?: () => Promise<{ card: string; baseSuit?: string }>;
+  comStrength?: 'normal' | 'strong';
+  search?: () => Promise<{
+    card: string;
+    baseSuit?: string;
+    searched: boolean;
+  }>;
   hand?: string[];
 }) {
   const comPlayer: DomainPlayer = {
@@ -47,7 +51,7 @@ function setup(options: {
     getRoomGameState: jest.fn().mockResolvedValue(gameState),
     getRoom: jest.fn().mockResolvedValue({
       players: [],
-      settings: { gameMode: 'normal', comLevel: options.comLevel },
+      settings: { gameMode: 'normal', comStrength: options.comStrength },
     }),
   };
   const rule = {
@@ -63,8 +67,10 @@ function setup(options: {
     }),
   };
   const search = {
-    choosePlay: jest.fn(options.search ?? (async () => ({ card: 'A♣' }))),
-    chooseBaseSuit: jest.fn(async () => '♣'),
+    choosePlay: jest.fn(
+      options.search ?? (async () => ({ card: 'A♣', searched: true })),
+    ),
+    chooseBaseSuit: jest.fn(async () => ({ baseSuit: '♣', searched: true })),
   };
   const useCase = new ComAutoPlayUseCase(
     roomService as never,
@@ -95,7 +101,7 @@ describe('ComAutoPlayUseCase COM strength', () => {
 
   it('plays the searched card in a つよい room when the switch is on', async () => {
     process.env.COM_SEARCH_ENABLED = 'true';
-    const { playedCard, rule, search } = setup({ comLevel: 'strong' });
+    const { playedCard, rule, search } = setup({ comStrength: 'strong' });
     expect(await playedCard()).toBe('A♣');
     expect(search.choosePlay).toHaveBeenCalledWith(
       expect.anything(),
@@ -107,15 +113,15 @@ describe('ComAutoPlayUseCase COM strength', () => {
 
   it('plays the rule card in a つよい room while the switch is off', async () => {
     delete process.env.COM_SEARCH_ENABLED;
-    const { playedCard, search } = setup({ comLevel: 'strong' });
+    const { playedCard, search } = setup({ comStrength: 'strong' });
     expect(await playedCard()).toBe('9♣');
     expect(search.choosePlay).not.toHaveBeenCalled();
   });
 
   it('plays the rule card in a ふつう room and in rooms made before the setting', async () => {
     process.env.COM_SEARCH_ENABLED = 'true';
-    for (const comLevel of ['normal', undefined] as const) {
-      const { playedCard, search } = setup({ comLevel });
+    for (const comStrength of ['normal', undefined] as const) {
+      const { playedCard, search } = setup({ comStrength });
       expect(await playedCard()).toBe('9♣');
       expect(search.choosePlay).not.toHaveBeenCalled();
     }
@@ -124,40 +130,48 @@ describe('ComAutoPlayUseCase COM strength', () => {
   it('falls back to the rule card when the search fails or picks a card it does not hold', async () => {
     process.env.COM_SEARCH_ENABLED = 'true';
     const failing = setup({
-      comLevel: 'strong',
+      comStrength: 'strong',
       search: () => Promise.reject(new Error('COM search timed out')),
     });
     expect(await failing.playedCard()).toBe('9♣');
     const wrong = setup({
-      comLevel: 'strong',
-      search: async () => ({ card: 'K♠' }),
+      comStrength: 'strong',
+      search: async () => ({ card: 'K♠', searched: true }),
     });
     expect(await wrong.playedCard()).toBe('9♣');
   });
 
   it('labels the learning log with the COM that chose the card', async () => {
     process.env.COM_SEARCH_ENABLED = 'true';
-    const searched = setup({ comLevel: 'strong' });
+    const searched = setup({ comStrength: 'strong' });
     await searched.playedCard();
     expect(
       searched.playCardUseCase.execute.mock.calls[0][0].comDecisionSource,
     ).toEqual({ level: 'strong', engine: 'search', version: '1' });
     const failed = setup({
-      comLevel: 'strong',
+      comStrength: 'strong',
       search: () => Promise.reject(new Error('COM search timed out')),
     });
     await failed.playedCard();
     expect(
       failed.playCardUseCase.execute.mock.calls[0][0].comDecisionSource,
     ).toEqual({ level: 'normal', engine: 'rule', version: '1' });
+    const forced = setup({
+      comStrength: 'strong',
+      search: async () => ({ card: 'A♣', searched: false }),
+    });
+    expect(await forced.playedCard()).toBe('A♣');
+    expect(
+      forced.playCardUseCase.execute.mock.calls[0][0].comDecisionSource,
+    ).toEqual({ level: 'normal', engine: 'rule', version: '1' });
   });
 
   it('keeps the base suit the search scored a Joker lead with', async () => {
     process.env.COM_SEARCH_ENABLED = 'true';
     const { playedCard, state, search } = setup({
-      comLevel: 'strong',
+      comStrength: 'strong',
       hand: ['JOKER', '9♣'],
-      search: async () => ({ card: 'JOKER', baseSuit: '♠' }),
+      search: async () => ({ card: 'JOKER', baseSuit: '♠', searched: true }),
     });
     expect(await playedCard()).toBe('JOKER');
     expect(state.playState.currentField.baseSuit).toBe('♠');

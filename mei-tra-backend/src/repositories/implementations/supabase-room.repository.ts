@@ -9,7 +9,7 @@ import {
   RoomMetadataUpdates,
   RoomStatus,
   RoomPlayer,
-  isComLevel,
+  isComStrength,
   isGameMode,
 } from '../../types/room.types';
 import type { Database } from '../../types/database.generated.types';
@@ -87,7 +87,7 @@ export class SupabaseRoomRepository implements IRoomRepository {
           pointsToWin: room.settings.pointsToWin,
           allowSpectators: room.settings.allowSpectators,
           gameMode: room.settings.gameMode ?? 'normal',
-          comLevel: room.settings.comLevel ?? 'normal',
+          comStrength: room.settings.comStrength ?? 'normal',
           teamNames: room.settings.teamNames,
         }),
         p_points_to_win: room.settings.pointsToWin,
@@ -468,7 +468,7 @@ export class SupabaseRoomRepository implements IRoomRepository {
       typeof value.pointsToWin === 'number' &&
       typeof value.allowSpectators === 'boolean' &&
       (value.gameMode === undefined || isGameMode(value.gameMode)) &&
-      (value.comLevel === undefined || isComLevel(value.comLevel)) &&
+      (value.comStrength === undefined || isComStrength(value.comStrength)) &&
       (value.teamNames === undefined || this.isRecord(value.teamNames))
     );
   }
@@ -499,7 +499,7 @@ export class SupabaseRoomRepository implements IRoomRepository {
       settings: {
         ...dbRoom.settings,
         gameMode: dbRoom.settings.gameMode ?? 'normal',
-        comLevel: dbRoom.settings.comLevel ?? 'normal',
+        comStrength: dbRoom.settings.comStrength ?? 'normal',
       },
       createdAt: new Date(dbRoom.created_at),
       updatedAt: new Date(dbRoom.updated_at),

@@ -1,7 +1,14 @@
-import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  OnModuleDestroy,
+  OnModuleInit,
+} from '@nestjs/common';
 import { join } from 'node:path';
 import { Worker } from 'node:worker_threads';
 import type { GameMode } from '@contracts/room';
+import { isComSearchEnabled } from '../../domain/com/com-strength';
+import type { SearchedPlay } from '../../domain/com/search-strategy';
 import type { GameState } from '../../types/game.types';
 import type { SeatId } from '../../types/identity.types';
 import type {
@@ -11,8 +18,12 @@ import type {
 } from './com-search.protocol';
 
 const SEARCH_TIME_MS = 250;
-/** How long a caller waits, queueing behind other rooms' searches included. */
-const REPLY_TIMEOUT_MS = 2_000;
+/**
+ * How long a caller waits, queueing behind other rooms' searches included.
+ * A request that waits behind another search gets the time left, and past
+ * this the COM plays the rule move, so a move takes about 400ms at most.
+ */
+const REPLY_TIMEOUT_MS = 400;
 /** The server has 512MB. A search past this heap size ends the worker, and the next request starts a new one. */
 const WORKER_HEAP_MB = 96;
 
@@ -29,31 +40,47 @@ interface Pending {
  * the rule-based move instead.
  */
 @Injectable()
-export class ComSearchService implements OnModuleDestroy {
+export class ComSearchService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(ComSearchService.name);
+  protected readonly replyTimeoutMs: number = REPLY_TIMEOUT_MS;
   private worker: Worker | null = null;
   private readonly pending = new Map<number, Pending>();
   private nextId = 1;
 
-  /** The card, and for a Joker lead the base suit the search scored it with. */
+  /** The card, for a Joker lead the base suit the search scored it with, and whether the search chose it. */
   async choosePlay(
     state: GameState,
     seatId: SeatId,
     mode: GameMode,
-  ): Promise<{ card: string; baseSuit?: string }> {
-    const { card, baseSuit } = await this.request('play', state, seatId, mode);
+  ): Promise<SearchedPlay> {
+    const { card, baseSuit, searched } = await this.request(
+      'play',
+      state,
+      seatId,
+      mode,
+    );
     if (!card) throw new Error('COM search returned no card');
-    return { card, baseSuit };
+    return { card, baseSuit, searched };
   }
 
   async chooseBaseSuit(
     state: GameState,
     seatId: SeatId,
     mode: GameMode,
-  ): Promise<string> {
-    const { baseSuit } = await this.request('base-suit', state, seatId, mode);
+  ): Promise<{ baseSuit: string; searched: boolean }> {
+    const { baseSuit, searched } = await this.request(
+      'base-suit',
+      state,
+      seatId,
+      mode,
+    );
     if (!baseSuit) throw new Error('COM search returned no base suit');
-    return baseSuit;
+    return { baseSuit, searched };
+  }
+
+  /** Start the worker with the server, so the first つよい move does not wait for it to load. */
+  onModuleInit(): void {
+    if (isComSearchEnabled()) this.ensureWorker();
   }
 
   async onModuleDestroy(): Promise<void> {
@@ -83,14 +110,14 @@ export class ComSearchService implements OnModuleDestroy {
       seatId,
       mode,
       timeMs: SEARCH_TIME_MS,
-      deadline: Date.now() + REPLY_TIMEOUT_MS,
+      deadline: Date.now() + this.replyTimeoutMs,
       seed: Math.floor(Math.random() * 2 ** 31),
     };
     return new Promise<ComSearchChoice>((resolve, reject) => {
       const timer = setTimeout(() => {
         this.pending.delete(id);
         reject(new Error('COM search timed out'));
-      }, REPLY_TIMEOUT_MS);
+      }, this.replyTimeoutMs);
       this.pending.set(id, { resolve, reject, timer });
       try {
         this.ensureWorker().postMessage(message);

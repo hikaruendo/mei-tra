@@ -365,6 +365,9 @@ describe('GameGateway COM recovery integration', () => {
 
     await gateway.handleConnection(client);
 
+    expect(client.emit).toHaveBeenCalledWith('room-options', {
+      comStrengths: ['normal'],
+    });
     expect(queueRun).toHaveBeenCalledWith('room-1', expect.any(Function));
     expect(startTurnAckMonitor).toHaveBeenCalledWith('room-1', 'com-1');
     expect(triggerRecovery).toHaveBeenCalledWith('room-1', expect.anything());

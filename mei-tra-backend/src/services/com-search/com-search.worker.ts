@@ -34,7 +34,7 @@ function decide(request: ComSearchRequest): ComSearchChoice {
   );
   return request.kind === 'play'
     ? strategy.choosePlay(request.state, player)
-    : { baseSuit: strategy.chooseBaseSuit(request.state, player) };
+    : strategy.searchBaseSuit(request.state, player);
 }
 
 parentPort?.on('message', (request: ComSearchRequest) => {

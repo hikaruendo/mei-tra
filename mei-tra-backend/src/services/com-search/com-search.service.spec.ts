@@ -8,6 +8,9 @@ import { asSeatId } from '../../types/identity.types';
 import { ComSearchService } from './com-search.service';
 
 class TsWorkerComSearchService extends ComSearchService {
+  /** A TypeScript worker takes seconds to load in tests. */
+  protected readonly replyTimeoutMs = 20_000;
+
   protected createWorker(): Worker {
     return new Worker(join(__dirname, 'com-search.worker.ts'), {
       execArgv: [

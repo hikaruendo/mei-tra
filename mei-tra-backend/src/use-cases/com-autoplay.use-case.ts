@@ -36,7 +36,7 @@ import { resolveCurrentSeatId } from '../domain/current-turn';
 import { IBlowService } from '../services/interfaces/blow-service.interface';
 import { ICardService } from '../services/interfaces/card-service.interface';
 import { IGameEventLogService } from '../services/interfaces/game-event-log.service.interface';
-import { DomainPlayer, GameState } from '../types/game.types';
+import { ComDecisionSource, DomainPlayer } from '../types/game.types';
 import { GameStateService } from '../services/game-state.service';
 import { GatewayEvent } from './interfaces/gateway-event.interface';
 import { CompleteFieldTrigger } from './interfaces/play-card.use-case.interface';
@@ -51,10 +51,16 @@ import {
 } from './helpers/round-completion.helper';
 import { isHostSeatPlayedByCom } from '../domain/host-election';
 import { isWaitingForAbsentOwner } from '../domain/absent-owner';
-import { Room } from '../types/room.types';
+import { GameMode, Room } from '../types/room.types';
 import { ComSearchService } from '../services/com-search/com-search.service';
+import { comStrengthInPlay } from '../domain/com/com-strength';
 
 const BASE_SUITS = ['♠', '♥', '♦', '♣'];
+
+/** The search COM only when the search itself chose the move. */
+function decisionSource(searched: boolean | undefined): ComDecisionSource {
+  return searched ? SEARCH_COM_DECISION_SOURCE : COM_DECISION_SOURCE;
+}
 
 type ResponseWithDelayed<T> = T & {
   delayedEvents?: GatewayEvent[];
@@ -93,55 +99,28 @@ export class ComAutoPlayUseCase implements IComAutoPlayUseCase {
     private readonly comSearchService?: ComSearchService,
   ) {}
 
-  /** The つよい COM searches only while the server switch COM_SEARCH_ENABLED is 'true'. */
-  private searchFor(room: Room | null): ComSearchService | null {
+  /**
+   * The search's answer for a つよい room, or null when the room plays the
+   * rule move: a ふつう room, the switch off, or the search failing.
+   */
+  private async search<T extends { searched: boolean }>(
+    room: Room | null,
+    run: (service: ComSearchService, mode: GameMode) => Promise<T>,
+    isUsable: (choice: T) => boolean,
+  ): Promise<T | null> {
+    const service = this.comSearchService;
     if (
-      process.env.COM_SEARCH_ENABLED !== 'true' ||
-      room?.settings.comLevel !== 'strong'
+      !service ||
+      comStrengthInPlay(room?.settings.comStrength) !== 'strong'
     ) {
       return null;
     }
-    return this.comSearchService ?? null;
-  }
-
-  /** The searched play, or null when this room plays the rule move. */
-  private async searchPlay(
-    room: Room | null,
-    state: GameState,
-    comPlayer: DomainPlayer,
-  ): Promise<{ card: string; baseSuit?: string } | null> {
-    const service = this.searchFor(room);
-    if (!service) return null;
     try {
-      const choice = await service.choosePlay(
-        state,
-        comPlayer.seatId,
-        room?.settings.gameMode ?? 'normal',
+      const choice = await run(service, room?.settings.gameMode ?? 'normal');
+      if (isUsable(choice)) return choice;
+      this.logger.warn(
+        `COM search chose ${JSON.stringify(choice)}, which is not playable`,
       );
-      if (comPlayer.hand.includes(choice.card)) return choice;
-      this.logger.warn(`COM search chose ${choice.card}, which is not in hand`);
-    } catch (error) {
-      this.warnSearchFailed(error);
-    }
-    return null;
-  }
-
-  /** The searched Joker base suit, or null when this room plays the rule move. */
-  private async searchBaseSuit(
-    room: Room | null,
-    state: GameState,
-    comPlayer: DomainPlayer,
-  ): Promise<string | null> {
-    const service = this.searchFor(room);
-    if (!service) return null;
-    try {
-      const suit = await service.chooseBaseSuit(
-        state,
-        comPlayer.seatId,
-        room?.settings.gameMode ?? 'normal',
-      );
-      if (BASE_SUITS.includes(suit)) return suit;
-      this.logger.warn(`COM search chose base suit ${suit}`);
     } catch (error) {
       this.warnSearchFailed(error);
     }
@@ -339,7 +318,11 @@ export class ComAutoPlayUseCase implements IComAutoPlayUseCase {
       };
     }
 
-    const searchedPlay = await this.searchPlay(room, state, comPlayer);
+    const searchedPlay = await this.search(
+      room,
+      (service, mode) => service.choosePlay(state, comPlayer.seatId, mode),
+      (choice) => comPlayer.hand.includes(choice.card),
+    );
     const bestCard =
       searchedPlay?.card ??
       this.comStrategyService.choosePlayCard(state, comPlayer);
@@ -348,9 +331,7 @@ export class ComAutoPlayUseCase implements IComAutoPlayUseCase {
       roomId,
       actorId: comPlayer.seatId,
       card: bestCard,
-      comDecisionSource: searchedPlay
-        ? SEARCH_COM_DECISION_SOURCE
-        : COM_DECISION_SOURCE,
+      comDecisionSource: decisionSource(searchedPlay?.searched),
     });
 
     const playResult = result as ResponseWithDelayed<PlayCardResponse>;
@@ -368,17 +349,22 @@ export class ComAutoPlayUseCase implements IComAutoPlayUseCase {
       updatedField.dealerSeatId === comPlayer.seatId
     ) {
       // The play search scored the Joker with a base suit; keep that suit.
-      const searchedSuit =
-        searchedPlay?.baseSuit ??
-        (await this.searchBaseSuit(room, updatedState, comPlayer));
+      const searchedSuit = searchedPlay?.baseSuit
+        ? { baseSuit: searchedPlay.baseSuit, searched: searchedPlay.searched }
+        : await this.search(
+            room,
+            (service, mode) =>
+              service.chooseBaseSuit(updatedState, comPlayer.seatId, mode),
+            (choice) => BASE_SUITS.includes(choice.baseSuit),
+          );
       updatedField.baseSuit =
-        searchedSuit ??
+        searchedSuit?.baseSuit ??
         this.comStrategyService.chooseBaseSuit(updatedState, comPlayer);
       recordDecision(
         updatedState,
         comPlayer,
         { kind: 'base-suit', baseSuit: updatedField.baseSuit },
-        searchedSuit ? SEARCH_COM_DECISION_SOURCE : COM_DECISION_SOURCE,
+        decisionSource(searchedSuit?.searched),
       );
 
       events.push({

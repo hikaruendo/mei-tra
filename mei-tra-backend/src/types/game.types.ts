@@ -1,4 +1,3 @@
-import type { ComLevel } from '@contracts/room';
 import type { MatchId, SeatId } from './identity.types';
 
 export type Team = 0 | 1;
@@ -169,12 +168,10 @@ export type GameDecisionKind =
   | 'open'
   | 'chombo-report';
 
-export interface ComDecisionSource {
-  /** The strength of the COM that chose this move: normal for rule, strong for search. */
-  level: ComLevel;
-  engine: 'rule' | 'search';
-  version: string;
-}
+/** Which COM chose a move: the rule COM is ふつう, the search COM is つよい. */
+export type ComDecisionSource =
+  | { level: 'normal'; engine: 'rule'; version: string }
+  | { level: 'strong'; engine: 'search'; version: string };
 
 /** One decision by one seat, committed in the same frame as its result. */
 export interface GameDecision {
