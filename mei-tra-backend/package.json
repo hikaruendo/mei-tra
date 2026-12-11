@@ -33,6 +33,7 @@
     "support:knowledge": "node scripts/build-support-knowledge.mjs",
     "support:knowledge:check": "node scripts/build-support-knowledge.mjs --check",
     "test:db:support": "bash scripts/test-support-db.sh",
+    "com:arena": "ts-node -r tsconfig-paths/register --compiler-options '{\"module\":\"commonjs\"}' scripts/com-arena.ts",
     "archive:run": "ts-node --compiler-options '{\"module\":\"commonjs\"}' scripts/run-game-archive.ts",
     "test:db:match-archive": "bash scripts/test-game-match-db.sh"
   },
