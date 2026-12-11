@@ -402,9 +402,10 @@ export class GameGateway
    * event is dropped — the action that advanced the turn already emitted the
    * fresh one.
    *
-   * A delayed `hand-updated` is addressed to the user who held the seat at
-   * build time. If the seat changed hands in the meantime (COM takeover,
-   * removal), the former owner must not get the hand, so it is dropped.
+   * A delayed `hand-updated` or `reveal-agari` is addressed to the user who
+   * held the seat at build time. If the seat changed hands in the meantime
+   * (COM takeover, removal), the former owner must not get the hand or the
+   * Negri prompt, so it is dropped.
    */
   private async emitUnlessStale(
     event: GatewayEvent,
@@ -431,12 +432,14 @@ export class GameGateway
     }
 
     if (
-      event.event === 'hand-updated' &&
+      (event.event === 'hand-updated' || event.event === 'reveal-agari') &&
       event.scope === 'user' &&
       event.roomId
     ) {
       try {
-        const { seatId } = event.payload as HandUpdatedPayload;
+        const { seatId } = event.payload as
+          | HandUpdatedPayload
+          | RevealAgariPayload;
         const roomGameState = await this.roomService.getRoomGameState(
           event.roomId,
         );

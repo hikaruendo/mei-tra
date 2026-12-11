@@ -166,34 +166,48 @@ describe('GameGateway own-hand delivery', () => {
     }
   });
 
-  it('drops a delayed hand when its seat has changed hands meanwhile', async () => {
-    jest.useFakeTimers();
-    const { gateway, sent } = createGateway();
-    let owner = { seatId: 'seat-a', userId: 'user-a', isCOM: false };
-    (gateway as unknown as { roomService: object }).roomService = {
-      getRoomGameState: jest.fn(async () => ({
-        getTransportPlayers: () => [owner],
-      })),
-      getRoom: jest.fn(async () => ({ players: [] })),
-    };
-    const delayedHand: GatewayEvent = {
-      scope: 'user',
-      userId: 'user-a',
-      roomId: 'room-1',
-      event: 'hand-updated',
-      payload: { roomId: 'room-1', seatId: 'seat-a', hand: ['A♠'] },
-      delayMs: 3000,
-    };
+  it.each([
+    ['hand-updated', { roomId: 'room-1', seatId: 'seat-a', hand: ['A♠'] }],
+    [
+      'reveal-agari',
+      {
+        roomId: 'room-1',
+        agari: 'A♠',
+        message: 'Select a card from your hand as Negri',
+        seatId: 'seat-a',
+      },
+    ],
+  ])(
+    'drops a delayed %s when its seat has changed hands meanwhile',
+    async (eventName, payload) => {
+      jest.useFakeTimers();
+      const { gateway, sent } = createGateway();
+      let owner = { seatId: 'seat-a', userId: 'user-a', isCOM: false };
+      (gateway as unknown as { roomService: object }).roomService = {
+        getRoomGameState: jest.fn(async () => ({
+          getTransportPlayers: () => [owner],
+        })),
+        getRoom: jest.fn(async () => ({ players: [] })),
+      };
+      const delayedHand: GatewayEvent = {
+        scope: 'user',
+        userId: 'user-a',
+        roomId: 'room-1',
+        event: eventName,
+        payload,
+        delayMs: 3000,
+      };
 
-    gateway.dispatchEvents([delayedHand]);
-    await jest.advanceTimersByTimeAsync(3000);
-    expect(sent.map((entry) => entry.to)).toEqual([userRoomName('user-a')]);
+      gateway.dispatchEvents([delayedHand]);
+      await jest.advanceTimersByTimeAsync(3000);
+      expect(sent.map((entry) => entry.to)).toEqual([userRoomName('user-a')]);
 
-    owner = { seatId: 'seat-a', userId: 'user-a', isCOM: true };
-    gateway.dispatchEvents([delayedHand]);
-    await jest.advanceTimersByTimeAsync(3000);
-    expect(sent).toHaveLength(1);
-  });
+      owner = { seatId: 'seat-a', userId: 'user-a', isCOM: true };
+      gateway.dispatchEvents([delayedHand]);
+      await jest.advanceTimersByTimeAsync(3000);
+      expect(sent).toHaveLength(1);
+    },
+  );
 
   it('takes a refused account out of its user room', async () => {
     const { gateway } = createGateway();
