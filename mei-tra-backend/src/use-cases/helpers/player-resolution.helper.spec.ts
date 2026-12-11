@@ -1,6 +1,6 @@
 import {
-  buildOwnHandEvents,
   buildPlayerSyncEvents,
+  resolvePlayersWithOwnHands,
 } from './player-resolution.helper';
 import { toTransportPlayers } from '../../adapters/player-adapters';
 import { asSeatId } from '../../types/identity.types';
@@ -39,7 +39,14 @@ const roomPlayer = (
   ...overrides,
 });
 
-describe('buildOwnHandEvents', () => {
+const source = {
+  findPlayerByActorId: () => null,
+  findPlayerBySocketId: () => null,
+  getTransportPlayers: (players?: DomainPlayer[], roomPlayers?: RoomPlayer[]) =>
+    toTransportPlayers(players ?? [], { roomPlayers }),
+};
+
+describe('resolvePlayersWithOwnHands', () => {
   const players = [
     domainPlayer('seat-1', ['A♠', 'K♠']),
     domainPlayer('seat-2', ['A♥']),
@@ -50,10 +57,21 @@ describe('buildOwnHandEvents', () => {
     roomPlayer('seat-2'),
     roomPlayer('seat-3', { isCOM: true, userId: undefined }),
   ];
-  const transportPlayers = toTransportPlayers(players, { roomPlayers });
+  const resolve = (
+    options: Parameters<typeof resolvePlayersWithOwnHands>[3] = {},
+  ) =>
+    resolvePlayersWithOwnHands(source, 'room-1', players, {
+      roomPlayers,
+      ...options,
+    });
 
   it('sends each seated human only their own hand, addressed by userId', () => {
-    expect(buildOwnHandEvents('room-1', players, transportPlayers)).toEqual([
+    const { transportPlayers, ownHandEvents } = resolve();
+
+    expect(transportPlayers.map((player) => player.handCount)).toEqual([
+      2, 1, 1,
+    ]);
+    expect(ownHandEvents).toEqual([
       {
         scope: 'user',
         userId: 'seat-1-user',
@@ -72,7 +90,7 @@ describe('buildOwnHandEvents', () => {
   });
 
   it('skips a COM seat even if a stale user is still linked to it', () => {
-    const staleTransport = toTransportPlayers(players, {
+    const { ownHandEvents } = resolve({
       roomPlayers: [
         roomPlayer('seat-1'),
         roomPlayer('seat-2'),
@@ -80,25 +98,21 @@ describe('buildOwnHandEvents', () => {
       ],
     });
 
-    expect(
-      buildOwnHandEvents('room-1', players, staleTransport).map(
-        (event) => event.payload?.seatId,
-      ),
-    ).toEqual(['seat-1', 'seat-2']);
+    expect(ownHandEvents.map((event) => event.payload?.seatId)).toEqual([
+      'seat-1',
+      'seat-2',
+    ]);
   });
 
-  it('keeps the delay and can be limited to given seats', () => {
-    const events = buildOwnHandEvents('room-1', players, transportPlayers, {
-      delayMs: 3000,
-      seatIds: [asSeatId('seat-2')],
-    });
+  it('can be limited to given seats', () => {
+    const { ownHandEvents } = resolve({ seatIds: [asSeatId('seat-2')] });
 
-    expect(events).toHaveLength(1);
-    expect(events[0]).toMatchObject({ userId: 'seat-2-user', delayMs: 3000 });
+    expect(ownHandEvents).toHaveLength(1);
+    expect(ownHandEvents[0]).toMatchObject({ userId: 'seat-2-user' });
   });
 
   it('copies the hand so later changes to the state do not leak into it', () => {
-    const [event] = buildOwnHandEvents('room-1', players, transportPlayers);
+    const [event] = resolve().ownHandEvents;
     players[0].hand.push('Q♠');
 
     expect(event.payload?.hand).toEqual(['A♠', 'K♠']);
@@ -112,7 +126,7 @@ describe('buildPlayerSyncEvents', () => {
       domainPlayer('seat-1', ['A♠', 'K♠']),
       domainPlayer('seat-2', ['A♥']),
     ];
-    const source = {
+    const connectionSource = {
       findPlayerByActorId: () => null,
       findPlayerBySocketId: () => null,
       getPlayerConnectionState: (seatId: string) => ({
@@ -122,7 +136,7 @@ describe('buildPlayerSyncEvents', () => {
       }),
     };
 
-    const events = buildPlayerSyncEvents(source, 'room-1', players);
+    const events = buildPlayerSyncEvents(connectionSource, 'room-1', players);
 
     expect(events.map((event) => [event.scope, event.event])).toEqual([
       ['room', 'update-players'],
@@ -136,5 +150,10 @@ describe('buildPlayerSyncEvents', () => {
       expect.objectContaining({ seatId: 'seat-1', handCount: 2 }),
       expect.objectContaining({ seatId: 'seat-2', handCount: 1 }),
     ]);
+    expect(
+      buildPlayerSyncEvents(connectionSource, 'room-1', players, {
+        handsChanged: false,
+      }).map((event) => event.event),
+    ).toEqual(['update-players']);
   });
 });

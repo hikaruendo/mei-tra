@@ -1,4 +1,3 @@
-import { asSeatId } from '@meitra/contracts/ids';
 import { useModalDismissGate } from '@/hooks/useModalDismissGate';
 import { chomboConfirmationKey } from '@meitra/game-client/chombo-confirmation';
 import { Text } from '@/components/ui/Text';
@@ -12,6 +11,7 @@ import {
   type TrumpType,
 } from '@meitra/contracts/game';
 import type { DealAnimationCue } from '@meitra/game-client/deal-animation';
+import { EMPTY_HAND, faceUpHandForSeat } from '@meitra/game-client/face-up-hand';
 import type { CardDropAction } from '@meitra/game-client/drag-action';
 import { withoutPendingHandCard } from '@meitra/game-client/pending-hand-card';
 import { shouldPlayCardSelectionSound } from '@meitra/game-client/sound-effects';
@@ -99,7 +99,6 @@ interface GameBoardProps {
 }
 
 const noChomboCue = () => undefined;
-const EMPTY_HAND: string[] = [];
 
 export function GameBoard({
   game,
@@ -223,11 +222,13 @@ export function GameBoard({
   // `game.youSeatId`, so keying off that collapsed the count to 0 and the metrics
   // fell through to the single-card branch (max width, zero overlap).
   const selfHand =
-    (game.isSpectator
-      ? perspectiveSeatId
-        ? game.spectatorHands[asSeatId(perspectiveSeatId)]
-        : undefined
-      : game.ownHand) ?? EMPTY_HAND;
+    faceUpHandForSeat({
+      seatId: perspectiveSeatId,
+      viewerSeatId: game.youSeatId,
+      isSpectator: game.isSpectator,
+      ownHand: game.ownHand,
+      spectatorHands: game.spectatorHands,
+    }) ?? EMPTY_HAND;
   // A card sent to the field or to Negri leaves the fan at once; memoized
   // because HandFan rebuilds its arrangement whenever the array changes.
   const shownHand = useMemo(

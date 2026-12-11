@@ -34,6 +34,7 @@ import {
   type HandDropSide,
 } from '@meitra/game-client/hand-order';
 import type { GameMode } from '@contracts/room';
+import { EMPTY_HAND } from '@meitra/game-client/face-up-hand';
 
 // SelectNegriUseCase closes the pro-mode Negri window once the round's fields
 // are all played.
@@ -66,8 +67,8 @@ interface PlayerHandProps {
   currentHighestDeclaration?: Pick<BlowDeclaration, 'seatId'> & Partial<Pick<BlowDeclaration, 'trumpType' | 'numberOfPairs'>>;
   hasActedInBlow?: boolean;
   revealedHand?: string[];
-  /** 表向きに出す席の手札。自分の席か、観戦者が選んだ席にだけ渡る。 */
-  hand?: string[];
+  /** 表向きに出す手札。自分の席か、観戦者が選んだ席にだけ渡る。 */
+  faceUpHand?: string[];
   completedFields: CompletedField[];
   /** Fields completed this round by either team, unlike the team-filtered completedFields. */
   completedFieldCount?: number;
@@ -92,8 +93,6 @@ interface PlayerHandProps {
   pendingHandCard?: string | null;
 }
 
-const EMPTY_HAND: string[] = [];
-
 export const PlayerHand: React.FC<PlayerHandProps> = ({
   player,
   isCurrentTurn,
@@ -107,7 +106,7 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
   currentHighestDeclaration,
   hasActedInBlow = false,
   revealedHand,
-  hand = EMPTY_HAND,
+  faceUpHand: hand = EMPTY_HAND,
   completedFields,
   completedFieldCount = 0,
   currentSeatId,

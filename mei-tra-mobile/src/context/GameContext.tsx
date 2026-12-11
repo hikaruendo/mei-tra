@@ -889,7 +889,7 @@ export function GameProvider({ children }: PropsWithChildren) {
     socket.on('hand-updated', (payload) => {
       const roomId =
         stateRef.current.game?.roomId ?? stateRef.current.currentRoom?.id;
-      if (roomId && payload.roomId !== roomId) return;
+      if (payload.roomId !== roomId) return;
       applyGameServerEvent({ type: 'hand-updated', payload });
     });
     socket.on('update-players', (players) => {

@@ -1,4 +1,3 @@
-/** user は、その userId で認証した接続すべてに送る。 */
 export type GatewayEmitScope = 'room' | 'socket' | 'user' | 'all';
 
 export interface GatewayEvent<
