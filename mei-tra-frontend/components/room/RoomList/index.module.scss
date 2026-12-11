@@ -33,11 +33,18 @@
 
 .formFields {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(7rem, 9rem) minmax(7rem, 9rem);
+  grid-template-columns: minmax(0, 1fr) minmax(7rem, 9rem);
   gap: 1rem;
 
+  &.withStrength {
+    grid-template-columns: minmax(0, 1fr) minmax(7rem, 9rem) minmax(7rem, 9rem);
+  }
+
   @media (max-width: 640px) {
-    grid-template-columns: minmax(0, 1fr);
+    &,
+    &.withStrength {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 }
 
@@ -537,7 +544,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.comLevelSelect {
+.comStrengthSelect {
   @extend .input;
   cursor: pointer;
 }

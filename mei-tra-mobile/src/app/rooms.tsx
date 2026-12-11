@@ -24,7 +24,7 @@ import { colors } from '@/theme/colors';
 import { palette } from '@/theme/palette';
 import { t } from '@/i18n';
 import { useLocale } from '@/context/LocaleContext';
-import { COM_LEVELS, type ComLevel, type GameMode } from '@meitra/contracts/room';
+import { COM_STRENGTHS, type ComStrength, type GameMode } from '@meitra/contracts/room';
 
 export default function RoomsScreen() {
   // Re-render this screen when the app language changes; t() is a bare
@@ -34,6 +34,7 @@ export default function RoomsScreen() {
   const { user, loading } = useAuth();
   const {
     rooms,
+    comStrengths,
     currentRoom,
     game,
     connectionStatus,
@@ -52,7 +53,9 @@ export default function RoomsScreen() {
   const pointsToWin = pointsDraft && pointsDraft.userId === user?.id ? pointsDraft.value : String(savedDefault);
   const [pointsError, setPointsError] = useState<string | null>(null);
   const [creatingMode, setCreatingMode] = useState<GameMode | null>(null);
-  const [comLevel, setComLevel] = useState<ComLevel>('normal');
+  const [comStrength, setComStrength] = useState<ComStrength>('normal');
+  const canChooseStrength = comStrengths.includes('strong');
+  const chosenStrength: ComStrength = canChooseStrength ? comStrength : 'normal';
   const [activeModeTooltip, setActiveModeTooltip] = useState<GameMode | null>(null);
   const creatingRoomRef = useRef(false);
   const [search, setSearch] = useState('');
@@ -115,11 +118,11 @@ export default function RoomsScreen() {
     try {
       const name =
         roomName.trim() || t('rooms.defaultRoomName', { name: displayName });
-      const success = await createRoom(name, points, gameMode, comLevel);
+      const success = await createRoom(name, points, gameMode, chosenStrength);
       if (success) {
         setRoomName('');
         setPointsDraft(null);
-        setComLevel('normal');
+        setComStrength('normal');
       }
     } finally {
       creatingRoomRef.current = false;
@@ -210,29 +213,33 @@ export default function RoomsScreen() {
             />
           </View>
           {pointsError ? <Text accessibilityRole="alert" style={styles.pointsError}>{pointsError}</Text> : null}
-          <View accessibilityRole="radiogroup" accessibilityLabel={t('rooms.comLevel')} style={styles.pointsRow}>
-            <Text style={styles.label}>{t('rooms.comLevel')}</Text>
-            {COM_LEVELS.map((level) => {
-              const label = t(level === 'strong' ? 'rooms.comLevelStrong' : 'rooms.comLevelNormal');
-              return (
-                <Pressable
-                  key={level}
-                  accessibilityRole="radio"
-                  accessibilityLabel={label}
-                  aria-checked={comLevel === level}
-                  accessibilityState={{ checked: comLevel === level }}
-                  onPress={() => setComLevel(level)}
-                  style={[styles.comLevelOption, comLevel === level && styles.comLevelOptionSelected]}
-                >
-                  <Text style={[styles.comLevelOptionText, comLevel === level && styles.comLevelOptionTextSelected]}>
-                    {label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-          {comLevel === 'strong' ? (
-            <Text style={styles.comLevelHint}>{t('rooms.comLevelStrongDescription')}</Text>
+          {canChooseStrength ? (
+            <>
+              <View accessibilityRole="radiogroup" accessibilityLabel={t('rooms.comStrength')} style={styles.pointsRow}>
+                <Text style={styles.label}>{t('rooms.comStrength')}</Text>
+                {COM_STRENGTHS.map((strength) => {
+                  const label = t(strength === 'strong' ? 'rooms.comStrengthStrong' : 'rooms.comStrengthNormal');
+                  return (
+                    <Pressable
+                      key={strength}
+                      accessibilityRole="radio"
+                      accessibilityLabel={label}
+                      aria-checked={comStrength === strength}
+                      accessibilityState={{ checked: comStrength === strength }}
+                      onPress={() => setComStrength(strength)}
+                      style={[styles.comStrengthOption, comStrength === strength && styles.comStrengthOptionSelected]}
+                    >
+                      <Text style={[styles.comStrengthOptionText, comStrength === strength && styles.comStrengthOptionTextSelected]}>
+                        {label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              {chosenStrength === 'strong' ? (
+                <Text style={styles.comStrengthHint}>{t('rooms.comStrengthStrongDescription')}</Text>
+              ) : null}
+            </>
           ) : null}
           <View style={styles.createActions}>
             <View style={[styles.modeAction, activeModeTooltip === 'normal' && styles.activeModeAction]}>
@@ -331,7 +338,7 @@ export default function RoomsScreen() {
                       {room.settings.gameMode === 'pro' ? (
                         <Text style={styles.proBadge}>{t('rooms.proBadge')}</Text>
                       ) : null}
-                      {room.settings.comLevel === 'strong' ? (
+                      {room.settings.comStrength === 'strong' ? (
                         <Text style={styles.proBadge}>{t('rooms.strongComBadge')}</Text>
                       ) : null}
                     </View>
@@ -548,7 +555,7 @@ const styles = StyleSheet.create({
     width: 90,
     textAlign: 'center',
   },
-  comLevelOption: {
+  comStrengthOption: {
     minWidth: 72,
     paddingHorizontal: 12,
     paddingVertical: 10,
@@ -557,18 +564,18 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     alignItems: 'center',
   },
-  comLevelOptionSelected: {
+  comStrengthOptionSelected: {
     borderColor: colors.gold,
   },
-  comLevelOptionText: {
+  comStrengthOptionText: {
     color: colors.textMuted,
     fontSize: 15,
     fontWeight: '600',
   },
-  comLevelOptionTextSelected: {
+  comStrengthOptionTextSelected: {
     color: colors.text,
   },
-  comLevelHint: {
+  comStrengthHint: {
     color: colors.textMuted,
     fontSize: 13,
   },

@@ -4,7 +4,7 @@ import { RoomList } from '@/components/room/RoomList';
 const mockCreate = jest.fn();
 const mockUser = { id: 'viewer', isAnonymous: false, profile: { id: 'viewer', displayName: 'Viewer', preferences: { defaultPointsToWin: undefined as number | undefined } } };
 jest.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: mockUser }) }));
-jest.mock('@/hooks/useRoom', () => ({ useRoom: () => ({ availableRooms: [], currentRoom: null, createRoom: mockCreate, isConnected: true, isConnecting: false }) }));
+jest.mock('@/hooks/useRoom', () => ({ useRoom: () => ({ availableRooms: [], comStrengths: ['normal'], currentRoom: null, createRoom: mockCreate, isConnected: true, isConnecting: false }) }));
 jest.mock('@/hooks/useBackendStatus', () => ({ useBackendStatus: () => ({ backendStatus: { status: 'ok', isStarting: false }, isLoading: false }) }));
 jest.mock('@/components/profile/GameLogNotice', () => ({ GameLogNotice: () => null }));
 jest.mock('@/components/support/SupportWidget', () => ({ SupportWidget: () => null }));

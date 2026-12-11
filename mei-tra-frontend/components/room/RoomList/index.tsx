@@ -7,7 +7,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { GameLogNotice } from '@/components/profile/GameLogNotice';
 import { SupportWidget } from '@/components/support/SupportWidget';
 import { RoomStatus } from '@/types/room.types';
-import { MAX_POINTS_TO_WIN, MIN_POINTS_TO_WIN, isComLevel, type ComLevel, type GameMode } from '@contracts/room';
+import { MAX_POINTS_TO_WIN, MIN_POINTS_TO_WIN, isComStrength, type ComStrength, type GameMode } from '@contracts/room';
 import { ConnectionUser } from '@/types/game.types';
 import styles from './index.module.scss';
 
@@ -57,6 +57,7 @@ export const RoomList: React.FC<RoomListProps> = ({
   const memoizedUsers = useMemo(() => users, [users]);
   const {
     availableRooms,
+    comStrengths,
     createRoom,
     joinRoom,
     watchRoom,
@@ -74,7 +75,9 @@ export const RoomList: React.FC<RoomListProps> = ({
   );
   const pointsToWin = pointsDraft && pointsDraft.userId === (user?.id ?? null) ? pointsDraft.value : String(savedDefault);
   const [pointsError, setPointsError] = useState<string | null>(null);
-  const [comLevel, setComLevel] = useState<ComLevel>('normal');
+  const [comStrength, setComStrength] = useState<ComStrength>('normal');
+  const canChooseStrength = comStrengths.includes('strong');
+  const chosenStrength: ComStrength = canChooseStrength ? comStrength : 'normal';
   const [isCreatingRoom, setIsCreatingRoom] = useState(false);
   const [activeModeTooltip, setActiveModeTooltip] = useState<GameMode | null>(null);
   const creatingRoomRef = useRef(false);
@@ -118,11 +121,11 @@ export const RoomList: React.FC<RoomListProps> = ({
       'Host';
     const fallbackRoomName = t('room.defaultRoomName', { name: hostDisplayName });
     try {
-      const created = await createRoom(newRoomName.trim() || fallbackRoomName, points, gameMode, comLevel);
+      const created = await createRoom(newRoomName.trim() || fallbackRoomName, points, gameMode, chosenStrength);
       if (created) {
         setNewRoomName('');
         setPointsDraft(null);
-        setComLevel('normal');
+        setComStrength('normal');
       }
     } finally {
       creatingRoomRef.current = false;
@@ -136,7 +139,7 @@ export const RoomList: React.FC<RoomListProps> = ({
       <section className={`${styles.panel} ${styles.createPanel}`} aria-labelledby="room-create-title">
         <h2 id="room-create-title" className={styles.sectionTitle}>{t('room.create')}</h2>
         <form noValidate onSubmit={(event) => { event.preventDefault(); void handleCreateRoom('normal'); }} className={styles.createForm}>
-          <div className={styles.formFields}>
+          <div className={`${styles.formFields} ${canChooseStrength ? styles.withStrength : ''}`}>
             <label className={styles.field}>
               <span className={styles.fieldLabel}>{t('room.roomNameLabel')}</span>
               <input
@@ -159,21 +162,23 @@ export const RoomList: React.FC<RoomListProps> = ({
                 className={styles.pointsToWinInput}
               />
             </label>
-            <label className={styles.field}>
-              <span className={styles.fieldLabel}>{t('room.comLevel')}</span>
-              <select
-                value={comLevel}
-                onChange={(event) => { if (isComLevel(event.target.value)) setComLevel(event.target.value); }}
-                aria-describedby={comLevel === 'strong' ? 'room-com-level-description' : undefined}
-                className={styles.comLevelSelect}
-              >
-                <option value="normal">{t('room.comLevelNormal')}</option>
-                <option value="strong">{t('room.comLevelStrong')}</option>
-              </select>
-            </label>
+            {canChooseStrength ? (
+              <label className={styles.field}>
+                <span className={styles.fieldLabel}>{t('room.comStrength')}</span>
+                <select
+                  value={comStrength}
+                  onChange={(event) => { if (isComStrength(event.target.value)) setComStrength(event.target.value); }}
+                  aria-describedby={comStrength === 'strong' ? 'room-com-strength-description' : undefined}
+                  className={styles.comStrengthSelect}
+                >
+                  <option value="normal">{t('room.comStrengthNormal')}</option>
+                  <option value="strong">{t('room.comStrengthStrong')}</option>
+                </select>
+              </label>
+            ) : null}
           </div>
-          {comLevel === 'strong' ? (
-            <p id="room-com-level-description" className={styles.fieldHint}>{t('room.comLevelStrongDescription')}</p>
+          {chosenStrength === 'strong' ? (
+            <p id="room-com-strength-description" className={styles.fieldHint}>{t('room.comStrengthStrongDescription')}</p>
           ) : null}
           <div className={styles.createActions}>
             <div className={styles.modeAction} data-tooltip-open={activeModeTooltip === 'normal'}>
@@ -273,7 +278,7 @@ export const RoomList: React.FC<RoomListProps> = ({
                     {room.settings.gameMode === 'pro' && (
                       <span className={styles.proBadge}>{t('room.proBadge')}</span>
                     )}
-                    {room.settings.comLevel === 'strong' && (
+                    {room.settings.comStrength === 'strong' && (
                       <span className={styles.strongComBadge}>{t('room.strongComBadge')}</span>
                     )}
                   </div>

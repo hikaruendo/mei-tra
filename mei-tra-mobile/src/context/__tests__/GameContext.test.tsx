@@ -804,7 +804,7 @@ describe('GameProvider realtime resync safety', () => {
   it.each([
     [undefined, 'normal'],
     ['strong', 'strong'],
-  ] as const)('sends the computer level %s with create-room', async (requestedLevel, sentLevel) => {
+  ] as const)('sends the computer strength %s with create-room', async (requestedStrength, sentStrength) => {
     mockAckResponses.set('create-room', { success: true, room: createRoom() } as unknown as { success: boolean });
     const screen = await renderProvider();
     await act(async () => {
@@ -814,16 +814,32 @@ describe('GameProvider realtime resync safety', () => {
 
     let created = false;
     await act(async () => {
-      created = await screen.latestGame.createRoom('Strong room', 17, 'pro', requestedLevel);
+      created = await screen.latestGame.createRoom('Strong room', 17, 'pro', requestedStrength);
       await flushPromises();
     });
 
     expect(created).toBe(true);
     expect(mockSocket.timeout().emit).toHaveBeenCalledWith(
       'create-room',
-      { name: 'Strong room', pointsToWin: 17, gameMode: 'pro', comLevel: sentLevel },
+      { name: 'Strong room', pointsToWin: 17, gameMode: 'pro', comStrength: sentStrength },
       expect.any(Function),
     );
+    await screen.unmount();
+  });
+
+  it('offers only the COM strengths the server sends with the room list', async () => {
+    const screen = await renderProvider();
+    expect(screen.latestGame.comStrengths).toEqual(['normal']);
+    await act(async () => {
+      mockSocket.trigger('room-options', { comStrengths: ['normal', 'strong'] });
+      await flushPromises();
+    });
+    expect(screen.latestGame.comStrengths).toEqual(['normal', 'strong']);
+    await act(async () => {
+      mockSocket.trigger('room-options', { comStrengths: ['normal'] });
+      await flushPromises();
+    });
+    expect(screen.latestGame.comStrengths).toEqual(['normal']);
     await screen.unmount();
   });
 
