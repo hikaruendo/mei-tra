@@ -39,6 +39,8 @@ begin
      assert not exists(select 1 from public.game_match_participants where match_id=mid and user_id=uid),'deleted participant still has user identity';
     else
      update public.user_profiles set preferences=coalesce(preferences,'{}')||'{"gameLogLearningEnabled":false}' where id=uid;
+     -- Opt-out no longer requests a derived purge; one left queued by the previous release must still finish.
+     update public.game_matches set archive_operation='purge_derived',archive_revision=archive_revision+1,lease_until=null,pending_to_seq=null,next_attempt_at=now() where id=mid;
     end if;
     assert (select archive_operation=privacy from public.game_matches where id=mid),'privacy fixture did not request purge';
     if swept then

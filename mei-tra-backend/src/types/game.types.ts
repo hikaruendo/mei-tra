@@ -158,6 +158,33 @@ export type GamePhase =
   | 'waiting'
   | null;
 
+export type GameDecisionKind =
+  | 'blow-declare'
+  | 'blow-pass'
+  | 'negri'
+  | 'play'
+  | 'base-suit'
+  | 'broken-reveal'
+  | 'open'
+  | 'chombo-report';
+
+export interface ComDecisionSource {
+  level: 'normal';
+  engine: 'rule';
+  version: string;
+}
+
+/** One decision by one seat, committed in the same frame as its result. */
+export interface GameDecision {
+  seatId: SeatId;
+  kind: GameDecisionKind;
+  card?: string;
+  declaration?: { trumpType: TrumpType; numberOfPairs: number };
+  baseSuit?: string;
+  legal?: boolean;
+  com?: ComDecisionSource;
+}
+
 export interface GameState {
   version?: number;
   identitySchemaVersion?: 2;
@@ -176,4 +203,6 @@ export interface GameState {
   roundNumber: number;
   pointsToWin: number;
   gameOver?: GameOverState | null;
+  /** Write-only learning log; cleared after each save and never read back. */
+  lastAction?: GameDecision | null;
 }

@@ -1,3 +1,4 @@
+import { recordDecision } from '../domain/game-decision';
 import { allowsRoomAction } from '../domain/room-lifecycle';
 import { Injectable, Inject, Logger, Optional } from '@nestjs/common';
 import {
@@ -286,6 +287,10 @@ export class ComAutoPlayUseCase implements IComAutoPlayUseCase {
         updatedState,
         comPlayer,
       );
+      recordDecision(updatedState, comPlayer, {
+        kind: 'base-suit',
+        baseSuit: updatedField.baseSuit,
+      });
 
       events.push({
         scope: 'room',

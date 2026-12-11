@@ -507,6 +507,7 @@ describe('SupabaseGameStateRepository', () => {
       p_room_id: gameStateRow.room_id,
       p_state_patch: {
         identitySchemaVersion: 2,
+        lastAction: null,
         roundSettlement: {
           roundNumber: 1,
           kind: 'failed-open',
@@ -601,11 +602,48 @@ describe('SupabaseGameStateRepository', () => {
             hasRequiredBroken: false,
           },
         },
+        lastAction: null,
       },
       p_scalar_patch: {
         currentSeatId: firstSeatId,
       },
     });
+  });
+
+  it('writes the decision that produced the frame into the same state patch', async () => {
+    const order = jest.fn().mockResolvedValue({
+      data: [roomPlayerRow],
+      error: null,
+    });
+    const eq = jest.fn().mockReturnValue({ order });
+    const select = jest.fn().mockReturnValue({ eq });
+    const rpc = jest.fn().mockResolvedValue({
+      data: { ...gameStateRow, version: 5 },
+      error: null,
+    });
+    const repository = new SupabaseGameStateRepository({
+      client: {
+        rpc,
+        from: jest.fn().mockReturnValue({ select }),
+      },
+    } as unknown as SupabaseService);
+    const lastAction = {
+      seatId: firstSeatId,
+      kind: 'play' as const,
+      card: 'A♠',
+      legal: true,
+    };
+
+    const state = await repository.update(gameStateRow.room_id, {
+      lastAction,
+    });
+
+    const [, args] = rpc.mock.calls[0] as [
+      string,
+      { p_state_patch: Record<string, unknown> },
+    ];
+    expect(args.p_state_patch.lastAction).toEqual(lastAction);
+    expect(state).not.toHaveProperty('lastAction');
   });
 
   it('persists the complete roster without socket metadata', async () => {

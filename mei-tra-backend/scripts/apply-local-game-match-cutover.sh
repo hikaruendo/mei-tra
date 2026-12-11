@@ -12,3 +12,12 @@ for cutover in supabase/cutovers/*.sql; do
     "postgresql://postgres:postgres@127.0.0.1:$port/postgres" \
     -X -v ON_ERROR_STOP=1 -f "$cutover"
 done
+# Production applied the cutover before migrations marked with this header.
+# A fresh local DB applies every migration first, where those run as no-ops,
+# so apply them again now that the cutover tables exist. They are idempotent.
+for migration in supabase/migrations/*.sql; do
+  if head -1 "$migration" | grep -qx -- '-- requires: game-match-cutover'; then
+    psql "postgresql://postgres:postgres@127.0.0.1:$port/postgres" \
+      -X -v ON_ERROR_STOP=1 -f "$migration"
+  fi
+done

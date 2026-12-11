@@ -1,6 +1,7 @@
 import { gunzipSync } from 'zlib';
 import type { RoundSettlement } from '@contracts/game';
 import { asSeatId } from '../types/identity.types';
+import type { Json } from '../types/database.generated.types';
 import {
   archiveHash,
   buildArchiveChunk,
@@ -204,10 +205,102 @@ describe('private game archive format', () => {
     expect(body).toContain('"winnerSeatId":"seat:0"');
     expect(body).toContain('"winnerTeam":0');
   });
-  it('does not train from pro, unfinished, legacy, failed or opted-out data', () => {
+  it('writes schema 2 with match settings, participant consent and decisions', () => {
+    const p = archiveFixture();
+    p.match.mode = 'pro';
+    p.match.pending_to_seq = 3;
+    const [first, , , comSeat] = p.frames[0].action_data.roster!;
+    const withDecision = (
+      sequence: number,
+      lastAction: Record<string, unknown>,
+    ) => {
+      const frame = structuredClone(p.frames[0]);
+      frame.sequence_no = sequence;
+      frame.action_data.state!.version = sequence - 1;
+      frame.action_data.state!.state_data = {
+        ...(p.frames[0].action_data.state!.state_data as object),
+        lastAction,
+      } as Json;
+      return frame;
+    };
+    p.frames.push(
+      withDecision(2, {
+        seatId: first.seatId,
+        kind: 'play',
+        card: 'A♠',
+        legal: false,
+      }),
+      withDecision(3, {
+        seatId: comSeat.seatId,
+        kind: 'blow-declare',
+        declaration: { trumpType: 'herz', numberOfPairs: 6 },
+        com: { level: 'normal', engine: 'rule', version: '1' },
+      }),
+    );
+
+    const result = buildArchiveChunk(p);
+    const chunk = JSON.parse(gunzipSync(result.body).toString()) as {
+      schema_version: number;
+      mode: string;
+      points_to_win: number;
+      participants: { user_id: string | null; learning_consent: unknown }[];
+      records: {
+        schema_version: number;
+        delta: { state_data: { lastAction: unknown } };
+      }[];
+    };
+    expect(result.valid).toBe(true);
+    expect(chunk.schema_version).toBe(2);
+    expect(chunk.records.every((r) => r.schema_version === 2)).toBe(true);
+    expect(chunk.mode).toBe('pro');
+    expect(chunk.points_to_win).toBe(5);
+    expect(chunk.participants[0]).toMatchObject({
+      user_id: p.participants[0].user_id,
+      learning_consent: true,
+    });
+    expect(chunk.participants[3]).toMatchObject({
+      user_id: null,
+      learning_consent: null,
+    });
+    expect(chunk.records[1].delta.state_data.lastAction).toEqual({
+      seatId: 'seat:0',
+      kind: 'play',
+      card: 'A♠',
+      legal: false,
+    });
+    expect(chunk.records[2].delta.state_data.lastAction).toEqual({
+      seatId: 'seat:3',
+      kind: 'blow-declare',
+      declaration: { trumpType: 'herz', numberOfPairs: 6 },
+      com: { level: 'normal', engine: 'rule', version: '1' },
+    });
+  });
+  it.each([
+    ['an unknown decision key', { kind: 'play', note: 'free text' }, 'field'],
+    ['an unknown decision kind', { kind: 'resign' }, 'string'],
+    ['an unknown COM key', { kind: 'play', com: { model: 'x' } }, 'field'],
+    [
+      'a free-text COM version',
+      { kind: 'play', com: { version: 'v1 beta' } },
+      'string',
+    ],
+  ])('fails closed on %s', (_label, lastAction, reason) => {
+    const p = archiveFixture();
+    p.frames[0].action_data.state!.state_data = {
+      ...(p.frames[0].action_data.state!.state_data as object),
+      lastAction,
+    } as Json;
+    expect(() => buildArchiveChunk(p)).toThrow(`archive_unsupported_${reason}`);
+  });
+  it('fails closed on a participant user ID that is not a UUID', () => {
+    const p = archiveFixture();
+    p.participants[0].user_id = 'someone@example.com';
+    expect(() => buildArchiveChunk(p)).toThrow('archive_unsupported_user_id');
+  });
+  it('trains from pro and normal matches, but not unfinished, legacy, failed or opted-out data', () => {
     const { match } = archiveFixture();
     expect(learningEligible(match, true, true)).toBe(true);
-    expect(learningEligible({ ...match, mode: 'pro' }, true, true)).toBe(false);
+    expect(learningEligible({ ...match, mode: 'pro' }, true, true)).toBe(true);
     expect(
       learningEligible({ ...match, status: 'in_progress' }, true, true),
     ).toBe(false);
