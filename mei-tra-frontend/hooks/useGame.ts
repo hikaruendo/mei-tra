@@ -1207,6 +1207,11 @@ export const useGame = () => {
         applyGameServerEvent({ type: 'round-cancelled', payload });
       },
       'reveal-agari': (payload: RevealAgariPayload) => {
+        // Sent to every connection of the user, so a tab outside this game
+        // must not show the prompt.
+        if (payload.roomId !== currentRoomId) {
+          return;
+        }
         applyGameServerEvent({ type: 'reveal-agari', payload });
         // Pro mode shows no prompt: a declarer who forgets the Negri can be
         // reported for it. payload.message is fixed English, so the prompt

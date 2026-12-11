@@ -95,12 +95,26 @@ describe('useGame Negri prompt', () => {
     const { result } = renderHook(() => useGame());
     act(() => mockHandlers.get('game-state')?.({ ...snapshot(false), gameMode }));
     act(() => mockHandlers.get('reveal-agari')?.({
+      roomId: 'pro-room',
       agari: 'A♠',
       message: 'Select a card from your hand as Negri',
       seatId: asSeatId('viewer'),
     }));
 
     expect(result.current.notification?.message).toBe(message);
+  });
+
+  it('ignores an Agari reveal for another room', () => {
+    const { result } = renderHook(() => useGame());
+    act(() => mockHandlers.get('game-state')?.({ ...snapshot(false), gameMode: 'normal' }));
+    act(() => mockHandlers.get('reveal-agari')?.({
+      roomId: 'other-room',
+      agari: 'A♠',
+      message: 'Select a card from your hand as Negri',
+      seatId: asSeatId('viewer'),
+    }));
+
+    expect(result.current.notification).toBeNull();
   });
 });
 

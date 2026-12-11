@@ -9,7 +9,7 @@ import {
 import { toRoomContract } from '../../adapters/room-adapters';
 import { GatewayEvent } from '../interfaces/gateway-event.interface';
 import type { RoomSyncPayload } from '@contracts/room';
-import type { HandUpdatedPayload } from '@contracts/game';
+import type { HandUpdatedPayload, RevealAgariPayload } from '@contracts/game';
 import type { SeatId } from '../../types/identity.types';
 
 type PlayerResolutionSource = {
@@ -98,6 +98,36 @@ export function resolvePlayersWithOwnHands(
     ];
   });
   return { transportPlayers, ownHandEvents };
+}
+
+/**
+ * この関数は宛先を socketId でなく席の userId にする。遅らせて送る間に
+ * 宣言者が再接続しても、新しい接続にネグリの選択依頼が届く。
+ */
+export function buildRevealAgariEvents(
+  roomId: string,
+  winner: TransportPlayer | undefined,
+  agari: string,
+  options?: { delayMs?: number },
+): GatewayEvent<RevealAgariPayload, 'reveal-agari'>[] {
+  if (!winner || winner.isCOM || !winner.userId) {
+    return [];
+  }
+  return [
+    {
+      scope: 'user',
+      userId: winner.userId,
+      roomId,
+      event: 'reveal-agari',
+      payload: {
+        roomId,
+        agari,
+        message: 'Select a card from your hand as Negri',
+        seatId: winner.seatId,
+      },
+      ...(options?.delayMs !== undefined ? { delayMs: options.delayMs } : {}),
+    },
+  ];
 }
 
 export function resolveRoomTransportPlayers(
