@@ -1,3 +1,4 @@
+import { recordDecision } from '../domain/game-decision';
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import type { ChomboResolvedPayload } from '@contracts/game';
 import { asSeatId } from '../types/identity.types';
@@ -66,6 +67,7 @@ export class ReportChomboUseCase implements IReportChomboUseCase {
       request.violationType,
     );
     const isCorrect = Boolean(persistedViolation);
+    recordDecision(state, reporter, { kind: 'chombo-report' });
     const awardedTeam = isCorrect ? reporter.team : violator.team;
 
     await this.gameEventLogService?.log({

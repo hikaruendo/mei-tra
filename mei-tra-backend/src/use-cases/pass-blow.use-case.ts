@@ -1,3 +1,4 @@
+import { recordDecision } from '../domain/game-decision';
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import type { RoundCancelledPayload } from '@contracts/game';
 import { toBlowUpdatedPayload } from '../adapters/game-contract-adapters';
@@ -104,6 +105,7 @@ export class PassBlowUseCase implements IPassBlowUseCase {
         timestamp: Date.now(),
       });
       state.blowState.lastPasserSeatId = asSeatId(player.seatId);
+      recordDecision(state, player, { kind: 'blow-pass' });
 
       await this.gameEventLogService?.log({
         roomId,

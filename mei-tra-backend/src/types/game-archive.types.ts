@@ -24,10 +24,14 @@ export interface ArchiveFrame {
   };
 }
 export interface ArchivePayload {
-  match: ArchiveJob;
+  /** points_to_win is absent when the DB predates the learning-log migration. */
+  match: ArchiveJob & { points_to_win?: number | null };
   learningAllowed: boolean;
   participants: {
     id: string;
+    /** Absent when the DB predates the learning-log migration. */
+    user_id?: string | null;
+    learning_consent?: boolean | null;
     seat_index: number | null;
     team: number;
     controller_type: string;
@@ -44,8 +48,9 @@ export interface ArchiveFile {
   to: number;
   missing: number[];
 }
+/** Schema 1 manifests from before the learning-log format stay readable. */
 export interface ArchiveManifest {
-  schema_version: 1;
+  schema_version: 1 | 2;
   match_id: string;
   archive_revision: number;
   through: number;

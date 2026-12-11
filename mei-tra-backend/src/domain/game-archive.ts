@@ -3,7 +3,7 @@ import { gzipSync } from 'zlib';
 import type { ArchivePayload, ArchiveJob } from '../types/game-archive.types';
 
 const KEYS = new Set(
-  `match_id winning_team current_participant_id game_phase round_number points_to_win state_data team_scores team_score_records version identitySchemaVersion playerStates deck agari blowState playState pendingBrokenHandReveal gameOver roundSettlement chomboReport reporterSeatId violationType scorePending hand isPasser hasBroken hasRequiredBroken currentTrump currentHighestDeclaration declarations actionHistory lastPasserSeatId isRoundCancelled currentBlowIndex seatId team trumpType numberOfPairs timestamp type currentField cards playedBySeatIds baseCard baseSuit dealerSeatId declaredSuit isComplete negriCard negriSeatId neguri fields lastWinnerSeatId winnerSeatId winnerTeam openDeclared openDeclarerSeatId revealedHands openResolved fieldCheckpoint roundNumber fieldIndex attemptId currentSeatId handsBySeatId chomboViolations chomboRoundNumber violatorSeatId reportedBySeatId isExpired handSnapshot startedAt winningTeam finalScores play total points score settledRoundNumber declaringTeam success scoreDelta bidFulfilled result awardedTeam reasonCode kind declaredPairs playedFieldsWon awardedUnplayedFields wonFields calculatedPoints pointsAwarded 0 1`.split(
+  `match_id winning_team current_participant_id game_phase round_number points_to_win state_data team_scores team_score_records version identitySchemaVersion playerStates deck agari blowState playState pendingBrokenHandReveal gameOver roundSettlement chomboReport reporterSeatId violationType scorePending hand isPasser hasBroken hasRequiredBroken currentTrump currentHighestDeclaration declarations actionHistory lastPasserSeatId isRoundCancelled currentBlowIndex seatId team trumpType numberOfPairs timestamp type currentField cards playedBySeatIds baseCard baseSuit dealerSeatId declaredSuit isComplete negriCard negriSeatId neguri fields lastWinnerSeatId winnerSeatId winnerTeam openDeclared openDeclarerSeatId revealedHands openResolved fieldCheckpoint roundNumber fieldIndex attemptId currentSeatId handsBySeatId chomboViolations chomboRoundNumber violatorSeatId reportedBySeatId isExpired handSnapshot startedAt winningTeam finalScores play total points score settledRoundNumber declaringTeam success scoreDelta bidFulfilled result awardedTeam reasonCode kind declaredPairs playedFieldsWon awardedUnplayedFields wonFields calculatedPoints pointsAwarded lastAction card declaration legal com level engine 0 1`.split(
     ' ',
   ),
 );
@@ -56,13 +56,23 @@ const WORDS = new Set([
   'chombo-correct',
   'chombo-incorrect',
   'failed-open',
+  'blow-declare',
+  'blow-pass',
+  'negri',
+  'base-suit',
+  'broken-reveal',
+  'chombo-report',
+  'rule',
 ]);
 const CARD = /^(?:(?:[5-9]|10|J|Q|K|A)[♠♣♥♦]|JOKER)$/;
+const UUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+/** The version of the COM that made a decision, e.g. lastAction.com.version. */
+const ENGINE_VERSION = /^\d{1,4}(?:\.\d{1,4}){0,2}$/;
+export const ARCHIVE_SCHEMA_VERSION = 2;
 export const archiveHash = (data: Buffer | string): string =>
   createHash('sha256').update(data).digest('hex');
 export function archivePrefix(id: string): string {
-  if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id))
-    throw new Error('invalid_archive_match_id');
+  if (!UUID.test(id)) throw new Error('invalid_archive_match_id');
   return `matches/${id}/`;
 }
 /** Fail closed on unrecognized game fields/strings; do not serialize arbitrary state JSON. */
@@ -127,6 +137,7 @@ export function buildArchiveChunk(payload: ArchivePayload): {
           WORDS.has(value)
         )
           return value;
+        if (key === 'version' && ENGINE_VERSION.test(value)) return value;
         if (key === 'attemptId')
           return `attempt:${archiveHash(match.id + value).slice(0, 20)}`;
         if (
@@ -153,7 +164,7 @@ export function buildArchiveChunk(payload: ArchivePayload): {
     if (!frame.action_data.state) {
       valid = false;
       records.push({
-        schema_version: 1,
+        schema_version: ARCHIVE_SCHEMA_VERSION,
         match_id: match.id,
         sequence_no: frame.sequence_no,
         legacy: true,
@@ -202,7 +213,7 @@ export function buildArchiveChunk(payload: ArchivePayload): {
     if (JSON.stringify(reconstructed) !== JSON.stringify(state))
       throw new Error('archive_reconstruction_failed');
     records.push({
-      schema_version: 1,
+      schema_version: ARCHIVE_SCHEMA_VERSION,
       match_id: match.id,
       sequence_no: frame.sequence_no,
       actor_participant_id: frame.actor_participant_id,
@@ -219,12 +230,16 @@ export function buildArchiveChunk(payload: ArchivePayload): {
     body: gzipSync(
       Buffer.from(
         JSON.stringify({
-          schema_version: 1,
+          schema_version: ARCHIVE_SCHEMA_VERSION,
           match_id: match.id,
           from: match.archived_through_seq + 1,
           to: expectedTo,
+          mode: match.mode,
+          points_to_win: match.points_to_win ?? null,
           participants: payload.participants.map((p) => ({
             id: p.id,
+            user_id: archiveUserId(p.user_id),
+            learning_consent: p.learning_consent ?? null,
             seat_index: p.seat_index,
             team: p.team,
             controller_type: p.controller_type,
@@ -240,6 +255,11 @@ export function buildArchiveChunk(payload: ArchivePayload): {
     valid: valid && missing.length === 0,
   };
 }
+function archiveUserId(value: string | null | undefined): string | null {
+  if (value == null) return null;
+  if (!UUID.test(value)) throw new Error('archive_unsupported_user_id');
+  return value;
+}
 export function learningEligible(
   job: ArchiveJob,
   allowed: boolean,
@@ -249,7 +269,6 @@ export function learningEligible(
     allowed &&
     valid &&
     job.status === 'completed' &&
-    job.mode === 'normal' &&
     job.validation_status !== 'legacy' &&
     job.validation_status !== 'failed'
   );

@@ -127,7 +127,7 @@ do $$declare other_actor uuid;begin
  exception when sqlstate 'PT409' then null;end;
 
 end $$;
--- Opt-out invalidates a running upload lease and cannot be backdated by a client.
+-- Opt-out withdraws only the in-progress match and cannot be backdated by a client.
 create temporary table claimed as select public.claim_game_archive() job;
 select public.append_match_event('40000001-0000-4000-8000-000000000001','50000003-0000-4000-8000-000000000001',1,'blow_passed','20000005-0000-4000-8000-000000000001','{}');
 do $$begin
@@ -135,8 +135,9 @@ do $$begin
 end $$;
 update public.user_profiles set preferences=coalesce(preferences,'{}')||'{"gameLogLearningEnabled":false,"gameLogLearningEnabledSince":"2000-01-01T00:00:00Z"}' where id='90000001-0000-4000-8000-000000000001';
 do $$begin
- assert not public.game_archive_lease_valid((select job->>'id' from claimed)::uuid,(select (job->>'archive_revision')::bigint from claimed)),'opt-out left stale lease valid';
- assert (select archive_operation='purge_derived' from public.game_matches where id='50000004-0000-4000-8000-000000000001'),'opt-out did not schedule derived purge';
+ assert (select bool_and(learning_consent is false) from public.game_match_participants where match_id='50000004-0000-4000-8000-000000000001' and user_id='90000001-0000-4000-8000-000000000001'),'opt-out did not withdraw the in-progress match';
+ assert not exists(select 1 from public.game_match_participants where match_id='50000003-0000-4000-8000-000000000001' and learning_consent is false),'opt-out rewrote a finished match';
+ assert not exists(select 1 from public.game_matches where archive_operation='purge_derived'),'opt-out requested a derived purge';
 end $$;
 update public.user_profiles set preferences=preferences||'{"gameLogLearningEnabled":true,"gameLogLearningEnabledSince":"2000-01-01T00:00:00Z"}' where id='90000001-0000-4000-8000-000000000001';
 do $$begin

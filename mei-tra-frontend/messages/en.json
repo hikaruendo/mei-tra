@@ -1121,7 +1121,7 @@
     "avatarGuestBlocked": "Setting an avatar requires a registered account.",
     "statsExplanation": "Completed matches, including COM games, are combined across both modes. A win is counted when your team wins at match end. Win rate = wins ÷ matches × 100. Total score is the sum of your team’s final score in each match.",
     "gameLogLearning": "Provide game data for COM training",
-    "gameLogLearningHint": "Game logs are stored privately. Training data excludes names and email addresses. This setting is on by default. Turning it off also excludes earlier data that has not been used for training.",
+    "gameLogLearningHint": "Game logs are stored privately and used to train the COM. They exclude names and email addresses. This setting is on by default. Matches you join while it is off, and matches in progress when you turn it off, are not used for training.",
     "defaultVictoryPoints": "Default victory points",
     "defaultVictoryPointsHint": "Used for new rooms. Choose a whole number from 1 to 999.",
     "invalidVictoryPoints": "Enter a whole number from 1 to 999 for victory points."
@@ -1230,9 +1230,9 @@
     },
     "section8": {
       "title": "Game logs and training data",
-      "p1": "We record game progress, results, hands, deck order and actions, and store them privately in Amazon S3. User associations are managed in the database. Training data excludes names, email addresses, authentication user IDs and chat content.",
-      "p2": "Training data sharing is on by default. Turning it off in your Web profile or mobile account settings also excludes earlier data not yet used for training. Turning it on applies to matches started after that change. A default setting is not recorded as affirmative consent.",
-      "p3": "S3 records are retained indefinitely unless deletion is requested. After verifying archival, detailed database records are kept for the most recent 10 completed or abandoned matches, for at most 30 days. Account deletion removes affected raw and derived S3 data; other players’ outcomes are retained without the deleted user association. Private mappings required to retry deletion are retained until their work is complete. Contact contact@kando1.com."
+      "p1": "For both normal and pro matches, we record game progress, results, hands, deck order and every action by players and the COM, and store them privately in Amazon S3. Each COM action records which COM strength and version made it. Records include user IDs so participants can be told apart, but exclude names, email addresses and chat content. Matches with a guest player are not used for training.",
+      "p2": "Training data sharing is on by default. Whether a match is used for training is decided by your setting when you joined that match. If you turn it off in your Web profile or mobile account settings, matches you join while it is off, and matches in progress when you turn it off, are not used. Turning it on during a match does not include that match. Matches that finished while it was on stay in training even if you turn it off later, and are not removed from an already trained COM. A default setting is not recorded as affirmative consent.",
+      "p3": "S3 records are retained indefinitely unless deletion is requested. After verifying archival, detailed database records are kept for the most recent 10 completed or abandoned matches, for at most 30 days. Deleting your account deletes all S3 records and derived data for the matches you joined. COM models and aggregate tables already trained by then are not rebuilt. Other players’ outcomes are retained without the deleted user association. Private mappings required to retry deletion are retained until their work is complete. Contact contact@kando1.com."
     }
   },
   "notification": {
@@ -1328,7 +1328,7 @@
     "aiConsent": "I agree to send this conversation’s messages and screen context to Anthropic for AI responses."
   },
   "gameArchive": {
-    "notice": "Game logs are stored privately to prepare COM training data without names or other account identifiers. Data sharing is on by default. You can change it in settings.",
+    "notice": "Game logs are stored privately and used to train the COM. They exclude names and email addresses. Data sharing is on by default. You can change it in settings.",
     "settings": "View settings",
     "dismiss": "Dismiss"
   }

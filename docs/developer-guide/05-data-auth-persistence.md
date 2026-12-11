@@ -63,7 +63,7 @@ Webのプロフィール更新は`/api/user-profile/[id]`を経由し、バッ�
 
 `contracts/profile.ts`がプロフィール通信の型を定義します。Webのテーマ型は`system`を許容し、API送信時に`light`または`dark`へ変換します。Webの補完値はテーマが`dark`、文字サイズが`standard`です。DBのプロフィール作成用既定値はテーマが`light`です。`normalizeUserPreferences()`は未設定の項目を補完します。
 
-`user_profiles.preferences.gameLogLearningEnabled`は明示的なfalseをOFFとし、省略時はONです。学習利用の再開時刻は`user_profiles.preferences.gameLogLearningEnabledSince`としてサーバー側で管理し、`game_matches.started_at`と照合します。既定のONを本人の積極的な同意の記録として扱いません。
+`user_profiles.preferences.gameLogLearningEnabled`は明示的なfalseをOFFとし、省略時はONです。対局を学習に使うかどうかは、参加した時点の設定を写した`game_match_participants.learning_consent`で決めます。学習利用の再開時刻は`user_profiles.preferences.gameLogLearningEnabledSince`としてサーバー側で管理し、`learning_consent`が`NULL`の古い参加行だけ`game_matches.started_at`と照合します。既定のONを本人の積極的な同意の記録として扱いません。
 
 `user_profiles.preferences.defaultPointsToWin`は登録済みアカウントの部屋作成時の初期値です。Web・mobileのゲーム設定から1〜999の整数を保存でき、省略時とゲストの初期値は17点です。ゲストには保存項目を表示せず、APIもこの項目の更新を拒否します。作成フォームで変更した値はその部屋だけに使い、保存した初期値や作成済みの部屋を変更しません。
 

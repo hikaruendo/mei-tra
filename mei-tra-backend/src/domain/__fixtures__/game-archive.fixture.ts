@@ -7,6 +7,8 @@ export function archiveFixture(): ArchivePayload {
   );
   const participants = seats.map((_, i) => ({
     id: `6000000${i + 1}-0000-4000-8000-000000000001`,
+    user_id: i === 3 ? null : `1000000${i + 1}-0000-4000-8000-000000000001`,
+    learning_consent: i === 3 ? null : true,
     seat_index: i,
     team: i % 2,
     controller_type: i === 3 ? 'com' : 'human',
@@ -32,6 +34,7 @@ export function archiveFixture(): ArchivePayload {
       attempt_count: 0,
       started_at: '2026-12-08T00:00:00Z',
       completed_at: '2026-12-08T00:05:00Z',
+      points_to_win: 5,
     },
     learningAllowed: true,
     participants,
