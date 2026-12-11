@@ -293,6 +293,7 @@ export type Database = {
           forfeited: boolean;
           id: string;
           joined_at: string;
+          learning_consent: boolean | null;
           left_at: string | null;
           match_id: string;
           seat_index: number | null;
@@ -305,6 +306,7 @@ export type Database = {
           forfeited?: boolean;
           id?: string;
           joined_at?: string;
+          learning_consent?: boolean | null;
           left_at?: string | null;
           match_id: string;
           seat_index?: number | null;
@@ -317,6 +319,7 @@ export type Database = {
           forfeited?: boolean;
           id?: string;
           joined_at?: string;
+          learning_consent?: boolean | null;
           left_at?: string | null;
           match_id?: string;
           seat_index?: number | null;

@@ -316,6 +316,9 @@ export class GameStateService implements IGameStateService {
         room.hostSeatId,
         membershipMutation,
       );
+      // The roster frame carried any decision still in memory; later saves must not repeat it.
+      committed.lastAction = null;
+      this.state.lastAction = null;
       this.state = committed;
       this.connectionManager.reconcileRoster(room.players);
     });
