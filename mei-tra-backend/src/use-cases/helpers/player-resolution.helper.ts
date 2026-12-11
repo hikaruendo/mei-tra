@@ -9,6 +9,7 @@ import {
 import { toRoomContract } from '../../adapters/room-adapters';
 import { GatewayEvent } from '../interfaces/gateway-event.interface';
 import type { RoomSyncPayload } from '@contracts/room';
+import type { HandUpdatedPayload } from '@contracts/game';
 import type { SeatId } from '../../types/identity.types';
 
 type PlayerResolutionSource = {
@@ -45,26 +46,52 @@ export function resolveTransportPlayers(
   players: DomainPlayer[],
   options?: {
     roomPlayers?: RoomPlayer[];
-    mapHand?: (player: TransportPlayer) => string[];
   },
 ): TransportPlayer[] {
-  const transportPlayers =
-    typeof source.getTransportPlayers === 'function'
-      ? source.getTransportPlayers(players, options?.roomPlayers)
-      : toTransportPlayers(players, {
-          getConnectionState: (seatId) =>
-            source.getPlayerConnectionState?.(seatId),
-          roomPlayers: options?.roomPlayers,
-        });
+  return typeof source.getTransportPlayers === 'function'
+    ? source.getTransportPlayers(players, options?.roomPlayers)
+    : toTransportPlayers(players, {
+        getConnectionState: (seatId) =>
+          source.getPlayerConnectionState?.(seatId),
+        roomPlayers: options?.roomPlayers,
+      });
+}
 
-  if (!options?.mapHand) {
-    return transportPlayers;
-  }
-
-  return transportPlayers.map((player) => ({
-    ...player,
-    hand: options.mapHand!(player),
-  }));
+/**
+ * 席に座っている人それぞれに、その人の手札だけを送るイベントを作る。
+ * 宛先は送る時点で席に結びついている userId で決めるので、COM の席と
+ * 未ログインの接続には送らない。delayMs は一緒に送る公開イベントと同じにする。
+ */
+export function buildOwnHandEvents(
+  roomId: string,
+  players: DomainPlayer[],
+  transportPlayers: TransportPlayer[],
+  options?: { delayMs?: number; seatIds?: SeatId[] },
+): GatewayEvent<HandUpdatedPayload, 'hand-updated'>[] {
+  const handsBySeatId = new Map(
+    players.map((player) => [player.seatId, player.hand]),
+  );
+  return transportPlayers.flatMap((player) => {
+    const hand = handsBySeatId.get(player.seatId);
+    if (
+      player.isCOM ||
+      !player.userId ||
+      !hand ||
+      (options?.seatIds && !options.seatIds.includes(player.seatId))
+    ) {
+      return [];
+    }
+    return [
+      {
+        scope: 'user',
+        userId: player.userId,
+        roomId,
+        event: 'hand-updated',
+        payload: { roomId, seatId: player.seatId, hand: [...hand] },
+        ...(options?.delayMs !== undefined ? { delayMs: options.delayMs } : {}),
+      },
+    ];
+  });
 }
 
 export function resolveRoomTransportPlayers(
@@ -72,7 +99,6 @@ export function resolveRoomTransportPlayers(
   room: Pick<Room, 'status' | 'players'>,
   options?: {
     statePlayers?: DomainPlayer[];
-    mapHand?: (player: TransportPlayer) => string[];
   },
 ): TransportPlayer[] {
   const fallbackPlayers = allowsRoomAction(room, 'edit-lobby')
@@ -85,18 +111,13 @@ export function resolveRoomTransportPlayers(
 
   return resolveTransportPlayers(source, fallbackPlayers, {
     roomPlayers: room.players,
-    mapHand: options?.mapHand,
   });
 }
 
-export function buildRoomSyncEvent(
-  source: TransportPlayerSource,
+function buildRoomSyncEvent(
   room: Room,
-  players: DomainPlayer[],
+  transportPlayers: TransportPlayer[],
 ): GatewayEvent {
-  const transportPlayers = resolveTransportPlayers(source, players, {
-    roomPlayers: room.players,
-  });
   const payload: RoomSyncPayload = {
     room: toRoomContract(room, { players: transportPlayers }),
     players: transportPlayers,
@@ -119,19 +140,19 @@ export function buildPlayerSyncEvents(
     roomPlayers?: RoomPlayer[];
   },
 ): GatewayEvent[] {
-  if (options?.room) {
-    return [buildRoomSyncEvent(source, options.room, players)];
-  }
-
   const transportPlayers = resolveTransportPlayers(source, players, {
-    roomPlayers: options?.roomPlayers,
+    roomPlayers: options?.room?.players ?? options?.roomPlayers,
   });
+  const publicEvent: GatewayEvent = options?.room
+    ? buildRoomSyncEvent(options.room, transportPlayers)
+    : {
+        scope: 'room',
+        roomId,
+        event: 'update-players',
+        payload: transportPlayers,
+      };
   return [
-    {
-      scope: 'room',
-      roomId,
-      event: 'update-players',
-      payload: transportPlayers,
-    },
+    publicEvent,
+    ...buildOwnHandEvents(roomId, players, transportPlayers),
   ];
 }

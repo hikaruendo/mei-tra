@@ -11,6 +11,7 @@ import type {
   FieldContract,
   GameStartedPayload,
   GameStatePayload,
+  HandUpdatedPayload,
   NewRoundStartedPayload,
   PlayerContract,
   PlaySetupCompletePayload,
@@ -28,6 +29,10 @@ import { completedFieldKey } from './completed-field';
 
 export interface GameEventState {
   players: PlayerContract[];
+  /** 自分の手札。他の席は players[].handCount で枚数だけ分かる。 */
+  ownHand: string[];
+  /** 観戦しているときだけ入る、全席の手札。 */
+  spectatorHands: Partial<Record<SeatId, string[]>>;
   gamePhase: TransportGamePhase;
   currentTurnSeatId: SeatId | null;
   currentField: FieldContract | null;
@@ -49,6 +54,7 @@ export type GameServerEvent =
   | { type: 'update-turn'; payload: UpdateTurnPayload }
   | { type: 'blow-updated'; payload: BlowUpdatedPayload }
   | { type: 'broken-hand-revealed'; payload: BrokenHandRevealedPayload }
+  | { type: 'hand-updated'; payload: HandUpdatedPayload }
   | { type: 'broken'; payload: BrokenPayload }
   | { type: 'round-cancelled'; payload: RoundCancelledPayload }
   | { type: 'reveal-agari'; payload: RevealAgariPayload }
@@ -73,6 +79,8 @@ export const createEmptyBlowState = (): BlowStateContract => ({
 
 export const createEmptyGameEventState = (): GameEventState => ({
   players: [],
+  ownHand: [],
+  spectatorHands: {},
   gamePhase: null,
   currentTurnSeatId: null,
   currentField: null,
@@ -97,6 +105,8 @@ export const createGameEventStateFromSnapshot = (
 ): GameEventState => {
   return {
     players: payload.players,
+    ownHand: payload.yourHand ?? [],
+    spectatorHands: payload.spectatorHands ?? {},
     gamePhase: payload.gamePhase,
     currentTurnSeatId: payload.currentTurnSeatId,
     currentField: payload.currentField,
@@ -193,6 +203,9 @@ export const reduceGameEvent = (
         },
       };
     }
+    case 'hand-updated': {
+      return { ...state, ownHand: event.payload.hand };
+    }
     case 'broken': {
       return {
         ...state,
@@ -242,10 +255,10 @@ export const reduceGameEvent = (
     case 'play-setup-complete': {
       const startingSeatId = event.payload.startingSeatId;
       // The hand is left alone on purpose. SelectNegriUseCase is the only
-      // producer of this event and it always emits the authoritative players
-      // (room-sync / update-players) immediately before it, with the negri
-      // card already removed. Trimming the hand a second time here only gave
-      // a stale copy of the players a way to overwrite that fresh one.
+      // producer of this event and it always emits the players and the
+      // owner's hand-updated immediately before it, with the negri card
+      // already removed. Trimming the hand a second time here only gave a
+      // stale copy a way to overwrite that fresh one.
       return {
         ...state,
         currentTurnSeatId: startingSeatId,
@@ -278,9 +291,21 @@ export const reduceGameEvent = (
     case 'card-played': {
       const { seatId, card } = event.payload;
       const revealedHand = state.revealedHands[seatId];
+      const spectatorHand = state.spectatorHands[seatId];
+      // カードは1組に1枚ずつなので、出たカードを手札から外せば済む。
+      // hand-updated が後から届いても、出したカードが場と手札の両方に見えない。
       return {
         ...state,
         players: event.payload.players,
+        ownHand: state.ownHand.includes(card)
+          ? state.ownHand.filter((held) => held !== card)
+          : state.ownHand,
+        spectatorHands: spectatorHand
+          ? {
+              ...state.spectatorHands,
+              [seatId]: spectatorHand.filter((held) => held !== card),
+            }
+          : state.spectatorHands,
         currentField: event.payload.field,
         currentTurnSeatId:
           event.payload.nextSeatId ?? state.currentTurnSeatId,

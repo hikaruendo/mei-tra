@@ -101,6 +101,9 @@ export class WatchRoomUseCase implements IWatchRoomUseCase {
       teamScores: state.teamScores,
       roundSettlement: state.roundSettlement ?? null,
       youSeatId: null,
+      spectatorHands: Object.fromEntries(
+        statePlayers.map((player) => [player.seatId, [...player.hand]]),
+      ),
       isSpectator: true,
       negriCard: state.playState?.negriCard ?? null,
       negriSeatId: state.playState?.negriSeatId

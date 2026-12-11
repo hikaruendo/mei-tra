@@ -6,10 +6,10 @@ import {
 } from '@meitra/game-client/game-result';
 
 const players = [
-  { socketId: 's1', seatId: asSeatId('seat-1'), name: 'Alice', team: 0 as const, hand: [] },
-  { socketId: 's2', seatId: asSeatId('seat-2'), name: 'ボブ', team: 0 as const, hand: [], isCOM: true },
-  { socketId: 's3', seatId: asSeatId('seat-3'), name: 'Carol', team: 1 as const, hand: [] },
-  { socketId: 's4', seatId: asSeatId('seat-4'), name: 'Dave', team: 1 as const, hand: [] },
+  { socketId: 's1', seatId: asSeatId('seat-1'), name: 'Alice', team: 0 as const, handCount: 0 },
+  { socketId: 's2', seatId: asSeatId('seat-2'), name: 'ボブ', team: 0 as const, handCount: 0, isCOM: true },
+  { socketId: 's3', seatId: asSeatId('seat-3'), name: 'Carol', team: 1 as const, handCount: 0 },
+  { socketId: 's4', seatId: asSeatId('seat-4'), name: 'Dave', team: 1 as const, handCount: 0 },
 ];
 
 describe('game result snapshot', () => {

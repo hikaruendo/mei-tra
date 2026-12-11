@@ -14,7 +14,6 @@ import { RoomMembershipService } from '../services/room-membership.service';
 import { asSeatId, type SeatId } from '../types/identity.types';
 import { resolveCurrentSeatId } from '../domain/current-turn';
 import { allowsRoomAction } from '../domain/room-lifecycle';
-import { maskHandForViewer } from '../adapters/player-adapters';
 import type { GameStatePayload } from '@contracts/game';
 import {
   toBlowStateContract,
@@ -442,9 +441,8 @@ export class ReconnectionUseCase {
         matchId: state.matchId ?? undefined,
         players: resolveTransportPlayers(roomGameState, state.players, {
           roomPlayers: room.players,
-          mapHand: (transportPlayer) =>
-            maskHandForViewer(transportPlayer, player.seatId),
         }),
+        yourHand: [...player.hand],
         gamePhase: state.gamePhase || 'waiting',
         currentField: state.playState?.currentField
           ? toFieldContract(state.playState.currentField)

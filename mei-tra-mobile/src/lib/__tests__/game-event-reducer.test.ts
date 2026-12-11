@@ -11,7 +11,7 @@ const createPlayer = (seatId: string, hand: string[]): PlayerContract => ({
   seatId: asSeatId(seatId),
   name: seatId,
   team: seatId === 'seat-1' ? 0 : 1,
-  hand,
+  handCount: hand.length,
   isPasser: false,
 });
 
@@ -266,6 +266,105 @@ describe('revealed hand events', () => {
     });
 
     expect(next.revealedHands).toEqual({ 'seat-1': ['6♣'] });
+  });
+});
+
+describe('own hand', () => {
+  const field = {
+    cards: ['5♣'],
+    playedBySeatIds: [asSeatId('seat-1')],
+    baseCard: '5♣',
+    dealerSeatId: asSeatId('seat-1'),
+    isComplete: false,
+  };
+
+  it('takes the hand from hand-updated', () => {
+    const next = reduceGameEvent(createEmptyGameEventState(), {
+      type: 'hand-updated',
+      payload: { roomId: 'room-1', seatId: asSeatId('seat-1'), hand: ['5♣'] },
+    });
+
+    expect(next.ownHand).toEqual(['5♣']);
+  });
+
+  it('drops a played card from the own hand before its hand-updated arrives', () => {
+    const state = { ...createEmptyGameEventState(), ownHand: ['5♣', '6♣'] };
+
+    const next = reduceGameEvent(state, {
+      type: 'card-played',
+      payload: {
+        seatId: asSeatId('seat-1'),
+        card: '5♣',
+        players: [createPlayer('seat-1', ['6♣'])],
+        field,
+        nextSeatId: asSeatId('seat-2'),
+      },
+    });
+
+    expect(next.ownHand).toEqual(['6♣']);
+  });
+
+  it('keeps the own hand when another seat plays', () => {
+    const state = { ...createEmptyGameEventState(), ownHand: ['6♣'] };
+
+    const next = reduceGameEvent(state, {
+      type: 'card-played',
+      payload: {
+        seatId: asSeatId('seat-2'),
+        card: '5♣',
+        players: [],
+        field,
+        nextSeatId: asSeatId('seat-1'),
+      },
+    });
+
+    expect(next.ownHand).toBe(state.ownHand);
+  });
+
+  it('drops a played card from the spectator view of that seat', () => {
+    const state = {
+      ...createEmptyGameEventState(),
+      spectatorHands: {
+        [asSeatId('seat-1')]: ['5♣', '6♣'],
+        [asSeatId('seat-2')]: ['7♣'],
+      },
+    };
+
+    const next = reduceGameEvent(state, {
+      type: 'card-played',
+      payload: {
+        seatId: asSeatId('seat-1'),
+        card: '5♣',
+        players: [],
+        field,
+        nextSeatId: asSeatId('seat-2'),
+      },
+    });
+
+    expect(next.spectatorHands).toEqual({ 'seat-1': ['6♣'], 'seat-2': ['7♣'] });
+  });
+
+  it('reads the own hand and spectator hands from a snapshot', () => {
+    const state = createGameEventStateFromSnapshot({
+      roomId: 'room-1',
+      players: [createPlayer('seat-1', ['5♣'])],
+      yourHand: ['5♣'],
+      spectatorHands: { [asSeatId('seat-1')]: ['5♣'] },
+      gamePhase: 'play',
+      currentField: null,
+      currentTurnSeatId: null,
+      blowState: createEmptyGameEventState().blowState,
+      teamScores: createEmptyGameEventState().teamScores,
+      youSeatId: asSeatId('seat-1'),
+      negriCard: null,
+      negriSeatId: null,
+      fields: [],
+      hostSeatId: asSeatId('seat-1'),
+      pointsToWin: 17,
+    });
+
+    expect(state.ownHand).toEqual(['5♣']);
+    expect(state.spectatorHands).toEqual({ 'seat-1': ['5♣'] });
   });
 });
 

@@ -1,7 +1,7 @@
 import { GatewayEvent } from './gateway-event.interface';
 import { Field, FieldIdentity } from '../../types/game.types';
 import type { PlayCardPayload, UpdateTurnPayload } from '@contracts/game';
-import type { CardPlayedPayload } from '@contracts/game';
+import type { CardPlayedPayload, HandUpdatedPayload } from '@contracts/game';
 
 export interface PlayCardRequest extends PlayCardPayload {
   actorId: string;
@@ -9,6 +9,7 @@ export interface PlayCardRequest extends PlayCardPayload {
 
 export type PlayCardGatewayEvent =
   | GatewayEvent<CardPlayedPayload, 'card-played'>
+  | GatewayEvent<HandUpdatedPayload, 'hand-updated'>
   | GatewayEvent<UpdateTurnPayload, 'update-turn'>;
 
 export interface CompleteFieldTrigger {

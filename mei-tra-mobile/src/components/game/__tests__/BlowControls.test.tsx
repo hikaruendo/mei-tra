@@ -18,7 +18,7 @@ const player = {
   userId: 'user-1',
   name: 'Player 1',
   team: 0 as const,
-  hand: [],
+  handCount: 0,
   isCOM: false,
 };
 

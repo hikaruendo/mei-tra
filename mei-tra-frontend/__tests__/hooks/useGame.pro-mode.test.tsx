@@ -29,9 +29,10 @@ const snapshot = (isSpectator: boolean): GameStatePayload => ({
   roomId: 'pro-room',
   gameMode: 'pro',
   players: [
-    { seatId: asSeatId('viewer'), name: 'Viewer', team: 0, hand: ['5♣'] },
-    { seatId: asSeatId('opponent'), name: 'Opponent', team: 1, hand: [] },
-  ],
+    { seatId: asSeatId('viewer'), name: 'Viewer', team: 0, handCount: 1 },
+    { seatId: asSeatId('opponent'), name: 'Opponent', team: 1, handCount: 0 },
+  ] as GameStatePayload['players'],
+  yourHand: isSpectator ? undefined : ['5♣'],
   gamePhase: 'play',
   currentField: null,
   currentTurnSeatId: asSeatId('opponent'),
@@ -116,9 +117,10 @@ describe('useGame pending hand card', () => {
   const viewerTurn = (): GameStatePayload => ({
     ...snapshot(false),
     players: [
-      { seatId: asSeatId('viewer'), name: 'Viewer', team: 0, hand: ['5♣', 'A♠'] },
-      { seatId: asSeatId('opponent'), name: 'Opponent', team: 1, hand: ['K♥'] },
+      { seatId: asSeatId('viewer'), name: 'Viewer', team: 0, handCount: 2 },
+      { seatId: asSeatId('opponent'), name: 'Opponent', team: 1, handCount: 1 },
     ] as GameStatePayload['players'],
+    yourHand: ['5♣', 'A♠'],
     currentTurnSeatId: asSeatId('viewer'),
   });
 
@@ -160,12 +162,31 @@ describe('useGame pending hand card', () => {
         isComplete: false,
       },
       players: [
-        { seatId: asSeatId('viewer'), name: 'Viewer', team: 0, hand: ['A♠'] },
-        { seatId: asSeatId('opponent'), name: 'Opponent', team: 1, hand: ['K♥'] },
+        { seatId: asSeatId('viewer'), name: 'Viewer', team: 0, handCount: 1 },
+        { seatId: asSeatId('opponent'), name: 'Opponent', team: 1, handCount: 1 },
       ],
       nextSeatId: asSeatId('opponent'),
     }));
     expect(result.current.pendingHandCard).toBeNull();
+    expect(result.current.ownHand).toEqual(['A♠']);
+  });
+
+  it('takes the hand from hand-updated and ignores one for another room', () => {
+    const { result } = renderAtViewerTurn();
+
+    act(() => mockHandlers.get('hand-updated')?.({
+      roomId: 'other-room',
+      seatId: asSeatId('viewer'),
+      hand: ['Q♦'],
+    }));
+    expect(result.current.ownHand).toEqual(['5♣', 'A♠']);
+
+    act(() => mockHandlers.get('hand-updated')?.({
+      roomId: 'pro-room',
+      seatId: asSeatId('viewer'),
+      hand: ['A♠', 'J♣'],
+    }));
+    expect(result.current.ownHand).toEqual(['A♠', 'J♣']);
   });
 
   it('gives the card back when the server refuses the play', () => {
@@ -441,7 +462,8 @@ describe('useGame round confirmation recovery', () => {
       hostSeatId: asSeatId(role === 'host' ? 'viewer' : 'opponent'),
       teamScores: scores, roundSettlement: settlement,
       currentTurnSeatId: null, gameOver: null,
-      players: base.players.map((p) => ({ ...p, hand: [] })),
+      players: base.players.map((p) => ({ ...p, handCount: 0 })),
+      yourHand: base.yourHand && [],
     };
     act(() => mockHandlers.get('game-state')?.(waiting));
     act(() => mockHandlers.get('game-state')?.(waiting));
@@ -458,7 +480,8 @@ describe('useGame round confirmation recovery', () => {
       ...waiting, gamePhase: 'blow', roundSettlement: null,
       teamScores: scores,
       currentTurnSeatId: asSeatId('opponent'),
-      players: base.players.map((p) => ({ ...p, hand: ['A♠', 'K♥'] })),
+      players: base.players.map((p) => ({ ...p, handCount: 2 })),
+      yourHand: base.yourHand && ['A♠', 'K♥'],
     }));
     expect(result.current.roundSettlement).toBeNull();
     expect(result.current.gamePhase).toBe('blow');

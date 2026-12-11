@@ -550,10 +550,12 @@ describe('ReconnectionUseCase', () => {
     expect(snapshot?.gameState.revealedAgari).toBe('J♠');
     expect(snapshot?.gameState.players).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ seatId: 'seat-1', hand: ['A♠'] }),
-        expect.objectContaining({ seatId: 'player-2', hand: [''] }),
+        expect.objectContaining({ seatId: 'seat-1', handCount: 1 }),
+        expect.objectContaining({ seatId: 'player-2', handCount: 1 }),
       ]),
     );
+    expect(snapshot?.gameState.yourHand).toEqual(['A♠']);
+    expect(JSON.stringify(snapshot?.gameState)).not.toContain('K♠');
     expect(roomService.handlePlayerReconnection).not.toHaveBeenCalled();
     expect(roomService.listRooms).not.toHaveBeenCalled();
     expect(gameState.upsertSessionUser).not.toHaveBeenCalled();

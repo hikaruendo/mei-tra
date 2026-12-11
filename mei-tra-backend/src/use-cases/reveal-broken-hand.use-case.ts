@@ -13,6 +13,7 @@ import { IGameEventLogService } from '../services/interfaces/game-event-log.serv
 import { GatewayEvent } from './interfaces/gateway-event.interface';
 import {
   resolvePlayerByActorId,
+  buildOwnHandEvents,
   resolveTransportPlayers,
 } from './helpers/player-resolution.helper';
 import {
@@ -197,6 +198,11 @@ export class RevealBrokenHandUseCase implements IRevealBrokenHandUseCase {
       nextState.deck = this.cardService.generateDeck();
       roomGameState.dealCards();
 
+      const transportPlayers = resolveTransportPlayers(
+        roomGameState,
+        nextState.players,
+        { roomPlayers: room?.players },
+      );
       const events: GatewayEvent[] = [];
       if (firstBlowPlayer) {
         events.push({
@@ -213,9 +219,7 @@ export class RevealBrokenHandUseCase implements IRevealBrokenHandUseCase {
 
         const brokenPayload: BrokenPayload = {
           nextSeatId: asSeatId(firstBlowPlayer.seatId),
-          players: resolveTransportPlayers(roomGameState, nextState.players, {
-            roomPlayers: room?.players,
-          }),
+          players: transportPlayers,
           gamePhase: 'blow',
         };
 
@@ -232,6 +236,9 @@ export class RevealBrokenHandUseCase implements IRevealBrokenHandUseCase {
           payload: firstBlowPlayer.seatId,
         });
       }
+      events.push(
+        ...buildOwnHandEvents(roomId, nextState.players, transportPlayers),
+      );
 
       await this.gameEventLogService?.log({
         roomId,

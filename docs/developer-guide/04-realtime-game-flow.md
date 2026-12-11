@@ -82,12 +82,15 @@ UseCase は「何が起きたか」を決めます。EffectsService は、その
 
 `app/socket.ts` の handshake では、token に加えて `sessionStorage.roomId` も送ります。ここが重要です。room に参加した状態で backend が再起動しても、再接続時に roomId を渡せれば backend 側で room socket に戻しやすくなります。
 
+handshake には `clientProtocol`（`contracts/socket.ts` の `GAME_PROTOCOL_VERSION`）も入れます。backend は名前空間 `/` の middleware でこの値を確かめ、一致しない接続を `CLIENT_OUTDATED` で断ります。手札の送り方を変えたときのように、古いクライアントが新しい通信で正しく動かない変更をするときは、この版を上げます。Web は断られると1分に1回まで再読み込みし、モバイルは「アプリを最新版に更新してください」を表示します。
+
 ### 2.2 backend 側の接続処理
 
 `GameGateway.handleConnection()` は接続時に:
 
 - handshake auth の token を読む
 - token があれば `AuthService.getUserFromSocketToken()` で user を解決する
+- 認証できたら、その socket を `user:<userId>` ルームに入れる（本人の手札はここへ送る）
 - `roomId` があれば reconnect / room rejoin の流れへ進む
 - connection user 一覧や room state を必要に応じて更新する
 
@@ -300,7 +303,7 @@ COM の default 行動も含め、pass も UseCase 化されています。実�
 
 ### 8.2 `select-negri`
 
-play phase の初期には、highest declarer が negri を選ぶ必要があります。`select-negri` はこのための event です。frontend の `play-setup-complete` handler では negri card を hand から取り除く表示更新も行っています。
+play phase の初期には、highest declarer が negri を選ぶ必要があります。`select-negri` はこのための event です。negri を除いた手札は、直前に届く `hand-updated` で反映されます。
 
 ### 8.3 `play-card`
 
@@ -316,7 +319,17 @@ play phase の初期には、highest declarer が negri を選ぶ必要があり
 
 を行います。
 
-UI 側は `card-played` を受けて current field と players を更新します。ローカル hand を先に楽観更新しているわけではなく、サーバーから返る players を反映します。
+UI 側は `card-played` を受けて current field と players を更新し、出たカードを自分の手札（と観戦者が見ている手札）から取り除きます。その後に届く `hand-updated` がサーバーの手札そのものです。
+
+### 8.3.1 手札の届け方
+
+部屋へ一斉に送る `players` には手札の中身を入れず、枚数の `handCount` だけを入れます。手札の中身は次の3つでだけ届きます。
+
+- `hand-updated` `{ roomId, seatId, hand }`: 手札が変わったときに、その席に座っている本人の `user:<userId>` ルームにだけ送る。上がり札のように遅らせて見せるものは、部屋向けのイベントと同じ `delayMs` で送る。
+- `game-state` の `yourHand`: 再接続や途中参加のときに、本人のスナップショットにだけ入れる。
+- `game-state` の `spectatorHands`: 観戦者のスナップショットにだけ入れる全席の手札。
+
+backend では `buildPlayerSyncEvents` が部屋向けのイベントと `hand-updated` を一緒に作ります。`players` を直接 payload に入れる use case は、`buildOwnHandEvents` で `hand-updated` を足します。
 
 ### 8.4 Joker と base suit
 
@@ -538,12 +551,13 @@ message は `ChatService.postMessage()` を通って `chat_messages` に永続�
 | `rooms-list` | Room[] | ロビー一覧同期 |
 | `room-sync` | Room + TransportPlayer[] | room/player 完全同期 |
 | `update-players` | Player[] | 進行中のplayer表示更新 |
-| `game-state` | players, phase, field, turn, scores, blowState | resume / 初期同期 |
+| `game-state` | players, yourHand / spectatorHands, phase, field, turn, scores, blowState | resume / 初期同期 |
+| `hand-updated` | roomId, seatId, hand | 本人にだけ送る手札 |
 | `game-started` | roomId, players, pointsToWin | ゲーム開始通知 |
 | `update-phase` | phase, scores, winner? | フェーズ更新 |
 | `update-turn` | seatId | 現在手番更新 |
 | `blow-updated` | declarations, actionHistory, currentHighest | blow 状態同期 |
-| `card-played` | seatId, card, field, players | 場と hand 同期 |
+| `card-played` | seatId, card, field, players | 場と手札枚数の同期 |
 | `field-updated` | Field | Joker base suit 補完など |
 | `field-complete` | winnerSeatId, field, nextSeatId | 1 トリック終了 |
 | `round-results` | scores, settlement | round 得点と計算内訳の更新 |

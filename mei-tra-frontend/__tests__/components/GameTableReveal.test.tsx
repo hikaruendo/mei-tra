@@ -84,15 +84,15 @@ const players: Player[] = [0, 1, 2, 3].map((idx) => ({
   seatId: `seat-${idx}`,
   name: `Player ${idx}`,
   team: (idx % 2) as Player['team'],
-  hand: [],
+  handCount: 0,
 }));
 
-const withViewerHand = (cardCount: number) =>
-  players.map((player) =>
-    player.seatId === 'seat-0'
-      ? { ...player, hand: Array.from({ length: cardCount }, (_, index) => String(index + 5) + '♠') }
-      : player,
-  );
+const withViewerHand = (cardCount: number) => ({
+  players: players.map((player) =>
+    player.seatId === 'seat-0' ? { ...player, handCount: cardCount } : player,
+  ),
+  ownHand: Array.from({ length: cardCount }, (_, index) => String(index + 5) + '♠'),
+});
 
 const teamScores: TeamScores = {
   0: { deal: 0, blow: 0, play: 0, total: 0 },
@@ -226,7 +226,7 @@ describe('GameTable pro open control', () => {
         numberOfPairs: 1,
         timestamp: 1,
       },
-      players: withViewerHand(1),
+      ...withViewerHand(1),
     });
     expect(screen.getByRole('button', { name: 'game.openAction' })).toBeInTheDocument();
 
@@ -243,7 +243,7 @@ describe('GameTable pro open control', () => {
         numberOfPairs: 1,
         timestamp: 1,
       },
-      players: withViewerHand(1),
+      ...withViewerHand(1),
     });
     expect(screen.queryByRole('button', { name: 'game.openAction' })).not.toBeInTheDocument();
   });
@@ -261,7 +261,7 @@ describe('GameTable pro open control', () => {
         numberOfPairs: 1,
         timestamp: 1,
       },
-      players: withViewerHand(0),
+      ...withViewerHand(0),
     });
     expect(screen.queryByRole('button', { name: 'game.openAction' })).not.toBeInTheDocument();
   });
@@ -297,7 +297,7 @@ describe('GameTable pro open control', () => {
       numberOfPairs: 1,
       timestamp: 1,
     },
-    players: withViewerHand(5),
+    ...withViewerHand(5),
   };
 
   it('asks before opening, and opens only once confirmed', () => {
@@ -347,7 +347,7 @@ describe('GameTable pro open control', () => {
       },
     };
 
-    renderTable({ ...proPlay, players: withViewerHand(5) });
+    renderTable({ ...proPlay, ...withViewerHand(5) });
     expect(screen.getByRole('button', { name: 'game.openAction' })).toBeInTheDocument();
   });
 });

@@ -1,3 +1,4 @@
+import { asSeatId } from '@meitra/contracts/ids';
 import { useModalDismissGate } from '@/hooks/useModalDismissGate';
 import { chomboConfirmationKey } from '@meitra/game-client/chombo-confirmation';
 import { Text } from '@/components/ui/Text';
@@ -98,6 +99,7 @@ interface GameBoardProps {
 }
 
 const noChomboCue = () => undefined;
+const EMPTY_HAND: string[] = [];
 
 export function GameBoard({
   game,
@@ -220,14 +222,18 @@ export function GameBoard({
   // Size the fan from the hand it actually renders. Spectators have no
   // `game.youSeatId`, so keying off that collapsed the count to 0 and the metrics
   // fell through to the single-card branch (max width, zero overlap).
-  const selfHandCount = self?.hand.length ?? 0;
-  const selfHand = self?.hand;
+  const selfHand =
+    (game.isSpectator
+      ? perspectiveSeatId
+        ? game.spectatorHands[asSeatId(perspectiveSeatId)]
+        : undefined
+      : game.ownHand) ?? EMPTY_HAND;
   // A card sent to the field or to Negri leaves the fan at once; memoized
   // because HandFan rebuilds its arrangement whenever the array changes.
   const shownHand = useMemo(
     () =>
       withoutPendingHandCard(
-        selfHand ?? [],
+        selfHand,
         game.isSpectator ? null : pendingHandCard,
       ),
     [selfHand, game.isSpectator, pendingHandCard],
@@ -336,7 +342,7 @@ export function GameBoard({
     !game.openResolved &&
     Boolean(highest) &&
     Boolean(self) &&
-    selfHandCount > 0;
+    selfHand.length > 0;
 
   // On iOS an Alert raised while a Modal is being dismissed may never show, so
   // the open confirmation waits until the options menu has closed. An open
@@ -377,9 +383,9 @@ export function GameBoard({
       Boolean(
         selectedCard &&
           self &&
-          isCardPlayable(self.hand, selectedCard, game.currentField, currentTrump),
+          isCardPlayable(selfHand, selectedCard, game.currentField, currentTrump),
       ),
-    [currentTrump, game.currentField, selectedCard, self],
+    [currentTrump, game.currentField, selectedCard, self, selfHand],
   );
   const fieldCardsKey = game.currentField?.cards.join(',') ?? '';
 
@@ -403,8 +409,8 @@ export function GameBoard({
   ]);
 
   useEffect(() => {
-    setSelectedCard((card) => card && self?.hand.includes(card) && !pendingHandCard ? card : null);
-  }, [self?.hand, pendingHandCard]);
+    setSelectedCard((card) => card && selfHand.includes(card) && !pendingHandCard ? card : null);
+  }, [selfHand, pendingHandCard]);
 
   // A round can end while the sheet is open; without this it would pop back
   // open the next time a report becomes possible.
@@ -443,10 +449,10 @@ export function GameBoard({
 
   const submitHandCard = (card: string, action: CardDropAction) => {
     if (actionsDisabled || pendingActionRef.current || pendingHandCard ||
-        !isHandPlayPhase || !self?.hand.includes(card)) return;
+        !isHandPlayPhase || !self || !selfHand.includes(card)) return;
     if (action === 'play') {
       if (!isMyTurn || mustSelectNegri ||
-          (!isProMode && !isCardPlayable(self.hand, card, game.currentField, currentTrump))) return;
+          (!isProMode && !isCardPlayable(selfHand, card, game.currentField, currentTrump))) return;
     } else if (!mustSelectNegri && !canPlaceProNegri) {
       return;
     }
@@ -471,8 +477,8 @@ export function GameBoard({
       return;
     }
     if (actionsDisabled || pendingActionRef.current || pendingHandCard ||
-        !isHandPlayPhase || !isMyTurn || !self?.hand.includes(card) ||
-        (!isProMode && !isCardPlayable(self.hand, card, game.currentField, currentTrump))) return;
+        !isHandPlayPhase || !isMyTurn || !self || !selfHand.includes(card) ||
+        (!isProMode && !isCardPlayable(selfHand, card, game.currentField, currentTrump))) return;
     if (selectedCard === card) {
       // Negri keeps its explicit confirmation; a repeated tap only deselects it.
       if (mustSelectNegri) setSelectedCard(null);
@@ -813,7 +819,7 @@ export function GameBoard({
                   Boolean(pendingHandCard) ||
                   (!isProMode &&
                     (!isMyTurn ||
-                      !isCardPlayable(self.hand, card, game.currentField, currentTrump))))
+                      !isCardPlayable(selfHand, card, game.currentField, currentTrump))))
               }
               onReorder={onHandReorder}
               onDragActiveChange={handleHandDragActiveChange}

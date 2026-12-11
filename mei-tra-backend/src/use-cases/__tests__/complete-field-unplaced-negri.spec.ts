@@ -119,6 +119,10 @@ describe('Pro round end with a Negri the winner never placed', () => {
       expect(result.events?.map((event) => event.event)).toEqual([
         'field-complete',
         'room-sync',
+        'hand-updated',
+        'hand-updated',
+        'hand-updated',
+        'hand-updated',
         'round-results',
         'update-phase',
       ]);
@@ -126,8 +130,8 @@ describe('Pro round end with a Negri the winner never placed', () => {
         (event) => event.event === 'room-sync',
       )?.payload as RoomSyncPayload;
       expect(
-        roomSync.players.find((player) => player.seatId === winner)?.hand,
-      ).toEqual([]);
+        roomSync.players.find((player) => player.seatId === winner)?.handCount,
+      ).toBe(0);
       expect(result.delayedEvents).toBeUndefined();
 
       const state = fixture.game.getState();
@@ -202,6 +206,10 @@ describe('Pro round end with a Negri the winner never placed', () => {
       expect(result.events?.map((event) => event.event)).toEqual([
         'round-reset',
         'new-round-started',
+        'hand-updated',
+        'hand-updated',
+        'hand-updated',
+        'hand-updated',
         'update-turn',
         'update-phase',
       ]);

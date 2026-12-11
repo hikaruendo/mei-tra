@@ -119,7 +119,7 @@ describe('JoinRoomGatewayEffectsService', () => {
               socketId: player.seatId === 'player-1' ? 'socket-1' : '',
               seatId: asSeatId(player.seatId),
               name: player.name,
-              hand: [...player.hand],
+              handCount: player.hand.length,
               team: player.team,
               isPasser: player.isPasser,
               isCOM: player.isCOM,
@@ -174,7 +174,7 @@ describe('JoinRoomGatewayEffectsService', () => {
     ).toBe(true);
   });
 
-  it('preserves pro mode and hidden hand counts for active joins', async () => {
+  it('preserves pro mode and sends only the joiner hand for active joins', async () => {
     const gameMode = 'pro';
     const room = {
       id: 'room-1',
@@ -216,7 +216,7 @@ describe('JoinRoomGatewayEffectsService', () => {
               socketId: player.seatId === 'player-1' ? 'socket-1' : '',
               seatId: asSeatId(player.seatId),
               name: player.name,
-              hand: [...player.hand],
+              handCount: player.hand.length,
               team: player.team,
               isPasser: player.isPasser,
             }),
@@ -314,8 +314,12 @@ describe('JoinRoomGatewayEffectsService', () => {
     expect((gameStateEvent?.payload as any).gameMode).toBe(
       gameMode ?? 'normal',
     );
-    expect((gameStateEvent?.payload as any).players[1].hand).toEqual(['', '']);
-    expect((gameStateEvent?.payload as any).players[0].hand).toEqual(['A']);
+    expect((gameStateEvent?.payload as any).players[1]).not.toHaveProperty(
+      'hand',
+    );
+    expect((gameStateEvent?.payload as any).players[1].handCount).toBe(2);
+    expect((gameStateEvent?.payload as any).yourHand).toEqual(['A']);
+    expect(JSON.stringify(gameStateEvent?.payload)).not.toContain('K♠');
     expect(result.events).toContainEqual({
       scope: 'room',
       roomId: 'room-1',
@@ -439,7 +443,7 @@ describe('JoinRoomGatewayEffectsService', () => {
     });
   });
 
-  it('uses the authenticated room player id when masking active resume hands', async () => {
+  it('uses the authenticated room player id when choosing which hand to send on an active resume', async () => {
     const room = {
       id: 'room-1',
       name: 'Room',
@@ -480,7 +484,7 @@ describe('JoinRoomGatewayEffectsService', () => {
               socketId: player.seatId === 'actual-seat' ? 'socket-1' : '',
               seatId: asSeatId(player.seatId),
               name: player.name,
-              hand: [...player.hand],
+              handCount: player.hand.length,
               team: player.team,
               isPasser: player.isPasser,
               userId: player.seatId === 'actual-seat' ? 'user-1' : undefined,
@@ -560,11 +564,16 @@ describe('JoinRoomGatewayEffectsService', () => {
       expect.arrayContaining([
         expect.objectContaining({
           seatId: asSeatId('actual-seat'),
-          hand: ['A'],
+          handCount: 1,
         }),
-        expect.objectContaining({ seatId: asSeatId('other-seat'), hand: [''] }),
+        expect.objectContaining({
+          seatId: asSeatId('other-seat'),
+          handCount: 1,
+        }),
       ]),
     );
+    expect((gameStateEvent?.payload as any).yourHand).toEqual(['A']);
+    expect(JSON.stringify(gameStateEvent?.payload)).not.toContain('"B"');
   });
 
   it('builds socket-scoped room entry events', async () => {

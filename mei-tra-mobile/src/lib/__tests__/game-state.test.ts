@@ -23,7 +23,7 @@ const player = (
   name: seatId,
   userId: `user-${seatId}`,
   team: 0,
-  hand: [],
+  handCount: 0,
   ...overrides,
 });
 
@@ -132,6 +132,8 @@ describe('recovery helpers', () => {
         {
           roomId: 'room-1',
           players: [],
+          ownHand: [],
+          spectatorHands: {},
           gamePhase: 'waiting',
           currentField: null,
           currentTurnSeatId: null,

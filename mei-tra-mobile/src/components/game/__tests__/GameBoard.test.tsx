@@ -110,12 +110,14 @@ const game: MobileGameSnapshot = {
       userId: 'user-1',
       name: 'Player 1',
       team: 0,
-      hand: ['S-3', 'H-4'],
+      handCount: 2,
       isHost: true,
       isCOM: false,
       hasRequiredBroken: false,
     },
   ],
+  ownHand: ['S-3', 'H-4'],
+  spectatorHands: {},
   gamePhase: 'play',
   currentField: {
     cards: [],
@@ -582,12 +584,8 @@ describe('GameBoard open action', () => {
           game={{
             ...game,
             gameMode: 'pro',
-            players: [
-              {
-                ...game.players[0],
-                hand: Array.from({ length: handSize }, (_, index) => 'S-' + String(index + 3)),
-              },
-            ],
+            players: [{ ...game.players[0], handCount: handSize }],
+            ownHand: Array.from({ length: handSize }, (_, index) => 'S-' + String(index + 3)),
             blowState: {
               ...game.blowState,
               currentHighestDeclaration: {
@@ -753,7 +751,7 @@ describe('GameBoard pro drag gating', () => {
 
   it('leaves a sent card out of the hand until the server answers', () => {
     const handlers = { onPlayCard: jest.fn(), onSelectNegri: jest.fn() };
-    const [sent, ...rest] = game.players[0].hand;
+    const [sent, ...rest] = game.ownHand;
     const renderer = renderProBoard('play', handlers, sent);
 
     expect(renderer.root.findByType(HandFan).props.cards).toEqual(rest);
@@ -1334,7 +1332,7 @@ describe('GameBoard repeated tap play', () => {
   });
 
   it('dismisses a selected card when an unplayable card is touched', async () => {
-    const board = await mount({ game: { ...game, players: [{ ...game.players[0], hand: ['5♠', 'A♥'] }], currentField: {
+    const board = await mount({ game: { ...game, ownHand: ['5♠', 'A♥'], currentField: {
       ...game.currentField!, baseCard: '9♠', cards: ['9♠'],
     } } });
     await board.tap('5♠');
@@ -1365,7 +1363,7 @@ describe('GameBoard repeated tap play', () => {
     const board = await mount({ game: ownGame });
     const changes: Partial<MobileGameSnapshot>[] = [
       { gamePhase: 'blow' }, { youSeatId: asSeatId('other') }, { isSpectator: true },
-      { players: [{ ...game.players[0], hand: ['H-4'] }] },
+      { ownHand: ['H-4'] },
     ];
     for (const change of changes) {
       await board.tap('S-3');

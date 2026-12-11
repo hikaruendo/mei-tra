@@ -52,6 +52,8 @@ interface GameTableProps {
   openDeclared?: boolean;
   openResolved?: boolean;
   revealedHands?: Partial<Record<string, string[]>>;
+  ownHand?: string[];
+  spectatorHands?: Partial<Record<string, string[]>>;
   teamNames?: TeamNames;
   // Waiting-room props (shown before game starts)
   isWaiting?: boolean;
@@ -72,6 +74,8 @@ interface GameTableProps {
 
 
 const noop = () => {};
+const EMPTY_HAND: string[] = [];
+const EMPTY_SPECTATOR_HANDS: Partial<Record<string, string[]>> = {};
 
 export const GameTable: React.FC<GameTableProps> = ({
   whoseTurn,
@@ -101,6 +105,8 @@ export const GameTable: React.FC<GameTableProps> = ({
   openDeclared = false,
   openResolved = false,
   revealedHands = {},
+  ownHand = EMPTY_HAND,
+  spectatorHands = EMPTY_SPECTATOR_HANDS,
   teamNames,
   idleSeatIds = [],
   disconnectedSeatIds = [],
@@ -132,9 +138,12 @@ export const GameTable: React.FC<GameTableProps> = ({
   const perspectivePlayerTeam = players.find(
     (player) => player.seatId === tablePerspectiveSeatId,
   )?.team ?? 0;
-  const viewerHandSize = players.find(
-    (player) => player.seatId === currentSeatId,
-  )?.hand.length;
+  const viewerHandSize = currentSeatId ? ownHand.length : undefined;
+  const faceUpHandFor = (seatId: string): string[] | undefined => {
+    if (seatId !== tablePerspectiveSeatId) return undefined;
+    if (isSpectator) return spectatorHands[seatId];
+    return seatId === currentSeatId ? ownHand : undefined;
+  };
   const canDeclareOpen =
     gameMode === 'pro' &&
     gamePhase === 'play' &&
@@ -215,7 +224,7 @@ export const GameTable: React.FC<GameTableProps> = ({
     seatId: asSeatId(`com-${idx}`),
     name: 'COM',
     team: (idx % 2) as Player['team'],
-    hand: [],
+    handCount: 0,
     isCOM: true,
   });
 
@@ -339,6 +348,7 @@ export const GameTable: React.FC<GameTableProps> = ({
                 )
               }
               revealedHand={revealedHands[player_.seatId]}
+              hand={faceUpHandFor(player_.seatId)}
               completedFields={teamCompletedFields}
               completedFieldCount={completedFields.length}
               currentSeatId={tablePerspectiveSeatId || ''}

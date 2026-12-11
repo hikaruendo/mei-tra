@@ -17,6 +17,7 @@ import type {
   GameStartedPayload,
   GameOverPayload,
   GameStatePayload,
+  HandUpdatedPayload,
   NewRoundStartedPayload,
   PlayerContract,
   PlayCardPayload,
@@ -360,6 +361,9 @@ export const useGame = () => {
   const [negriCard, setNegriCard] = useState<string | null>(null);
   const [negriSeatId, setNegriSeatId] = useState<string | null>(null);
   const [revealedHands, setRevealedHands] = useState<Partial<Record<string, string[]>>>({});
+  // 手札の中身はこの2つだけが持つ。players[].handCount は枚数だけ。
+  const [ownHand, setOwnHand] = useState<string[]>([]);
+  const [spectatorHands, setSpectatorHands] = useState<Partial<Record<string, string[]>>>({});
 
   // Add state for completed fields
   const [completedFields, setCompletedFields] = useState<CompletedField[]>([]);
@@ -412,10 +416,7 @@ export const useGame = () => {
 
   useEffect(() => {
     if (!pendingHandCard) return;
-    const selfHand = players.find(
-      (player) => player.seatId === currentSeatId,
-    )?.hand;
-    if (!selfHand?.includes(pendingHandCard)) {
+    if (!ownHand.includes(pendingHandCard)) {
       setPendingHandCard(null);
       return;
     }
@@ -424,12 +425,14 @@ export const useGame = () => {
       PENDING_HAND_CARD_TIMEOUT_MS,
     );
     return () => clearTimeout(timeout);
-  }, [pendingHandCard, players, currentSeatId, setPendingHandCard]);
+  }, [pendingHandCard, ownHand, setPendingHandCard]);
 
   const resetRoomState = useCallback(() => {
     pendingNegriCardRef.current = null;
     setPendingHandCard(null);
     gameEventStateRef.current = createEmptyGameEventState();
+    setOwnHand([]);
+    setSpectatorHands({});
     gameOverShownRef.current = null;
     matchIdentityRef.current = null;
     agariRequestKeyRef.current = null;
@@ -678,11 +681,7 @@ export const useGame = () => {
       if (next.players !== previous.players) {
         const nextPlayers = mergePlayersPreservingIdentity(
           playersRef.current,
-          fromPlayerContracts(next.players).map((player) =>
-            next.revealedHands[player.seatId]
-              ? { ...player, hand: next.revealedHands[player.seatId] ?? player.hand }
-              : player,
-          ),
+          fromPlayerContracts(next.players),
         );
         commitPlayers(nextPlayers);
         syncDisconnectedSeatIdsFromPlayers(nextPlayers);
@@ -717,6 +716,8 @@ export const useGame = () => {
       setNegriSeatId(next.negriSeatId);
       setRevealedAgari(next.revealedAgari);
       setRevealedHands(next.revealedHands);
+      setOwnHand(next.ownHand);
+      setSpectatorHands(next.spectatorHands);
       setCompletedFields(toUiCompletedFields(next.fields));
     };
 
@@ -809,6 +810,8 @@ export const useGame = () => {
           setRevealedHands({});
           setPaused(false);
           gameEventStateRef.current = { ...createEmptyGameEventState(), players: payload.players };
+          setOwnHand([]);
+          setSpectatorHands({});
           setGameResult(null);
           setGameStarted(false);
           setGamePhase(null);
@@ -856,6 +859,8 @@ export const useGame = () => {
         setGameMode(nextGameMode ?? 'normal');
         pendingNegriCardRef.current = null;
         gameEventStateRef.current = createGameEventStateFromSnapshot(payload);
+        setOwnHand(gameEventStateRef.current.ownHand);
+        setSpectatorHands(gameEventStateRef.current.spectatorHands);
         const nextPlayers = mergePlayersPreservingIdentity(
           playersRef.current,
           fromPlayerContracts(playerContracts),
@@ -954,7 +959,7 @@ export const useGame = () => {
             seatId: joinedSeatId,
             name: data.name || knownUser?.name || joinedSeatId,
             team: (data.team ?? 0) as Player['team'],
-            hand: [],
+            handCount: 0,
             isHost: data.isHost,
           }];
         });
@@ -992,6 +997,8 @@ export const useGame = () => {
           pointsToWin,
           teamNames,
         });
+        setOwnHand([]);
+        setSpectatorHands({});
         const nextPlayers = mergePlayersPreservingIdentity(
           playersRef.current,
           fromPlayerContracts(playerContracts),
@@ -1325,6 +1332,12 @@ export const useGame = () => {
       },
       'player-idle-cleared': ({ seatId }: PlayerIdlePayload) => {
         setIdleSeatIds((prev) => prev.filter((id) => id !== seatId));
+      },
+      'hand-updated': (payload: HandUpdatedPayload) => {
+        if (currentRoomId && payload.roomId !== currentRoomId) {
+          return;
+        }
+        applyGameServerEvent({ type: 'hand-updated', payload });
       },
       'player-converted-to-com': ({
         seatId,
@@ -1685,6 +1698,8 @@ export const useGame = () => {
     completedFields,
     revealedAgari,
     revealedHands,
+    ownHand,
+    spectatorHands,
     openDeclared: gameEventStateRef.current.openDeclared,
     openResolved: gameEventStateRef.current.openResolved,
     gameActions,

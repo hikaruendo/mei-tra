@@ -66,6 +66,8 @@ interface PlayerHandProps {
   currentHighestDeclaration?: Pick<BlowDeclaration, 'seatId'> & Partial<Pick<BlowDeclaration, 'trumpType' | 'numberOfPairs'>>;
   hasActedInBlow?: boolean;
   revealedHand?: string[];
+  /** 表向きに出す席の手札。自分の席か、観戦者が選んだ席にだけ渡る。 */
+  hand?: string[];
   completedFields: CompletedField[];
   /** Fields completed this round by either team, unlike the team-filtered completedFields. */
   completedFieldCount?: number;
@@ -90,6 +92,8 @@ interface PlayerHandProps {
   pendingHandCard?: string | null;
 }
 
+const EMPTY_HAND: string[] = [];
+
 export const PlayerHand: React.FC<PlayerHandProps> = ({
   player,
   isCurrentTurn,
@@ -103,6 +107,7 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
   currentHighestDeclaration,
   hasActedInBlow = false,
   revealedHand,
+  hand = EMPTY_HAND,
   completedFields,
   completedFieldCount = 0,
   currentSeatId,
@@ -134,12 +139,12 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
   const selectedActionsRef = useRef<HTMLDivElement>(null);
   const [selectedNegriCard, setSelectedNegriCard] = useState<string | null>(null);
   const handSortDirection = useHandSortDirection();
-  const [displayHand, setDisplayHand] = useState(() => orientDealtHand(player.hand, handSortDirection));
+  const [displayHand, setDisplayHand] = useState(() => orientDealtHand(hand, handSortDirection));
   const displayHandRef = useRef(displayHand);
   const handViewRef = useRef({ direction: handSortDirection, seatId: player.seatId });
   // The hand as the server last sent it, so the sync effect can tell an
   // arrangement change from the hand itself changing.
-  const syncedHandRef = useRef(player.hand);
+  const syncedHandRef = useRef(hand);
   const [draggingCard, setDraggingCard] = useState<string | null>(null);
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
   const [activeDragCard, setActiveDragCard] = useState<string | null>(null);
@@ -162,7 +167,7 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
   >(null);
   const autoRevealAttemptedRef = useRef(false);
   const handCardMetrics = HAND_CARD_METRICS;
-  const { isValidCardPlay } = useCardValidation(player.hand, currentField, currentTrump);
+  const { isValidCardPlay } = useCardValidation(hand, currentField, currentTrump);
   // Pro mode deliberately lets an illegal card go out; the server records it as
   // a chombo candidate.
   const isCardPlayable = (card: string) =>
@@ -210,9 +215,9 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
   }, [gamePhase, gameMode, whoseTurn, currentSeatId, player.seatId, isSpectator, negriCard, fieldCardsKey]);
 
   useEffect(() => {
-    setSelectedCard((card) => card && player.hand.includes(card) && !pendingHandCard ? card : null);
-    setSelectedNegriCard((card) => card && player.hand.includes(card) && !pendingHandCard ? card : null);
-  }, [player.hand, pendingHandCard]);
+    setSelectedCard((card) => card && hand.includes(card) && !pendingHandCard ? card : null);
+    setSelectedNegriCard((card) => card && hand.includes(card) && !pendingHandCard ? card : null);
+  }, [hand, pendingHandCard]);
 
   useEffect(() => {
     if (!selectedCard) return;
@@ -242,7 +247,7 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
   // Buttons, taps and drops share the same phase/turn checks and send path.
   const submitHandCard = (card: string, action: CardDropAction) => {
     if (!canActAsCurrentPlayer || gamePhase !== 'play' || pendingHandCard ||
-        !player.hand.includes(card)) return;
+        !hand.includes(card)) return;
     if (action === 'play') {
       if (whoseTurn !== currentSeatId || shouldSelectNegri || !isCardPlayable(card)) return;
       gameActions.playCard(card);
@@ -283,12 +288,12 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
 
   useEffect(() => {
     const previousHand = syncedHandRef.current;
-    syncedHandRef.current = player.hand;
+    syncedHandRef.current = hand;
 
     const viewChanged = handViewRef.current.direction !== handSortDirection ||
       handViewRef.current.seatId !== player.seatId;
     handViewRef.current = { direction: handSortDirection, seatId: player.seatId };
-    const nextHand = syncHandOrder(viewChanged ? [] : displayHandRef.current, player.hand, handSortDirection);
+    const nextHand = syncHandOrder(viewChanged ? [] : displayHandRef.current, hand, handSortDirection);
     displayHandRef.current = nextHand;
     setDisplayHand(nextHand);
 
@@ -298,8 +303,8 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
     // card is not dealt back its element unmounts, so no release arrives to
     // end it. Kept in step with mei-tra-mobile HandFan.tsx.
     const handChanged =
-      player.hand.length !== previousHand.length ||
-      player.hand.some((card) => !previousHand.includes(card));
+      hand.length !== previousHand.length ||
+      hand.some((card) => !previousHand.includes(card));
     if (handChanged || viewChanged) {
       nativeDragRef.current = false;
       setDraggingCard(null);
@@ -310,7 +315,7 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
       // whose card is no longer the one recorded here.
       setActiveDragCard(null);
     }
-  }, [player.hand, player.seatId, handSortDirection]);
+  }, [hand, player.seatId, handSortDirection]);
 
   useEffect(() => {
     if (
@@ -325,7 +330,7 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
     const now = Date.now();
     const remainingMs = dealAnimationRemainingMs(
       dealAnimationCue,
-      player.hand.length,
+      (hand.length || player.handCount),
       now,
     );
     if (remainingMs <= 0) {
@@ -336,7 +341,7 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
     setDealAnimationElapsedMs(Math.max(0, now - dealAnimationCue.startedAt));
     const timeout = setTimeout(() => setDealAnimationElapsedMs(null), remainingMs);
     return () => clearTimeout(timeout);
-  }, [dealAnimationCue, player.hand.length, player.seatId]);
+  }, [dealAnimationCue, hand.length, player.handCount, player.seatId]);
 
   const reorderDisplayHand = (
     sourceCard: string,
@@ -730,13 +735,13 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
 
     return (
       <div className={styles.otherPlayerHandContainer}>
-        {player.hand.map((card, cardIndex) => (
+        {Array.from({ length: player.handCount }, (_, cardIndex) => (
           <div
             key={cardIndex}
             className={`${styles.cardFaceDown} ${dealAnimationElapsedMs !== null ? styles.dealingCard : ''}`}
             style={{
               '--card-index': cardIndex,
-              '--card-total': player.hand.length,
+              '--card-total': player.handCount,
               '--deal-card-delay': `${cardIndex * DEAL_CARD_STAGGER_MS}ms`,
               '--deal-card-duration': `${DEAL_CARD_DURATION_MS}ms`,
               '--deal-card-translate-x': `${DEAL_CARD_TRANSLATE_X}px`,

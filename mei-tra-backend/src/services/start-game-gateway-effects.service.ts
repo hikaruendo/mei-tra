@@ -9,6 +9,7 @@ import { DomainPlayer } from '../types/game.types';
 import type { SeatId } from '../types/identity.types';
 import { IRoomService } from './interfaces/room-service.interface';
 import { RoomUpdateGatewayEffectsService } from './room-update-gateway-effects.service';
+import { buildOwnHandEvents } from '../use-cases/helpers/player-resolution.helper';
 
 interface BuildStartGameEventsParams {
   roomId: string;
@@ -73,6 +74,8 @@ export class StartGameGatewayEffectsService {
         event: 'game-started',
         payload: gameStartedPayload,
       },
+      // game-started でクライアントは前の対局の状態を捨てるので、配った手札はその後に送る。
+      ...buildOwnHandEvents(roomId, players, transportPlayers),
       {
         scope: 'room',
         roomId,

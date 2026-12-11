@@ -19,6 +19,10 @@ export interface MobileGameSnapshot {
   matchId?: string;
   roomId: string;
   players: MobilePlayer[];
+  /** 自分の手札。players[].handCount は枚数だけ。 */
+  ownHand: string[];
+  /** 観戦者にだけ届く全席の手札。 */
+  spectatorHands: Partial<Record<SeatId, string[]>>;
   gamePhase: TransportGamePhase;
   currentField: FieldContract | null;
   currentTurnSeatId: SeatId | null;
