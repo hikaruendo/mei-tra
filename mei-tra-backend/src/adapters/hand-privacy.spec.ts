@@ -37,6 +37,18 @@ describe('maskHandsForViewer', () => {
     expect(payload.players[0].hand).toEqual(['A♠', '10♥']);
   });
 
+  it('masks a room on its own, as the join-room ack sends it', () => {
+    const ack = maskHandsForViewer(
+      { room: { id: 'room-1', players } },
+      'user-a',
+    );
+    expect(ack.room.players.map((p) => p.hand)).toEqual([
+      ['A♠', '10♥'],
+      [''],
+      ['', ''],
+    ]);
+  });
+
   it('shows only counts to a viewer without a seat', () => {
     const masked = maskHandsForViewer({ players }, undefined);
     expect(
