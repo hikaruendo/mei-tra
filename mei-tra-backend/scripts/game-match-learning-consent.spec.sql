@@ -94,6 +94,21 @@ do $$declare a uuid; b uuid; off_user uuid; mid uuid;begin
  assert (select learning_consent is false from public.game_match_participants where match_id=mid and seat_index=1 and controller_type='human'),'guest seat got consent';
  assert not pg_temp.is_candidate(mid),'match with a guest human became a candidate';
 
+ -- 匿名ログインのゲストは、学習設定がONでも同意しない。あとで本登録しても、その対局は外したまま。
+ a:=pg_temp.make_user(true); b:=pg_temp.make_user(true);
+ update auth.users set is_anonymous=true where id=b;
+ mid:=pg_temp.start_match(array[a,b,null,null]);
+ perform pg_temp.finish_match(mid);
+ assert (select learning_consent is false from public.game_match_participants where match_id=mid and user_id=b),'anonymous guest got consent';
+ assert not pg_temp.is_candidate(mid),'match with an anonymous guest became a candidate';
+ update auth.users set is_anonymous=false where id=b;
+ assert not pg_temp.is_candidate(mid),'upgrading the guest account made the match a candidate';
+
+ -- 移行前の参加行（NULL）でも、匿名ログインのゲストがいれば外す。
+ update public.game_match_participants set learning_consent=null where match_id=mid;
+ update auth.users set is_anonymous=true where id=b;
+ assert not pg_temp.is_candidate(mid),'legacy row with an anonymous guest became a candidate';
+
  -- 移行前に作った参加行（NULL）は、従来どおり今の設定で判定する。
  a:=pg_temp.make_user(true); b:=pg_temp.make_user(true);
  mid:=pg_temp.start_match(array[a,b,null,null]);

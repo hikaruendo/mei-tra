@@ -34,6 +34,8 @@ begin
      and coalesce((select bool_and(p.learning_consent) from public.game_match_participants p
       where p.match_id=p_match and p.user_id=rp.user_id and p.controller_type='human'),true)
     into consent from public.user_profiles u where u.id=rp.user_id;
+    -- ゲスト（匿名ログイン）は学習設定に関係なく同意しない。
+    if exists(select 1 from auth.users a where a.id=rp.user_id and a.is_anonymous) then consent:=false; end if;
     consent:=coalesce(consent,false);
    end if;
    insert into public.game_match_participants(match_id,user_id,seat_index,team,controller_type,started_match,learning_consent)
@@ -71,7 +73,9 @@ create or replace function meitra_private.match_learning_allowed(p_match_id uuid
 language sql stable security invoker set search_path='' as $$
  select not exists(select 1 from public.game_match_participants p join public.game_matches m on m.id=p.match_id
  left join public.user_profiles u on u.id=p.user_id
+ left join auth.users a on a.id=p.user_id
  where p.match_id=p_match_id and p.controller_type='human' and (p.user_id is null or u.id is null or u.account_deletion_started_at is not null
+ or coalesce(a.is_anonymous,false)
  or p.learning_consent is false
  or (p.learning_consent is null and (coalesce((u.preferences->>'gameLogLearningEnabled')::boolean,true)=false
   or coalesce((u.preferences->>'gameLogLearningEnabledSince')::timestamptz,'-infinity')>m.started_at))));
