@@ -8,7 +8,7 @@ import { asSeatId } from '../../types/identity.types';
 import { PLAY_PHASE_REVEAL_DELAY_MS } from '@contracts/game';
 
 describe('transitionToPlayPhase', () => {
-  it('reveals the Agari card using room player socket when session lookup is empty', async () => {
+  it('sends the Agari reveal to the winning seat user, not to a socket', async () => {
     const declaration = {
       seatId: asSeatId('player-1'),
       trumpType: 'club' as const,
@@ -99,16 +99,13 @@ describe('transitionToPlayPhase', () => {
         state.gamePhase = phase;
       }),
       getState: jest.fn(() => state),
-      getTransportPlayers: jest.fn(() => [
-        {
-          ...state.players[0],
-          socketId: 'socket-from-room',
-        },
-        {
-          ...state.players[1],
-          socketId: 'socket-2',
-        },
-      ]),
+      getTransportPlayers: jest.fn((players: GameState['players']) =>
+        players.map((player) => ({
+          ...player,
+          socketId: `socket-of-${player.seatId}`,
+          userId: `user-of-${player.seatId}`,
+        })),
+      ),
       findSessionUserBySeatId: jest.fn(() => null),
       saveState: jest.fn(),
     } as unknown as GameStateService;
@@ -131,11 +128,16 @@ describe('transitionToPlayPhase', () => {
     const revealAgariEvent = result.delayedEvents.find(
       (event) => event.event === 'reveal-agari',
     );
+    // A declarer who reconnects during the delay gets a new socket, so the
+    // reveal is addressed to their user room. The roomId also lets the
+    // gateway cancel it when a new game starts.
     expect(revealAgariEvent).toMatchObject({
-      scope: 'socket',
-      socketId: 'socket-from-room',
+      scope: 'user',
+      userId: 'user-of-player-1',
+      roomId: 'room-1',
       event: 'reveal-agari',
       payload: {
+        roomId: 'room-1',
         agari: 'H-A',
         seatId: asSeatId('player-1'),
       },
@@ -171,6 +173,67 @@ describe('transitionToPlayPhase', () => {
     expect(result.delayedEvents.indexOf(playerSyncEvent!)).toBeLessThan(
       result.delayedEvents.indexOf(revealAgariEvent!),
     );
+  });
+
+  it.each([
+    ['a COM winner', { isCOM: true, userId: 'user-left-behind' }],
+    ['a winner without a userId', { isCOM: false, userId: undefined }],
+  ])('sends no Agari reveal to %s', async (_label, connection) => {
+    const declaration = {
+      seatId: asSeatId('player-1'),
+      trumpType: 'club' as const,
+      numberOfPairs: 6,
+      timestamp: 1,
+    };
+    const state = {
+      players: [
+        {
+          seatId: asSeatId('player-1'),
+          name: 'COM 1',
+          team: 0 as const,
+          hand: ['H-7'],
+          isPasser: false,
+          isCOM: connection.isCOM,
+        },
+      ],
+      currentSeatId: asSeatId('player-1'),
+      gamePhase: 'blow',
+      agari: 'H-A',
+      teamScores: { 0: { play: 0, total: 0 }, 1: { play: 0, total: 0 } },
+      blowState: {
+        currentTrump: null,
+        currentHighestDeclaration: declaration,
+        declarations: [declaration],
+      },
+    } as unknown as GameState;
+    const roomGameState = {
+      transitionPhase: jest.fn(),
+      getState: jest.fn(() => state),
+      getTransportPlayers: jest.fn((players: GameState['players']) =>
+        players.map((player) => ({ ...player, ...connection, socketId: '' })),
+      ),
+      findSessionUserBySeatId: jest.fn(() => null),
+      saveState: jest.fn(),
+    } as unknown as GameStateService;
+
+    const result = await transitionToPlayPhase({
+      roomId: 'room-1',
+      roomGameState,
+      state,
+      blowService: {
+        findHighestDeclaration: jest.fn(() => declaration),
+      } as unknown as IBlowService,
+      cardService: {
+        compareCards: jest.fn(() => 0),
+      } as unknown as ICardService,
+    });
+
+    expect(
+      result.delayedEvents.some((event) => event.event === 'reveal-agari'),
+    ).toBe(false);
+    expect(
+      result.delayedEvents.some((event) => event.event === 'update-phase'),
+    ).toBe(true);
   });
 
   it('does not request broken reveal after the Agari card is added', async () => {

@@ -151,6 +151,7 @@ export interface RequestAgariPayload {
 }
 
 export interface RevealAgariPayload {
+  roomId: string;
   agari: string;
   /**
    * Fixed English prompt. The web and mobile clients in this repository ignore

@@ -2195,6 +2195,7 @@ export class GameGateway
       }
 
       const payload: RevealAgariPayload = {
+        roomId: data.roomId,
         agari: state.agari,
         message: 'Select a card from your hand as Negri',
         seatId: requesterSeatId,

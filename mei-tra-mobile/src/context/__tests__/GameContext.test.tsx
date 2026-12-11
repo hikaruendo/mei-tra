@@ -1038,6 +1038,7 @@ describe('GameProvider realtime resync safety', () => {
       // has rendered by then.
       await act(async () => {
         mockSocket.trigger('reveal-agari', {
+          roomId: 'room-1',
           agari: 'A♠',
           message: 'Select a card from your hand as Negri',
           seatId: asSeatId('player-1'),
@@ -1050,6 +1051,32 @@ describe('GameProvider realtime resync safety', () => {
       await screen.unmount();
     },
   );
+
+  it('ignores an Agari reveal for another room', async () => {
+    const screen = await renderProvider();
+
+    await act(async () => {
+      mockSocket.trigger('connect');
+      mockSocket.trigger('game-state', {
+        ...createGameState(),
+        gameMode: 'normal',
+      });
+      await flushPromises();
+    });
+    await act(async () => {
+      mockSocket.trigger('reveal-agari', {
+        roomId: 'other-room',
+        agari: 'A♠',
+        message: 'Select a card from your hand as Negri',
+        seatId: asSeatId('player-1'),
+      });
+      await flushPromises();
+    });
+
+    expect(screen.latestGame.notice).toBeNull();
+
+    await screen.unmount();
+  });
 
   it('asks the server for a chombo scenario in development builds', async () => {
     const screen = await renderProvider();

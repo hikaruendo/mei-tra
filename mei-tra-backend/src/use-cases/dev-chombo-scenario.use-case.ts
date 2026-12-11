@@ -1,8 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type {
-  NewRoundStartedPayload,
-  RevealAgariPayload,
-} from '@contracts/game';
+import type { NewRoundStartedPayload } from '@contracts/game';
 import { IRoomService } from '../services/interfaces/room-service.interface';
 import { ICardService } from '../services/interfaces/card-service.interface';
 import type { BlowDeclaration } from '../types/game.types';
@@ -16,6 +13,7 @@ import {
 import {
   resolvePlayerByActorId,
   buildOwnHandEvents,
+  buildRevealAgariEvents,
   resolveTransportPlayers,
 } from './helpers/player-resolution.helper';
 import { buildDevChomboScenario } from './helpers/dev-chombo-scenarios';
@@ -173,21 +171,16 @@ export class DevChomboScenarioUseCase implements IDevChomboScenarioUseCase {
       ...buildOwnHandEvents(roomId, state.players, transportPlayers),
     ];
 
-    const agariSocketId = roomGameState.findSessionUserBySeatId(
-      scenario.declarerSeatId,
-    )?.socketId;
-    if (scenario.agari && agariSocketId) {
-      const revealAgariPayload: RevealAgariPayload = {
-        agari: scenario.agari,
-        message: 'Select a card from your hand as Negri',
-        seatId: scenario.declarerSeatId,
-      };
-      events.push({
-        scope: 'socket',
-        socketId: agariSocketId,
-        event: 'reveal-agari',
-        payload: revealAgariPayload,
-      });
+    if (scenario.agari) {
+      events.push(
+        ...buildRevealAgariEvents(
+          roomId,
+          transportPlayers.find(
+            (player) => player.seatId === scenario.declarerSeatId,
+          ),
+          scenario.agari,
+        ),
+      );
     }
 
     events.push({

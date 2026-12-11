@@ -1057,6 +1057,11 @@ export function GameProvider({ children }: PropsWithChildren) {
       }
     });
     socket.on('reveal-agari', (payload) => {
+      const roomId =
+        stateRef.current.game?.roomId ?? stateRef.current.currentRoom?.id;
+      // Sent to every connection of the user, so a screen outside this game
+      // must not show the prompt.
+      if (payload.roomId !== roomId) return;
       applyGameServerEvent({ type: 'reveal-agari', payload });
       // Pro mode shows no prompt: a declarer who forgets the Negri can be
       // reported for it. payload.message is fixed English, so the prompt comes

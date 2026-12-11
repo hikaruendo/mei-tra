@@ -6,11 +6,14 @@ import { GameStateService } from '../services/game-state.service';
 import { IBlowService } from '../services/interfaces/blow-service.interface';
 import { ICardService } from '../services/interfaces/card-service.interface';
 import { IGameEventLogService } from '../services/interfaces/game-event-log.service.interface';
-import { buildPlayerSyncEvents } from './helpers/player-resolution.helper';
+import {
+  buildPlayerSyncEvents,
+  buildRevealAgariEvents,
+  resolveTransportPlayers,
+} from './helpers/player-resolution.helper';
 import { GatewayEvent } from './interfaces/gateway-event.interface';
 import { asSeatId } from '../types/identity.types';
 import { setCurrentSeat } from '../domain/current-turn';
-import type { RevealAgariPayload } from '@contracts/game';
 import { toBlowDeclarationContract } from '../adapters/game-contract-adapters';
 
 export interface TransitionResult {
@@ -68,14 +71,6 @@ export async function transitionToPlayPhase({
       : null,
   };
 
-  const winningPlayerSession = roomGameState.findSessionUserBySeatId(
-    winningPlayer.seatId,
-  );
-  const winningPlayerSocketId =
-    winningPlayerSession?.socketId ??
-    room?.players.find((player) => player.seatId === winningPlayer.seatId)
-      ?.socketId;
-
   // The whole transition is held for one beat. The player sync goes with it:
   // its payload is a snapshot taken here and already carries the agari the
   // winner just picked up, so sending it now would grow their hand by a card
@@ -90,19 +85,17 @@ export async function transitionToPlayPhase({
     { room },
   ).map((event) => ({ ...event, delayMs: PLAY_PHASE_REVEAL_DELAY_MS }));
 
-  if (state.agari && winningPlayerSocketId) {
-    const revealAgariPayload: RevealAgariPayload = {
-      agari: state.agari,
-      message: 'Select a card from your hand as Negri',
-      seatId: asSeatId(winningPlayer.seatId),
-    };
-    delayedEvents.push({
-      scope: 'socket',
-      socketId: winningPlayerSocketId,
-      event: 'reveal-agari',
-      payload: revealAgariPayload,
-      delayMs: PLAY_PHASE_REVEAL_DELAY_MS,
-    });
+  if (state.agari) {
+    const winningTransportPlayer = resolveTransportPlayers(
+      roomGameState,
+      [winningPlayer],
+      { roomPlayers: room?.players },
+    )[0];
+    delayedEvents.push(
+      ...buildRevealAgariEvents(roomId, winningTransportPlayer, state.agari, {
+        delayMs: PLAY_PHASE_REVEAL_DELAY_MS,
+      }),
+    );
   }
 
   delayedEvents.push(
