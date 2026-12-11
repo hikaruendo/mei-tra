@@ -208,7 +208,7 @@ describe('private game archive format', () => {
   it('writes schema 2 with match settings, participant consent and decisions', () => {
     const p = archiveFixture();
     p.match.mode = 'pro';
-    p.match.pending_to_seq = 3;
+    p.match.pending_to_seq = 4;
     const [first, , , comSeat] = p.frames[0].action_data.roster!;
     const withDecision = (
       sequence: number,
@@ -235,6 +235,13 @@ describe('private game archive format', () => {
         kind: 'blow-declare',
         declaration: { trumpType: 'herz', numberOfPairs: 6 },
         com: { level: 'normal', engine: 'rule', version: '1' },
+      }),
+      withDecision(4, {
+        seatId: comSeat.seatId,
+        kind: 'play',
+        card: 'K♥',
+        legal: true,
+        com: { level: 'strong', engine: 'search', version: '1' },
       }),
     );
 
@@ -273,6 +280,9 @@ describe('private game archive format', () => {
       kind: 'blow-declare',
       declaration: { trumpType: 'herz', numberOfPairs: 6 },
       com: { level: 'normal', engine: 'rule', version: '1' },
+    });
+    expect(chunk.records[3].delta.state_data.lastAction).toMatchObject({
+      com: { level: 'strong', engine: 'search', version: '1' },
     });
   });
   it.each([

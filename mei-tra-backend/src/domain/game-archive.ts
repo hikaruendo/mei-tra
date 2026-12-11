@@ -63,6 +63,8 @@ const WORDS = new Set([
   'broken-reveal',
   'chombo-report',
   'rule',
+  'strong',
+  'search',
 ]);
 const CARD = /^(?:(?:[5-9]|10|J|Q|K|A)[♠♣♥♦]|JOKER)$/;
 const UUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;

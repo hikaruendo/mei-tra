@@ -87,7 +87,7 @@ describe('ComSearchService', () => {
     const service = new TsWorkerComSearchService();
     const state = playStartState();
     try {
-      const card = await service.choosePlayCard(state, seats[0], 'normal');
+      const { card } = await service.choosePlay(state, seats[0], 'normal');
       const { playService } = createSimulatorServices();
       expect(
         playService.getCardPlayError(
@@ -105,8 +105,39 @@ describe('ComSearchService', () => {
   it('rejects when the worker dies, so the caller can play the rule move', async () => {
     const service = new BrokenWorkerComSearchService();
     await expect(
-      service.choosePlayCard(playStartState(), seats[0], 'normal'),
+      service.choosePlay(playStartState(), seats[0], 'normal'),
     ).rejects.toThrow();
     await service.onModuleDestroy();
+  });
+
+  it('skips a request whose caller stopped waiting while it queued', async () => {
+    const replies: unknown[] = [];
+    const worker = new Worker(join(__dirname, 'com-search.worker.ts'), {
+      execArgv: [
+        '-r',
+        'ts-node/register/transpile-only',
+        '-r',
+        'tsconfig-paths/register',
+      ],
+    });
+    try {
+      const reply = new Promise((resolve) => worker.once('message', resolve));
+      worker.postMessage({
+        id: 1,
+        kind: 'play',
+        state: playStartState(),
+        seatId: seats[0],
+        mode: 'normal',
+        timeMs: 250,
+        deadline: Date.now() - 1,
+        seed: 1,
+      });
+      replies.push(await reply);
+    } finally {
+      await worker.terminate();
+    }
+    expect(replies).toEqual([
+      { id: 1, error: 'COM search request expired in the queue' },
+    ]);
   });
 });

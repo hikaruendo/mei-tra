@@ -83,6 +83,14 @@ export class SearchComStrategy implements IComStrategyService {
   }
 
   choosePlayCard(state: GameState, comPlayer: DomainPlayer): string {
+    return this.choosePlay(state, comPlayer).card;
+  }
+
+  /** The card to play, and the base suit it was scored with when it leads the Joker. */
+  choosePlay(
+    state: GameState,
+    comPlayer: DomainPlayer,
+  ): { card: string; baseSuit?: string } {
     const observation = buildComObservation(
       state,
       comPlayer.seatId,
@@ -96,7 +104,9 @@ export class SearchComStrategy implements IComStrategyService {
       observation.trump,
     );
     const cards = [...new Set(legal)];
-    if (cards.length === 1) return cards[0];
+    if (cards.length === 1 && !(leading && cards[0] === 'JOKER')) {
+      return { card: cards[0] };
+    }
 
     const candidates: Candidate[] = cards.flatMap((card) =>
       leading && card === 'JOKER'
@@ -104,7 +114,8 @@ export class SearchComStrategy implements IComStrategyService {
         : [{ card }],
     );
     const best = this.best(observation, candidates);
-    return best?.card ?? this.deps.rollout.choosePlayCard(state, comPlayer);
+    if (best?.card) return { card: best.card, baseSuit: best.baseSuit };
+    return { card: this.deps.rollout.choosePlayCard(state, comPlayer) };
   }
 
   chooseBaseSuit(state: GameState, comPlayer: DomainPlayer): string {

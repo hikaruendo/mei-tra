@@ -9,9 +9,16 @@ export interface ComSearchRequest {
   seatId: SeatId;
   mode: GameMode;
   timeMs: number;
+  /** Date.now() time after which the caller no longer waits for the answer. */
+  deadline: number;
   seed: number;
 }
 
+export interface ComSearchChoice {
+  card?: string;
+  baseSuit?: string;
+}
+
 export type ComSearchReply =
-  | { id: number; value: string }
+  | { id: number; value: ComSearchChoice }
   | { id: number; error: string };

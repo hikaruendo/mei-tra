@@ -1,4 +1,8 @@
-import { recordDecision } from '../domain/game-decision';
+import {
+  COM_DECISION_SOURCE,
+  recordDecision,
+  SEARCH_COM_DECISION_SOURCE,
+} from '../domain/game-decision';
 import { allowsRoomAction } from '../domain/room-lifecycle';
 import { Injectable, Inject, Logger, Optional } from '@nestjs/common';
 import {
@@ -32,7 +36,7 @@ import { resolveCurrentSeatId } from '../domain/current-turn';
 import { IBlowService } from '../services/interfaces/blow-service.interface';
 import { ICardService } from '../services/interfaces/card-service.interface';
 import { IGameEventLogService } from '../services/interfaces/game-event-log.service.interface';
-import { DomainPlayer } from '../types/game.types';
+import { DomainPlayer, GameState } from '../types/game.types';
 import { GameStateService } from '../services/game-state.service';
 import { GatewayEvent } from './interfaces/gateway-event.interface';
 import { CompleteFieldTrigger } from './interfaces/play-card.use-case.interface';
@@ -49,6 +53,8 @@ import { isHostSeatPlayedByCom } from '../domain/host-election';
 import { isWaitingForAbsentOwner } from '../domain/absent-owner';
 import { Room } from '../types/room.types';
 import { ComSearchService } from '../services/com-search/com-search.service';
+
+const BASE_SUITS = ['♠', '♥', '♦', '♣'];
 
 type ResponseWithDelayed<T> = T & {
   delayedEvents?: GatewayEvent[];
@@ -98,30 +104,56 @@ export class ComAutoPlayUseCase implements IComAutoPlayUseCase {
     return this.comSearchService ?? null;
   }
 
-  private async searchOrRule(
+  /** The searched play, or null when this room plays the rule move. */
+  private async searchPlay(
     room: Room | null,
+    state: GameState,
     comPlayer: DomainPlayer,
-    kind: 'play' | 'base-suit',
-    search: (service: ComSearchService) => Promise<string>,
-    rule: () => string,
-  ): Promise<string> {
+  ): Promise<{ card: string; baseSuit?: string } | null> {
     const service = this.searchFor(room);
-    if (service) {
-      try {
-        const choice = await search(service);
-        if (kind === 'base-suit' || comPlayer.hand.includes(choice)) {
-          return choice;
-        }
-        this.logger.warn(`COM search chose ${choice}, which is not in hand`);
-      } catch (error) {
-        this.logger.warn(
-          `COM search failed, playing the rule move: ${
-            error instanceof Error ? error.message : String(error)
-          }`,
-        );
-      }
+    if (!service) return null;
+    try {
+      const choice = await service.choosePlay(
+        state,
+        comPlayer.seatId,
+        room?.settings.gameMode ?? 'normal',
+      );
+      if (comPlayer.hand.includes(choice.card)) return choice;
+      this.logger.warn(`COM search chose ${choice.card}, which is not in hand`);
+    } catch (error) {
+      this.warnSearchFailed(error);
     }
-    return rule();
+    return null;
+  }
+
+  /** The searched Joker base suit, or null when this room plays the rule move. */
+  private async searchBaseSuit(
+    room: Room | null,
+    state: GameState,
+    comPlayer: DomainPlayer,
+  ): Promise<string | null> {
+    const service = this.searchFor(room);
+    if (!service) return null;
+    try {
+      const suit = await service.chooseBaseSuit(
+        state,
+        comPlayer.seatId,
+        room?.settings.gameMode ?? 'normal',
+      );
+      if (BASE_SUITS.includes(suit)) return suit;
+      this.logger.warn(`COM search chose base suit ${suit}`);
+    } catch (error) {
+      this.warnSearchFailed(error);
+    }
+    return null;
+  }
+
+  private warnSearchFailed(error: unknown): void {
+    this.logger.warn(
+      `COM search failed, playing the rule move: ${
+        error instanceof Error ? error.message : String(error)
+      }`,
+    );
   }
 
   // Skipping a human's turn is normal, so this stays quiet unless nobody can act:
@@ -307,19 +339,18 @@ export class ComAutoPlayUseCase implements IComAutoPlayUseCase {
       };
     }
 
-    const mode = room?.settings.gameMode ?? 'normal';
-    const bestCard = await this.searchOrRule(
-      room,
-      comPlayer,
-      'play',
-      (service) => service.choosePlayCard(state, comPlayer.seatId, mode),
-      () => this.comStrategyService.choosePlayCard(state, comPlayer),
-    );
+    const searchedPlay = await this.searchPlay(room, state, comPlayer);
+    const bestCard =
+      searchedPlay?.card ??
+      this.comStrategyService.choosePlayCard(state, comPlayer);
 
     const result: PlayCardResponse = await this.playCardUseCase.execute({
       roomId,
       actorId: comPlayer.seatId,
       card: bestCard,
+      comDecisionSource: searchedPlay
+        ? SEARCH_COM_DECISION_SOURCE
+        : COM_DECISION_SOURCE,
     });
 
     const playResult = result as ResponseWithDelayed<PlayCardResponse>;
@@ -336,18 +367,19 @@ export class ComAutoPlayUseCase implements IComAutoPlayUseCase {
       !updatedField.baseSuit &&
       updatedField.dealerSeatId === comPlayer.seatId
     ) {
-      updatedField.baseSuit = await this.searchOrRule(
-        room,
+      // The play search scored the Joker with a base suit; keep that suit.
+      const searchedSuit =
+        searchedPlay?.baseSuit ??
+        (await this.searchBaseSuit(room, updatedState, comPlayer));
+      updatedField.baseSuit =
+        searchedSuit ??
+        this.comStrategyService.chooseBaseSuit(updatedState, comPlayer);
+      recordDecision(
+        updatedState,
         comPlayer,
-        'base-suit',
-        (service) =>
-          service.chooseBaseSuit(updatedState, comPlayer.seatId, mode),
-        () => this.comStrategyService.chooseBaseSuit(updatedState, comPlayer),
+        { kind: 'base-suit', baseSuit: updatedField.baseSuit },
+        searchedSuit ? SEARCH_COM_DECISION_SOURCE : COM_DECISION_SOURCE,
       );
-      recordDecision(updatedState, comPlayer, {
-        kind: 'base-suit',
-        baseSuit: updatedField.baseSuit,
-      });
 
       events.push({
         scope: 'room',

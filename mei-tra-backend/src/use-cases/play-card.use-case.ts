@@ -280,11 +280,12 @@ export class PlayCardUseCase implements IPlayCardUseCase {
         currentField.baseCard = card;
       }
 
-      recordDecision(state, player, {
-        kind: 'play',
-        card,
-        legal: !legalPlayError,
-      });
+      recordDecision(
+        state,
+        player,
+        { kind: 'play', card, legal: !legalPlayError },
+        request.comDecisionSource,
+      );
 
       await this.gameEventLogService?.log({
         roomId,
