@@ -801,6 +801,32 @@ describe('GameProvider realtime resync safety', () => {
     await screen.unmount();
   });
 
+  it.each([
+    [undefined, 'normal'],
+    ['strong', 'strong'],
+  ] as const)('sends the computer level %s with create-room', async (requestedLevel, sentLevel) => {
+    mockAckResponses.set('create-room', { success: true, room: createRoom() } as unknown as { success: boolean });
+    const screen = await renderProvider();
+    await act(async () => {
+      mockSocket.trigger('connect');
+      await flushPromises();
+    });
+
+    let created = false;
+    await act(async () => {
+      created = await screen.latestGame.createRoom('Strong room', 17, 'pro', requestedLevel);
+      await flushPromises();
+    });
+
+    expect(created).toBe(true);
+    expect(mockSocket.timeout().emit).toHaveBeenCalledWith(
+      'create-room',
+      { name: 'Strong room', pointsToWin: 17, gameMode: 'pro', comLevel: sentLevel },
+      expect.any(Function),
+    );
+    await screen.unmount();
+  });
+
   it('remembers a server-rejected room restore before a room snapshot arrives', async () => {
     const screen = await renderProvider();
 

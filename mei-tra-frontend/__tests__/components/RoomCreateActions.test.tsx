@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { RoomList } from '@/components/room/RoomList';
 
 const mockCreateRoom = jest.fn();
+let mockRooms: unknown[] = [];
 jest.mock('@/i18n/routing', () => ({ Link: ({ children }: { children: React.ReactNode }) => children }));
 
 jest.mock('@/components/support/SupportWidget', () => ({ SupportWidget: () => null }));
@@ -21,7 +22,7 @@ jest.mock('@/hooks/useBackendStatus', () => ({
 
 jest.mock('@/hooks/useRoom', () => ({
   useRoom: () => ({
-    availableRooms: [],
+    availableRooms: mockRooms,
     createRoom: mockCreateRoom,
     joinRoom: jest.fn(),
     watchRoom: jest.fn(),
@@ -34,6 +35,7 @@ jest.mock('@/hooks/useRoom', () => ({
 
 beforeEach(() => {
   mockCreateRoom.mockReset().mockResolvedValue(true);
+  mockRooms = [];
 });
 
 it('separates creation from the searchable room list without an online-status banner', () => {
@@ -70,7 +72,41 @@ it.each([
   fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '20' } });
   fireEvent.click(screen.getByRole('button', { name: label }));
 
-  await waitFor(() => expect(mockCreateRoom).toHaveBeenCalledWith('Test room', 20, mode));
+  await waitFor(() => expect(mockCreateRoom).toHaveBeenCalledWith('Test room', 20, mode, 'normal'));
+});
+
+it.each([
+  ['room.createNormal', 'normal'],
+  ['room.createPro', 'pro'],
+])('sends the strong computer level chosen before %s and returns to normal after creation', async (label, mode) => {
+  render(<RoomList />);
+  const comLevel = screen.getByRole('combobox', { name: 'room.comLevel' });
+  expect(comLevel).toHaveValue('normal');
+  expect(screen.queryByText('room.comLevelStrongDescription')).not.toBeInTheDocument();
+
+  fireEvent.change(comLevel, { target: { value: 'strong' } });
+  expect(screen.getByText('room.comLevelStrongDescription')).toBeInTheDocument();
+  fireEvent.change(screen.getByPlaceholderText('room.roomName'), { target: { value: 'Strong room' } });
+  fireEvent.click(screen.getByRole('button', { name: label }));
+
+  await waitFor(() => expect(mockCreateRoom).toHaveBeenCalledWith('Strong room', 17, mode, 'strong'));
+  await waitFor(() => expect(comLevel).toHaveValue('normal'));
+});
+
+it('marks only rooms with strong computers in the list', () => {
+  const room = (id: string, comLevel?: 'normal' | 'strong') => ({
+    id,
+    name: `Room ${id}`,
+    status: 'waiting',
+    players: [],
+    settings: { maxPlayers: 4, isPrivate: false, password: null, pointsToWin: 17, allowSpectators: true, gameMode: 'normal', comLevel },
+  });
+  mockRooms = [room('strong', 'strong'), room('normal', 'normal'), room('unset')];
+  render(<RoomList />);
+
+  const listSection = screen.getByRole('region', { name: 'room.title' });
+  expect(within(listSection).getAllByText('room.strongComBadge')).toHaveLength(1);
+  expect(within(listSection).getByText('Room strong').parentElement).toHaveTextContent('room.strongComBadge');
 });
 
 it('uses the normal mode for Enter and disables both actions until creation finishes', async () => {
@@ -81,7 +117,7 @@ it('uses the normal mode for Enter and disables both actions until creation fini
   const pro = screen.getByRole('button', { name: 'room.createPro' });
   fireEvent.submit(normal.closest('form')!);
 
-  expect(mockCreateRoom).toHaveBeenCalledWith(expect.any(String), 17, 'normal');
+  expect(mockCreateRoom).toHaveBeenCalledWith(expect.any(String), 17, 'normal', 'normal');
   expect(normal).toBeDisabled();
   expect(pro).toBeDisabled();
 

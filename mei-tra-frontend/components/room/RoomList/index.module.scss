@@ -33,7 +33,7 @@
 
 .formFields {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(7rem, 9rem);
+  grid-template-columns: minmax(0, 1fr) minmax(7rem, 9rem) minmax(7rem, 9rem);
   gap: 1rem;
 
   @media (max-width: 640px) {
@@ -315,7 +315,8 @@
   min-width: 0;
 }
 
-.proBadge {
+.proBadge,
+.strongComBadge {
   flex: 0 0 auto;
   padding: 0.1rem 0.35rem;
   border-radius: 4px;
@@ -534,6 +535,17 @@
   @extend .input;
   text-align: center;
   font-variant-numeric: tabular-nums;
+}
+
+.comLevelSelect {
+  @extend .input;
+  cursor: pointer;
+}
+
+.fieldHint {
+  margin: 0;
+  color: var(--mt-text-secondary);
+  font-size: typography.scale(0.85rem);
 }
 
 .playerList {

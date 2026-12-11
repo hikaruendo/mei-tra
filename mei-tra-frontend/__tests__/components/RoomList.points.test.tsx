@@ -21,7 +21,7 @@ it('認証が切り替わりプロフィールが届くまでは別アカウン�
   rerender(<RoomList />);
   expect(points()).toHaveValue(17);
   fireEvent.click(screen.getByRole('button', { name: 'room.createNormal', exact: true }));
-  await waitFor(() => expect(mockCreate).toHaveBeenCalledWith('room.defaultRoomName', 17, 'normal'));
+  await waitFor(() => expect(mockCreate).toHaveBeenCalledWith('room.defaultRoomName', 17, 'normal', 'normal'));
   mockUser.profile.id = 'next-viewer';
   mockUser.profile.preferences.defaultPointsToWin = 25;
   rerender(<RoomList />);
@@ -40,7 +40,7 @@ it('遅れて読んだ設定を反映し、入力中の値を上書きせず、�
   expect(points()).toHaveValue(12);
   fireEvent.click(screen.getByRole('button', { name: 'room.createNormal', exact: true }));
   await waitFor(() => expect(points()).toHaveValue(25));
-  expect(mockCreate).toHaveBeenCalledWith('room.defaultRoomName', 12, 'normal');
+  expect(mockCreate).toHaveBeenCalledWith('room.defaultRoomName', 12, 'normal', 'normal');
 });
 it.each(['Normal', 'Pro'])('%sでも不正値は作成処理に渡さない', async mode => {
   render(<RoomList />);
@@ -58,5 +58,5 @@ it('ゲストは保存値を使わず、部屋単位の上書きだけ受け付�
   fireEvent.change(points(), { target: { value: '30' } });
   fireEvent.click(screen.getByRole('button', { name: 'room.createPro', exact: true }));
   await waitFor(() => expect(points()).toHaveValue(17));
-  expect(mockCreate).toHaveBeenCalledWith('room.defaultRoomName', 30, 'pro');
+  expect(mockCreate).toHaveBeenCalledWith('room.defaultRoomName', 30, 'pro', 'normal');
 });

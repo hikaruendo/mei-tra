@@ -26,7 +26,10 @@ beforeEach(() => {
   mockSocket.timeout.mockReturnValue(mockSocket);
 });
 
-it('resolves a successful create acknowledgement with the new room', async () => {
+it.each([
+  [undefined, 'normal'],
+  ['strong', 'strong'],
+] as const)('resolves a successful create acknowledgement with the new room (computer level %s)', async (requestedLevel, sentLevel) => {
   const room = {
     id: 'room-1',
     name: 'Test room',
@@ -51,12 +54,12 @@ it('resolves a successful create acknowledgement with the new room', async () =>
   const { result } = renderHook(() => useRoom());
 
   let created = false;
-  await act(async () => { created = await result.current.createRoom('Test room', 5, 'pro'); });
+  await act(async () => { created = await result.current.createRoom('Test room', 5, 'pro', requestedLevel); });
 
   expect(created).toBe(true);
   expect(mockSocket.timeout).toHaveBeenCalledWith(15_000);
   expect(mockSocket.emit).toHaveBeenCalledWith('create-room', {
-    name: 'Test room', pointsToWin: 5, gameMode: 'pro',
+    name: 'Test room', pointsToWin: 5, gameMode: 'pro', comLevel: sentLevel,
   }, expect.any(Function));
   expect(result.current.currentRoom?.id).toBe('room-1');
 });

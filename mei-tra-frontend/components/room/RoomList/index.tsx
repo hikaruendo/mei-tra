@@ -7,7 +7,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { GameLogNotice } from '@/components/profile/GameLogNotice';
 import { SupportWidget } from '@/components/support/SupportWidget';
 import { RoomStatus } from '@/types/room.types';
-import { MAX_POINTS_TO_WIN, MIN_POINTS_TO_WIN, type GameMode } from '@contracts/room';
+import { MAX_POINTS_TO_WIN, MIN_POINTS_TO_WIN, isComLevel, type ComLevel, type GameMode } from '@contracts/room';
 import { ConnectionUser } from '@/types/game.types';
 import styles from './index.module.scss';
 
@@ -74,6 +74,7 @@ export const RoomList: React.FC<RoomListProps> = ({
   );
   const pointsToWin = pointsDraft && pointsDraft.userId === (user?.id ?? null) ? pointsDraft.value : String(savedDefault);
   const [pointsError, setPointsError] = useState<string | null>(null);
+  const [comLevel, setComLevel] = useState<ComLevel>('normal');
   const [isCreatingRoom, setIsCreatingRoom] = useState(false);
   const [activeModeTooltip, setActiveModeTooltip] = useState<GameMode | null>(null);
   const creatingRoomRef = useRef(false);
@@ -117,10 +118,11 @@ export const RoomList: React.FC<RoomListProps> = ({
       'Host';
     const fallbackRoomName = t('room.defaultRoomName', { name: hostDisplayName });
     try {
-      const created = await createRoom(newRoomName.trim() || fallbackRoomName, points, gameMode);
+      const created = await createRoom(newRoomName.trim() || fallbackRoomName, points, gameMode, comLevel);
       if (created) {
         setNewRoomName('');
         setPointsDraft(null);
+        setComLevel('normal');
       }
     } finally {
       creatingRoomRef.current = false;
@@ -157,7 +159,22 @@ export const RoomList: React.FC<RoomListProps> = ({
                 className={styles.pointsToWinInput}
               />
             </label>
+            <label className={styles.field}>
+              <span className={styles.fieldLabel}>{t('room.comLevel')}</span>
+              <select
+                value={comLevel}
+                onChange={(event) => { if (isComLevel(event.target.value)) setComLevel(event.target.value); }}
+                aria-describedby={comLevel === 'strong' ? 'room-com-level-description' : undefined}
+                className={styles.comLevelSelect}
+              >
+                <option value="normal">{t('room.comLevelNormal')}</option>
+                <option value="strong">{t('room.comLevelStrong')}</option>
+              </select>
+            </label>
           </div>
+          {comLevel === 'strong' ? (
+            <p id="room-com-level-description" className={styles.fieldHint}>{t('room.comLevelStrongDescription')}</p>
+          ) : null}
           <div className={styles.createActions}>
             <div className={styles.modeAction} data-tooltip-open={activeModeTooltip === 'normal'}>
               <button
@@ -255,6 +272,9 @@ export const RoomList: React.FC<RoomListProps> = ({
                     <h3 title={room.name}>{room.name}</h3>
                     {room.settings.gameMode === 'pro' && (
                       <span className={styles.proBadge}>{t('room.proBadge')}</span>
+                    )}
+                    {room.settings.comLevel === 'strong' && (
+                      <span className={styles.strongComBadge}>{t('room.strongComBadge')}</span>
                     )}
                   </div>
                   <p>{t('room.players')}: {actualPlayerCount}/{room.settings.maxPlayers}</p>

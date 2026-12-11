@@ -24,7 +24,7 @@ import { colors } from '@/theme/colors';
 import { palette } from '@/theme/palette';
 import { t } from '@/i18n';
 import { useLocale } from '@/context/LocaleContext';
-import type { GameMode } from '@meitra/contracts/room';
+import { COM_LEVELS, type ComLevel, type GameMode } from '@meitra/contracts/room';
 
 export default function RoomsScreen() {
   // Re-render this screen when the app language changes; t() is a bare
@@ -52,6 +52,7 @@ export default function RoomsScreen() {
   const pointsToWin = pointsDraft && pointsDraft.userId === user?.id ? pointsDraft.value : String(savedDefault);
   const [pointsError, setPointsError] = useState<string | null>(null);
   const [creatingMode, setCreatingMode] = useState<GameMode | null>(null);
+  const [comLevel, setComLevel] = useState<ComLevel>('normal');
   const [activeModeTooltip, setActiveModeTooltip] = useState<GameMode | null>(null);
   const creatingRoomRef = useRef(false);
   const [search, setSearch] = useState('');
@@ -114,10 +115,11 @@ export default function RoomsScreen() {
     try {
       const name =
         roomName.trim() || t('rooms.defaultRoomName', { name: displayName });
-      const success = await createRoom(name, points, gameMode);
+      const success = await createRoom(name, points, gameMode, comLevel);
       if (success) {
         setRoomName('');
         setPointsDraft(null);
+        setComLevel('normal');
       }
     } finally {
       creatingRoomRef.current = false;
@@ -208,6 +210,30 @@ export default function RoomsScreen() {
             />
           </View>
           {pointsError ? <Text accessibilityRole="alert" style={styles.pointsError}>{pointsError}</Text> : null}
+          <View accessibilityRole="radiogroup" accessibilityLabel={t('rooms.comLevel')} style={styles.pointsRow}>
+            <Text style={styles.label}>{t('rooms.comLevel')}</Text>
+            {COM_LEVELS.map((level) => {
+              const label = t(level === 'strong' ? 'rooms.comLevelStrong' : 'rooms.comLevelNormal');
+              return (
+                <Pressable
+                  key={level}
+                  accessibilityRole="radio"
+                  accessibilityLabel={label}
+                  aria-checked={comLevel === level}
+                  accessibilityState={{ checked: comLevel === level }}
+                  onPress={() => setComLevel(level)}
+                  style={[styles.comLevelOption, comLevel === level && styles.comLevelOptionSelected]}
+                >
+                  <Text style={[styles.comLevelOptionText, comLevel === level && styles.comLevelOptionTextSelected]}>
+                    {label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          {comLevel === 'strong' ? (
+            <Text style={styles.comLevelHint}>{t('rooms.comLevelStrongDescription')}</Text>
+          ) : null}
           <View style={styles.createActions}>
             <View style={[styles.modeAction, activeModeTooltip === 'normal' && styles.activeModeAction]}>
               <Button
@@ -304,6 +330,9 @@ export default function RoomsScreen() {
                       </Text>
                       {room.settings.gameMode === 'pro' ? (
                         <Text style={styles.proBadge}>{t('rooms.proBadge')}</Text>
+                      ) : null}
+                      {room.settings.comLevel === 'strong' ? (
+                        <Text style={styles.proBadge}>{t('rooms.strongComBadge')}</Text>
                       ) : null}
                     </View>
                     <Text style={styles.roomMeta}>
@@ -518,6 +547,30 @@ const styles = StyleSheet.create({
   pointsInput: {
     width: 90,
     textAlign: 'center',
+  },
+  comLevelOption: {
+    minWidth: 72,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: colors.border,
+    alignItems: 'center',
+  },
+  comLevelOptionSelected: {
+    borderColor: colors.gold,
+  },
+  comLevelOptionText: {
+    color: colors.textMuted,
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  comLevelOptionTextSelected: {
+    color: colors.text,
+  },
+  comLevelHint: {
+    color: colors.textMuted,
+    fontSize: 13,
   },
   listSection: {
     gap: 12,
