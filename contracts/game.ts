@@ -19,7 +19,8 @@ export interface ConnectionUserContract {
 
 export interface PlayerContract extends ConnectionUserContract {
   team: Team;
-  hand: string[];
+  /** 席の手札の枚数。中身は本人には hand-updated / yourHand、観戦者には spectatorHands で届く。 */
+  handCount: number;
   isHost?: boolean;
   isPasser?: boolean;
   isCOM?: boolean;
@@ -90,6 +91,10 @@ export interface GameStatePayload {
   teamScores: TransportTeamScores;
   roundSettlement?: RoundSettlement | null;
   youSeatId: SeatId | null;
+  /** 受け取った本人の手札。席に座っていない接続には付かない。 */
+  yourHand?: string[];
+  /** 観戦者のスナップショットにだけ付く、全席の手札。 */
+  spectatorHands?: Partial<Record<SeatId, string[]>>;
   isSpectator?: boolean;
   negriCard: string | null;
   negriSeatId: SeatId | null;
@@ -104,6 +109,13 @@ export interface GameStatePayload {
   pointsToWin: number;
   teamNames?: TeamNames;
   gameMode?: GameMode;
+}
+
+/** 本人の手札が変わったときに、その席に座っている本人にだけ送る。 */
+export interface HandUpdatedPayload {
+  roomId: string;
+  seatId: SeatId;
+  hand: string[];
 }
 
 export interface BlowUpdatedPayload {

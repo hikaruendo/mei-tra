@@ -10,6 +10,7 @@ import type {
   GameOverPayload,
   GameStartedPayload,
   GameStatePayload,
+  HandUpdatedPayload,
   NewRoundStartedPayload,
   PlayCardPayload,
   PlayerContract,
@@ -200,6 +201,14 @@ export interface ClientToServerEvents {
   'profile-updated': () => void;
 }
 
+/**
+ * 接続時の auth に入れる通信方式の版。手札の送り方が変わったときに上げ、
+ * サーバーは一致しないクライアントの接続を CLIENT_OUTDATED で断る。
+ */
+export const GAME_PROTOCOL_VERSION = 2;
+export const GAME_PROTOCOL_AUTH_KEY = 'clientProtocol';
+export const CLIENT_OUTDATED_ERROR_PREFIX = 'CLIENT_OUTDATED';
+
 export interface ServerToClientEvents {
   'update-users': (users: unknown[]) => void;
   'rooms-list': (rooms: RoomContract[]) => void;
@@ -209,6 +218,7 @@ export interface ServerToClientEvents {
   'game-player-joined': (payload: GamePlayerJoinedPayload) => void;
   'update-players': (players: PlayerContract[]) => void;
   'game-state': (payload: GameStatePayload) => void;
+  'hand-updated': (payload: HandUpdatedPayload) => void;
   'reconnect-token': (reconnectToken: string) => void;
   'game-started': (payload: GameStartedPayload) => void;
   'update-phase': (payload: UpdatePhasePayload) => void;

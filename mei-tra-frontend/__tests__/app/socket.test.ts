@@ -1,3 +1,4 @@
+import { GAME_PROTOCOL_VERSION } from '@contracts/socket';
 import { io } from 'socket.io-client';
 import {
   disconnectSocket,
@@ -43,6 +44,7 @@ describe('game socket authentication', () => {
     expect(callback).toHaveBeenCalledWith({
       roomId: 'room-1',
       token: 'fresh-token',
+      clientProtocol: GAME_PROTOCOL_VERSION,
     });
   });
 

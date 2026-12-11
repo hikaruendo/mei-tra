@@ -225,7 +225,7 @@ describe('GameHistoryDock', () => {
         {...baseProps}
         gameStarted
         defaultOpen
-        players={[{ seatId: 'player-1', name: 'Current Player', team: 0, hand: [], socketId: 'socket-1' }]}
+        players={[{ seatId: 'player-1', name: 'Current Player', team: 0, handCount: 0, socketId: 'socket-1' }]}
       />,
     );
 

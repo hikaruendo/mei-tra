@@ -47,7 +47,7 @@ export interface FieldCompleteEvent {
 
 export interface Player extends ConnectionUser {
   team: Team;
-  hand: string[];
+  handCount: number;
   isHost?: boolean;
   isPasser?: boolean;
   isCOM?: boolean;
@@ -131,7 +131,7 @@ export function fromPlayerContract(player: PlayerContract): Player {
     userId: player.userId,
     isAuthenticated: player.isAuthenticated,
     team: player.team,
-    hand: [...player.hand],
+    handCount: player.handCount,
     isHost: player.isHost,
     isPasser: player.isPasser,
     isCOM: player.isCOM,

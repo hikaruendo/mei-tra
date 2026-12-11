@@ -111,7 +111,11 @@ const gameActions: GameActions = {
   revealBrokenHand: jest.fn(),
 };
 
-const otherPlayer: Player = {
+// Fixtures describe a seat by its cards; the component gets the count on the
+// player and the cards through the hand prop, as GameTable passes them.
+type TestPlayer = Omit<Player, 'handCount'> & { hand: string[] };
+
+const otherPlayer: TestPlayer = {
   socketId: '',
   seatId: 'player-2',
   name: 'Player 2',
@@ -120,11 +124,18 @@ const otherPlayer: Player = {
   isCOM: false,
 };
 
-const buildPlayerHand = (
-  overrides: Partial<React.ComponentProps<typeof PlayerHand>> = {},
-) => (
+type PlayerHandOverrides = Omit<
+  Partial<React.ComponentProps<typeof PlayerHand>>,
+  'player'
+> & { player?: TestPlayer };
+
+const buildPlayerHand = ({
+  player: testPlayer = otherPlayer,
+  ...overrides
+}: PlayerHandOverrides = {}) => (
   <PlayerHand
-    player={otherPlayer}
+    player={{ ...testPlayer, handCount: testPlayer.hand.length }}
+    faceUpHand={testPlayer.hand}
     isCurrentTurn={false}
     negriCard={null}
     gamePhase="play"
@@ -141,9 +152,8 @@ const buildPlayerHand = (
   />
 );
 
-const renderPlayerHand = (
-  overrides: Partial<React.ComponentProps<typeof PlayerHand>> = {},
-) => render(buildPlayerHand(overrides));
+const renderPlayerHand = (overrides: PlayerHandOverrides = {}) =>
+  render(buildPlayerHand(overrides));
 
 const ledField = (baseCard: string): Field => ({
   cards: [baseCard],
@@ -805,7 +815,7 @@ describe('PlayerHand', () => {
   });
 
   it('shows a revealed hand as rank and suit marks', () => {
-    const player: Player = { ...otherPlayer, hand: ['H-A', 'S-2'] };
+    const player: TestPlayer = { ...otherPlayer, hand: ['H-A', 'S-2'] };
     const { rerender } = renderPlayerHand({ player });
 
     expect(screen.getAllByTestId('card-back')).toHaveLength(2);

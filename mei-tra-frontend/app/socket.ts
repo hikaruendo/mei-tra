@@ -1,5 +1,10 @@
 import { io, Socket } from 'socket.io-client';
 import { getSocketBaseUrl } from '@/lib/socket-url';
+import {
+  CLIENT_OUTDATED_ERROR_PREFIX,
+  GAME_PROTOCOL_AUTH_KEY,
+  GAME_PROTOCOL_VERSION,
+} from '@contracts/socket';
 
 let socket: Socket | null = null;
 let latestAuthToken: string | undefined;
@@ -33,6 +38,39 @@ export function setSocketAuthTokenProvider(
   authTokenProvider = provider;
 }
 
+type SocketAuth = {
+  roomId: string;
+  token?: string;
+  [GAME_PROTOCOL_AUTH_KEY]: typeof GAME_PROTOCOL_VERSION;
+};
+
+// 接続と再接続のたびに読むので、サーバーが再起動しても、参加したときに保存した部屋へソケットが戻る。
+async function buildSocketAuth(cb: (data: SocketAuth) => void): Promise<void> {
+  const currentRoomId = sessionStorage.getItem('roomId') || '';
+  if (authTokenProvider) {
+    latestAuthToken = await authTokenProvider() ?? latestAuthToken;
+  }
+  cb({
+    roomId: currentRoomId,
+    token: latestAuthToken,
+    [GAME_PROTOCOL_AUTH_KEY]: GAME_PROTOCOL_VERSION,
+  });
+}
+
+const OUTDATED_RELOAD_KEY = 'meitra:outdated-client-reload-at';
+const OUTDATED_RELOAD_INTERVAL_MS = 60_000;
+
+// サーバーが新しい通信方式に切り替わったあとも古い JS のまま開いているタブは、
+// 読み込み直して新しい JS を取りに行く。Web の配信が遅れていても繰り返さないよう、
+// 1分に1回までにする。
+function reloadIfClientOutdated(message: string): void {
+  if (!message.startsWith(CLIENT_OUTDATED_ERROR_PREFIX)) return;
+  const lastReloadAt = Number(sessionStorage.getItem(OUTDATED_RELOAD_KEY) ?? 0);
+  if (Date.now() - lastReloadAt < OUTDATED_RELOAD_INTERVAL_MS) return;
+  sessionStorage.setItem(OUTDATED_RELOAD_KEY, String(Date.now()));
+  window.location.reload();
+}
+
 function detectSafari(): boolean {
   if (typeof window === 'undefined') return false;
 
@@ -54,18 +92,7 @@ export function getSocket(authToken?: string): Socket {
 
     const socketOptions = {
       transports: isSafari ? ['polling', 'websocket'] : ['websocket', 'polling'],
-      // Use callback so roomId is read from sessionStorage on every reconnection attempt.
-      // This ensures that after a server restart, the socket reconnects with the correct
-      // roomId (set in sessionStorage when the player joined a room), allowing the server
-      // to re-add the socket to the correct socket.io room and receive room broadcasts.
-      auth: async (cb: (data: { roomId: string; token?: string }) => void) => {
-        const currentRoomId = sessionStorage.getItem('roomId') || '';
-        console.log('[Socket] Auth callback — roomId from sessionStorage:', currentRoomId || 'none');
-        if (authTokenProvider) {
-          latestAuthToken = await authTokenProvider() ?? latestAuthToken;
-        }
-        cb({ roomId: currentRoomId, token: latestAuthToken });
-      },
+      auth: buildSocketAuth,
       autoConnect: false,
       reconnection: true,
       reconnectionAttempts: Infinity,
@@ -97,6 +124,7 @@ export function getSocket(authToken?: string): Socket {
     socket.on('connect_error', (error) => {
       // Expected during backend cold start / local backend restarts.
       console.warn('[Socket] Connection error:', error.message);
+      reloadIfClientOutdated(error.message);
     });
 
     socket.on('disconnect', (reason) => {
@@ -120,14 +148,7 @@ export function reconnectSocket(authToken?: string): Socket {
   const existingSocket = getExistingSocket();
 
   if (existingSocket) {
-    existingSocket.auth = async (cb: (data: { roomId: string; token?: string }) => void) => {
-      const currentRoomId = sessionStorage.getItem('roomId') || '';
-      console.log('[Socket] Reconnect auth callback — roomId from sessionStorage:', currentRoomId || 'none');
-      if (authTokenProvider) {
-        latestAuthToken = await authTokenProvider() ?? latestAuthToken;
-      }
-      cb({ roomId: currentRoomId, token: latestAuthToken });
-    };
+    existingSocket.auth = buildSocketAuth;
     existingSocket.disconnect();
     existingSocket.connect();
     return existingSocket;

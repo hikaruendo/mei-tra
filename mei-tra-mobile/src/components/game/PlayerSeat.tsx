@@ -66,7 +66,7 @@ export function PlayerSeat({
         ? t('seat.currentTurn')
         : t('seat.waitingTurn');
 
-  const faceDownCount = player.hand.length;
+  const faceDownCount = player.handCount;
   const hiddenCardWidth = Math.min(HIDDEN_CARD_WIDTH, hiddenHandWidth || HIDDEN_CARD_WIDTH);
   // 小数座標の丸めで端がはみ出さないよう、1pxの余裕を残す。
   const hiddenCardStep = faceDownCount > 1
@@ -92,7 +92,7 @@ export function PlayerSeat({
         name: player.name,
         self: isSelf ? t('seat.a11ySelf') : '',
         status: statusLabel,
-        count: player.hand.length,
+        count: player.handCount,
       })}
       accessibilityHint={onPress ? t('seat.switchPerspective') : undefined}
       accessibilityRole={onPress ? 'button' : undefined}

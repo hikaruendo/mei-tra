@@ -28,14 +28,14 @@ const players: Player[] = [
     seatId: 'player-1',
     name: 'Player 1',
     team: 0,
-    hand: [],
+    handCount: 0,
   },
   {
     socketId: 'player-2',
     seatId: 'player-2',
     name: 'Player 2',
     team: 1,
-    hand: [],
+    handCount: 0,
   },
 ];
 

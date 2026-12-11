@@ -108,7 +108,7 @@ describe('WatchRoomUseCase', () => {
             userId: domainPlayer.seatId,
             isAuthenticated: true,
             team: domainPlayer.team,
-            hand: [...domainPlayer.hand],
+            handCount: domainPlayer.hand.length,
             isPasser: domainPlayer.isPasser,
           })),
       ),
@@ -145,7 +145,11 @@ describe('WatchRoomUseCase', () => {
     expect(result.data?.gameState.isSpectator).toBe(true);
     expect(result.data?.gameState.youSeatId).toBeNull();
     expect(result.data?.gameState.negriCard).toBe('A♠');
-    expect(result.data?.gameState.players.map((p) => p.hand)).toEqual([
+    const players = result.data?.gameState.players ?? [];
+    expect(players.map((p) => p.handCount)).toEqual([2, 2, 2, 2]);
+    expect(
+      players.map((p) => result.data?.gameState.spectatorHands?.[p.seatId]),
+    ).toEqual([
       ['A♠', 'K♠'],
       ['A♥', 'K♥'],
       ['A♦', 'K♦'],

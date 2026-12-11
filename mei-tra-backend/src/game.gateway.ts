@@ -4,11 +4,13 @@ import {
   SubscribeMessage,
   OnGatewayConnection,
   OnGatewayDisconnect,
+  OnGatewayInit,
   WebSocketServer,
 } from '@nestjs/websockets';
 import { Inject, Logger, Optional } from '@nestjs/common';
 import { Server, Socket } from 'socket.io';
 import type {
+  HandUpdatedPayload,
   PlayCardPayload,
   RequestAgariPayload,
   RevealAgariPayload,
@@ -79,9 +81,15 @@ import { ConnectionGatewayEffectsService } from './services/connection-gateway-e
 import { AccountActionGateService } from './services/account-action-gate.service';
 import { RoomGameActionQueueService } from './services/room-game-action-queue.service';
 import { asSeatId } from './types/identity.types';
+import {
+  CLIENT_OUTDATED_MESSAGE,
+  isSupportedClientProtocol,
+} from './socket/client-protocol';
 import type { SeatId } from './types/identity.types';
 
 const DISCONNECT_TO_COM_TIMEOUT_MS = 2 * 60 * 1000;
+
+export const userRoomName = (userId: string): string => `user:${userId}`;
 
 @WebSocketGateway({
   cors: {
@@ -93,7 +101,9 @@ const DISCONNECT_TO_COM_TIMEOUT_MS = 2 * 60 * 1000;
   pingTimeout: 60000,
   pingInterval: 25000,
 })
-export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
+export class GameGateway
+  implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect
+{
   @WebSocketServer() server: Server;
   private readonly logger = new Logger(GameGateway.name);
   private playerRooms: Map<string, string> = new Map(); // socketId -> roomId
@@ -170,6 +180,16 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
     private readonly prepareRematchUseCase?: PrepareRematchUseCase,
   ) {}
 
+  afterInit(server: Server): void {
+    server.use((socket, next) => {
+      if (isSupportedClientProtocol(socket.handshake.auth)) {
+        next();
+        return;
+      }
+      next(new Error(CLIENT_OUTDATED_MESSAGE));
+    });
+  }
+
   /**
    * 認証済みユーザーまたはauth.nameから適切な名前を取得するヘルパーメソッド
    */
@@ -191,6 +211,22 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
   private getAuthenticatedUser(client: Socket): AuthenticatedUser | undefined {
     return (client.data as { user?: AuthenticatedUser }).user;
+  }
+
+  /**
+   * 接続の認証ユーザーを入れ替え、本人の手札が届く user ルームも合わせて移る。
+   * client.data.user を書くときは必ずここを通す。
+   */
+  private setAuthenticatedUser(client: Socket, user: AuthenticatedUser): void {
+    const previousUserId = this.getAuthenticatedUser(client)?.id;
+    (client.data as { user?: AuthenticatedUser }).user = user;
+    if (previousUserId === user.id && client.rooms.has(userRoomName(user.id))) {
+      return;
+    }
+    if (previousUserId && previousUserId !== user.id) {
+      void client.leave(userRoomName(previousUserId));
+    }
+    void client.join(userRoomName(user.id));
   }
 
   private getActorId(client: Socket): string {
@@ -233,12 +269,15 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
     );
     if (gate.allowed) {
       if (gate.authenticatedUser) {
-        (client.data as { user?: AuthenticatedUser }).user =
-          gate.authenticatedUser;
+        this.setAuthenticatedUser(client, gate.authenticatedUser);
       }
       return false;
     }
 
+    const refusedUserId = this.getAuthenticatedUser(client)?.id;
+    if (refusedUserId) {
+      void client.leave(userRoomName(refusedUserId));
+    }
     const errorMessage = gate.errorMessage ?? 'Authentication required';
     client.emit('error-message', errorMessage);
     client.emit('auth-error', errorMessage);
@@ -319,6 +358,13 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
               this.server.to(event.socketId).emit(event.event, payload);
             }
             break;
+          case 'user':
+            if (event.userId) {
+              this.server
+                .to(userRoomName(event.userId))
+                .emit(event.event, payload);
+            }
+            break;
           case 'all':
             this.server.emit(event.event, payload);
             break;
@@ -327,7 +373,7 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
       if (event.delayMs && event.delayMs > 0) {
         const timer = setTimeout(() => {
-          if (event.scope === 'room' && event.roomId) {
+          if (event.roomId) {
             const pending = this.delayedRoomEvents.get(event.roomId);
             pending?.delete(timer);
             if (pending?.size === 0)
@@ -335,7 +381,7 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
           }
           void this.emitUnlessStale(event, emit);
         }, event.delayMs);
-        if (event.scope === 'room' && event.roomId) {
+        if (event.roomId) {
           const pending =
             this.delayedRoomEvents.get(event.roomId) ??
             new Set<NodeJS.Timeout>();
@@ -355,6 +401,10 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
    * client's turn back and point the ack monitor at the wrong player, so the
    * event is dropped — the action that advanced the turn already emitted the
    * fresh one.
+   *
+   * A delayed `hand-updated` is addressed to the user who held the seat at
+   * build time. If the seat changed hands in the meantime (COM takeover,
+   * removal), the former owner must not get the hand, so it is dropped.
    */
   private async emitUnlessStale(
     event: GatewayEvent,
@@ -376,6 +426,28 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
         }
       } catch {
         // Room is gone; nothing to emit to.
+        return;
+      }
+    }
+
+    if (
+      event.event === 'hand-updated' &&
+      event.scope === 'user' &&
+      event.roomId
+    ) {
+      try {
+        const { seatId } = event.payload as HandUpdatedPayload;
+        const roomGameState = await this.roomService.getRoomGameState(
+          event.roomId,
+        );
+        const room = await this.roomService.getRoom(event.roomId);
+        const owner = roomGameState
+          .getTransportPlayers(undefined, room?.players)
+          .find((player) => player.seatId === seatId);
+        if (!owner || owner.isCOM || owner.userId !== event.userId) {
+          return;
+        }
+      } catch {
         return;
       }
     }
@@ -691,8 +763,7 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
       authenticatedUser =
         await this.authService.getUserFromSocketToken(supabaseToken);
       if (authenticatedUser) {
-        // Store authenticated user in socket data
-        (client.data as { user: AuthenticatedUser }).user = authenticatedUser;
+        this.setAuthenticatedUser(client, authenticatedUser);
       } else {
         console.warn('[Auth] Invalid authentication token');
         client.emit('error', { message: 'Invalid authentication token' });
@@ -1407,7 +1478,7 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
         return;
       }
       authenticatedUser = refreshedAuthenticatedUser;
-      (client.data as { user?: AuthenticatedUser }).user = authenticatedUser;
+      this.setAuthenticatedUser(client, authenticatedUser);
     }
 
     const activeGameSnapshot =
@@ -2330,8 +2401,7 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
         return;
       }
 
-      (client.data as { user?: AuthenticatedUser }).user =
-        result.authenticatedUser;
+      this.setAuthenticatedUser(client, result.authenticatedUser);
 
       this.dispatchEvents(result.broadcastEvents);
       this.dispatchEvents(result.roomEvents);

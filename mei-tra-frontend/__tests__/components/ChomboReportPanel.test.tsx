@@ -7,7 +7,7 @@ jest.mock('next-intl', () => ({
 }));
 
 const player = (seatId: string, team: 0 | 1, isCOM = false) =>
-  ({ seatId, name: seatId, team, hand: [], isCOM }) as unknown as Player;
+  ({ seatId, name: seatId, team, handCount: 0, isCOM }) as unknown as Player;
 
 describe('ChomboReportPanel', () => {
   it('names every violation and reports the selected one', () => {

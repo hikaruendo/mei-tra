@@ -18,7 +18,7 @@ const seat = (seatId: string, team: 0 | 1) =>
     playerId: seatId,
     id: seatId,
     name: seatId,
-    hand: [],
+    handCount: 0,
     team,
     isPasser: false,
   }) as unknown as Player;

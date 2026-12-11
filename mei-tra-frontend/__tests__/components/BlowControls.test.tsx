@@ -30,7 +30,7 @@ const player: Player = {
   seatId: 'player-1',
   name: 'Player 1',
   team: 0,
-  hand: [],
+  handCount: 0,
 };
 
 const declaration: BlowDeclaration = {

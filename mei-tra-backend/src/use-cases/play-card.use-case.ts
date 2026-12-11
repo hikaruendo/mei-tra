@@ -16,7 +16,7 @@ import { IRoomService } from '../services/interfaces/room-service.interface';
 import { IGameEventLogService } from '../services/interfaces/game-event-log.service.interface';
 import {
   resolvePlayerByActorId,
-  resolveTransportPlayers,
+  resolvePlayersWithOwnHands,
 } from './helpers/player-resolution.helper';
 import { IPlayService } from '../services/interfaces/play-service.interface';
 import { asSeatId } from '../types/identity.types';
@@ -300,13 +300,17 @@ export class PlayCardUseCase implements IPlayCardUseCase {
         },
       });
 
+      const { transportPlayers, ownHandEvents } = resolvePlayersWithOwnHands(
+        roomGameState,
+        roomId,
+        state.players,
+        { roomPlayers: room?.players, seatIds: [asSeatId(player.seatId)] },
+      );
       const cardPlayedPayload: CardPlayedPayload = {
         seatId: asSeatId(player.seatId),
         card,
         field: toFieldContract(currentField),
-        players: resolveTransportPlayers(roomGameState, state.players, {
-          roomPlayers: room?.players,
-        }),
+        players: transportPlayers,
       };
       const events: PlayCardGatewayEvent[] = [
         {
@@ -315,6 +319,7 @@ export class PlayCardUseCase implements IPlayCardUseCase {
           event: 'card-played',
           payload: cardPlayedPayload,
         },
+        ...ownHandEvents,
       ];
 
       if (currentField.cards.length === 4) {

@@ -39,7 +39,7 @@ describe('RoomUpdateGatewayEffectsService', () => {
               socketId: player.seatId === 'player-1' ? 'socket-1' : 'socket-2',
               seatId: asSeatId(player.seatId),
               name: player.name,
-              hand: [...player.hand],
+              handCount: player.hand.length,
               team: player.team,
               isPasser: player.isPasser,
               isCOM: player.isCOM,

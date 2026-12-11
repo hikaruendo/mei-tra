@@ -77,6 +77,7 @@
     "resyncWait": "ゲーム状態を再同期しています。完了後に操作してください",
     "reconnectWait": "サーバーへ再接続中です。接続後に操作してください",
     "connecting": "サーバーへ接続中です: {message}",
+    "clientOutdated": "アプリを最新版に更新してください。古い版はサーバーに接続できません",
     "redealHand": "ブロークンのため配り直しました",
     "redealAllPass": "全員パスのため配り直しました",
     "negriPrompt": "手札からネグリにするカードを選んでください",

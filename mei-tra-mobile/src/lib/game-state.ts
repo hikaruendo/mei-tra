@@ -69,6 +69,8 @@ export const normalizeGameStatePayload = (
 ): MobileGameSnapshot => {
   return {
     ...payload,
+    ownHand: payload.yourHand ?? [],
+    spectatorHands: payload.spectatorHands ?? {},
     isSpectator: Boolean(payload.isSpectator),
     revealedAgari: payload.revealedAgari ?? null,
     paused: false,
@@ -95,6 +97,8 @@ export const createStartedGameSnapshot = (
     roomId: payload.roomId,
     matchId: payload.matchId,
     players: payload.players,
+    ownHand: [],
+    spectatorHands: {},
     gamePhase: 'blow',
     roundSettlement: null,
     currentField: null,

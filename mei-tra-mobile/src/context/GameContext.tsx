@@ -20,6 +20,11 @@ import type { GameMode, RoomContract } from '@meitra/contracts/room';
 import { resolveWaitingRoomSync } from '@meitra/game-client/room-sync';
 import { asSeatId } from '@meitra/contracts/ids';
 import {
+  CLIENT_OUTDATED_ERROR_PREFIX,
+  GAME_PROTOCOL_AUTH_KEY,
+  GAME_PROTOCOL_VERSION,
+} from '@meitra/contracts/socket';
+import {
   hasBlowActivity,
   resolveLastBlowSeatId,
   shouldAbortRevealOnTurn,
@@ -188,10 +193,7 @@ function settlePendingHandCard(
   game: MobileGameSnapshot | null,
 ): string | null {
   if (!pendingHandCard) return null;
-  const hand = game?.players.find(
-    (player) => player.seatId === game.youSeatId,
-  )?.hand;
-  return hand?.includes(pendingHandCard) ? pendingHandCard : null;
+  return game?.ownHand.includes(pendingHandCard) ? pendingHandCard : null;
 }
 
 function reducer(state: MobileState, action: Action): MobileState {
@@ -256,7 +258,12 @@ function reducer(state: MobileState, action: Action): MobileState {
     }
     case 'patchGame':
       if (state.game) {
-        return { ...state, game: { ...state.game, ...action.patch } };
+        const game = { ...state.game, ...action.patch };
+        return {
+          ...state,
+          game,
+          pendingHandCard: settlePendingHandCard(state.pendingHandCard, game),
+        };
       }
       return {
         ...state,
@@ -482,6 +489,8 @@ const toMobileGamePatch = (
   negriSeatId: game.negriSeatId,
   revealedAgari: game.revealedAgari,
   revealedHands: game.revealedHands,
+  ownHand: game.ownHand,
+  spectatorHands: game.spectatorHands,
   openDeclared: game.openDeclared,
   openResolved: game.openResolved,
   gameOver: game.gameOver,
@@ -772,6 +781,7 @@ export function GameProvider({ children }: PropsWithChildren) {
             userRef.current?.profile?.username ||
             userRef.current?.email ||
             'Player',
+          [GAME_PROTOCOL_AUTH_KEY]: GAME_PROTOCOL_VERSION,
         });
       },
     });
@@ -832,10 +842,12 @@ export function GameProvider({ children }: PropsWithChildren) {
       dispatch({ type: 'connection', status: 'connecting' });
       dispatch({
         type: 'error',
-        message: {
-          key: 'game.connecting',
-          params: { message: error.message },
-        },
+        message: error.message.startsWith(CLIENT_OUTDATED_ERROR_PREFIX)
+          ? { key: 'game.clientOutdated' }
+          : {
+              key: 'game.connecting',
+              params: { message: error.message },
+            },
       });
     });
     socket.on('disconnect', () => {
@@ -873,6 +885,12 @@ export function GameProvider({ children }: PropsWithChildren) {
       if (payload.isSelf) {
         void roomStorage.set(payload.roomId);
       }
+    });
+    socket.on('hand-updated', (payload) => {
+      const roomId =
+        stateRef.current.game?.roomId ?? stateRef.current.currentRoom?.id;
+      if (payload.roomId !== roomId) return;
+      applyGameServerEvent({ type: 'hand-updated', payload });
     });
     socket.on('update-players', (players) => {
       gameEventStateRef.current = {
@@ -1313,7 +1331,7 @@ export function GameProvider({ children }: PropsWithChildren) {
       return;
     }
 
-    const key = `${game.roomId}:${game.youSeatId}:${currentPlayer.hand.join(',')}`;
+    const key = `${game.roomId}:${game.youSeatId}:${game.ownHand.join(',')}`;
     if (brokenRequestRef.current === key) return;
     brokenRequestRef.current = key;
     socketRef.current?.emit('reveal-broken-hand', {

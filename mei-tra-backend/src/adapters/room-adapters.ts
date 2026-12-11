@@ -22,7 +22,7 @@ export function toRoomPlayerContract(
     isAuthenticated:
       transportPlayer?.isAuthenticated ?? roomPlayer.isAuthenticated,
     team: transportPlayer?.team ?? roomPlayer.team,
-    hand: transportPlayer?.hand ?? [],
+    handCount: transportPlayer?.handCount ?? 0,
     isHost: roomPlayer.isHost,
     isPasser: transportPlayer?.isPasser ?? false,
     isCOM: transportPlayer?.isCOM ?? roomPlayer.isCOM,

@@ -29,7 +29,7 @@ function createEmptySlot(index: number): Player {
     seatId: asSeatId(`empty-${index}`),
     name: 'COM',
     team: (index % 2) as Player['team'],
-    hand: [],
+    handCount: 0,
     isCOM: true,
   };
 }

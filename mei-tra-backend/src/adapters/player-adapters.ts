@@ -27,16 +27,6 @@ export type PersistedPlayerStates = Record<
 
 export type TransportPlayer = PlayerContract;
 
-/** Hide card identities while preserving the public hand count. */
-export function maskHandForViewer(
-  player: Pick<TransportPlayer, 'seatId' | 'hand'>,
-  viewerSeatId: SeatId,
-): string[] {
-  return player.seatId === viewerSeatId
-    ? [...player.hand]
-    : player.hand.map(() => '');
-}
-
 export function toDomainPlayer(
   player: Pick<
     RoomPlayer | DomainPlayer,
@@ -65,7 +55,7 @@ export function withConnectionMetadata(
   return {
     seatId: domainPlayer.seatId,
     name: domainPlayer.name,
-    hand: [...domainPlayer.hand],
+    handCount: domainPlayer.hand.length,
     team: domainPlayer.team,
     isPasser: domainPlayer.isPasser,
     isCOM: domainPlayer.isCOM,
@@ -84,7 +74,6 @@ export function toTransportPlayers(
       seatId: SeatId,
     ) => Partial<PlayerConnectionMetadata> | null | undefined;
     roomPlayers?: RoomPlayer[];
-    mapHand?: (player: DomainPlayer) => string[];
   },
 ): TransportPlayer[] {
   const roomPlayersBySeatId = new Map(
@@ -115,7 +104,6 @@ export function toTransportPlayers(
     return {
       ...visiblePlayer,
       isHost: roomPlayer?.isHost,
-      hand: options?.mapHand ? options.mapHand(player) : visiblePlayer.hand,
     };
   });
 }

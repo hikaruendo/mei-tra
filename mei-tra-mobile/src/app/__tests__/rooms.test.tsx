@@ -97,7 +97,7 @@ const roomPlayer = (
   userId: 'user-1',
   name: 'Player 1',
   team: 0,
-  hand: [],
+  handCount: 0,
   isHost: true,
   isCOM: false,
   hasRequiredBroken: false,

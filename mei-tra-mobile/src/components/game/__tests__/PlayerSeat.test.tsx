@@ -35,7 +35,7 @@ describe('PlayerSeat layout', () => {
     await act(async () => {
       renderer = TestRenderer.create(<PlayerSeat avatarSize={56} isTurn={false} player={{
         socketId: '', seatId: asSeatId('stack-seat'), name: 'COM', team: 1,
-        hand: Array(count).fill('hidden'), isCOM: true,
+        handCount: count, isCOM: true,
       }} />) as unknown as typeof renderer;
     });
     const hiddenCards = () => renderer.root.findAllByType(PlayingCard).filter((node) => node.props.faceDown);
@@ -80,7 +80,7 @@ describe('PlayerSeat layout', () => {
             seatId: asSeatId('seat-2'),
             name: 'COM',
             team: 1,
-            hand: ['S-3', 'H-4'],
+            handCount: 2,
             isHost: false,
             isCOM: true,
             hasRequiredBroken: false,
@@ -122,7 +122,7 @@ describe('PlayerSeat layout', () => {
             seatId: asSeatId('seat-2'),
             name: 'Player 2',
             team: 1,
-            hand: ['S-3'],
+            handCount: 1,
             isHost: false,
             isCOM: false,
             hasRequiredBroken: false,
@@ -162,7 +162,7 @@ describe('PlayerSeat layout', () => {
             seatId: asSeatId('seat-2'),
             name: 'Player 2',
             team: 1,
-            hand: ['S-3'],
+            handCount: 1,
             isHost: false,
             isCOM: false,
             hasRequiredBroken: false,
@@ -197,7 +197,7 @@ describe('PlayerSeat layout', () => {
             seatId: asSeatId('seat-2'),
             name: 'Player 2',
             team: 1,
-            hand,
+            handCount: hand.length,
             isHost: false,
             isCOM: false,
             hasRequiredBroken: false,
@@ -228,7 +228,7 @@ it('keeps the hand count accessible without a visible count label', async () => 
   await act(async () => {
     renderer = TestRenderer.create(<PlayerSeat avatarSize={56} isTurn={false} player={{
       socketId: '', seatId: asSeatId('seat-count'), name: 'COM', team: 1,
-      hand: Array(11).fill('hidden'), isCOM: true,
+      handCount: 11, isCOM: true,
     }} />) as unknown as typeof renderer;
   });
   expect(renderer.root.findAllByProps({ testID: 'hand-count-seat-count' })).toHaveLength(0);

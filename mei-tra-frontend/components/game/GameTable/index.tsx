@@ -21,6 +21,10 @@ import { asSeatId } from '@contracts/ids';
 import type { DealAnimationCue } from '@meitra/game-client/deal-animation';
 import type { RoundSettlement } from '@contracts/game';
 import type { GameMode } from '@contracts/room';
+import {
+  EMPTY_HAND,
+  faceUpHandForSeat,
+} from '@meitra/game-client/face-up-hand';
 
 interface GameTableProps {
   whoseTurn: string | null;
@@ -52,6 +56,8 @@ interface GameTableProps {
   openDeclared?: boolean;
   openResolved?: boolean;
   revealedHands?: Partial<Record<string, string[]>>;
+  ownHand?: string[];
+  spectatorHands?: Partial<Record<string, string[]>>;
   teamNames?: TeamNames;
   // Waiting-room props (shown before game starts)
   isWaiting?: boolean;
@@ -72,6 +78,7 @@ interface GameTableProps {
 
 
 const noop = () => {};
+const EMPTY_SPECTATOR_HANDS: Partial<Record<string, string[]>> = {};
 
 export const GameTable: React.FC<GameTableProps> = ({
   whoseTurn,
@@ -101,6 +108,8 @@ export const GameTable: React.FC<GameTableProps> = ({
   openDeclared = false,
   openResolved = false,
   revealedHands = {},
+  ownHand = EMPTY_HAND,
+  spectatorHands = EMPTY_SPECTATOR_HANDS,
   teamNames,
   idleSeatIds = [],
   disconnectedSeatIds = [],
@@ -132,9 +141,17 @@ export const GameTable: React.FC<GameTableProps> = ({
   const perspectivePlayerTeam = players.find(
     (player) => player.seatId === tablePerspectiveSeatId,
   )?.team ?? 0;
-  const viewerHandSize = players.find(
-    (player) => player.seatId === currentSeatId,
-  )?.hand.length;
+  const viewerHandSize = currentSeatId ? ownHand.length : undefined;
+  const faceUpHandFor = (seatId: string): string[] | undefined =>
+    seatId === tablePerspectiveSeatId
+      ? faceUpHandForSeat({
+          seatId,
+          viewerSeatId: currentSeatId,
+          isSpectator,
+          ownHand,
+          spectatorHands,
+        })
+      : undefined;
   const canDeclareOpen =
     gameMode === 'pro' &&
     gamePhase === 'play' &&
@@ -215,7 +232,7 @@ export const GameTable: React.FC<GameTableProps> = ({
     seatId: asSeatId(`com-${idx}`),
     name: 'COM',
     team: (idx % 2) as Player['team'],
-    hand: [],
+    handCount: 0,
     isCOM: true,
   });
 
@@ -339,6 +356,7 @@ export const GameTable: React.FC<GameTableProps> = ({
                 )
               }
               revealedHand={revealedHands[player_.seatId]}
+              faceUpHand={faceUpHandFor(player_.seatId)}
               completedFields={teamCompletedFields}
               completedFieldCount={completedFields.length}
               currentSeatId={tablePerspectiveSeatId || ''}

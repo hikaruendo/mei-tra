@@ -18,7 +18,6 @@ import { RoomPlayer } from '../types/room.types';
 import { IRoomService } from './interfaces/room-service.interface';
 import { RoomUpdateGatewayEffectsService } from './room-update-gateway-effects.service';
 import { asSeatId } from '../types/identity.types';
-import { maskHandForViewer } from '../adapters/player-adapters';
 import {
   toBlowStateContract,
   toBlowUpdatedPayload,
@@ -208,7 +207,10 @@ export class JoinRoomGatewayEffectsService {
         joinData.resumeGame.gameState.players,
         normalizedUser,
       );
-      const maskedGameStateForJoiner: GameStatePayload = {
+      const joinerHand = joinData.resumeGame.gameState.players.find(
+        (player) => player.seatId === resumeSelfSeatId,
+      )?.hand;
+      const gameStateForJoiner: GameStatePayload = {
         ...joinData.resumeGame.gameState,
         currentTurnSeatId:
           joinData.resumeGame.gameState.currentTurnSeatId ?? null,
@@ -224,9 +226,9 @@ export class JoinRoomGatewayEffectsService {
           joinData.resumeGame.gameState.players,
           {
             roomPlayers: room.players,
-            mapHand: (player) => maskHandForViewer(player, resumeSelfSeatId),
           },
         ),
+        ...(joinerHand ? { yourHand: [...joinerHand] } : {}),
         blowState: toBlowStateContract(joinData.resumeGame.gameState.blowState),
         youSeatId: resumeSelfSeatId,
         hostSeatId: asSeatId(room.hostSeatId),
@@ -245,7 +247,7 @@ export class JoinRoomGatewayEffectsService {
         scope: 'socket',
         socketId: clientId,
         event: 'game-state',
-        payload: maskedGameStateForJoiner,
+        payload: gameStateForJoiner,
       });
       events.push({
         scope: 'room',

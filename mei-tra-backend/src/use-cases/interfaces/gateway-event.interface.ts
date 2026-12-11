@@ -1,4 +1,4 @@
-export type GatewayEmitScope = 'room' | 'socket' | 'all';
+export type GatewayEmitScope = 'room' | 'socket' | 'user' | 'all';
 
 export interface GatewayEvent<
   TPayload = unknown,
@@ -8,6 +8,7 @@ export interface GatewayEvent<
   event: TEvent;
   roomId?: string;
   socketId?: string;
+  userId?: string;
   excludeSocketId?: string;
   payload?: TPayload;
   delayMs?: number;

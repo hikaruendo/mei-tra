@@ -58,7 +58,7 @@ export function fromRoomPlayerContract(
     userId: player.userId,
     isAuthenticated: player.isAuthenticated,
     team: player.team,
-    hand: [...player.hand],
+    handCount: player.handCount,
     isHost: player.isHost,
     isPasser: player.isPasser,
     isCOM: player.isCOM,

@@ -16,7 +16,7 @@ import { asSeatId } from '../../types/identity.types';
 import { Room } from '../../types/room.types';
 import { GameOverInstruction } from '../interfaces/complete-field.use-case.interface';
 import { GatewayEvent } from '../interfaces/gateway-event.interface';
-import { resolveTransportPlayers } from './player-resolution.helper';
+import { resolvePlayersWithOwnHands } from './player-resolution.helper';
 
 export interface RoundCompletion {
   events: GatewayEvent[];
@@ -379,10 +379,14 @@ export function buildNextRoundEvents(
     (player) => player.seatId === state.currentSeatId,
   );
   if (!nextBlowPlayer) throw new Error('Round starting seat is missing');
+  const { transportPlayers, ownHandEvents } = resolvePlayersWithOwnHands(
+    roomGameState,
+    roomId,
+    state.players,
+    { roomPlayers: room?.players },
+  );
   const newRoundPayload: NewRoundStartedPayload = {
-    players: resolveTransportPlayers(roomGameState, state.players, {
-      roomPlayers: room?.players,
-    }),
+    players: transportPlayers,
     currentTurnSeatId: asSeatId(nextBlowPlayer.seatId),
     gamePhase: 'blow',
     currentField: null,
@@ -415,6 +419,7 @@ export function buildNextRoundEvents(
       event: 'new-round-started',
       payload: newRoundPayload,
     },
+    ...ownHandEvents,
     {
       scope: 'room',
       roomId,

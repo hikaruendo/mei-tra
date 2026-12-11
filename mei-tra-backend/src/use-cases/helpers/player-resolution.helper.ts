@@ -9,6 +9,7 @@ import {
 import { toRoomContract } from '../../adapters/room-adapters';
 import { GatewayEvent } from '../interfaces/gateway-event.interface';
 import type { RoomSyncPayload } from '@contracts/room';
+import type { HandUpdatedPayload } from '@contracts/game';
 import type { SeatId } from '../../types/identity.types';
 
 type PlayerResolutionSource = {
@@ -45,26 +46,58 @@ export function resolveTransportPlayers(
   players: DomainPlayer[],
   options?: {
     roomPlayers?: RoomPlayer[];
-    mapHand?: (player: TransportPlayer) => string[];
   },
 ): TransportPlayer[] {
-  const transportPlayers =
-    typeof source.getTransportPlayers === 'function'
-      ? source.getTransportPlayers(players, options?.roomPlayers)
-      : toTransportPlayers(players, {
-          getConnectionState: (seatId) =>
-            source.getPlayerConnectionState?.(seatId),
-          roomPlayers: options?.roomPlayers,
-        });
+  return typeof source.getTransportPlayers === 'function'
+    ? source.getTransportPlayers(players, options?.roomPlayers)
+    : toTransportPlayers(players, {
+        getConnectionState: (seatId) =>
+          source.getPlayerConnectionState?.(seatId),
+        roomPlayers: options?.roomPlayers,
+      });
+}
 
-  if (!options?.mapHand) {
-    return transportPlayers;
-  }
-
-  return transportPlayers.map((player) => ({
-    ...player,
-    hand: options.mapHand!(player),
-  }));
+/**
+ * 部屋へ送る席の一覧と、席に座っている人それぞれへの自分の手札のイベントを一緒に作る。
+ * 手札のイベントは、作った時点で席に結びついている userId 宛てにする。COM の席と
+ * userId の無い席には作らない。seatIds を渡すと、その席の分だけ作る。
+ */
+export function resolvePlayersWithOwnHands(
+  source: TransportPlayerSource,
+  roomId: string,
+  players: DomainPlayer[],
+  options?: { roomPlayers?: RoomPlayer[]; seatIds?: SeatId[] },
+): {
+  transportPlayers: TransportPlayer[];
+  ownHandEvents: GatewayEvent<HandUpdatedPayload, 'hand-updated'>[];
+} {
+  const transportPlayers = resolveTransportPlayers(source, players, {
+    roomPlayers: options?.roomPlayers,
+  });
+  const handsBySeatId = new Map(
+    players.map((player) => [player.seatId, player.hand]),
+  );
+  const ownHandEvents = transportPlayers.flatMap((player) => {
+    const hand = handsBySeatId.get(player.seatId);
+    if (
+      player.isCOM ||
+      !player.userId ||
+      !hand ||
+      (options?.seatIds && !options.seatIds.includes(player.seatId))
+    ) {
+      return [];
+    }
+    return [
+      {
+        scope: 'user' as const,
+        userId: player.userId,
+        roomId,
+        event: 'hand-updated' as const,
+        payload: { roomId, seatId: player.seatId, hand: [...hand] },
+      },
+    ];
+  });
+  return { transportPlayers, ownHandEvents };
 }
 
 export function resolveRoomTransportPlayers(
@@ -72,7 +105,6 @@ export function resolveRoomTransportPlayers(
   room: Pick<Room, 'status' | 'players'>,
   options?: {
     statePlayers?: DomainPlayer[];
-    mapHand?: (player: TransportPlayer) => string[];
   },
 ): TransportPlayer[] {
   const fallbackPlayers = allowsRoomAction(room, 'edit-lobby')
@@ -85,18 +117,13 @@ export function resolveRoomTransportPlayers(
 
   return resolveTransportPlayers(source, fallbackPlayers, {
     roomPlayers: room.players,
-    mapHand: options?.mapHand,
   });
 }
 
-export function buildRoomSyncEvent(
-  source: TransportPlayerSource,
+function buildRoomSyncEvent(
   room: Room,
-  players: DomainPlayer[],
+  transportPlayers: TransportPlayer[],
 ): GatewayEvent {
-  const transportPlayers = resolveTransportPlayers(source, players, {
-    roomPlayers: room.players,
-  });
   const payload: RoomSyncPayload = {
     room: toRoomContract(room, { players: transportPlayers }),
     players: transportPlayers,
@@ -117,21 +144,25 @@ export function buildPlayerSyncEvents(
   options?: {
     room?: Room | null;
     roomPlayers?: RoomPlayer[];
+    /** false のときは手札が変わっていないので、hand-updated を作らない。 */
+    handsChanged?: boolean;
   },
 ): GatewayEvent[] {
-  if (options?.room) {
-    return [buildRoomSyncEvent(source, options.room, players)];
-  }
-
-  const transportPlayers = resolveTransportPlayers(source, players, {
-    roomPlayers: options?.roomPlayers,
-  });
-  return [
-    {
-      scope: 'room',
-      roomId,
-      event: 'update-players',
-      payload: transportPlayers,
-    },
-  ];
+  const { transportPlayers, ownHandEvents } = resolvePlayersWithOwnHands(
+    source,
+    roomId,
+    players,
+    { roomPlayers: options?.room?.players ?? options?.roomPlayers },
+  );
+  const publicEvent: GatewayEvent = options?.room
+    ? buildRoomSyncEvent(options.room, transportPlayers)
+    : {
+        scope: 'room',
+        roomId,
+        event: 'update-players',
+        payload: transportPlayers,
+      };
+  return options?.handsChanged === false
+    ? [publicEvent]
+    : [publicEvent, ...ownHandEvents];
 }

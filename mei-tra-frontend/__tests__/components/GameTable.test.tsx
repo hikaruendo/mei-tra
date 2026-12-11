@@ -63,14 +63,14 @@ const players: Player[] = [
     seatId: 'player-1',
     name: 'Player 1',
     team: 0,
-    hand: [],
+    handCount: 0,
   },
   {
     socketId: 'player-2',
     seatId: 'player-2',
     name: 'Player 2',
     team: 1,
-    hand: [],
+    handCount: 0,
   },
 ];
 
@@ -206,7 +206,7 @@ describe('GameTable broken hand action', () => {
           seatId: 'player-3',
           name: 'Player 3',
           team: 0,
-          hand: [],
+          handCount: 0,
           isPasser: true,
         },
         {
@@ -214,7 +214,7 @@ describe('GameTable broken hand action', () => {
           seatId: 'player-4',
           name: 'Player 4',
           team: 1,
-          hand: [],
+          handCount: 0,
         },
       ],
       blowDeclarations: [

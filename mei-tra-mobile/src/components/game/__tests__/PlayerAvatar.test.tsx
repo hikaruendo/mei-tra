@@ -22,7 +22,7 @@ const player = (overrides: Partial<MobilePlayer> = {}): MobilePlayer => ({
   userId: 'user-1',
   name: 'Player',
   team: 0,
-  hand: [],
+  handCount: 0,
   isAuthenticated: true,
   isCOM: false,
   ...overrides,

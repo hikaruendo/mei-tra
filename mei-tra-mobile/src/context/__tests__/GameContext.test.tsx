@@ -5,6 +5,7 @@ import type {
   PlayerContract,
 } from '@meitra/contracts/game';
 import { asSeatId } from '@meitra/contracts/ids';
+import { GAME_PROTOCOL_VERSION } from '@meitra/contracts/socket';
 import { PENDING_HAND_CARD_TIMEOUT_MS } from '@meitra/game-client/pending-hand-card';
 import type { RoomContract, RoomPlayerContract } from '@meitra/contracts/room';
 import React, { useEffect } from 'react';
@@ -145,7 +146,7 @@ const player = (overrides: Partial<PlayerContract> = {}): PlayerContract => ({
   userId: 'user-1',
   name: 'Player 1',
   team: 0,
-  hand: ['S-3', 'H-4'],
+  handCount: 2,
   isHost: true,
   isCOM: false,
   hasRequiredBroken: false,
@@ -187,8 +188,9 @@ const createGameState = (): GameStatePayload => ({
   roomId: 'room-1',
   players: [
     player(),
-    player({ seatId: asSeatId('player-2'), userId: 'user-2', team: 1, hand: [] }),
+    player({ seatId: asSeatId('player-2'), userId: 'user-2', team: 1, handCount: 0 }),
   ],
+  yourHand: ['S-3', 'H-4'],
   gamePhase: 'play',
   currentField: {
     cards: [],
@@ -477,6 +479,21 @@ describe('GameProvider realtime resync safety', () => {
     });
     expect(screen.latestGame.recoveryNotice).toBeNull();
 
+    await screen.unmount();
+  });
+
+  it('asks for an app update when the server refuses this protocol', async () => {
+    const screen = await renderProvider();
+
+    await act(async () => {
+      mockSocket.trigger(
+        'connect_error',
+        new Error('CLIENT_OUTDATED: アプリを最新版に更新してください / Please update the app'),
+      );
+      await flushPromises();
+    });
+
+    expect(screen.latestGame.error).toEqual({ key: 'game.clientOutdated' });
     await screen.unmount();
   });
 
@@ -890,6 +907,40 @@ describe('GameProvider realtime resync safety', () => {
       } finally { await screen.unmount(); }
     });
 
+    it('settles a pending card when hand-updated drops it', async () => {
+      const screen = await startAtOwnTurn();
+
+      await act(async () => {
+        screen.latestGame.selectNegri('H-4');
+        await flushPromises();
+      });
+      expect(screen.latestGame.pendingHandCard).toBe('H-4');
+
+      await act(async () => {
+        mockSocket.trigger('hand-updated', {
+          roomId: 'other-room',
+          seatId: asSeatId('player-1'),
+          hand: ['S-3'],
+        });
+        await flushPromises();
+      });
+      expect(screen.latestGame.game?.ownHand).toEqual(['S-3', 'H-4']);
+      expect(screen.latestGame.pendingHandCard).toBe('H-4');
+
+      await act(async () => {
+        mockSocket.trigger('hand-updated', {
+          roomId: 'room-1',
+          seatId: asSeatId('player-1'),
+          hand: ['S-3'],
+        });
+        await flushPromises();
+      });
+      expect(screen.latestGame.game?.ownHand).toEqual(['S-3']);
+      expect(screen.latestGame.pendingHandCard).toBeNull();
+
+      await screen.unmount();
+    });
+
     it('holds a played card until the server takes it out of the hand', async () => {
       const screen = await startAtOwnTurn();
 
@@ -916,8 +967,8 @@ describe('GameProvider realtime resync safety', () => {
           card: 'S-3',
           field: createGameState().currentField,
           players: [
-            player({ hand: ['H-4'] }),
-            player({ seatId: asSeatId('player-2'), userId: 'user-2', team: 1, hand: [] }),
+            player({ handCount: 1 }),
+            player({ seatId: asSeatId('player-2'), userId: 'user-2', team: 1, handCount: 0 }),
           ],
           nextSeatId: asSeatId('player-2'),
         });
@@ -1089,7 +1140,7 @@ describe('GameProvider realtime resync safety', () => {
         hostSeatId: asSeatId(role === 'host' ? 'player-1' : 'player-2'),
         teamScores: scores, roundSettlement: settlement,
         currentTurnSeatId: null, gameOver: null,
-        players: base.players.map((p) => ({ ...p, hand: [] })),
+        players: base.players.map((p) => ({ ...p, handCount: 0 })),
       };
       await act(async () => {
         mockSocket.trigger('connect'); mockSocket.trigger('game-state', waiting);
@@ -1116,7 +1167,8 @@ describe('GameProvider realtime resync safety', () => {
           ...waiting, gamePhase: 'blow', roundSettlement: null,
           teamScores: scores,
           currentTurnSeatId: asSeatId('player-2'),
-          players: base.players.map((p) => ({ ...p, hand: ['A♠', 'K♥'] })),
+          players: base.players.map((p) => ({ ...p, handCount: 2 })),
+          yourHand: ['A♠', 'K♥'],
         });
         await flushPromises();
       });
@@ -1137,7 +1189,10 @@ describe('GameProvider realtime resync safety', () => {
       const authorize = options?.auth;
       if (typeof authorize !== 'function') throw new Error('socket auth callback missing');
       const auth = await new Promise<object>((resolve) => authorize(resolve));
-      expect(auth).toMatchObject({ roomId: '' });
+      expect(auth).toMatchObject({
+        roomId: '',
+        clientProtocol: GAME_PROTOCOL_VERSION,
+      });
       await act(async () => { mockSocket.trigger('connect'); await flushPromises(); });
       expect(mockSocket.timeout().emit).toHaveBeenCalledWith('watch-room', { roomId: 'room-1' }, expect.any(Function));
       expect(mockSocket.emit.mock.calls.some(([event]) => event === 'sync-game-state')).toBe(false);
@@ -1353,7 +1408,7 @@ describe('GameProvider realtime resync safety', () => {
       userId: undefined,
       name: 'COM 2',
       team: 1,
-      hand: [],
+      handCount: 0,
       isCOM: true,
     });
 
@@ -1399,7 +1454,7 @@ describe('GameProvider realtime resync safety', () => {
       userId: 'user-2',
       name: 'Disconnected player',
       team: 1,
-      hand: [],
+      handCount: 0,
     });
 
     await act(async () => {
@@ -1438,7 +1493,7 @@ describe('GameProvider realtime resync safety', () => {
       userId: 'user-2',
       name: 'Before reconnect',
       team: 1,
-      hand: [],
+      handCount: 0,
     });
 
     await act(async () => {
@@ -1453,7 +1508,7 @@ describe('GameProvider realtime resync safety', () => {
       userId: 'user-2',
       name: 'After reconnect',
       team: 1,
-      hand: [],
+      handCount: 0,
       isAuthenticated: true,
     });
 

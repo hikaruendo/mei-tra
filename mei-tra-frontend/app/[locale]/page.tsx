@@ -98,6 +98,8 @@ export default function Home() {
     completedFields = [],
     revealedAgari = null,
     revealedHands = {},
+    ownHand,
+    spectatorHands,
     openDeclared = false,
     openResolved = false,
     gameActions,
@@ -276,6 +278,8 @@ export default function Home() {
                   openDeclared={openDeclared}
                   openResolved={openResolved}
                   revealedHands={revealedHands}
+                  ownHand={ownHand}
+                  spectatorHands={spectatorHands}
                   onLeave={handleLeaveRoom}
                   onReplaceWithCOM={replacePlayerWithCOM}
                   firstTurnReveal={firstTurnReveal}
