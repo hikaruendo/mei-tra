@@ -1,6 +1,7 @@
 import { Text } from '@/components/ui/Text';
 import {
   GAME_RESULT_REVEAL_MS,
+  getGameResultRevealTeam,
   type GameResultSnapshot,
 } from "@meitra/game-client/game-result";
 import { useEffect, useRef, useState } from "react";
@@ -57,6 +58,7 @@ export function GameResultExperience({
   const progress = useRef(new Animated.Value(0)).current;
   const winner = result.teams[0];
   const winnerName = getTeamDisplayName(winner.team, result.teamNames);
+  const revealName = getTeamDisplayName(getGameResultRevealTeam(result).team, result.teamNames);
 
   useEffect(() => {
     let mounted = true;
@@ -174,7 +176,7 @@ export function GameResultExperience({
               >
                 {headline}
               </Text>
-              <Text style={styles.revealTeam}>{winnerName}</Text>
+              <Text style={styles.revealTeam}>{revealName}</Text>
               <Text style={styles.skip}>{t("result.tapToSkip")}</Text>
             </Animated.View>
           </Pressable>
