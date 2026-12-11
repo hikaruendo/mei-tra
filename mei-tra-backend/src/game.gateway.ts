@@ -72,6 +72,10 @@ import { ConfirmRoundResultsUseCase } from './use-cases/confirm-round-results.us
 import { Room } from './types/room.types';
 import { toRoomContract, toRoomContracts } from './adapters/room-adapters';
 import {
+  maskHandsForViewer,
+  payloadCarriesHands,
+} from './adapters/hand-privacy';
+import {
   ComAutoPlayRecoveryHandlers,
   ComAutoPlayRecoveryService,
 } from './services/com-autoplay-recovery.service';
@@ -294,13 +298,22 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
         switch (event.scope) {
           case 'room':
             if (event.roomId) {
-              const roomEmitter = this.server.to(event.roomId);
-              if (event.excludeSocketId) {
-                roomEmitter
-                  .except(event.excludeSocketId)
-                  .emit(event.event, payload);
+              if (payloadCarriesHands(payload)) {
+                this.emitToRoomPerViewer(
+                  event.roomId,
+                  event.event,
+                  payload,
+                  event.excludeSocketId,
+                );
               } else {
-                roomEmitter.emit(event.event, payload);
+                const roomEmitter = this.server.to(event.roomId);
+                if (event.excludeSocketId) {
+                  roomEmitter
+                    .except(event.excludeSocketId)
+                    .emit(event.event, payload);
+                } else {
+                  roomEmitter.emit(event.event, payload);
+                }
               }
               if (
                 event.event === 'update-turn' &&
@@ -316,11 +329,14 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
             break;
           case 'socket':
             if (event.socketId) {
-              this.server.to(event.socketId).emit(event.event, payload);
+              this.emitToSocketForViewer(event.socketId, event.event, payload);
             }
             break;
           case 'all':
-            this.server.emit(event.event, payload);
+            this.server.emit(
+              event.event,
+              maskHandsForViewer(payload, undefined),
+            );
             break;
         }
       };
@@ -346,6 +362,38 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
         emit();
       }
     });
+  }
+
+  /**
+   * Sockets in a game room are its seated players. Each one gets its own copy
+   * so that only the viewer's hand carries card ids; the others are blanks.
+   */
+  private emitToRoomPerViewer(
+    roomId: string,
+    eventName: string,
+    payload: unknown,
+    excludeSocketId?: string,
+  ): void {
+    const socketIds = this.server.sockets.adapter.rooms.get(roomId);
+    for (const socketId of socketIds ?? []) {
+      if (socketId !== excludeSocketId) {
+        this.emitToSocketForViewer(socketId, eventName, payload);
+      }
+    }
+  }
+
+  private emitToSocketForViewer(
+    socketId: string,
+    eventName: string,
+    payload: unknown,
+  ): void {
+    const socket = this.server.sockets.sockets.get(socketId);
+    const viewerUserId = socket
+      ? this.getAuthenticatedUser(socket)?.id
+      : undefined;
+    this.server
+      .to(socketId)
+      .emit(eventName, maskHandsForViewer(payload, viewerUserId));
   }
 
   /**
@@ -981,12 +1029,15 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
         this.triggerComAutoPlayIfNeeded(data.roomId);
       }
 
+      const { room: joinedRoom } =
+        await this.roomUpdateGatewayEffectsService.buildRoomView(
+          joinEffects.room,
+        );
       return {
         success: true,
-        room: (
-          await this.roomUpdateGatewayEffectsService.buildRoomView(
-            joinEffects.room,
-          )
+        room: maskHandsForViewer(
+          { room: joinedRoom },
+          this.getAuthenticatedUser(client)?.id,
         ).room,
       };
     } catch (error) {
