@@ -769,9 +769,6 @@ export class GameGateway
         await this.authService.getUserFromSocketToken(supabaseToken);
       if (authenticatedUser) {
         this.setAuthenticatedUser(client, authenticatedUser);
-        client.emit('room-options', {
-          comStrengths: availableComStrengths(),
-        } satisfies RoomOptionsPayload);
       } else {
         console.warn('[Auth] Invalid authentication token');
         client.emit('error', { message: 'Invalid authentication token' });
@@ -1146,6 +1143,9 @@ export class GameGateway
 
   @SubscribeMessage('list-rooms')
   async handleListRooms(client: Socket) {
+    client.emit('room-options', {
+      comStrengths: availableComStrengths(),
+    } satisfies RoomOptionsPayload);
     try {
       const rooms = await this.roomService.listRooms();
       this.emitRoomsListToSocket(client, rooms);

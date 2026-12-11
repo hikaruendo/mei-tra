@@ -61,7 +61,7 @@ export interface CreateRoomPayload {
   comStrength?: ComStrength;
 }
 
-/** Sent on connect: the COM strengths a new room can be created with. */
+/** Sent with each room list: the COM strengths a new room can be created with. */
 export interface RoomOptionsPayload {
   comStrengths: ComStrength[];
 }
