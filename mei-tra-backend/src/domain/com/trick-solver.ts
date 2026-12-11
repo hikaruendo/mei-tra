@@ -142,6 +142,9 @@ export function solveTricks(
       fieldCards[0] === toIndex('JOKER')
         ? SUITS.indexOf(position.field.baseSuit ?? '')
         : t.slot[fieldCards[0]];
+    if (fieldBase < 0) {
+      throw new Error('A Joker-led field needs its base suit before solving');
+    }
   }
 
   const table = new Map<string, number>();
@@ -178,9 +181,13 @@ export function solveTricks(
     for (const s of allowed) {
       const mine = masks[at + s];
       if (mine === 0) continue;
+      // Cards on the field count too: A and Q are not equal over a played K.
       let others = 0;
       for (let other = 0; other < seatCount; other++) {
         if (other !== seat) others |= masks[other * 5 + s];
+      }
+      for (const card of fieldCards) {
+        if (t.slot[card] === s) others |= 1 << t.bit[card];
       }
       let previousMine = false;
       for (let b = 15; b >= 0; b--) {

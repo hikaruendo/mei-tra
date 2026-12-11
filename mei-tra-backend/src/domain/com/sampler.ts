@@ -158,6 +158,15 @@ export function inferConstraints(
       { voidSuits: new Set<string>(), noJoker: false },
     ]),
   );
+  // Pro mode accepts illegal plays (reported later as chombo), so a missed
+  // follow there proves nothing.
+  if (observation.mode === 'pro') return constraints;
+  // A declarer who has not set the negri aside holds one card more than the
+  // count below assumes, so the two-card Joker rule cannot be read for it.
+  const negriPendingSeat =
+    observation.phase === 'play' && observation.negriSeatId === null
+      ? (observation.highestDeclaration?.seatId ?? null)
+      : null;
 
   const plays: Array<{ seatId: SeatId; card: string; baseSuit: string }> = [];
   const fields = [
@@ -207,7 +216,9 @@ export function inferConstraints(
     const constraint = constraints.get(play.seatId);
     if (!constraint || play.card === 'JOKER') continue;
 
-    if (cardsHeld === 2) constraint.noJoker = true;
+    if (cardsHeld === 2 && play.seatId !== negriPendingSeat) {
+      constraint.noJoker = true;
+    }
     if (!play.baseSuit) continue;
     if (
       cardService.getCardSuit(play.card, trump, play.baseSuit) === play.baseSuit
