@@ -1,9 +1,6 @@
 -- requires: game-match-cutover
--- 学習同意を対局に参加した時点の設定で決める（ADR-0006）。20261211120000 の決定を入れ直す。
--- 20261211120000 の関数は security invoker のまま auth.users を読み、バックエンドの service_role で
--- ゲーム開始が失敗した（20261211130000 で取り消した）。この版では auth.users を読むのを
--- security definer の meitra_private.is_anonymous_user だけにし、ほかの関数はそれを呼ぶ。
--- 対局モデルの切替SQLを適用したDBだけが対象。切替前のDBでは何もしない。何度適用しても同じ結果になる。
+-- 学習同意を対局に参加した時点の設定で決める（ADR-0006）。auth.users は is_anonymous_user だけが読む。
+-- 切替前のDBでは何もしない。何度適用しても同じ結果になる。
 do $migration$
 begin
  if to_regclass('public.game_match_participants') is null then
@@ -14,6 +11,15 @@ begin
  alter table public.game_match_participants add column if not exists learning_consent boolean;
  comment on column public.game_match_participants.learning_consent is
   '人間の参加行を作った時点の学習同意。対局中にOFFにするとfalseになり、その後ONにしても戻らない。COMの行はNULL。';
+
+ execute $sql$
+create or replace function meitra_private.game_learning_enabled(p_preferences jsonb) returns boolean
+language sql immutable set search_path='' as $$
+ select coalesce((p_preferences->>'gameLogLearningEnabled')::boolean,true);
+$$;
+$sql$;
+ revoke all on function meitra_private.game_learning_enabled(jsonb) from public,anon,authenticated;
+ grant execute on function meitra_private.game_learning_enabled(jsonb) to service_role;
 
  -- 関数の持ち主（postgres）の権限で auth.users を読む。返すのは匿名ログインかどうかだけ。
  execute $sql$
@@ -40,7 +46,7 @@ begin
    consent:=null;
    if not rp.is_com then
     -- 同じ対局へ戻った人は、最初に参加した時点の同意を引き継ぐ。途中でONにしても対象にしない。
-    select coalesce((u.preferences->>'gameLogLearningEnabled')::boolean,true)
+    select meitra_private.game_learning_enabled(u.preferences)
      and coalesce((select bool_and(p.learning_consent) from public.game_match_participants p
       where p.match_id=p_match and p.user_id=rp.user_id and p.controller_type='human'),true)
     into consent from public.user_profiles u where u.id=rp.user_id;
@@ -58,17 +64,17 @@ $sql$;
  execute $sql$
 create or replace function meitra_private.game_learning_changed() returns trigger
 language plpgsql security invoker set search_path='' as $$
-declare changed boolean:=coalesce((new.preferences->>'gameLogLearningEnabled')::boolean,true) is distinct from coalesce((old.preferences->>'gameLogLearningEnabled')::boolean,true);
+declare changed boolean:=meitra_private.game_learning_enabled(new.preferences) is distinct from meitra_private.game_learning_enabled(old.preferences);
 begin
  -- This timestamp is server-owned; callers cannot backdate eligibility.
  new.preferences:=coalesce(new.preferences,'{}')-'gameLogLearningEnabledSince';
- if changed and coalesce((new.preferences->>'gameLogLearningEnabled')::boolean,true) then
+ if changed and meitra_private.game_learning_enabled(new.preferences) then
   new.preferences:=new.preferences||jsonb_build_object('gameLogLearningEnabledSince',clock_timestamp());
  elsif old.preferences ? 'gameLogLearningEnabledSince' then
   new.preferences:=new.preferences||jsonb_build_object('gameLogLearningEnabledSince',old.preferences->'gameLogLearningEnabledSince');
  end if;
  -- OFFにしたら進行中の対局だけを外す。ONの間に終わった対局と、学習済みのデータはそのまま残す。
- if changed and (new.preferences->>'gameLogLearningEnabled')::boolean=false then
+ if changed and not meitra_private.game_learning_enabled(new.preferences) then
   update public.game_match_participants p set learning_consent=false
   from public.game_matches m
   where m.id=p.match_id and m.status='in_progress' and p.user_id=new.id and p.controller_type='human'
@@ -86,7 +92,7 @@ language sql stable security invoker set search_path='' as $$
  where p.match_id=p_match_id and p.controller_type='human' and (p.user_id is null or u.id is null or u.account_deletion_started_at is not null
  or meitra_private.is_anonymous_user(p.user_id)
  or p.learning_consent is false
- or (p.learning_consent is null and (coalesce((u.preferences->>'gameLogLearningEnabled')::boolean,true)=false
+ or (p.learning_consent is null and (not meitra_private.game_learning_enabled(u.preferences)
   or coalesce((u.preferences->>'gameLogLearningEnabledSince')::timestamptz,'-infinity')>m.started_at))));
 $$;
 $sql$;

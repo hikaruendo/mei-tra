@@ -24,8 +24,6 @@ select public.reserve_room_membership('9a000003-0000-4000-8000-000000000001','2b
 select public.create_room_with_host_seat_atomic('4b000001-0000-4000-8000-000000000001','service role pro','2b000001-0000-4000-8000-000000000001','9a000003-0000-4000-8000-000000000001','solo','{"pointsToWin":7,"gameMode":"pro"}',7,'3b000001-0000-4000-8000-000000000001');
 insert into public.room_players(id,room_id,user_id,name,team,is_com,seat_index)
 select gen_random_uuid(),'4b000001-0000-4000-8000-000000000001',null,'COM',i%2,true,i from generate_series(1,3) i;
--- ほかの spec が残した保存待ちの対局を外し、部屋Aの対局だけを保存の対象にする。
-update public.game_matches set archive_operation=null,lease_until=null;
 
 set local role service_role;
 select public.atomic_update_game_state('4a000001-0000-4000-8000-000000000001','{"playerStates":{},"deck":[],"agari":"A♠"}',
@@ -38,9 +36,17 @@ do $$begin
  assert (select learning_consent is false from public.game_match_participants where match_id='5a000001-0000-4000-8000-000000000001' and user_id='9a000002-0000-4000-8000-000000000001'),'service_role start gave an anonymous guest consent';
 end $$;
 -- 保存のワーカーが、リース中の対局の記録を読める。
-create temporary table svc_job as select public.claim_game_archive() job;
+-- 部屋Aの対局を引き当てるまで引く。ほかの spec が残した対局はリース中になるだけで、最後に rollback する。
+create temporary table svc_job(job jsonb);
+do $$declare j jsonb;begin
+ loop
+  j:=public.claim_game_archive();
+  assert j is not null,'service_role never claimed the match';
+  exit when (j->>'id')::uuid='5a000001-0000-4000-8000-000000000001';
+ end loop;
+ insert into svc_job values(j);
+end $$;
 do $$declare payload jsonb;begin
- assert (select (job->>'id')::uuid='5a000001-0000-4000-8000-000000000001' from svc_job),'service_role did not claim the match';
  payload:=public.read_game_archive_payload('5a000001-0000-4000-8000-000000000001',(select (job->>'archive_revision')::bigint from svc_job));
  assert (payload#>>'{match,points_to_win}')::int=5,'payload lost points to win';
  assert exists(select 1 from jsonb_array_elements(payload->'participants') p where p->>'user_id'='9a000001-0000-4000-8000-000000000001'),'payload lost participant user ids';
