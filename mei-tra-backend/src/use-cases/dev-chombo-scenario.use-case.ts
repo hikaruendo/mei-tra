@@ -15,8 +15,7 @@ import {
 } from '../adapters/game-contract-adapters';
 import {
   resolvePlayerByActorId,
-  buildOwnHandEvents,
-  resolveTransportPlayers,
+  resolvePlayersWithOwnHands,
 } from './helpers/player-resolution.helper';
 import { buildDevChomboScenario } from './helpers/dev-chombo-scenarios';
 import type { GatewayEvent } from './interfaces/gateway-event.interface';
@@ -141,8 +140,9 @@ export class DevChomboScenarioUseCase implements IDevChomboScenarioUseCase {
     roomGameState.transitionPhase('play');
     await roomGameState.saveState();
 
-    const transportPlayers = resolveTransportPlayers(
+    const { transportPlayers, ownHandEvents } = resolvePlayersWithOwnHands(
       roomGameState,
+      roomId,
       state.players,
       { roomPlayers: room.players },
     );
@@ -170,7 +170,7 @@ export class DevChomboScenarioUseCase implements IDevChomboScenarioUseCase {
         event: 'new-round-started',
         payload: newRoundPayload,
       },
-      ...buildOwnHandEvents(roomId, state.players, transportPlayers),
+      ...ownHandEvents,
     ];
 
     const agariSocketId = roomGameState.findSessionUserBySeatId(

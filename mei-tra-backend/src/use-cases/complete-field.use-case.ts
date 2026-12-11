@@ -147,9 +147,8 @@ export class CompleteFieldUseCase implements ICompleteFieldUseCase {
       });
 
       const room = await this.roomService.getRoom(roomId);
-      if (room?.settings.gameMode === 'pro') {
-        this.setAsideUnplacedNegri(state);
-      }
+      const negriSetAside =
+        room?.settings.gameMode === 'pro' && this.setAsideUnplacedNegri(state);
 
       const allHandsEmpty = state.players.every(
         (player) => player.hand.length === 0,
@@ -183,6 +182,7 @@ export class CompleteFieldUseCase implements ICompleteFieldUseCase {
         },
         ...buildPlayerSyncEvents(roomGameState, roomId, state.players, {
           room,
+          handsChanged: negriSetAside,
         }),
       ];
 
@@ -241,11 +241,12 @@ export class CompleteFieldUseCase implements ICompleteFieldUseCase {
   // Pro mode lets the declaration winner play on without placing the Negri.
   // When the last field empties every other hand, the one card they still
   // hold is that Negri, so it is set aside here and the round can end.
-  private setAsideUnplacedNegri(state: GameState) {
+  /** ネグリを置かないまま最後の札だけ残った宣言者の手札から、その札をネグリに移す。移したら true。 */
+  private setAsideUnplacedNegri(state: GameState): boolean {
     const playState = state.playState;
     const declarerSeatId = state.blowState.currentHighestDeclaration?.seatId;
     if (!playState || playState.negriCard || !declarerSeatId) {
-      return;
+      return false;
     }
 
     const declarer = state.players.find(
@@ -257,12 +258,13 @@ export class CompleteFieldUseCase implements ICompleteFieldUseCase {
         (player) => player === declarer || player.hand.length === 0,
       );
     if (!declarer || !onlyTheNegriIsLeft) {
-      return;
+      return false;
     }
 
     playState.negriCard = declarer.hand[0];
     playState.negriSeatId = asSeatId(declarer.seatId);
     declarer.hand = [];
+    return true;
   }
 
   private isSameField(left: Field, right: Field): boolean {

@@ -44,8 +44,7 @@ type SocketAuth = {
   [GAME_PROTOCOL_AUTH_KEY]: typeof GAME_PROTOCOL_VERSION;
 };
 
-// Read on every connect and reconnect, so a server restart puts the socket
-// back in the room stored when the player joined it.
+// 接続と再接続のたびに読むので、サーバーが再起動しても、参加したときに保存した部屋へソケットが戻る。
 async function buildSocketAuth(cb: (data: SocketAuth) => void): Promise<void> {
   const currentRoomId = sessionStorage.getItem('roomId') || '';
   if (authTokenProvider) {

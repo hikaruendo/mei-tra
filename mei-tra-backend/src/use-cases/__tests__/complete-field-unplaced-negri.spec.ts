@@ -109,6 +109,56 @@ function reportForgottenNegri(fixture: Awaited<ReturnType<typeof createGame>>) {
   });
 }
 
+describe('Completing a field that changes no hand', () => {
+  it('syncs the room without sending anyone their hand again', async () => {
+    const fixture = await createGame(
+      ['5♠', '6♠'],
+      [
+        seat('left', 1, ['7♠', '7♥']),
+        seat('partner', 0, ['8♠', '8♥']),
+        seat('right', 1, ['9♠', '9♥']),
+      ],
+    );
+    Object.assign(fixture.room, {
+      id: 'room-1',
+      players: [],
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      lastActivityAt: new Date(),
+    });
+    const state = fixture.game.getState();
+    state.playState!.currentField = {
+      cards: [],
+      playedBySeatIds: [],
+      baseCard: '',
+      dealerSeatId: winner,
+      isComplete: false,
+    };
+
+    let trigger: CompleteFieldTrigger | undefined;
+    for (const [actorId, card] of [
+      ['winner', '5♠'],
+      ['left', '7♠'],
+      ['partner', '8♠'],
+      ['right', '9♠'],
+    ]) {
+      const played = await fixture.play.execute({
+        roomId: 'room-1',
+        actorId,
+        card,
+      });
+      trigger = played.completeFieldTrigger ?? trigger;
+    }
+
+    const result = await completeLastField(fixture, trigger!);
+
+    expect(result.success).toBe(true);
+    expect(result.events?.map((event) => event.event)).not.toContain(
+      'hand-updated',
+    );
+  });
+});
+
 describe('Pro round end with a Negri the winner never placed', () => {
   it('ends the round when the last field leaves only the unplaced Negri', async () => {
     const { fixture, trigger } = await playLastFieldWithoutNegri();

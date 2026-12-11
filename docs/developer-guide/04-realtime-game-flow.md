@@ -82,7 +82,7 @@ UseCase は「何が起きたか」を決めます。EffectsService は、その
 
 `app/socket.ts` の handshake では、token に加えて `sessionStorage.roomId` も送ります。ここが重要です。room に参加した状態で backend が再起動しても、再接続時に roomId を渡せれば backend 側で room socket に戻しやすくなります。
 
-handshake には `clientProtocol`（`contracts/socket.ts` の `GAME_PROTOCOL_VERSION`）も入れます。backend は名前空間 `/` の middleware でこの値を確かめ、一致しない接続を `CLIENT_OUTDATED` で断ります。手札の送り方を変えたときのように、古いクライアントが新しい通信で正しく動かない変更をするときは、この版を上げます。Web は断られると1分に1回まで再読み込みし、モバイルは「アプリを最新版に更新してください」を表示します。
+handshake には `clientProtocol`（`contracts/socket.ts` の `GAME_PROTOCOL_VERSION`）も入れます。backend は名前空間 `/` の middleware でこの値を確かめ、一致しない接続を `CLIENT_OUTDATED` で断ります。手札の送り方を変えたときのように、古いクライアントが新しい通信で正しく動かない変更をするときは、この版を上げます。Web は断られると1分に1回まで再読み込みし、モバイルは「アプリを最新版に更新してください」を表示します。backend の環境変数 `OUTDATED_CLIENT_REJECTION_ENABLED=false` で、この確認を止めて全部の接続を受け付けられます。止めても古いクライアントには自分の手札が届かないので、新しいクライアントが誤って断られているときにだけ使います。
 
 ### 2.2 backend 側の接続処理
 

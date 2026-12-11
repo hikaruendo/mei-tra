@@ -10,6 +10,7 @@ import {
 import { Inject, Logger, Optional } from '@nestjs/common';
 import { Server, Socket } from 'socket.io';
 import type {
+  HandUpdatedPayload,
   PlayCardPayload,
   RequestAgariPayload,
   RevealAgariPayload,
@@ -88,7 +89,6 @@ import type { SeatId } from './types/identity.types';
 
 const DISCONNECT_TO_COM_TIMEOUT_MS = 2 * 60 * 1000;
 
-/** その userId で認証した接続が入る Socket.IO ルーム。本人の手札はここへ送る。 */
 export const userRoomName = (userId: string): string => `user:${userId}`;
 
 @WebSocketGateway({
@@ -274,6 +274,10 @@ export class GameGateway
       return false;
     }
 
+    const refusedUserId = this.getAuthenticatedUser(client)?.id;
+    if (refusedUserId) {
+      void client.leave(userRoomName(refusedUserId));
+    }
     const errorMessage = gate.errorMessage ?? 'Authentication required';
     client.emit('error-message', errorMessage);
     client.emit('auth-error', errorMessage);
@@ -319,7 +323,6 @@ export class GameGateway
         event.roomId &&
         (event.event === 'game-started' || event.event === 'game-over')
       ) {
-        // 前の対局で遅らせたイベントは、部屋向けも本人の手札向けも捨てる。
         for (const timer of this.delayedRoomEvents.get(event.roomId) ?? []) {
           clearTimeout(timer);
         }
@@ -398,6 +401,10 @@ export class GameGateway
    * client's turn back and point the ack monitor at the wrong player, so the
    * event is dropped — the action that advanced the turn already emitted the
    * fresh one.
+   *
+   * A delayed `hand-updated` is addressed to the user who held the seat at
+   * build time. If the seat changed hands in the meantime (COM takeover,
+   * removal), the former owner must not get the hand, so it is dropped.
    */
   private async emitUnlessStale(
     event: GatewayEvent,
@@ -419,6 +426,28 @@ export class GameGateway
         }
       } catch {
         // Room is gone; nothing to emit to.
+        return;
+      }
+    }
+
+    if (
+      event.event === 'hand-updated' &&
+      event.scope === 'user' &&
+      event.roomId
+    ) {
+      try {
+        const { seatId } = event.payload as HandUpdatedPayload;
+        const roomGameState = await this.roomService.getRoomGameState(
+          event.roomId,
+        );
+        const room = await this.roomService.getRoom(event.roomId);
+        const owner = roomGameState
+          .getTransportPlayers(undefined, room?.players)
+          .find((player) => player.seatId === seatId);
+        if (!owner || owner.isCOM || owner.userId !== event.userId) {
+          return;
+        }
+      } catch {
         return;
       }
     }

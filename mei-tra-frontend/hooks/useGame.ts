@@ -361,7 +361,6 @@ export const useGame = () => {
   const [negriCard, setNegriCard] = useState<string | null>(null);
   const [negriSeatId, setNegriSeatId] = useState<string | null>(null);
   const [revealedHands, setRevealedHands] = useState<Partial<Record<string, string[]>>>({});
-  // 手札の中身はこの2つだけが持つ。players[].handCount は枚数だけ。
   const [ownHand, setOwnHand] = useState<string[]>([]);
   const [spectatorHands, setSpectatorHands] = useState<Partial<Record<string, string[]>>>({});
 
@@ -1334,7 +1333,7 @@ export const useGame = () => {
         setIdleSeatIds((prev) => prev.filter((id) => id !== seatId));
       },
       'hand-updated': (payload: HandUpdatedPayload) => {
-        if (currentRoomId && payload.roomId !== currentRoomId) {
+        if (payload.roomId !== currentRoomId) {
           return;
         }
         applyGameServerEvent({ type: 'hand-updated', payload });

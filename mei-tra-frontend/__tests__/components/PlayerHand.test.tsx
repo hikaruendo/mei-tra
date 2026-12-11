@@ -135,7 +135,7 @@ const buildPlayerHand = ({
 }: PlayerHandOverrides = {}) => (
   <PlayerHand
     player={{ ...testPlayer, handCount: testPlayer.hand.length }}
-    hand={testPlayer.hand}
+    faceUpHand={testPlayer.hand}
     isCurrentTurn={false}
     negriCard={null}
     gamePhase="play"

@@ -9,7 +9,7 @@ import { DomainPlayer } from '../types/game.types';
 import type { SeatId } from '../types/identity.types';
 import { IRoomService } from './interfaces/room-service.interface';
 import { RoomUpdateGatewayEffectsService } from './room-update-gateway-effects.service';
-import { buildOwnHandEvents } from '../use-cases/helpers/player-resolution.helper';
+import { resolvePlayersWithOwnHands } from '../use-cases/helpers/player-resolution.helper';
 
 interface BuildStartGameEventsParams {
   roomId: string;
@@ -38,9 +38,11 @@ export class StartGameGatewayEffectsService {
   }: BuildStartGameEventsParams): Promise<GatewayEvent[]> {
     const room = await this.roomService.getRoom(roomId);
     const roomGameState = await this.roomService.getRoomGameState(roomId);
-    const transportPlayers = roomGameState.getTransportPlayers(
+    const { transportPlayers, ownHandEvents } = resolvePlayersWithOwnHands(
+      roomGameState,
+      roomId,
       players,
-      room?.players,
+      { roomPlayers: room?.players },
     );
 
     const gameStartedPayload: GameStartedPayload = {
@@ -75,7 +77,7 @@ export class StartGameGatewayEffectsService {
         payload: gameStartedPayload,
       },
       // game-started でクライアントは前の対局の状態を捨てるので、配った手札はその後に送る。
-      ...buildOwnHandEvents(roomId, players, transportPlayers),
+      ...ownHandEvents,
       {
         scope: 'room',
         roomId,

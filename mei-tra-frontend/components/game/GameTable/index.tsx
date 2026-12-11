@@ -21,6 +21,10 @@ import { asSeatId } from '@contracts/ids';
 import type { DealAnimationCue } from '@meitra/game-client/deal-animation';
 import type { RoundSettlement } from '@contracts/game';
 import type { GameMode } from '@contracts/room';
+import {
+  EMPTY_HAND,
+  faceUpHandForSeat,
+} from '@meitra/game-client/face-up-hand';
 
 interface GameTableProps {
   whoseTurn: string | null;
@@ -74,7 +78,6 @@ interface GameTableProps {
 
 
 const noop = () => {};
-const EMPTY_HAND: string[] = [];
 const EMPTY_SPECTATOR_HANDS: Partial<Record<string, string[]>> = {};
 
 export const GameTable: React.FC<GameTableProps> = ({
@@ -139,11 +142,16 @@ export const GameTable: React.FC<GameTableProps> = ({
     (player) => player.seatId === tablePerspectiveSeatId,
   )?.team ?? 0;
   const viewerHandSize = currentSeatId ? ownHand.length : undefined;
-  const faceUpHandFor = (seatId: string): string[] | undefined => {
-    if (seatId !== tablePerspectiveSeatId) return undefined;
-    if (isSpectator) return spectatorHands[seatId];
-    return seatId === currentSeatId ? ownHand : undefined;
-  };
+  const faceUpHandFor = (seatId: string): string[] | undefined =>
+    seatId === tablePerspectiveSeatId
+      ? faceUpHandForSeat({
+          seatId,
+          viewerSeatId: currentSeatId,
+          isSpectator,
+          ownHand,
+          spectatorHands,
+        })
+      : undefined;
   const canDeclareOpen =
     gameMode === 'pro' &&
     gamePhase === 'play' &&
@@ -348,7 +356,7 @@ export const GameTable: React.FC<GameTableProps> = ({
                 )
               }
               revealedHand={revealedHands[player_.seatId]}
-              hand={faceUpHandFor(player_.seatId)}
+              faceUpHand={faceUpHandFor(player_.seatId)}
               completedFields={teamCompletedFields}
               completedFieldCount={completedFields.length}
               currentSeatId={tablePerspectiveSeatId || ''}
