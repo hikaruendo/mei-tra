@@ -2,7 +2,7 @@
 
 COMの学習に使いやすいように、対局ログの形式と学習同意の扱いを変える。[ADR-0005](0005-game-log-storage-boundaries.md)のうち、学習の対象と利用可否の照合に関わる2行をこのADRで置き換える。保存先・保持期間・削除の流れはADR-0005のまま変えない。実装と運用手順は[対局記録と非公開ログのS3保存](../architecture/game-log-archive.md)を正とする。
 
-> 2026-12-11: 学習同意をDBで決める部分を取り消した。参加時点の学習同意を書き込む処理と、ゲストを外す処理は、`service_role`で`auth.users`を読むためゲームを開始できなくした。`20261211130000_revert_learning_consent_at_match_join.sql`で、関連するDBの関数を対局モデル切替SQLの定義に戻している。そのため今の学習の対象は、切替SQLの決め方（その時点の学習設定と、ONにした時刻）による。ゲストも外していない。`learning_consent`列は残しているが、どの関数も読み書きしない。`lastAction`とS3の`schema_version: 2`はこのADRのままだが、`read_game_archive_payload`も戻したので、参加者のユーザーIDと勝利点数はnullで出る。
+> 2026-12-11: 最初に入れたDBの関数は、ゲストかどうかを見るために`security invoker`のまま`auth.users`を読んでいた。バックエンドは`service_role`で動き、`service_role`は`auth.users`を読めないので、ゲームを開始できなくなった。いったん`20261211130000_revert_learning_consent_at_match_join.sql`で戻し、`20261211140000_learning_consent_without_auth_read.sql`で入れ直した。今は`auth.users`を読むのを`security definer`の`meitra_private.is_anonymous_user`だけにし、ほかの関数はそれを呼ぶ。DBのテスト（`scripts/game-match-service-role-start.spec.sql`）は、開始と学習用のRPCを`service_role`で呼ぶ。
 
 ## 決めたこと
 
