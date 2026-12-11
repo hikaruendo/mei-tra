@@ -1121,7 +1121,7 @@
     "avatarGuestBlocked": "Setting an avatar requires a registered account.",
     "statsExplanation": "Completed matches, including COM games, are combined across both modes. A win is counted when your team wins at match end. Win rate = wins ÷ matches × 100. Total score is the sum of your team’s final score in each match.",
     "gameLogLearning": "Provide game data for COM training",
-    "gameLogLearningHint": "Game logs are stored privately and used to train the COM. They exclude names and email addresses. This setting is on by default. Matches you join while it is off, and matches in progress when you turn it off, are not used for training. Matches that finished while it was on stay in training even if you turn it off later.",
+    "gameLogLearningHint": "Game logs are stored privately and used to train the COM. They exclude names and email addresses. This setting is on by default. Matches you join while it is off, and matches in progress when you turn it off, are not used for training.",
     "defaultVictoryPoints": "Default victory points",
     "defaultVictoryPointsHint": "Used for new rooms. Choose a whole number from 1 to 999.",
     "invalidVictoryPoints": "Enter a whole number from 1 to 999 for victory points."

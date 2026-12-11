@@ -1,6 +1,6 @@
 {
   "title": "Provide game data for COM training",
-  "hint": "Game logs are stored privately and used to train the COM. They exclude names and email addresses. This setting is on by default. Matches you join while it is off, and matches in progress when you turn it off, are not used for training. Matches that finished while it was on stay in training even if you turn it off later.",
+  "hint": "Game logs are stored privately and used to train the COM. They exclude names and email addresses. This setting is on by default. Matches you join while it is off, and matches in progress when you turn it off, are not used for training.",
   "notice": "Game logs are stored privately and used to train the COM. They exclude names and email addresses. Data sharing is on by default. You can change it in settings.",
   "settings": "View settings",
   "dismiss": "Dismiss",
