@@ -1,0 +1,247 @@
+import type { BlowService } from '../../services/blow.service';
+import type { CardService } from '../../services/card.service';
+import type { ChomboService } from '../../services/chombo.service';
+import type { IComStrategyService } from '../../services/interfaces/com-strategy-service.interface';
+import type { PlayService } from '../../services/play.service';
+import type { ScoreService } from '../../services/score.service';
+import type {
+  BlowDeclaration,
+  DomainPlayer,
+  GameState,
+  Team,
+} from '../../types/game.types';
+import { asSeatId } from '../../types/identity.types';
+
+export interface SimulatorServices {
+  cardService: CardService;
+  playService: PlayService;
+  blowService: BlowService;
+  scoreService: ScoreService;
+  chomboService: ChomboService;
+}
+
+export type RoundOutcome =
+  | { kind: 'redeal'; reason: 'all-passed' | 'four-jacks' }
+  | {
+      kind: 'played';
+      declaration: BlowDeclaration;
+      declaringTeam: Team;
+      fieldsWon: Record<Team, number>;
+      points: Record<Team, number>;
+    };
+
+export interface DecisionTiming {
+  seatIndex: number;
+  kind: 'blow' | 'negri' | 'play' | 'base-suit';
+  ms: number;
+}
+
+const SEAT_IDS = ['seat-0', 'seat-1', 'seat-2', 'seat-3'].map(asSeatId);
+
+/**
+ * Plays one round of normal mode with the same rule services the server uses,
+ * without rooms, sockets or storage. Seats 0 and 2 are team 0. The COM in each
+ * seat gets the full GameState, as the server gives it today.
+ */
+export function simulateRound(
+  deck: readonly string[],
+  firstBlowerIndex: number,
+  policies: readonly IComStrategyService[],
+  services: SimulatorServices,
+  timings: DecisionTiming[] = [],
+): RoundOutcome {
+  const { cardService, playService, blowService, scoreService, chomboService } =
+    services;
+  const players: DomainPlayer[] = SEAT_IDS.map((seatId, index) => ({
+    seatId,
+    name: `seat ${index}`,
+    team: (index % 2) as Team,
+    hand: [],
+    isPasser: false,
+    isCOM: true,
+  }));
+  for (let i = 0; i < 10; i++) {
+    players.forEach((player, j) => player.hand.push(deck[i * 4 + j]));
+  }
+  for (const player of players) {
+    player.hand.sort((a, b) => cardService.compareCards(a, b));
+    chomboService.checkForBrokenHand(player);
+    chomboService.checkForRequiredBrokenHand(player);
+  }
+  if (players.some((player) => player.hasRequiredBroken)) {
+    return { kind: 'redeal', reason: 'four-jacks' };
+  }
+
+  const state: GameState = {
+    players,
+    currentSeatId: players[firstBlowerIndex].seatId,
+    gamePhase: 'blow',
+    deck: [...deck],
+    agari: deck[40],
+    teamScores: { 0: { play: 0, total: 0 }, 1: { play: 0, total: 0 } },
+    teamScoreRecords: { 0: [], 1: [] },
+    blowState: {
+      currentTrump: null,
+      currentHighestDeclaration: null,
+      declarations: [],
+      actionHistory: [],
+      isRoundCancelled: false,
+      currentBlowIndex: firstBlowerIndex,
+    },
+    roundNumber: 1,
+    pointsToWin: 17,
+  };
+
+  const timed = <T>(
+    seatIndex: number,
+    kind: DecisionTiming['kind'],
+    decide: () => T,
+  ): T => {
+    const started = performance.now();
+    const result = decide();
+    timings.push({ seatIndex, kind, ms: performance.now() - started });
+    return result;
+  };
+
+  for (let k = 0; k < 4; k++) {
+    const seatIndex = (firstBlowerIndex + k) % 4;
+    const player = players[seatIndex];
+    state.currentSeatId = player.seatId;
+    const action = timed(seatIndex, 'blow', () =>
+      policies[seatIndex].chooseBlowAction(state, player),
+    );
+    if (
+      action.type === 'declare' &&
+      blowService.isValidDeclaration(
+        action.declaration,
+        state.blowState.currentHighestDeclaration,
+      )
+    ) {
+      const declaration: BlowDeclaration = {
+        seatId: player.seatId,
+        team: player.team,
+        ...action.declaration,
+        timestamp: k,
+      };
+      state.blowState.declarations.push(declaration);
+      state.blowState.actionHistory.push({
+        type: 'declare',
+        seatId: player.seatId,
+        ...action.declaration,
+        timestamp: k,
+      });
+      state.blowState.currentHighestDeclaration = declaration;
+    } else {
+      player.isPasser = true;
+      state.blowState.actionHistory.push({
+        type: 'pass',
+        seatId: player.seatId,
+        timestamp: k,
+      });
+      state.blowState.lastPasserSeatId = player.seatId;
+    }
+  }
+
+  const declaration = state.blowState.currentHighestDeclaration;
+  if (!declaration) return { kind: 'redeal', reason: 'all-passed' };
+
+  const declarerIndex = SEAT_IDS.indexOf(declaration.seatId);
+  const declarer = players[declarerIndex];
+  declarer.hand.push(deck[40]);
+  declarer.hand.sort((a, b) => cardService.compareCards(a, b));
+  state.gamePhase = 'play';
+  state.blowState.currentTrump = declaration.trumpType;
+  state.currentSeatId = declarer.seatId;
+  state.playState = {
+    currentField: {
+      cards: [],
+      playedBySeatIds: [],
+      baseCard: '',
+      dealerSeatId: declarer.seatId,
+      isComplete: false,
+    },
+    negriCard: null,
+    negriSeatId: null,
+    neguri: {},
+    fields: [],
+    openDeclared: false,
+    revealedHands: {},
+  };
+  const playState = state.playState;
+
+  const negri = timed(declarerIndex, 'negri', () =>
+    policies[declarerIndex].chooseNegriCard(state, declarer),
+  );
+  if (!declarer.hand.includes(negri)) {
+    throw new Error(`Seat ${declarerIndex} chose a negri it does not hold`);
+  }
+  declarer.hand = declarer.hand.filter((card) => card !== negri);
+  playState.negriCard = negri;
+  playState.negriSeatId = declarer.seatId;
+
+  const trump = declaration.trumpType;
+  let leaderIndex = declarerIndex;
+  for (let trick = 0; trick < 10; trick++) {
+    const field = {
+      cards: [] as string[],
+      playedBySeatIds: [] as typeof SEAT_IDS,
+      baseCard: '',
+      baseSuit: undefined as string | undefined,
+      dealerSeatId: players[leaderIndex].seatId,
+      isComplete: false,
+    };
+    playState.currentField = field;
+    for (let k = 0; k < 4; k++) {
+      const seatIndex = (leaderIndex + k) % 4;
+      const player = players[seatIndex];
+      state.currentSeatId = player.seatId;
+      const card = timed(seatIndex, 'play', () =>
+        policies[seatIndex].choosePlayCard(state, player),
+      );
+      if (!player.hand.includes(card)) {
+        throw new Error(`Seat ${seatIndex} played ${card} it does not hold`);
+      }
+      const error = playService.getCardPlayError(
+        player.hand,
+        field,
+        trump,
+        card,
+      );
+      if (error) throw new Error(`Seat ${seatIndex} played ${card}: ${error}`);
+      player.hand = player.hand.filter((held) => held !== card);
+      field.cards.push(card);
+      field.playedBySeatIds.push(player.seatId);
+      if (k === 0) {
+        field.baseCard = card;
+        if (card === 'JOKER') {
+          field.baseSuit = timed(seatIndex, 'base-suit', () =>
+            policies[seatIndex].chooseBaseSuit(state, player),
+          );
+        }
+      }
+    }
+    field.isComplete = true;
+    const winner = playService.determineFieldWinner(field, players, trump);
+    if (!winner) throw new Error('Field has no winner');
+    playState.fields.push({
+      cards: [...field.cards],
+      winnerSeatId: winner.seatId,
+      winnerTeam: winner.team,
+      dealerSeatId: field.dealerSeatId,
+    });
+    leaderIndex = SEAT_IDS.indexOf(winner.seatId);
+  }
+
+  const fieldsWon: Record<Team, number> = { 0: 0, 1: 0 };
+  for (const field of playState.fields) fieldsWon[field.winnerTeam] += 1;
+  const declaringTeam = declarer.team;
+  const playPoints = scoreService.calculatePlayPoints(
+    declaration.numberOfPairs,
+    fieldsWon[declaringTeam],
+  );
+  const points: Record<Team, number> = { 0: 0, 1: 0 };
+  if (playPoints >= 0) points[declaringTeam] = playPoints;
+  else points[(1 - declaringTeam) as Team] = -playPoints;
+
+  return { kind: 'played', declaration, declaringTeam, fieldsWon, points };
+}

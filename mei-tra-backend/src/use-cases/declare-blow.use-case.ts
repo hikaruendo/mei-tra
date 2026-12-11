@@ -1,3 +1,4 @@
+import { recordDecision } from '../domain/game-decision';
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import {
   IDeclareBlowUseCase,
@@ -118,6 +119,13 @@ export class DeclareBlowUseCase implements IDeclareBlowUseCase {
         timestamp: newDeclaration.timestamp,
       });
       state.blowState.currentHighestDeclaration = newDeclaration;
+      recordDecision(state, player, {
+        kind: 'blow-declare',
+        declaration: {
+          trumpType: declaration.trumpType,
+          numberOfPairs: declaration.numberOfPairs,
+        },
+      });
 
       await this.gameEventLogService?.log({
         roomId,

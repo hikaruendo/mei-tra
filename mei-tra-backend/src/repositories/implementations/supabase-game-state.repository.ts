@@ -259,6 +259,9 @@ export class SupabaseGameStateRepository implements IGameStateRepository {
     if (gameState.roundSettlement !== undefined) {
       patch.roundSettlement = gameState.roundSettlement;
     }
+    // Every commit overwrites this, so a frame carries a decision only when
+    // that decision produced it.
+    patch.lastAction = gameState.lastAction ?? null;
 
     return toJsonObject(patch);
   }
