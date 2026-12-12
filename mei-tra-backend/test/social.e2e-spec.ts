@@ -6,7 +6,11 @@ import { io, Socket as ClientSocket } from 'socket.io-client';
 import { SocialModule } from '../src/social.module';
 import { IChatRoomRepository } from '../src/repositories/interfaces/chat-room.repository.interface';
 import { IChatMessageRepository } from '../src/repositories/interfaces/chat-message.repository.interface';
-import { IUserProfileRepository } from '../src/repositories/interfaces/user-profile.repository.interface';
+import { IChatModerationRepository } from '../src/repositories/interfaces/chat-moderation.repository.interface';
+import {
+  IAccountStatusRepository,
+  IUserProfileRepository,
+} from '../src/repositories/interfaces/user-profile.repository.interface';
 import {
   ChatRoom,
   ChatMessage,
@@ -27,7 +31,10 @@ describe('SocialGateway (e2e)', () => {
   let clients: ClientSocket[];
   let mockChatRoomRepository: jest.Mocked<IChatRoomRepository>;
   let mockChatMessageRepository: jest.Mocked<IChatMessageRepository>;
-  let mockProfileRepository: jest.Mocked<IUserProfileRepository>;
+  let mockChatModerationRepository: jest.Mocked<IChatModerationRepository>;
+  let mockProfileRepository: jest.Mocked<
+    IUserProfileRepository & IAccountStatusRepository
+  >;
   let mockAuthService: { getUserFromSocketToken: jest.Mock };
 
   const profiles: Record<string, UserProfile> = {
@@ -146,6 +153,14 @@ describe('SocialGateway (e2e)', () => {
       deleteByRoomId: jest.fn(),
     } as jest.Mocked<IChatMessageRepository>;
 
+    mockChatModerationRepository = {
+      findBlockedUserIds: jest.fn().mockResolvedValue([]),
+      findUsersBlockingSender: jest.fn().mockResolvedValue([]),
+      blockUser: jest.fn(),
+      unblockUser: jest.fn(),
+      createReport: jest.fn(),
+    } as jest.Mocked<IChatModerationRepository>;
+
     mockProfileRepository = {
       findById: jest.fn(async (id: string) => profiles[id] ?? null),
       findByUsername: jest.fn(),
@@ -160,7 +175,8 @@ describe('SocialGateway (e2e)', () => {
       updateLastSeen: jest.fn(),
       updateGameStats: jest.fn(),
       searchByUsername: jest.fn(),
-    } as jest.Mocked<IUserProfileRepository>;
+      isAccountActive: jest.fn().mockResolvedValue(true),
+    } as jest.Mocked<IUserProfileRepository & IAccountStatusRepository>;
 
     mockAuthService = {
       getUserFromSocketToken: jest.fn(
@@ -175,6 +191,8 @@ describe('SocialGateway (e2e)', () => {
       .useValue(mockChatRoomRepository)
       .overrideProvider('IChatMessageRepository')
       .useValue(mockChatMessageRepository)
+      .overrideProvider('IChatModerationRepository')
+      .useValue(mockChatModerationRepository)
       .overrideProvider('IUserProfileRepository')
       .useValue(mockProfileRepository)
       .overrideProvider(AuthService)
