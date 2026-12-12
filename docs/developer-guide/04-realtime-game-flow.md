@@ -277,7 +277,7 @@ COM の default 行動も含め、pass も UseCase 化されています。実�
 
 - currentTrump の確定
 - negri まわりの準備
-- current field 初期化
+- current field の `dealerSeatId` を宣言者の席にする（場は吹きの前に作るので、それまでは別の席が入っている）
 - `play-setup-complete` や `update-phase` の準備
 
 が行われます。
@@ -333,7 +333,9 @@ backend では `buildPlayerSyncEvents` が部屋向けのイベントと `hand-u
 
 ### 8.4 Joker と base suit
 
-current field の最初が `JOKER` で `baseSuit` 未設定の場合、通常の turn progression と少し違う処理が入ります。COM プレイ時には `ComAutoPlayUseCase` が base suit を自動選択し、`field-updated` と `update-turn` を返します。
+current field の最初が `JOKER` で `baseSuit` 未設定の場合、通常の turn progression と少し違う処理が入ります。base suit を選べるのは JOKER を打った席だけで、選ぶまで手番は進みません。この判定は `awaitsBaseSuitFrom()`（`src/domain/base-suit.ts`）が持ち、人の `SelectBaseSuitUseCase` と COM の `ComAutoPlayUseCase` の両方が使います。
+
+COM が JOKER を打つと、`ComAutoPlayUseCase` が続けて base suit を選び、`field-updated` と `update-turn` を返します。人が JOKER を打ち、base suit を選ばずに席が COM に代わったときは、COM は札を出さずに base suit だけを選びます。
 
 ### 8.5 broken / chombo
 

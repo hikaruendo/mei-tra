@@ -35,7 +35,8 @@ export class SelectBaseSuitUseCase implements ISelectBaseSuitUseCase {
 
       if (
         !state.playState?.currentField ||
-        state.playState.currentField.baseCard !== 'JOKER'
+        state.playState.currentField.baseCard !== 'JOKER' ||
+        state.playState.currentField.baseSuit
       ) {
         return { success: false, error: 'Cannot select base suit now' };
       }

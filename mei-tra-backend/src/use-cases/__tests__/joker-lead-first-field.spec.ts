@@ -213,7 +213,10 @@ describe('a table already waiting for the base suit of a led Joker', () => {
     // A repeated tap must not pass the turn a second time.
     expect(
       await baseSuit.execute({ roomId: 'room-1', actorId: winner, suit: '♠' }),
-    ).toMatchObject({ success: false });
+    ).toMatchObject({
+      success: false,
+      error: 'Cannot select base suit now',
+    });
     expect(game.getState().currentSeatId).toBe(seat2);
   });
 });
