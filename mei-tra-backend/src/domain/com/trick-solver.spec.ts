@@ -9,7 +9,7 @@ import type {
 import { asSeatId, SeatId } from '../../types/identity.types';
 import { seededRandom, shuffled } from './random';
 import { FULL_DECK } from './deck';
-import { solveTricks, SolverPosition } from './trick-solver';
+import { solveTricks, SolverPosition, TrickTable } from './trick-solver';
 
 const cardService = new CardService();
 const playService = new PlayService(cardService);
@@ -137,6 +137,59 @@ describe('solveTricks', () => {
         emptyField(leader),
       );
       expect(solveTricks(position, 0, deps)).toBe(expected);
+    }
+  });
+
+  it('reuses the answers of a deal it has already solved exactly', () => {
+    const hands = new Map<SeatId, string[]>([
+      [seats[0], ['K♦', 'K♥', 'Q♥', 'Q♣']],
+      [seats[1], ['10♣', 'A♦', '5♠', '8♦']],
+      [seats[2], ['8♠', 'Q♦', '10♠', '6♣']],
+      [seats[3], ['5♥', '7♠', 'J♠', '9♣']],
+    ]);
+    const position: SolverPosition = {
+      hands,
+      order: seats,
+      teamOf,
+      trump: 'tra',
+      field: emptyField(seats[3]),
+      turnSeatId: seats[3],
+    };
+    expect(solveTricks(position, 0, deps)).toBe(3);
+  });
+
+  it('gives the same answer for every lead of a deal when they share a table', () => {
+    const random = seededRandom(31);
+    for (let i = 0; i < 20; i++) {
+      const deck = shuffled(FULL_DECK, random);
+      const hands = new Map(
+        seats.map((s, j) => [s, deck.slice(j * 5, j * 5 + 5)]),
+      );
+      const leader = seats[i % 4];
+      const next = seats[(i + 1) % 4];
+      const table = new TrickTable();
+      for (const card of hands.get(leader)!) {
+        const position: SolverPosition = {
+          hands: new Map([
+            ...hands,
+            [leader, hands.get(leader)!.filter((held) => held !== card)],
+          ]),
+          order: seats,
+          teamOf,
+          trump: trumps[i % trumps.length],
+          field: {
+            ...emptyField(leader),
+            cards: [card],
+            playedBySeatIds: [leader],
+            baseCard: card,
+            baseSuit: card === 'JOKER' ? '♥' : undefined,
+          },
+          turnSeatId: next,
+        };
+        expect(
+          solveTricks(position, 0, deps, undefined, undefined, table),
+        ).toBe(solveTricks(position, 0, deps));
+      }
     }
   });
 
