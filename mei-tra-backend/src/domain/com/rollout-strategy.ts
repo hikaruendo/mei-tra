@@ -6,8 +6,7 @@ import type {
 import type { ICardService } from '../../services/interfaces/card-service.interface';
 import type { IPlayService } from '../../services/interfaces/play-service.interface';
 import type { DomainPlayer, Field, GameState } from '../../types/game.types';
-import { FULL_DECK } from './deck';
-import { chooseJosekiLead, opponentsShowedOut } from './joseki';
+import { chooseJosekiLead, opponentsOutOfTrumps, unseenCards } from './joseki';
 import { TRUMP_SUIT } from './sampler';
 
 /**
@@ -72,17 +71,13 @@ export class RolloutStrategy implements IComStrategyService {
     );
     if (plain.length === 0) return null;
 
-    const unseen = this.unseenCards(state, comPlayer);
-    const opponentsOutOfTrumps =
-      !trumpSuit ||
-      !unseen.some((card) => this.suitOf(state, card) === trumpSuit) ||
-      opponentsShowedOut(
-        state,
-        comPlayer,
-        trumpSuit,
-        this.mode,
-        this.cardService,
-      );
+    const unseen = unseenCards(state, comPlayer);
+    const outOfTrumps = opponentsOutOfTrumps(
+      state,
+      comPlayer,
+      this.mode,
+      this.cardService,
+    );
     const declarerSeatId = state.blowState.currentHighestDeclaration?.seatId;
     const defending =
       state.players.find((player) => player.seatId === declarerSeatId)?.team !==
@@ -91,14 +86,14 @@ export class RolloutStrategy implements IComStrategyService {
     const unbeaten = plain.filter((card) =>
       this.isUnbeaten(state, card, unseen),
     );
-    if (unbeaten.length > 0 && (opponentsOutOfTrumps || defending)) {
+    if (unbeaten.length > 0 && (outOfTrumps || defending)) {
       const held = (card: string): number =>
         comPlayer.hand.filter(
           (other) => this.suitOf(state, other) === this.suitOf(state, card),
         ).length;
       return unbeaten.reduce((a, b) => (held(b) > held(a) ? b : a));
     }
-    if (!trumpSuit || !opponentsOutOfTrumps) return null;
+    if (!trumpSuit || !outOfTrumps) return null;
     const ruleCard = this.ruleCom.choosePlayCard(state, comPlayer);
     return this.suitOf(state, ruleCard) === trumpSuit
       ? this.weakest(state, plain)
@@ -142,7 +137,7 @@ export class RolloutStrategy implements IComStrategyService {
     );
     if (following.length === 0) return null;
 
-    const unseen = this.unseenCards(state, comPlayer);
+    const unseen = unseenCards(state, comPlayer);
     const unbeaten = following.filter((card) =>
       this.isUnbeaten(state, card, unseen),
     );
@@ -168,15 +163,6 @@ export class RolloutStrategy implements IComStrategyService {
     return card === 'JOKER'
       ? null
       : this.cardService.getCardSuit(card, state.blowState.currentTrump);
-  }
-
-  private unseenCards(state: GameState, comPlayer: DomainPlayer): string[] {
-    const seen = new Set([
-      ...comPlayer.hand,
-      ...state.playState!.fields.flatMap((field) => field.cards),
-      ...state.playState!.currentField!.cards,
-    ]);
-    return FULL_DECK.filter((card) => !seen.has(card));
   }
 
   /** True when no unseen card of the same suit is stronger; a ruff or the Joker can still win. */

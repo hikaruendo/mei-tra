@@ -7,6 +7,7 @@ import type {
   TrumpType,
 } from '../../types/game.types';
 import type { SeatId } from '../../types/identity.types';
+import { FULL_DECK } from './deck';
 import { TRUMP_SUIT } from './sampler';
 
 /**
@@ -124,12 +125,9 @@ export function chooseJosekiLead(
           trump,
         );
 
-  const trumps =
-    trump &&
-    trump !== 'tra' &&
-    opponentsShowedOut(state, comPlayer, TRUMP_SUIT[trump], mode, cardService)
-      ? []
-      : trumpDrawLeads(state, comPlayer, legal, cardService);
+  const trumps = opponentsOutOfTrumps(state, comPlayer, mode, cardService)
+    ? []
+    : trumpDrawLeads(state, comPlayer, legal, cardService);
   if (trumps.length > 0) {
     return trumps.reduce((a, b) => (strength(b) > strength(a) ? b : a));
   }
@@ -162,6 +160,32 @@ export function needsEveryTrick(
     (field) => field.winnerTeam === comPlayer.team,
   ).length;
   return declaration.numberOfPairs - taken >= comPlayer.hand.length - 1;
+}
+
+/** True when no trump is left outside the seat's view, or both opponents showed out of trumps. */
+export function opponentsOutOfTrumps(
+  state: GameState,
+  comPlayer: DomainPlayer,
+  mode: GameMode,
+  cardService: ICardService,
+): boolean {
+  const trump = state.blowState.currentTrump;
+  if (!trump || trump === 'tra') return true;
+  return (
+    !unseenCards(state, comPlayer).some((card) =>
+      isTrumpCard(card, trump, cardService),
+    ) ||
+    opponentsShowedOut(state, comPlayer, TRUMP_SUIT[trump], mode, cardService)
+  );
+}
+
+/** Cards neither in the seat's hand nor played yet. */
+export function unseenCards(
+  state: GameState,
+  comPlayer: DomainPlayer,
+): string[] {
+  const seen = new Set([...comPlayer.hand, ...playedCards(state)]);
+  return FULL_DECK.filter((card) => !seen.has(card));
 }
 
 /** True when both opponents failed to follow a lead of `suit`. Never in pro mode, which accepts a missed follow. */

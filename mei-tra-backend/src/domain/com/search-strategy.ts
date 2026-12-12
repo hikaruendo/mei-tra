@@ -226,6 +226,19 @@ export class SearchComStrategy implements IComStrategyService {
       if (joseki) return { card: joseki, searched: false };
     }
 
+    // Equal scores go to the first candidate: when following, that is the lowest card.
+    if (!leading) {
+      const trump = observation.trump;
+      const strength = (card: string) =>
+        card === 'JOKER'
+          ? Infinity
+          : this.deps.cardService.getCardStrength(
+              card,
+              this.deps.cardService.getCardSuit(card, trump),
+              trump,
+            );
+      cards.sort((a, b) => strength(a) - strength(b));
+    }
     const candidates: Candidate[] = cards.flatMap((card) =>
       leading && card === 'JOKER'
         ? SUITS.map((baseSuit) => ({ card, baseSuit }))

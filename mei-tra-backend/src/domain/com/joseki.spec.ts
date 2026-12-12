@@ -91,6 +91,17 @@ describe('chooseJosekiLead', () => {
       );
     });
 
+    it('stops once no trump is left outside its own hand', () => {
+      const ruffs = [
+        ['5♠', 'A♥', 'K♥', 'J♥'],
+        ['6♠', '10♥', '9♥', '8♥'],
+        ['7♠', '7♥', '6♥', 'J♦'],
+      ];
+      expect(
+        joseki('n', ['Q♥', '5♥', 'A♣', 'Q♣', '8♦', '9♦'], ruffs),
+      ).toBe('A♣');
+    });
+
     it('is not for the defending team', () => {
       expect(joseki('e', ['Q♥', 'J♥', '5♥', ...SIDE])).not.toMatch(/♥/);
     });

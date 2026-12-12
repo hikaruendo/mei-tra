@@ -269,9 +269,9 @@ export function inferConstraints(
 }
 
 /**
- * Under a teammate's winning side-suit A, a player keeps the K unless it is
- * the last card of that suit, so playing the K shows the suit is gone. The
- * K follows the suit, so this holds in pro mode too.
+ * While a teammate's side-suit A is still winning, a player keeps the K unless
+ * it is the last card of that suit, so playing the K shows the suit is gone.
+ * The K follows the suit, so this holds in pro mode too.
  */
 function readKingUnderPartnersAce(
   observation: ComObservation,
@@ -294,6 +294,14 @@ function readKingUnderPartnersAce(
       const seatId = field.seatIds[index];
       if (index === 0 || card !== `K${suit}`) return;
       if (teamOf.get(seatId) !== leaderTeam) return;
+      const beaten = field.cards
+        .slice(1, index)
+        .some(
+          (other) =>
+            other === 'JOKER' ||
+            cardService.getCardSuit(other, trump) === trumpSuit,
+        );
+      if (beaten) return;
       constraints.get(seatId)?.voidSuits.add(suit);
     });
   }

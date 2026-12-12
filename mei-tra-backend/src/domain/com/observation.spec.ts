@@ -202,6 +202,22 @@ describe('sampleDeal', () => {
     },
   );
 
+  it('does not read a K played after the A was ruffed', () => {
+    const state = playState();
+    state.playState!.currentField = {
+      cards: ['A♣', '5♥', 'K♣'],
+      playedBySeatIds: [north, east, south],
+      baseCard: 'A♣',
+      dealerSeatId: north,
+      isComplete: false,
+    };
+    const constraints = inferConstraints(
+      buildComObservation(state, west, 'normal'),
+      cardService,
+    );
+    expect(constraints.get(south)!.voidSuits.has('♣')).toBe(false);
+  });
+
   it('infers the Joker is elsewhere when a trump lead went unfollowed', () => {
     const state = playState();
     state.playState!.currentField = {
