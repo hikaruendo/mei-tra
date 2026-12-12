@@ -102,6 +102,27 @@ describe('chooseJosekiLead', () => {
       ).toBe('A♣');
     });
 
+    it('stops when the only trump left out is the negri it set aside', () => {
+      const { state, player } = lead(
+        'n',
+        ['Q♥', '5♥', 'A♣', 'Q♣', '8♦', '9♦'],
+        [
+          ['5♠', 'A♥', 'K♥', 'J♥'],
+          ['6♠', '10♥', '9♥', '8♥'],
+          ['7♠', '7♥', 'J♦', '8♠'],
+        ],
+      );
+      state.playState!.negriCard = '6♥';
+      state.playState!.negriSeatId = north;
+      expect(
+        chooseJosekiLead(state, player, player.hand, cardService, 'normal'),
+      ).toBe('A♣');
+      state.playState!.negriSeatId = east;
+      expect(
+        chooseJosekiLead(state, player, player.hand, cardService, 'normal'),
+      ).toBe('Q♥');
+    });
+
     it('is not for the defending team', () => {
       expect(joseki('e', ['Q♥', 'J♥', '5♥', ...SIDE])).not.toMatch(/♥/);
     });

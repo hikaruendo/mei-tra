@@ -11,6 +11,7 @@ import {
 import { hasPlayerDeclaredInBlow } from '../use-cases/helpers/blow-action.helper';
 import {
   completedTrumpLeads,
+  isTrumpCard,
   lowGonLeads,
   trumpDrawLeads,
 } from '../domain/com/joseki';
@@ -356,7 +357,7 @@ export class ComStrategyService implements IComStrategyService {
     }
 
     const trumpCards = legalCards.filter((card) =>
-      this.isTrumpCard(card, trump),
+      isTrumpCard(card, trump, this.cardService),
     );
     return trumpCards.length > 0
       ? this.chooseLowestDiscard(trumpCards, trump)
@@ -368,7 +369,7 @@ export class ComStrategyService implements IComStrategyService {
     trump: TrumpType | null,
   ): string[] {
     return legalCards.filter(
-      (card) => card !== 'JOKER' && !this.isTrumpCard(card, trump),
+      (card) => card !== 'JOKER' && !isTrumpCard(card, trump, this.cardService),
     );
   }
 
@@ -675,20 +676,6 @@ export class ComStrategyService implements IComStrategyService {
       this.isPrimaryJack(card, trump) ||
       this.isSecondaryJack(card, trump) ||
       (trumpSuit !== '' && suit === trumpSuit)
-    );
-  }
-
-  private isTrumpCard(card: string, trump: TrumpType | null): boolean {
-    if (!trump || trump === 'tra' || card === 'JOKER') {
-      return false;
-    }
-
-    const trumpSuit = TRUMP_TO_SUIT[trump];
-    const suit = this.cardService.getCardSuit(card, trump);
-    return (
-      this.isPrimaryJack(card, trump) ||
-      this.isSecondaryJack(card, trump) ||
-      suit === trumpSuit
     );
   }
 

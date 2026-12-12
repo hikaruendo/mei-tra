@@ -179,12 +179,17 @@ export function opponentsOutOfTrumps(
   );
 }
 
-/** Cards neither in the seat's hand nor played yet. */
+/** Cards another seat may still hold: not in this hand, not played, and not the negri this seat set aside. */
 export function unseenCards(
   state: GameState,
   comPlayer: DomainPlayer,
 ): string[] {
-  const seen = new Set([...comPlayer.hand, ...playedCards(state)]);
+  const playState = state.playState;
+  const ownNegri =
+    playState?.negriCard && playState.negriSeatId === comPlayer.seatId
+      ? [playState.negriCard]
+      : [];
+  const seen = new Set([...comPlayer.hand, ...playedCards(state), ...ownNegri]);
   return FULL_DECK.filter((card) => !seen.has(card));
 }
 
