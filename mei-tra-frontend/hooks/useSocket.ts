@@ -18,6 +18,7 @@ let sharedConnectInFlight = false;
 export function useSocket(): UseSocketReturn {
   const { getAccessToken, loading, user } = useAuth();
   const socketRef = useRef<Socket | null>(null);
+  const [socket, setSocket] = useState<Socket | null>(null);
   const authTokenRef = useRef<string | null>(null);
   const isInitializingRef = useRef<boolean>(false);
   const [isConnected, setIsConnected] = useState(false);
@@ -27,8 +28,20 @@ export function useSocket(): UseSocketReturn {
     let isMounted = true;
     let managedSocket: Socket | null = null;
 
-    // Wait for auth to complete before initializing socket, skip if not logged in
-    if (isInitializingRef.current || loading || !user) {
+    // On sign-out AuthContext disconnects and drops the shared socket, so stop handing it out.
+    if (!loading && !user) {
+      socketRef.current = null;
+      authTokenRef.current = null;
+      // A socket closed before it connected sends no disconnect event, so this flag is never cleared otherwise.
+      sharedConnectInFlight = false;
+      setSocket(null);
+      setIsConnected(false);
+      setIsConnecting(false);
+      return;
+    }
+
+    // Wait for auth to complete before initializing socket
+    if (isInitializingRef.current || loading) {
       return;
     }
 
@@ -39,6 +52,9 @@ export function useSocket(): UseSocketReturn {
       const existingSocket = getExistingSocket();
       if (existingSocket) {
         socketRef.current = existingSocket;
+        if (isMounted) {
+          setSocket(existingSocket);
+        }
       }
 
       // If a socket already exists and is connected, reflect that immediately
@@ -60,6 +76,11 @@ export function useSocket(): UseSocketReturn {
         console.log('[useSocket] Getting auth token before connection...');
         const token = authTokenRef.current ?? await getAccessToken();
 
+        // The user signed out or this effect re-ran while waiting: a newer run owns the socket now.
+        if (!isMounted) {
+          return;
+        }
+
         if (!token) {
           console.warn('[useSocket] No auth token available - cannot connect');
           if (isMounted) {
@@ -78,6 +99,9 @@ export function useSocket(): UseSocketReturn {
         // created and connected.
         socketRef.current = getExistingSocket() ?? getSocket(token);
         managedSocket = socketRef.current;
+        if (isMounted) {
+          setSocket(managedSocket);
+        }
 
         // Set up connection listeners
         if (managedSocket) {
@@ -215,7 +239,7 @@ export function useSocket(): UseSocketReturn {
   }, []);
 
   return {
-    socket: socketRef.current,
+    socket,
     isConnected,
     isConnecting
   };

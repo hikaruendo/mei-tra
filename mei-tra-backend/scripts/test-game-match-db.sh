@@ -18,6 +18,7 @@ bash scripts/apply-local-game-match-cutover.sh "$port" > "$root/cutover.log" 2>&
 psql "$url" -X -v ON_ERROR_STOP=1 -f scripts/game-match-db.spec.sql
 psql "$url" -X -v ON_ERROR_STOP=1 -f scripts/game-match-privacy-lifecycle.spec.sql
 psql "$url" -X -v ON_ERROR_STOP=1 -f scripts/game-match-learning-consent.spec.sql
+psql "$url" -X -v ON_ERROR_STOP=1 -f scripts/game-match-service-role-start.spec.sql
 psql "$url" -X -v ON_ERROR_STOP=1 -f scripts/room-lifecycle-db.spec.sql
 psql "$url" -X -v ON_ERROR_STOP=1 -f scripts/support-db.spec.sql > "$root/support.log" 2>&1 || { tail -20 "$root/support.log";exit 1; }
 bash scripts/test-game-match-race.sh "$url"

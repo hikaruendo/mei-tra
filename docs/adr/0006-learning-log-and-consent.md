@@ -2,6 +2,8 @@
 
 COMの学習に使いやすいように、対局ログの形式と学習同意の扱いを変える。[ADR-0005](0005-game-log-storage-boundaries.md)のうち、学習の対象と利用可否の照合に関わる2行をこのADRで置き換える。保存先・保持期間・削除の流れはADR-0005のまま変えない。実装と運用手順は[対局記録と非公開ログのS3保存](../architecture/game-log-archive.md)を正とする。
 
+> 2026-12-11: 最初に入れたDBの関数は、ゲストかどうかを見るために`security invoker`のまま`auth.users`を読んでいた。バックエンドは`service_role`で動き、`service_role`は`auth.users`を読めないので、ゲームを開始できなくなった。いったん`20261211130000_revert_learning_consent_at_match_join.sql`で戻し、`20261211140000_learning_consent_without_auth_read.sql`で入れ直した。今は`auth.users`を読むのを`security definer`の`meitra_private.is_anonymous_user`だけにし、ほかの関数はそれを呼ぶ。DBのテスト（`scripts/game-match-service-role-start.spec.sql`）は、開始と学習用のRPCを`service_role`で呼ぶ。
+
 ## 決めたこと
 
 - 状態を保存するuse caseは、席が何を選んだかを`game_states.state_data.lastAction`に書き、その結果の状態と同じ保存で残す。`lastAction`は判断（宣言・パス・ネグリ・プレイ・台札の色）と、手札の公開・オープン・チョンボの指摘を扱う。DBの列は増やさない。
