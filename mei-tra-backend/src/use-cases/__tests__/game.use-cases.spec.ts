@@ -403,6 +403,7 @@ describe('Game Use Cases', () => {
         }),
         30,
         undefined,
+        undefined,
       );
       expect(roomService.joinRoom).toHaveBeenCalled();
     });
@@ -2682,6 +2683,7 @@ describe('Game Use Cases', () => {
         roomId: 'room-1',
         actorId: 'com-timeout-1',
         card: '6♥',
+        comDecisionSource: { level: 'normal', engine: 'rule', version: '1' },
       });
       expect(playCardUseCase.execute).not.toHaveBeenCalled();
       expect(result.events).toEqual([
@@ -2792,6 +2794,7 @@ describe('Game Use Cases', () => {
         roomId: 'room-1',
         actorId: 'com-0',
         declaration: { trumpType: 'herz', numberOfPairs: 6 },
+        comDecisionSource: { level: 'normal', engine: 'rule', version: '1' },
       });
       expect(passBlowUseCase.execute).not.toHaveBeenCalled();
     });

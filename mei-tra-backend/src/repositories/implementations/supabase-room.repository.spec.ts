@@ -128,6 +128,7 @@ describe('SupabaseRoomRepository', () => {
       p_room_settings: {
         ...room.settings,
         gameMode: 'normal',
+        comStrength: 'normal',
       },
       p_points_to_win: 8,
       p_transition_id: 'transition-1',
@@ -314,7 +315,11 @@ describe('SupabaseRoomRepository', () => {
 
     const room = await repository.findById('room-1');
 
-    expect(room?.settings).toEqual({ ...storedSettings, gameMode: 'normal' });
+    expect(room?.settings).toEqual({
+      ...storedSettings,
+      gameMode: 'normal',
+      comStrength: 'normal',
+    });
   });
 
   it('queries finished match participants and deduplicates their rooms', async () => {

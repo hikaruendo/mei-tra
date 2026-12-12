@@ -111,6 +111,43 @@ describe('decision log in committed state', () => {
     }
   });
 
+  it('marks a COM blow with the COM the caller names', async () => {
+    const fixture = await createGame(['A♠', 'K♠']);
+    const com = { level: 'strong', engine: 'search', version: '1' } as const;
+    try {
+      const state = fixture.game.getState();
+      state.gamePhase = 'blow';
+      state.blowState.currentHighestDeclaration = null;
+      state.blowState.declarations = [];
+      state.blowState.actionHistory = [];
+      state.players.forEach((player) => (player.isCOM = true));
+      Object.assign(fixture.room, {
+        players: [],
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        lastActivityAt: new Date(),
+      });
+      await fixture.declare.execute({
+        roomId: 'room-1',
+        actorId: 'winner',
+        declaration: { trumpType: 'herz', numberOfPairs: 6 },
+        comDecisionSource: com,
+      });
+      await fixture.pass.execute({
+        roomId: 'room-1',
+        actorId: 'opponent',
+        comDecisionSource: com,
+      });
+      expect(
+        savedDecisions(fixture)
+          .filter(Boolean)
+          .map((decision) => decision?.com),
+      ).toEqual([com, com]);
+    } finally {
+      await fixture.module.close();
+    }
+  });
+
   it('clears the decision even when the save fails', async () => {
     const fixture = await createGame(['A♠', 'K♠']);
     try {

@@ -37,6 +37,12 @@ export class SolverBudgetExceeded extends Error {
   }
 }
 
+export class SolverTimeUp extends Error {
+  constructor() {
+    super('Trick solver ran past its deadline');
+  }
+}
+
 /**
  * Card tables for one trump. A card's slot is its effective suit (0-3, the
  * secondary Jack counted in the trump suit; 4 for the Joker) and its bit is
@@ -110,6 +116,8 @@ export function solveTricks(
   team: Team,
   deps: SolverDeps,
   maxNodes = 1_000_000,
+  /** A `performance.now()` time; the solver throws SolverTimeUp after it. */
+  deadline = Infinity,
 ): number {
   const { order } = position;
   const seatCount = order.length;
@@ -153,7 +161,7 @@ export function solveTricks(
   const remainingTricks = (): number => {
     let cards = fieldCards.length;
     for (let seat = 0; seat < seatCount; seat++) cards += counts[seat];
-    return Math.ceil(cards / seatCount);
+    return Math.floor(cards / seatCount);
   };
 
   /** Chosen cards of one seat, best first, with equal cards searched once. */
@@ -272,7 +280,7 @@ export function solveTricks(
     if (fieldCards.length === seatCount) {
       const winner = winnerSeat();
       const won = ours[winner] ? 1 : 0;
-      if (counts.every((count) => count === 0)) return won;
+      if (remainingTricks() === 1) return won;
       const savedCards = fieldCards.splice(0);
       const savedSeats = fieldSeats.splice(0);
       const savedBase = fieldBase;
@@ -286,6 +294,9 @@ export function solveTricks(
 
     nodes += 1;
     if (nodes > maxNodes) throw new SolverBudgetExceeded();
+    if ((nodes & 1023) === 0 && performance.now() > deadline) {
+      throw new SolverTimeUp();
+    }
 
     const atTrickStart = fieldCards.length === 0;
     let key = '';

@@ -119,13 +119,18 @@ export class DeclareBlowUseCase implements IDeclareBlowUseCase {
         timestamp: newDeclaration.timestamp,
       });
       state.blowState.currentHighestDeclaration = newDeclaration;
-      recordDecision(state, player, {
-        kind: 'blow-declare',
-        declaration: {
-          trumpType: declaration.trumpType,
-          numberOfPairs: declaration.numberOfPairs,
+      recordDecision(
+        state,
+        player,
+        {
+          kind: 'blow-declare',
+          declaration: {
+            trumpType: declaration.trumpType,
+            numberOfPairs: declaration.numberOfPairs,
+          },
         },
-      });
+        request.comDecisionSource,
+      );
 
       await this.gameEventLogService?.log({
         roomId,

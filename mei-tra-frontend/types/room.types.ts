@@ -1,4 +1,5 @@
 import type {
+  ComStrength,
   GameMode,
   RoomContract,
   RoomPlayerContract,
@@ -33,6 +34,7 @@ export interface RoomSettings {
   pointsToWin: number;
   allowSpectators: boolean;
   gameMode?: GameMode;
+  comStrength?: ComStrength;
   teamNames?: TeamNames;
 }
 

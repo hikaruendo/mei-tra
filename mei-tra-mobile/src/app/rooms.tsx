@@ -24,7 +24,7 @@ import { colors } from '@/theme/colors';
 import { palette } from '@/theme/palette';
 import { t } from '@/i18n';
 import { useLocale } from '@/context/LocaleContext';
-import type { GameMode } from '@meitra/contracts/room';
+import { COM_STRENGTHS, type ComStrength, type GameMode } from '@meitra/contracts/room';
 
 export default function RoomsScreen() {
   // Re-render this screen when the app language changes; t() is a bare
@@ -34,6 +34,7 @@ export default function RoomsScreen() {
   const { user, loading } = useAuth();
   const {
     rooms,
+    comStrengths,
     currentRoom,
     game,
     connectionStatus,
@@ -52,6 +53,9 @@ export default function RoomsScreen() {
   const pointsToWin = pointsDraft && pointsDraft.userId === user?.id ? pointsDraft.value : String(savedDefault);
   const [pointsError, setPointsError] = useState<string | null>(null);
   const [creatingMode, setCreatingMode] = useState<GameMode | null>(null);
+  const [comStrength, setComStrength] = useState<ComStrength>('strong');
+  const canChooseStrength = comStrengths.includes('strong');
+  const chosenStrength: ComStrength = canChooseStrength ? comStrength : 'normal';
   const [activeModeTooltip, setActiveModeTooltip] = useState<GameMode | null>(null);
   const creatingRoomRef = useRef(false);
   const [search, setSearch] = useState('');
@@ -114,10 +118,11 @@ export default function RoomsScreen() {
     try {
       const name =
         roomName.trim() || t('rooms.defaultRoomName', { name: displayName });
-      const success = await createRoom(name, points, gameMode);
+      const success = await createRoom(name, points, gameMode, chosenStrength);
       if (success) {
         setRoomName('');
         setPointsDraft(null);
+        setComStrength('strong');
       }
     } finally {
       creatingRoomRef.current = false;
@@ -208,6 +213,29 @@ export default function RoomsScreen() {
             />
           </View>
           {pointsError ? <Text accessibilityRole="alert" style={styles.pointsError}>{pointsError}</Text> : null}
+          {canChooseStrength ? (
+            <View accessibilityRole="radiogroup" accessibilityLabel={t('rooms.comStrength')} style={styles.pointsRow}>
+              <Text style={styles.label}>{t('rooms.comStrength')}</Text>
+              {COM_STRENGTHS.map((strength) => {
+                const label = t(strength === 'strong' ? 'rooms.comStrengthStrong' : 'rooms.comStrengthNormal');
+                return (
+                  <Pressable
+                    key={strength}
+                    accessibilityRole="radio"
+                    accessibilityLabel={label}
+                    aria-checked={comStrength === strength}
+                    accessibilityState={{ checked: comStrength === strength }}
+                    onPress={() => setComStrength(strength)}
+                    style={[styles.comStrengthOption, comStrength === strength && styles.comStrengthOptionSelected]}
+                  >
+                    <Text style={[styles.comStrengthOptionText, comStrength === strength && styles.comStrengthOptionTextSelected]}>
+                      {label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          ) : null}
           <View style={styles.createActions}>
             <View style={[styles.modeAction, activeModeTooltip === 'normal' && styles.activeModeAction]}>
               <Button
@@ -304,6 +332,9 @@ export default function RoomsScreen() {
                       </Text>
                       {room.settings.gameMode === 'pro' ? (
                         <Text style={styles.proBadge}>{t('rooms.proBadge')}</Text>
+                      ) : null}
+                      {room.settings.comStrength === 'strong' ? (
+                        <Text style={styles.proBadge}>{t('rooms.strongComBadge')}</Text>
                       ) : null}
                     </View>
                     <Text style={styles.roomMeta}>
@@ -518,6 +549,26 @@ const styles = StyleSheet.create({
   pointsInput: {
     width: 90,
     textAlign: 'center',
+  },
+  comStrengthOption: {
+    minWidth: 72,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: colors.border,
+    alignItems: 'center',
+  },
+  comStrengthOptionSelected: {
+    borderColor: colors.gold,
+  },
+  comStrengthOptionText: {
+    color: colors.textMuted,
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  comStrengthOptionTextSelected: {
+    color: colors.text,
   },
   listSection: {
     gap: 12,

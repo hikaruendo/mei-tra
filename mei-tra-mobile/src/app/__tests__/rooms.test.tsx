@@ -147,6 +147,7 @@ describe('RoomsScreen', () => {
     mockAuthUser.profile.defaultPointsToWin = undefined;
     mockGame = {
       rooms: [playingRoom('room-1'), playingRoom('room-2')],
+      comStrengths: ['normal', 'strong'],
       currentRoom: null,
       game: null,
       connectionStatus: 'connected',
@@ -239,7 +240,50 @@ describe('RoomsScreen', () => {
       await button!.onPress();
     });
 
-    expect(mockGame.createRoom).toHaveBeenCalledWith('Test room', 20, mode);
+    expect(mockGame.createRoom).toHaveBeenCalledWith('Test room', 20, mode, 'strong');
+  });
+
+  it.each([
+    ['rooms.createNormal', 'normal'],
+    ['rooms.createPro', 'pro'],
+  ])('sends the normal computer strength chosen before %s and returns to strong after creation', async (label, mode) => {
+    const renderer = await render();
+    type RadioNode = { props: { onPress?: () => void; accessibilityState: { checked: boolean } } };
+    const radios = () => (renderer.root.findAllByProps({ accessibilityRole: 'radio' }) as RadioNode[])
+      .filter((node): node is RadioNode & { props: { onPress: () => void } } => typeof node.props.onPress === 'function');
+    const checked = () => radios().map((radio) => radio.props.accessibilityState.checked);
+    expect(checked()).toEqual([false, true]);
+
+    act(() => radios()[0].props.onPress());
+    expect(checked()).toEqual([true, false]);
+
+    await act(async () => { await mockButtons.filter((b) => b.label === label).slice(-1)[0].onPress(); });
+
+    expect(mockGame.createRoom).toHaveBeenCalledWith('rooms.defaultRoomName', 17, mode, 'normal');
+    expect(checked()).toEqual([false, true]);
+  });
+
+  it('hides the strength choice and creates ふつう rooms while the server offers only ふつう', async () => {
+    mockGame.comStrengths = ['normal'];
+    const renderer = await render();
+    expect(renderer.root.findAllByProps({ accessibilityRole: 'radio' })).toHaveLength(0);
+
+    await act(async () => { await mockButtons.filter((b) => b.label === 'rooms.createNormal').slice(-1)[0].onPress(); });
+
+    expect(mockGame.createRoom).toHaveBeenCalledWith('rooms.defaultRoomName', 17, 'normal', 'normal');
+  });
+
+  it('marks only rooms with strong computers in the list', async () => {
+    const withStrength = (id: string, comStrength?: 'normal' | 'strong') => {
+      const room = playingRoom(id);
+      return { ...room, settings: { ...room.settings, comStrength } };
+    };
+    mockGame.rooms = [withStrength('strong', 'strong'), withStrength('normal', 'normal'), withStrength('unset')];
+    const renderer = await render();
+
+    const badges = (renderer.root.findAllByProps({ children: 'rooms.strongComBadge' }) as { type: unknown }[])
+      .filter((node) => typeof node.type === 'string');
+    expect(badges).toHaveLength(1);
   });
 
   it('uses distinct bright and dark fills and shows descriptions only when tapped', async () => {
@@ -290,7 +334,7 @@ describe('RoomsScreen', () => {
     await act(async () => tree.update(<RoomsScreen />));
     expect(input().props.value).toBe('12');
     await act(async () => { await mockButtons.filter(b => b.label === 'rooms.createNormal').slice(-1)[0].onPress(); });
-    expect(mockGame.createRoom).toHaveBeenCalledWith('rooms.defaultRoomName', 12, 'normal');
+    expect(mockGame.createRoom).toHaveBeenCalledWith('rooms.defaultRoomName', 12, 'normal', 'strong');
     expect(input().props.value).toBe('25');
   });
   it.each(['normal', 'pro'])('%sの不正な点数はそのまま表示し、作成しない', async mode => {
@@ -310,7 +354,7 @@ describe('RoomsScreen', () => {
     expect(input().props.value).toBe('17');
     act(() => input().props.onChangeText('30'));
     await act(async () => { await mockButtons.filter(b => b.label === 'rooms.createPro').slice(-1)[0].onPress(); });
-    expect(mockGame.createRoom).toHaveBeenCalledWith('rooms.defaultRoomName', 30, 'pro');
+    expect(mockGame.createRoom).toHaveBeenCalledWith('rooms.defaultRoomName', 30, 'pro', 'strong');
     expect(input().props.value).toBe('17');
   });
 

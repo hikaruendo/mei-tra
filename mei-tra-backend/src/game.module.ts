@@ -11,6 +11,7 @@ import { RoomService } from './services/room.service';
 import { GameStateFactory } from './services/game-state.factory';
 import { ComPlayerService } from './services/com-player.service';
 import { ComStrategyService } from './services/com-strategy.service';
+import { ComSearchService } from './services/com-search/com-search.service';
 import { RepositoriesModule } from './repositories/repositories.module';
 import { AuthModule } from './auth/auth.module';
 import { SocialModule } from './social.module';
@@ -145,6 +146,7 @@ import { RoomGameActionQueueService } from './services/room-game-action-queue.se
       useExisting: ComPlayerService,
     },
     ComStrategyService,
+    ComSearchService,
     {
       provide: 'IComStrategyService',
       useExisting: ComStrategyService,

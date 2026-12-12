@@ -1,14 +1,29 @@
 /**
  * Plays two COM strategies against each other on the same deals.
  *
- *   npm run com:arena -- --deals 1000 --seed 1 --a rule --b rule
+ *   npm run com:arena -- --deals 1000 --seed 1 --a search --b rule --time 250
  */
 import { ArenaSide, runArena } from '../src/domain/com/arena';
+import { SearchComStrategy } from '../src/domain/com/search-strategy';
 import { ComStrategyService } from '../src/services/com-strategy.service';
+
+const timeMs = Number(option('time', '250'));
 
 const STRATEGIES: Record<string, ArenaSide['create']> = {
   rule: (s) =>
     new ComStrategyService(s.cardService, s.playService, s.blowService),
+  search: (s) =>
+    new SearchComStrategy(
+      {
+        ...s,
+        rollout: new ComStrategyService(
+          s.cardService,
+          s.playService,
+          s.blowService,
+        ),
+      },
+      { timeMs },
+    ),
 };
 
 function option(name: string, fallback: string): string {

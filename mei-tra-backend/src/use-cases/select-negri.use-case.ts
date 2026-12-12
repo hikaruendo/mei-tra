@@ -93,7 +93,12 @@ export class SelectNegriUseCase implements ISelectNegriUseCase {
         state.playState.chomboRoundNumber ??= state.roundNumber;
       }
       state.playState.negriCard = card;
-      recordDecision(state, player, { kind: 'negri', card });
+      recordDecision(
+        state,
+        player,
+        { kind: 'negri', card },
+        request.comDecisionSource,
+      );
       state.playState.negriSeatId = asSeatId(player.seatId);
       state.playState.chomboViolations = (
         state.playState.chomboViolations ?? []
