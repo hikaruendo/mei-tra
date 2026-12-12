@@ -1,7 +1,9 @@
 import { parentPort } from 'node:worker_threads';
 import { createSimulatorServices } from '../../domain/com/arena';
 import { SearchComStrategy } from '../../domain/com/search-strategy';
+import type { DomainPlayer } from '../../types/game.types';
 import { ComStrategyService } from '../com-strategy.service';
+import { DEFAULT_SEARCH_TIME_MS } from './com-search-time';
 import type {
   ComSearchChoice,
   ComSearchReply,
@@ -19,9 +21,11 @@ const rollout = new ComStrategyService(
 );
 
 function decide(request: ComSearchRequest): ComSearchChoice {
+  const now = Date.now();
   const timeMs = Math.min(
     request.timeMs,
-    request.deadline - Date.now() - REPLY_MARGIN_MS,
+    Math.max(DEFAULT_SEARCH_TIME_MS, request.wantedBy - now - REPLY_MARGIN_MS),
+    request.deadline - now - REPLY_MARGIN_MS,
   );
   if (timeMs <= 0) throw new Error('COM search request expired in the queue');
   const player = request.state.players.find(
@@ -32,13 +36,22 @@ function decide(request: ComSearchRequest): ComSearchChoice {
     { ...services, rollout },
     { timeMs, mode: request.mode, seed: request.seed },
   );
-  switch (request.kind) {
+  const choice = choose(strategy, request, player);
+  return { ...choice, samples: strategy.samplesScored };
+}
+
+function choose(
+  strategy: SearchComStrategy,
+  { kind, state }: ComSearchRequest,
+  player: DomainPlayer,
+): Omit<ComSearchChoice, 'samples'> {
+  switch (kind) {
     case 'play':
-      return strategy.choosePlay(request.state, player);
+      return strategy.choosePlay(state, player);
     case 'base-suit':
-      return strategy.searchBaseSuit(request.state, player);
+      return strategy.searchBaseSuit(state, player);
     case 'blow':
-      return strategy.chooseBlow(request.state, player);
+      return strategy.chooseBlow(state, player);
   }
 }
 

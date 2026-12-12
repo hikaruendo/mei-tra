@@ -10,6 +10,7 @@ import {
   IComAutoPlayUseCase,
   ComAutoPlayRequest,
   ComAutoPlayResponse,
+  PrepareComTurnRequest,
 } from './interfaces/com-autoplay-use-case.interface';
 import { IRoomService } from '../services/interfaces/room-service.interface';
 import { IComPlayerService } from '../services/interfaces/com-player-service.interface';
@@ -36,8 +37,13 @@ import { countPlayersActedInBlow } from './helpers/blow-action.helper';
 import { resolveCurrentSeatId } from '../domain/current-turn';
 import { IBlowService } from '../services/interfaces/blow-service.interface';
 import { ICardService } from '../services/interfaces/card-service.interface';
+import { IPlayService } from '../services/interfaces/play-service.interface';
 import { IGameEventLogService } from '../services/interfaces/game-event-log.service.interface';
-import { ComDecisionSource, DomainPlayer } from '../types/game.types';
+import {
+  ComDecisionSource,
+  DomainPlayer,
+  GameState,
+} from '../types/game.types';
 import { GameStateService } from '../services/game-state.service';
 import { GatewayEvent } from './interfaces/gateway-event.interface';
 import { CompleteFieldTrigger } from './interfaces/play-card.use-case.interface';
@@ -54,7 +60,11 @@ import { isHostSeatPlayedByCom } from '../domain/host-election';
 import { isWaitingForAbsentOwner } from '../domain/absent-owner';
 import { GameMode, Room } from '../types/room.types';
 import { ComSearchService } from '../services/com-search/com-search.service';
-import { comStrengthInPlay } from '../domain/com/com-strength';
+import {
+  comStrengthInPlay,
+  isComSearchEnabled,
+} from '../domain/com/com-strength';
+import { stateAfterFieldSettles } from '../domain/com/next-lead';
 import { chooseStrongNegri } from '../domain/com/strong-negri';
 
 const BASE_SUITS = ['♠', '♥', '♦', '♣'];
@@ -62,6 +72,14 @@ const BASE_SUITS = ['♠', '♥', '♦', '♣'];
 /** The search COM only when the search itself chose the move. */
 function decisionSource(searched: boolean | undefined): ComDecisionSource {
   return searched ? SEARCH_COM_DECISION_SOURCE : COM_DECISION_SOURCE;
+}
+
+/** The seat won the declaration and has not set its negri aside yet. */
+function needsNegri(state: GameState, player: DomainPlayer): boolean {
+  return (
+    state.playState?.negriCard == null &&
+    state.blowState.currentHighestDeclaration?.seatId === player.seatId
+  );
 }
 
 type ResponseWithDelayed<T> = T & {
@@ -99,7 +117,46 @@ export class ComAutoPlayUseCase implements IComAutoPlayUseCase {
     private readonly gameEventLogService?: IGameEventLogService,
     @Optional()
     private readonly comSearchService?: ComSearchService,
+    @Optional()
+    @Inject('IPlayService')
+    private readonly playService?: IPlayService,
   ) {}
+
+  async prepare({ roomId, waitMs }: PrepareComTurnRequest): Promise<void> {
+    const service = this.comSearchService;
+    if (!service || !isComSearchEnabled()) return;
+    const turnAt = Date.now() + waitMs;
+    const gameState = await this.roomService.getRoomGameState(roomId);
+    const current = gameState.getState();
+    const state =
+      (this.playService && stateAfterFieldSettles(current, this.playService)) ||
+      current;
+    if (state.gameOver || state.pendingBrokenHandReveal) return;
+    const player = state.players.find(
+      (candidate) => candidate.seatId === state.currentSeatId,
+    );
+    if (
+      !player ||
+      player.hand.length === 0 ||
+      !this.comPlayerService.isComPlayer(player)
+    ) {
+      return;
+    }
+    const phase = state.gamePhase;
+    if (phase !== 'blow' && phase !== 'play') return;
+    if (phase === 'blow' && player.hasRequiredBroken) return;
+    if (phase === 'play' && needsNegri(state, player)) return;
+
+    const room = await this.roomService.getRoom(roomId);
+    if (comStrengthInPlay(room?.settings.comStrength) !== 'strong') return;
+    service.prepare(
+      phase,
+      state,
+      player.seatId,
+      room?.settings.gameMode ?? 'normal',
+      Math.max(0, turnAt - Date.now()),
+    );
+  }
 
   /**
    * The search's answer for a つよい room, or null when the room plays the
@@ -285,10 +342,7 @@ export class ComAutoPlayUseCase implements IComAutoPlayUseCase {
   ): Promise<ComAutoPlayResponse> {
     const state = gameState.getState();
 
-    if (
-      state.playState?.negriCard == null &&
-      state.blowState.currentHighestDeclaration?.seatId === comPlayer.seatId
-    ) {
+    if (needsNegri(state, comPlayer)) {
       const isStrong =
         comStrengthInPlay(room?.settings.comStrength) === 'strong';
       const negriCard = isStrong

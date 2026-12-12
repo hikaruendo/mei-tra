@@ -29,6 +29,17 @@ export interface ComAutoPlayResponse {
   error?: string;
 }
 
+export interface PrepareComTurnRequest {
+  roomId: string;
+  /** How long the caller waits before it runs the turn. */
+  waitMs: number;
+}
+
 export interface IComAutoPlayUseCase {
+  /**
+   * Starts the next COM turn's search during the wait before that turn. It
+   * changes no game state, so it runs outside the room's action queue.
+   */
+  prepare(request: PrepareComTurnRequest): Promise<void>;
   execute(request: ComAutoPlayRequest): Promise<ComAutoPlayResponse>;
 }

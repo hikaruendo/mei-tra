@@ -12,23 +12,28 @@ import type {
   SearchedBlow,
   SearchedPlay,
 } from '../../domain/com/search-strategy';
+import { buildComObservation } from '../../domain/com/observation';
 import type { GameState } from '../../types/game.types';
 import type { SeatId } from '../../types/identity.types';
+import { ComSearchStats } from './com-search-stats';
+import { DEFAULT_SEARCH_TIME_MS, searchTimeMsFor } from './com-search-time';
 import type {
   ComSearchChoice,
   ComSearchReply,
   ComSearchRequest,
 } from './com-search.protocol';
 
-const SEARCH_TIME_MS = 250;
 /**
- * How long a caller waits, queueing behind other rooms' searches included.
- * A request that waits behind another search gets the time left, and past
- * this the COM plays the rule move, so a move takes about 400ms at most.
+ * How long a COM whose turn has come waits for an answer, queueing behind
+ * other rooms' searches included. Past this it plays the rule move.
  */
 const REPLY_TIMEOUT_MS = 400;
+/** How long an answer prepared ahead is kept after the turn it was meant for. */
+const PREPARED_KEEP_MS = 5_000;
 /** The server has 512MB. A search past this heap size ends the worker, and the next request starts a new one. */
 const WORKER_HEAP_MB = 96;
+
+type SearchKind = ComSearchRequest['kind'];
 
 interface Pending {
   resolve: (value: ComSearchChoice) => void;
@@ -48,7 +53,41 @@ export class ComSearchService implements OnModuleInit, OnModuleDestroy {
   protected readonly replyTimeoutMs: number = REPLY_TIMEOUT_MS;
   private worker: Worker | null = null;
   private readonly pending = new Map<number, Pending>();
+  /** Searches started before their turn, by the position they were asked about. */
+  private readonly prepared = new Map<string, Promise<ComSearchChoice>>();
+  private readonly stats = new ComSearchStats((summary) =>
+    this.logger.log(summary),
+  );
   private nextId = 1;
+
+  /**
+   * Starts the search for a turn that will be played after `waitMs`. When the
+   * seat still sees the same position then, `chooseBlow` and `choosePlay`
+   * answer from it.
+   */
+  prepare(
+    kind: 'blow' | 'play',
+    state: GameState,
+    seatId: SeatId,
+    mode: GameMode,
+    waitMs: number,
+  ): void {
+    const position = positionKey(kind, state, seatId, mode);
+    if (this.prepared.has(position)) return;
+    const choice = this.search(kind, state, seatId, mode, {
+      timeMs: searchTimeMsFor(handCount(state, seatId)),
+      waitMs,
+    });
+    this.prepared.set(position, choice);
+    const forget = () => {
+      if (this.prepared.get(position) === choice) {
+        this.prepared.delete(position);
+      }
+    };
+    // A failed search is forgotten, so its turn searches on the spot.
+    choice.catch(forget);
+    setTimeout(forget, waitMs + PREPARED_KEEP_MS).unref();
+  }
 
   /** The blow action, and whether the search chose it. */
   async chooseBlow(
@@ -106,6 +145,7 @@ export class ComSearchService implements OnModuleInit, OnModuleDestroy {
     const worker = this.worker;
     this.worker = null;
     this.rejectAll(new Error('COM search service stopped'));
+    this.stats.flush();
     await worker?.terminate();
   }
 
@@ -115,28 +155,56 @@ export class ComSearchService implements OnModuleInit, OnModuleDestroy {
     });
   }
 
+  /** The prepared answer for this position, or a search on the spot. */
   private request(
-    kind: ComSearchRequest['kind'],
+    kind: SearchKind,
     state: GameState,
     seatId: SeatId,
     mode: GameMode,
   ): Promise<ComSearchChoice> {
+    const position = positionKey(kind, state, seatId, mode);
+    const prepared = this.prepared.get(position);
+    if (prepared) {
+      this.prepared.delete(position);
+      return prepared;
+    }
+    // The room's action queue waits for this one, so it never takes longer
+    // than the default time.
+    return this.search(kind, state, seatId, mode, {
+      timeMs: Math.min(
+        DEFAULT_SEARCH_TIME_MS,
+        searchTimeMsFor(handCount(state, seatId)),
+      ),
+      waitMs: 0,
+    });
+  }
+
+  private search(
+    kind: SearchKind,
+    state: GameState,
+    seatId: SeatId,
+    mode: GameMode,
+    { timeMs, waitMs }: { timeMs: number; waitMs: number },
+  ): Promise<ComSearchChoice> {
     const id = this.nextId++;
+    const now = Date.now();
+    const timeoutMs = waitMs + this.replyTimeoutMs;
     const message: ComSearchRequest = {
       id,
       kind,
       state,
       seatId,
       mode,
-      timeMs: SEARCH_TIME_MS,
-      deadline: Date.now() + this.replyTimeoutMs,
+      timeMs,
+      wantedBy: now + waitMs,
+      deadline: now + timeoutMs,
       seed: Math.floor(Math.random() * 2 ** 31),
     };
-    return new Promise<ComSearchChoice>((resolve, reject) => {
+    const reply = new Promise<ComSearchChoice>((resolve, reject) => {
       const timer = setTimeout(() => {
         this.pending.delete(id);
         reject(new Error('COM search timed out'));
-      }, this.replyTimeoutMs);
+      }, timeoutMs);
       this.pending.set(id, { resolve, reject, timer });
       try {
         this.ensureWorker().postMessage(message);
@@ -147,6 +215,15 @@ export class ComSearchService implements OnModuleInit, OnModuleDestroy {
         );
       }
     });
+    const group =
+      kind === 'blow' ? 'blow' : `${handCount(state, seatId)} cards`;
+    reply.then(
+      ({ samples }) => {
+        if (samples !== null) this.stats.recordSearch(group, samples);
+      },
+      () => this.stats.recordFailure(),
+    );
+    return reply;
   }
 
   private ensureWorker(): Worker {
@@ -185,4 +262,40 @@ export class ComSearchService implements OnModuleInit, OnModuleDestroy {
   private rejectAll(error: Error): void {
     for (const id of [...this.pending.keys()]) this.settle(id, error);
   }
+}
+
+function handCount(state: GameState, seatId: SeatId): number {
+  return (
+    state.players.find((player) => player.seatId === seatId)?.hand.length ?? 0
+  );
+}
+
+/**
+ * Everything the search reads: what the seat can see, and whether its hand is
+ * broken. The same key means the same question.
+ */
+function positionKey(
+  kind: SearchKind,
+  state: GameState,
+  seatId: SeatId,
+  mode: GameMode,
+): string {
+  const player = state.players.find((candidate) => candidate.seatId === seatId);
+  return stableStringify([
+    kind,
+    buildComObservation(state, seatId, mode),
+    player?.hasBroken ?? false,
+    player?.hasRequiredBroken ?? false,
+  ]);
+}
+
+/** JSON text with sorted keys: saving the state to the database reorders them. */
+function stableStringify(value: unknown): string {
+  return JSON.stringify(value, (_key, item: unknown) =>
+    item && typeof item === 'object' && !Array.isArray(item)
+      ? Object.fromEntries(
+          Object.entries(item).sort(([a], [b]) => (a < b ? -1 : 1)),
+        )
+      : item,
+  );
 }

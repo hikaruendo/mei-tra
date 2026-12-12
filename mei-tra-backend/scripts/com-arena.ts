@@ -2,17 +2,19 @@
  * Plays two COM strategies against each other on the same deals.
  *
  *   npm run com:arena -- --deals 1000 --seed 1 --a search --b rule --time 250
+ *
+ * `search:1000` gives one side its own search time in milliseconds:
+ *
+ *   npm run com:arena -- --deals 200 --a search:1000 --b search:250
  */
 import { ArenaSide, runArena } from '../src/domain/com/arena';
 import { SearchComStrategy } from '../src/domain/com/search-strategy';
 import { ComStrategyService } from '../src/services/com-strategy.service';
 
-const timeMs = Number(option('time', '250'));
-
-const STRATEGIES: Record<string, ArenaSide['create']> = {
-  rule: (s) =>
+const STRATEGIES: Record<string, (timeMs: number) => ArenaSide['create']> = {
+  rule: () => (s) =>
     new ComStrategyService(s.cardService, s.playService, s.blowService),
-  search: (s) =>
+  search: (timeMs) => (s) =>
     new SearchComStrategy(
       {
         ...s,
@@ -34,10 +36,11 @@ function option(name: string, fallback: string): string {
 }
 
 function side(name: string): ArenaSide {
-  const create = STRATEGIES[name];
+  const [strategy, time = option('time', '250')] = name.split(':');
+  const create = STRATEGIES[strategy]?.(Number(time));
   if (!create) {
     throw new Error(
-      `Unknown strategy "${name}". Known: ${Object.keys(STRATEGIES).join(', ')}`,
+      `Unknown strategy "${strategy}". Known: ${Object.keys(STRATEGIES).join(', ')}`,
     );
   }
   return { name, create };
