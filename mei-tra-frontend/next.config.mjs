@@ -13,6 +13,12 @@ const backendBaseUrl = normalizeBackendUrl(process.env.NEXT_PUBLIC_BACKEND_URL);
 
 const nextConfig = {
   reactStrictMode: true,
+  sassOptions: {
+    // Compressed Sass output starts with a BOM when it has non-ASCII text.
+    // Next joins modules into one file, so the BOM lands mid-file and breaks
+    // the selector after it. The CSS is served as UTF-8 anyway.
+    charset: false,
+  },
   experimental: {
     externalDir: true,
   },
