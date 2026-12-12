@@ -46,8 +46,13 @@ import {
   DeleteAccountResult,
   IDeleteAccountUseCase,
 } from '../use-cases/interfaces/delete-account.use-case.interface';
-import * as sharp from 'sharp';
+import type Sharp from 'sharp';
 import { IAvatarStorage } from '../storage/interfaces/avatar-storage.interface';
+
+// sharp's CommonJS build exports the function itself, but TypeScript here reads its ESM types,
+// so `import sharp from 'sharp'` would compile to an undefined `.default`.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const sharp = require('sharp') as typeof Sharp;
 
 @Controller('user-profile')
 export class UserProfileController {
