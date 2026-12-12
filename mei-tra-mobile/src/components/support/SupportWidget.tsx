@@ -86,7 +86,7 @@ const styles = StyleSheet.create({
   },
   launcherText: { color: colors.onAccent, fontSize: 15, fontWeight: '700' },
   overlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     zIndex: 20,
     backgroundColor: colors.background,
   },

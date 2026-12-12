@@ -1,8 +1,9 @@
 import React from 'react';
-import { StyleSheet, type TextStyle, type ViewStyle } from 'react-native';
+import type { TextStyle, ViewStyle } from 'react-native';
 import TestRenderer, { act } from 'react-test-renderer';
 
 import { ScoreBoard } from '../ScoreBoard';
+import { flattenStyle } from '@/test-utils/flatten-style';
 
 interface RendererHandle {
   root: {
@@ -115,10 +116,10 @@ describe('ScoreBoard', () => {
       ) as unknown as RendererHandle;
     });
 
-    const scoreboardStyle = StyleSheet.flatten(
+    const scoreboardStyle = flattenStyle(
       renderer.root.findByProps({ testID: 'scoreboard' }).props.style,
     ) as ViewStyle;
-    const scoreStyle = StyleSheet.flatten(
+    const scoreStyle = flattenStyle(
       renderer.root.findByProps({ testID: 'scoreboard-score-0' }).props.style,
     ) as TextStyle;
 

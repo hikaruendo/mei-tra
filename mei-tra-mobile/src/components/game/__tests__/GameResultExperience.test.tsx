@@ -2,12 +2,13 @@
 import { asSeatId } from "@meitra/contracts/ids";
 import type { GameResultSnapshot } from "@meitra/game-client/game-result";
 import React from "react";
-import { AccessibilityInfo, ScrollView, StyleSheet } from "react-native";
+import { AccessibilityInfo, ScrollView } from 'react-native';
 import TestRenderer, { act } from "react-test-renderer";
 
 import { colors } from "@/theme/colors";
 
 import { GameResultExperience } from "../GameResultExperience";
+import { flattenStyle } from '@/test-utils/flatten-style';
 
 jest.mock("react-native-safe-area-context", () => ({
   SafeAreaView: ({ children, ...props }: { children: React.ReactNode }) => {
@@ -159,7 +160,7 @@ describe("GameResultExperience", () => {
       true,
     );
     expect(
-      StyleSheet.flatten(renderer!.root.findByType(ScrollView).props.style),
+      flattenStyle(renderer!.root.findByType(ScrollView).props.style),
     ).toMatchObject({ flexGrow: 0 });
     await act(async () => renderer!.unmount());
   });
@@ -215,7 +216,7 @@ describe("GameResultExperience", () => {
     });
 
     expect(
-      StyleSheet.flatten(
+      flattenStyle(
         renderer.root.findByProps({ testID: "game-result-overlay" }).props
           .style,
       ),
@@ -227,7 +228,7 @@ describe("GameResultExperience", () => {
       );
     });
     expect(
-      StyleSheet.flatten(
+      flattenStyle(
         renderer.root.findByProps({ testID: "game-result-overlay" }).props
           .style,
       ),

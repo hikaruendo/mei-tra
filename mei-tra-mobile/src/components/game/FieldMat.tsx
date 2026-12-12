@@ -19,5 +19,5 @@ export function FieldMat() {
 }
 
 const styles = StyleSheet.create({
-  mat: StyleSheet.absoluteFillObject,
+  mat: StyleSheet.absoluteFill,
 });

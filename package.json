@@ -9,7 +9,7 @@
     "shared/game-client"
   ],
   "devDependencies": {
-    "@types/react": "~19.2.2",
+    "@types/react": "~19.3.0",
     "eslint": "^9.0.0"
   },
   "scripts": {

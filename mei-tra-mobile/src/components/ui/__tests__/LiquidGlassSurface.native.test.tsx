@@ -1,9 +1,10 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import TestRenderer, { act } from 'react-test-renderer';
 
 import { LiquidGlassSurface } from '../LiquidGlassSurface.native';
+import { flattenStyle } from '@/test-utils/flatten-style';
 
 const mockIsGlassEffectAPIAvailable = jest.fn();
 const mockIsLiquidGlassAvailable = jest.fn();
@@ -56,7 +57,7 @@ describe('LiquidGlassSurface native adapter', () => {
     });
 
     const fallback = renderer.root.findByType(View);
-    expect(StyleSheet.flatten(fallback.props.style)).toMatchObject({
+    expect(flattenStyle(fallback.props.style)).toMatchObject({
       backgroundColor: '#123456',
       borderRadius: 20,
     });

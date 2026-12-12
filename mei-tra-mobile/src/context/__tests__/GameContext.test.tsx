@@ -279,8 +279,8 @@ const renderBanner = (game: ReturnType<typeof useGame>) => {
   const [message] = (root.children ?? []) as RenderedNode[];
   return {
     text: ((message.children ?? []) as string[]).join(''),
-    container: StyleSheet.flatten(root.props.style),
-    message: StyleSheet.flatten(message.props.style),
+    container: StyleSheet.flatten(root.props.style) ?? {},
+    message: StyleSheet.flatten(message.props.style) ?? {},
   };
 };
 
