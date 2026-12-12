@@ -61,6 +61,11 @@ export async function transitionToPlayPhase({
 
   nextState.blowState.currentTrump = highestDeclaration.trumpType;
   setCurrentSeat(nextState, winningPlayer.seatId);
+  // The field was created before the blow, so it names a seat picked without
+  // knowing who would win the declaration and lead the first card.
+  if (nextState.playState?.currentField) {
+    nextState.playState.currentField.dealerSeatId = winningPlayer.seatId;
+  }
 
   const updatePhasePayload: UpdatePhasePayload = {
     phase: 'play',

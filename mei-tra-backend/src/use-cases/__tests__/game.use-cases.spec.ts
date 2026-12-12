@@ -2502,9 +2502,9 @@ describe('Game Use Cases', () => {
         },
         playState: {
           currentField: {
-            cards: ['JOKER'],
-            playedBySeatIds: [asSeatId('com-0')],
-            baseCard: 'JOKER',
+            cards: [],
+            playedBySeatIds: [],
+            baseCard: '',
             baseSuit: undefined,
             dealerSeatId: asSeatId('com-0'),
             isComplete: false,
@@ -2524,19 +2524,26 @@ describe('Game Use Cases', () => {
       } as unknown as GameStateService;
 
       roomService.getRoomGameState.mockResolvedValue(roomGameState);
-      playCardUseCase.execute.mockResolvedValue({
-        success: true,
-        events: [
-          {
-            scope: 'room',
-            roomId: 'room-1',
-            event: 'card-played',
-            payload: {
-              seatId: asSeatId('com-0'),
-              card: 'JOKER',
+      playCardUseCase.execute.mockImplementation(() => {
+        Object.assign(state.playState.currentField, {
+          cards: ['JOKER'],
+          playedBySeatIds: [asSeatId('com-0')],
+          baseCard: 'JOKER',
+        });
+        return Promise.resolve({
+          success: true,
+          events: [
+            {
+              scope: 'room',
+              roomId: 'room-1',
+              event: 'card-played',
+              payload: {
+                seatId: asSeatId('com-0'),
+                card: 'JOKER',
+              },
             },
-          },
-        ],
+          ],
+        });
       });
 
       const result = await useCase.execute({ roomId: 'room-1' });
