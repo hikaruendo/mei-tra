@@ -27,7 +27,9 @@ export class ComSearchStats {
       .sort(([a], [b]) => a.localeCompare(b, 'en', { numeric: true }))
       .map(([group, values]) => {
         const sorted = [...values].sort((a, b) => a - b);
-        const median = sorted[Math.floor(sorted.length / 2)];
+        const middle = sorted.length / 2;
+        const median =
+          (sorted[Math.ceil(middle) - 1] + sorted[Math.floor(middle)]) / 2;
         return `${group}: n=${sorted.length} median=${median} min=${sorted[0]}`;
       });
     this.report(

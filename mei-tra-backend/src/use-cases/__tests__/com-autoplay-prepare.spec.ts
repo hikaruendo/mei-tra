@@ -173,6 +173,25 @@ describe('ComAutoPlayUseCase.prepare', () => {
     expect(weak.asked).toEqual([]);
   });
 
+  it('searches only while one of the seat owners is connected', async () => {
+    const fixture = await setup();
+    await playCards(fixture, [['winner', '5♠']]);
+    Object.assign(fixture.room, {
+      players: [
+        { seatId: asSeatId('winner'), isCOM: false, userId: 'user-1' },
+        { seatId: asSeatId('left'), isCOM: true },
+      ],
+    });
+    const connection = jest.spyOn(fixture.game, 'getPlayerConnectionState');
+    connection.mockReturnValue(null);
+    await fixture.prepare();
+    expect(fixture.asked).toEqual([]);
+
+    connection.mockReturnValue({ socketId: 'socket-1' } as never);
+    await fixture.prepare();
+    expect(fixture.asked).toHaveLength(1);
+  });
+
   it('does nothing while the switch is off', async () => {
     delete process.env.COM_SEARCH_ENABLED;
     const fixture = await setup();

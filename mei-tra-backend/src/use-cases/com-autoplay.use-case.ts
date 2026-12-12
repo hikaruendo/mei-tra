@@ -82,6 +82,18 @@ function needsNegri(state: GameState, player: DomainPlayer): boolean {
   );
 }
 
+function waitsForAbsentOwner(
+  room: Room | null,
+  gameState: GameStateService,
+): boolean {
+  return (
+    !!room &&
+    isWaitingForAbsentOwner(room.players, (seatId) =>
+      Boolean(gameState.getPlayerConnectionState(seatId)?.socketId),
+    )
+  );
+}
+
 type ResponseWithDelayed<T> = T & {
   delayedEvents?: GatewayEvent[];
   completeFieldTrigger?: CompleteFieldTrigger;
@@ -149,6 +161,7 @@ export class ComAutoPlayUseCase implements IComAutoPlayUseCase {
 
     const room = await this.roomService.getRoom(roomId);
     if (comStrengthInPlay(room?.settings.comStrength) !== 'strong') return;
+    if (waitsForAbsentOwner(room, gameState)) return;
     service.prepare(
       phase,
       state,
@@ -245,12 +258,7 @@ export class ComAutoPlayUseCase implements IComAutoPlayUseCase {
         return { success: true, events: [], shouldContinue: false };
       }
       const room = await this.roomService.getRoom(roomId);
-      if (
-        room &&
-        isWaitingForAbsentOwner(room.players, (seatId) =>
-          Boolean(gameState.getPlayerConnectionState(seatId)?.socketId),
-        )
-      ) {
+      if (waitsForAbsentOwner(room, gameState)) {
         return { success: true, events: [], shouldContinue: false };
       }
       if (gameState.getState().gamePhase === 'round-end') {

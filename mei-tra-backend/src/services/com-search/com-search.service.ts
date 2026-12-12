@@ -84,7 +84,8 @@ export class ComSearchService implements OnModuleInit, OnModuleDestroy {
         this.prepared.delete(position);
       }
     };
-    // A failed search is forgotten, so its turn searches on the spot.
+    // A search that fails before its turn is forgotten, so the turn searches on
+    // the spot. One that fails after the turn began plays the rule move.
     choice.catch(forget);
     setTimeout(forget, waitMs + PREPARED_KEEP_MS).unref();
   }

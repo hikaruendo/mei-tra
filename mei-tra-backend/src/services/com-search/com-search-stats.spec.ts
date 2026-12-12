@@ -15,4 +15,13 @@ describe('ComSearchStats', () => {
     stats.flush();
     expect(reports).toHaveLength(1);
   });
+
+  it('takes the mean of the middle two as the median of an even count', () => {
+    const reports: string[] = [];
+    const stats = new ComSearchStats((summary) => reports.push(summary));
+    stats.recordSearch('10 cards', 200);
+    stats.recordSearch('10 cards', 29);
+    stats.flush();
+    expect(reports[0]).toContain('10 cards: n=2 median=114.5 min=29');
+  });
 });
