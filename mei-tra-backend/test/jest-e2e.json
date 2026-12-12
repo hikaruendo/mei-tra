@@ -6,6 +6,9 @@
   "transform": {
     "^.+\\.(t|j)s$": "ts-jest"
   },
+  "moduleNameMapper": {
+    "^@contracts/(.*)$": "<rootDir>/../../contracts/$1"
+  },
   "testTimeout": 30000,
   "forceExit": true,
   "detectOpenHandles": true,
