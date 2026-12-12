@@ -26,7 +26,10 @@ beforeEach(() => {
   mockSocket.timeout.mockReturnValue(mockSocket);
 });
 
-it('resolves a successful create acknowledgement with the new room', async () => {
+it.each([
+  [undefined, 'normal'],
+  ['strong', 'strong'],
+] as const)('resolves a successful create acknowledgement with the new room (computer level %s)', async (requestedStrength, sentStrength) => {
   const room = {
     id: 'room-1',
     name: 'Test room',
@@ -51,12 +54,12 @@ it('resolves a successful create acknowledgement with the new room', async () =>
   const { result } = renderHook(() => useRoom());
 
   let created = false;
-  await act(async () => { created = await result.current.createRoom('Test room', 5, 'pro'); });
+  await act(async () => { created = await result.current.createRoom('Test room', 5, 'pro', requestedStrength); });
 
   expect(created).toBe(true);
   expect(mockSocket.timeout).toHaveBeenCalledWith(15_000);
   expect(mockSocket.emit).toHaveBeenCalledWith('create-room', {
-    name: 'Test room', pointsToWin: 5, gameMode: 'pro',
+    name: 'Test room', pointsToWin: 5, gameMode: 'pro', comStrength: sentStrength,
   }, expect.any(Function));
   expect(result.current.currentRoom?.id).toBe('room-1');
 });
@@ -84,4 +87,14 @@ it('retains a finished room omitted from the public list until explicit departur
   act(() => handler('back-to-lobby')());
   expect(sessionStorage.getItem('roomId')).toBeNull();
   expect(result.current.currentRoom).toBeNull();
+});
+
+it('offers only the COM strengths the server sends with the room list', () => {
+  const { result } = renderHook(() => useRoom());
+  expect(result.current.comStrengths).toEqual(['normal']);
+  const handler = (name: string) => mockSocket.on.mock.calls.find(([event]) => event === name)?.[1];
+  act(() => handler('room-options')({ comStrengths: ['normal', 'strong'] }));
+  expect(result.current.comStrengths).toEqual(['normal', 'strong']);
+  act(() => handler('room-options')({ comStrengths: ['normal'] }));
+  expect(result.current.comStrengths).toEqual(['normal']);
 });
