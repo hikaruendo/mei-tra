@@ -99,6 +99,23 @@ describe('SearchComStrategy blow', () => {
     expect(search().chooseBlowAction(state, me)).toEqual({ type: 'pass' });
   });
 
+  it('raises a partner only when the raise scores clearly better', () => {
+    const slightlyBetter = '7♦ Q♦ K♦ 10♣ J♣ A♣ 10♥ Q♠ K♠ J♠'.split(
+      ' ',
+    );
+    const partner = lastToBlow(slightlyBetter, [[1, 'zuppe', 6]]);
+    expect(search().chooseBlowAction(partner.state, partner.me)).toEqual({
+      type: 'pass',
+    });
+
+    const clearlyBetter = '5♦ 10♦ J♦ K♦ A♦ 9♥ J♥ 5♣ 7♣ 5♠'.split(' ');
+    const raise = lastToBlow(clearlyBetter, [[1, 'zuppe', 6]]);
+    expect(search().chooseBlowAction(raise.state, raise.me)).toEqual({
+      type: 'declare',
+      declaration: { trumpType: 'daiya', numberOfPairs: 6 },
+    });
+  });
+
   it('declares its own long suit instead of raising an opponent in the suit they declared', () => {
     const hand = '8♠ J♠ Q♠ Q♦ A♣ 5♥ 6♥ 7♥ 9♥ K♥'.split(' ');
     const { state, me } = lastToBlow(hand, [[2, 'zuppe', 6]]);

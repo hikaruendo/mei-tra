@@ -33,6 +33,11 @@ const PAIRS = [6, 7, 8, 9, 10];
 /** Deals compared for a blow. Fewer than the minimum says too little to declare on. */
 const MAX_BLOW_SAMPLES = 100;
 const MIN_BLOW_SAMPLES = 10;
+/**
+ * Round points by which a declaration must beat leaving the partner's standing
+ * one. The dealt hands make a partner weaker than one that really declared.
+ */
+const PARTNER_RAISE_MARGIN = 1;
 
 export interface SearchDeps {
   blowService: IBlowService;
@@ -105,7 +110,8 @@ export class SearchComStrategy implements IComStrategyService {
   /**
    * Compares passing with the lowest declaration of up to 10 pairs each trump
    * still allows, as if every later seat passed. Passing scores the standing
-   * declaration, or nothing when there is none.
+   * declaration, or nothing when there is none. A partner's declaration is
+   * raised only by a clear margin.
    */
   chooseBlow(state: GameState, comPlayer: DomainPlayer): SearchedBlow {
     const ruleAction = this.deps.rollout.chooseBlowAction(state, comPlayer);
@@ -142,21 +148,24 @@ export class SearchComStrategy implements IComStrategyService {
         declaration,
       })),
     ];
+    const passBonus =
+      standing && teamOf(observation, standing.seatId) === observation.team
+        ? PARTNER_RAISE_MARGIN
+        : 0;
     const max = Math.min(MAX_BLOW_SAMPLES, this.options.maxSamples);
     const best = this.best(
       actions,
       () => sampleBlowDeal(observation, this.deps.cardService, this.random),
       (deal, action) => {
-        const declaration =
-          action.type === 'declare'
-            ? {
-                ...action.declaration,
-                seatId: observation.seatId,
-                timestamp: 0,
-              }
-            : standing;
-        return declaration
-          ? this.scoreDeclaration(observation, deal, declaration)
+        if (action.type === 'declare') {
+          return this.scoreDeclaration(observation, deal, {
+            ...action.declaration,
+            seatId: observation.seatId,
+            timestamp: 0,
+          });
+        }
+        return standing
+          ? this.scoreDeclaration(observation, deal, standing) + passBonus
           : 0;
       },
       { min: Math.min(MIN_BLOW_SAMPLES, max), max },
