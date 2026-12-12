@@ -30,8 +30,18 @@ export function useSocket(): UseSocketReturn {
     let isMounted = true;
     let managedSocket: Socket | null = null;
 
-    // Wait for auth to complete before initializing socket, skip if not logged in
-    if (isInitializingRef.current || loading || !user) {
+    // On sign-out AuthContext disconnects and drops the shared socket, so stop handing it out.
+    if (!loading && !user) {
+      socketRef.current = null;
+      authTokenRef.current = null;
+      setSocket(null);
+      setIsConnected(false);
+      setIsConnecting(false);
+      return;
+    }
+
+    // Wait for auth to complete before initializing socket
+    if (isInitializingRef.current || loading) {
       return;
     }
 
