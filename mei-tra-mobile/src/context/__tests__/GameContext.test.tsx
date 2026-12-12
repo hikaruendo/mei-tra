@@ -11,11 +11,12 @@ import type { RoomContract, RoomPlayerContract } from '@meitra/contracts/room';
 import React, { useEffect } from 'react';
 import { io } from 'socket.io-client';
 import type { StyleProp, TextStyle, ViewStyle } from 'react-native';
-import { AppState, StyleSheet } from 'react-native';
+import { AppState } from 'react-native';
 import TestRenderer, { act } from 'react-test-renderer';
 
 import { FeedbackBanner } from '@/components/ui/FeedbackBanner';
 import { colors } from '@/theme/colors';
+import { flattenStyle } from '@/test-utils/flatten-style';
 
 import { GameProvider, useGame } from '../GameContext';
 
@@ -252,12 +253,6 @@ interface RenderedNode {
   children: (RenderedNode | string)[] | null;
 }
 
-// The ambient react-test-renderer declaration only exposes unmount().
-interface BannerRenderer {
-  toJSON: () => RenderedNode | null;
-  unmount: () => void;
-}
-
 /** Renders the banner exactly as the room screens feed it. */
 const renderBanner = (game: ReturnType<typeof useGame>) => {
   let created: ReturnType<typeof TestRenderer.create> | null = null;
@@ -271,16 +266,16 @@ const renderBanner = (game: ReturnType<typeof useGame>) => {
     );
   });
 
-  const renderer = created as unknown as BannerRenderer | null;
-  const root = renderer?.toJSON() ?? null;
+  const renderer = created as ReturnType<typeof TestRenderer.create> | null;
+  const root = (renderer?.toJSON() ?? null) as RenderedNode | null;
   act(() => renderer?.unmount());
   if (!root) return null;
 
   const [message] = (root.children ?? []) as RenderedNode[];
   return {
     text: ((message.children ?? []) as string[]).join(''),
-    container: StyleSheet.flatten(root.props.style) ?? {},
-    message: StyleSheet.flatten(message.props.style) ?? {},
+    container: flattenStyle(root.props.style),
+    message: flattenStyle(message.props.style),
   };
 };
 

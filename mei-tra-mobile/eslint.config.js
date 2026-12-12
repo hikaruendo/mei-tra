@@ -15,8 +15,13 @@ module.exports = defineConfig([
       "react-hooks/refs": "off",
       "react-hooks/set-state-in-effect": "off",
       "react-hooks/globals": "off",
+    },
+  },
+  {
+    files: ["**/*.ts", "**/*.tsx"],
+    rules: {
       // eslint-plugin-import cannot read enums that expo-notifications re-exports with
-      // `export *` (AndroidImportance). TypeScript already checks namespace members.
+      // `export *` (AndroidImportance). TypeScript checks namespace members in these files.
       "import/namespace": "off",
     },
   },
