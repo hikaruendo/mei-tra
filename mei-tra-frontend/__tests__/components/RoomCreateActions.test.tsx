@@ -75,25 +75,23 @@ it.each([
   fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '20' } });
   fireEvent.click(screen.getByRole('button', { name: label }));
 
-  await waitFor(() => expect(mockCreateRoom).toHaveBeenCalledWith('Test room', 20, mode, 'normal'));
+  await waitFor(() => expect(mockCreateRoom).toHaveBeenCalledWith('Test room', 20, mode, 'strong'));
 });
 
 it.each([
   ['room.createNormal', 'normal'],
   ['room.createPro', 'pro'],
-])('sends the strong computer strength chosen before %s and returns to normal after creation', async (label, mode) => {
+])('sends the normal computer strength chosen before %s and returns to strong after creation', async (label, mode) => {
   render(<RoomList />);
   const comStrength = screen.getByRole('combobox', { name: 'room.comStrength' });
-  expect(comStrength).toHaveValue('normal');
-  expect(screen.queryByText('room.comStrengthStrongDescription')).not.toBeInTheDocument();
+  expect(comStrength).toHaveValue('strong');
 
-  fireEvent.change(comStrength, { target: { value: 'strong' } });
-  expect(screen.getByText('room.comStrengthStrongDescription')).toBeInTheDocument();
-  fireEvent.change(screen.getByPlaceholderText('room.roomName'), { target: { value: 'Strong room' } });
+  fireEvent.change(comStrength, { target: { value: 'normal' } });
+  fireEvent.change(screen.getByPlaceholderText('room.roomName'), { target: { value: 'Normal room' } });
   fireEvent.click(screen.getByRole('button', { name: label }));
 
-  await waitFor(() => expect(mockCreateRoom).toHaveBeenCalledWith('Strong room', 17, mode, 'strong'));
-  await waitFor(() => expect(comStrength).toHaveValue('normal'));
+  await waitFor(() => expect(mockCreateRoom).toHaveBeenCalledWith('Normal room', 17, mode, 'normal'));
+  await waitFor(() => expect(comStrength).toHaveValue('strong'));
 });
 
 it('hides the strength choice and creates ふつう rooms while the server offers only ふつう', async () => {
@@ -131,7 +129,7 @@ it('uses the normal mode for Enter and disables both actions until creation fini
   const pro = screen.getByRole('button', { name: 'room.createPro' });
   fireEvent.submit(normal.closest('form')!);
 
-  expect(mockCreateRoom).toHaveBeenCalledWith(expect.any(String), 17, 'normal', 'normal');
+  expect(mockCreateRoom).toHaveBeenCalledWith(expect.any(String), 17, 'normal', 'strong');
   expect(normal).toBeDisabled();
   expect(pro).toBeDisabled();
 

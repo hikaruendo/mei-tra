@@ -75,7 +75,7 @@ export const RoomList: React.FC<RoomListProps> = ({
   );
   const pointsToWin = pointsDraft && pointsDraft.userId === (user?.id ?? null) ? pointsDraft.value : String(savedDefault);
   const [pointsError, setPointsError] = useState<string | null>(null);
-  const [comStrength, setComStrength] = useState<ComStrength>('normal');
+  const [comStrength, setComStrength] = useState<ComStrength>('strong');
   const canChooseStrength = comStrengths.includes('strong');
   const chosenStrength: ComStrength = canChooseStrength ? comStrength : 'normal';
   const [isCreatingRoom, setIsCreatingRoom] = useState(false);
@@ -125,7 +125,7 @@ export const RoomList: React.FC<RoomListProps> = ({
       if (created) {
         setNewRoomName('');
         setPointsDraft(null);
-        setComStrength('normal');
+        setComStrength('strong');
       }
     } finally {
       creatingRoomRef.current = false;
@@ -168,7 +168,6 @@ export const RoomList: React.FC<RoomListProps> = ({
                 <select
                   value={comStrength}
                   onChange={(event) => { if (isComStrength(event.target.value)) setComStrength(event.target.value); }}
-                  aria-describedby={comStrength === 'strong' ? 'room-com-strength-description' : undefined}
                   className={styles.comStrengthSelect}
                 >
                   <option value="normal">{t('room.comStrengthNormal')}</option>
@@ -177,9 +176,6 @@ export const RoomList: React.FC<RoomListProps> = ({
               </label>
             ) : null}
           </div>
-          {chosenStrength === 'strong' ? (
-            <p id="room-com-strength-description" className={styles.fieldHint}>{t('room.comStrengthStrongDescription')}</p>
-          ) : null}
           <div className={styles.createActions}>
             <div className={styles.modeAction} data-tooltip-open={activeModeTooltip === 'normal'}>
               <button

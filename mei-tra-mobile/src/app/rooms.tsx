@@ -53,7 +53,7 @@ export default function RoomsScreen() {
   const pointsToWin = pointsDraft && pointsDraft.userId === user?.id ? pointsDraft.value : String(savedDefault);
   const [pointsError, setPointsError] = useState<string | null>(null);
   const [creatingMode, setCreatingMode] = useState<GameMode | null>(null);
-  const [comStrength, setComStrength] = useState<ComStrength>('normal');
+  const [comStrength, setComStrength] = useState<ComStrength>('strong');
   const canChooseStrength = comStrengths.includes('strong');
   const chosenStrength: ComStrength = canChooseStrength ? comStrength : 'normal';
   const [activeModeTooltip, setActiveModeTooltip] = useState<GameMode | null>(null);
@@ -122,7 +122,7 @@ export default function RoomsScreen() {
       if (success) {
         setRoomName('');
         setPointsDraft(null);
-        setComStrength('normal');
+        setComStrength('strong');
       }
     } finally {
       creatingRoomRef.current = false;
@@ -214,32 +214,27 @@ export default function RoomsScreen() {
           </View>
           {pointsError ? <Text accessibilityRole="alert" style={styles.pointsError}>{pointsError}</Text> : null}
           {canChooseStrength ? (
-            <>
-              <View accessibilityRole="radiogroup" accessibilityLabel={t('rooms.comStrength')} style={styles.pointsRow}>
-                <Text style={styles.label}>{t('rooms.comStrength')}</Text>
-                {COM_STRENGTHS.map((strength) => {
-                  const label = t(strength === 'strong' ? 'rooms.comStrengthStrong' : 'rooms.comStrengthNormal');
-                  return (
-                    <Pressable
-                      key={strength}
-                      accessibilityRole="radio"
-                      accessibilityLabel={label}
-                      aria-checked={comStrength === strength}
-                      accessibilityState={{ checked: comStrength === strength }}
-                      onPress={() => setComStrength(strength)}
-                      style={[styles.comStrengthOption, comStrength === strength && styles.comStrengthOptionSelected]}
-                    >
-                      <Text style={[styles.comStrengthOptionText, comStrength === strength && styles.comStrengthOptionTextSelected]}>
-                        {label}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-              {chosenStrength === 'strong' ? (
-                <Text style={styles.comStrengthHint}>{t('rooms.comStrengthStrongDescription')}</Text>
-              ) : null}
-            </>
+            <View accessibilityRole="radiogroup" accessibilityLabel={t('rooms.comStrength')} style={styles.pointsRow}>
+              <Text style={styles.label}>{t('rooms.comStrength')}</Text>
+              {COM_STRENGTHS.map((strength) => {
+                const label = t(strength === 'strong' ? 'rooms.comStrengthStrong' : 'rooms.comStrengthNormal');
+                return (
+                  <Pressable
+                    key={strength}
+                    accessibilityRole="radio"
+                    accessibilityLabel={label}
+                    aria-checked={comStrength === strength}
+                    accessibilityState={{ checked: comStrength === strength }}
+                    onPress={() => setComStrength(strength)}
+                    style={[styles.comStrengthOption, comStrength === strength && styles.comStrengthOptionSelected]}
+                  >
+                    <Text style={[styles.comStrengthOptionText, comStrength === strength && styles.comStrengthOptionTextSelected]}>
+                      {label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
           ) : null}
           <View style={styles.createActions}>
             <View style={[styles.modeAction, activeModeTooltip === 'normal' && styles.activeModeAction]}>
@@ -574,10 +569,6 @@ const styles = StyleSheet.create({
   },
   comStrengthOptionTextSelected: {
     color: colors.text,
-  },
-  comStrengthHint: {
-    color: colors.textMuted,
-    fontSize: 13,
   },
   listSection: {
     gap: 12,

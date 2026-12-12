@@ -240,29 +240,27 @@ describe('RoomsScreen', () => {
       await button!.onPress();
     });
 
-    expect(mockGame.createRoom).toHaveBeenCalledWith('Test room', 20, mode, 'normal');
+    expect(mockGame.createRoom).toHaveBeenCalledWith('Test room', 20, mode, 'strong');
   });
 
   it.each([
     ['rooms.createNormal', 'normal'],
     ['rooms.createPro', 'pro'],
-  ])('sends the strong computer strength chosen before %s and returns to normal after creation', async (label, mode) => {
+  ])('sends the normal computer strength chosen before %s and returns to strong after creation', async (label, mode) => {
     const renderer = await render();
     type RadioNode = { props: { onPress?: () => void; accessibilityState: { checked: boolean } } };
     const radios = () => (renderer.root.findAllByProps({ accessibilityRole: 'radio' }) as RadioNode[])
       .filter((node): node is RadioNode & { props: { onPress: () => void } } => typeof node.props.onPress === 'function');
     const checked = () => radios().map((radio) => radio.props.accessibilityState.checked);
-    expect(checked()).toEqual([true, false]);
-    expect(renderer.root.findAllByProps({ children: 'rooms.comStrengthStrongDescription' })).toHaveLength(0);
-
-    act(() => radios()[1].props.onPress());
     expect(checked()).toEqual([false, true]);
-    expect(renderer.root.findAllByProps({ children: 'rooms.comStrengthStrongDescription' }).length).toBeGreaterThan(0);
+
+    act(() => radios()[0].props.onPress());
+    expect(checked()).toEqual([true, false]);
 
     await act(async () => { await mockButtons.filter((b) => b.label === label).slice(-1)[0].onPress(); });
 
-    expect(mockGame.createRoom).toHaveBeenCalledWith('rooms.defaultRoomName', 17, mode, 'strong');
-    expect(checked()).toEqual([true, false]);
+    expect(mockGame.createRoom).toHaveBeenCalledWith('rooms.defaultRoomName', 17, mode, 'normal');
+    expect(checked()).toEqual([false, true]);
   });
 
   it('hides the strength choice and creates ふつう rooms while the server offers only ふつう', async () => {
@@ -336,7 +334,7 @@ describe('RoomsScreen', () => {
     await act(async () => tree.update(<RoomsScreen />));
     expect(input().props.value).toBe('12');
     await act(async () => { await mockButtons.filter(b => b.label === 'rooms.createNormal').slice(-1)[0].onPress(); });
-    expect(mockGame.createRoom).toHaveBeenCalledWith('rooms.defaultRoomName', 12, 'normal', 'normal');
+    expect(mockGame.createRoom).toHaveBeenCalledWith('rooms.defaultRoomName', 12, 'normal', 'strong');
     expect(input().props.value).toBe('25');
   });
   it.each(['normal', 'pro'])('%sの不正な点数はそのまま表示し、作成しない', async mode => {
@@ -356,7 +354,7 @@ describe('RoomsScreen', () => {
     expect(input().props.value).toBe('17');
     act(() => input().props.onChangeText('30'));
     await act(async () => { await mockButtons.filter(b => b.label === 'rooms.createPro').slice(-1)[0].onPress(); });
-    expect(mockGame.createRoom).toHaveBeenCalledWith('rooms.defaultRoomName', 30, 'pro', 'normal');
+    expect(mockGame.createRoom).toHaveBeenCalledWith('rooms.defaultRoomName', 30, 'pro', 'strong');
     expect(input().props.value).toBe('17');
   });
 
