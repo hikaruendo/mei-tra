@@ -96,7 +96,7 @@ export function CardArtwork({ card = '', faceDown = false, design, fill = false,
 
 const styles = StyleSheet.create({
   fallback: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: palette.card.face,

@@ -22,7 +22,7 @@ import type {
 import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { PropsWithChildren } from 'react';
-import { AccessibilityInfo, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ViewInstance } from 'react-native';
 
 import { BlowControls } from '@/components/game/BlowControls';
 import { GameHistory } from '@/components/game/GameHistory';
@@ -152,7 +152,7 @@ export function GameBoard({
     null,
   );
   // The player's own seat info, where a card is let go to become the Negri.
-  const selfInfoRef = useRef<View>(null);
+  const selfInfoRef = useRef<ViewInstance>(null);
   const [boardHeight, setBoardHeight] = useState(0);
   const [fieldAreaHeight, setFieldAreaHeight] = useState<number | null>(null);
   const [handAreaWidth, setHandAreaWidth] = useState(0);
@@ -1383,7 +1383,7 @@ const styles = StyleSheet.create({
     lineHeight: 14,
   },
   negriDropTarget: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     borderRadius: 10,
     borderWidth: 2,
     borderColor: colors.gold,
@@ -1417,7 +1417,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   pausedOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
