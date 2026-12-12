@@ -5,7 +5,7 @@ import { FULL_DECK } from './deck';
 import type { ComObservation } from './observation';
 import { Random, shuffled } from './random';
 
-const TRUMP_SUIT: Record<TrumpType, string> = {
+export const TRUMP_SUIT: Record<TrumpType, string> = {
   tra: '',
   herz: '♥',
   daiya: '♦',

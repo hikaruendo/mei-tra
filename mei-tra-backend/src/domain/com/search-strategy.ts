@@ -18,6 +18,7 @@ import type {
 import type { SeatId } from '../../types/identity.types';
 import { buildComObservation, ComObservation } from './observation';
 import { Random, seededRandom } from './random';
+import { RolloutStrategy } from './rollout-strategy';
 import { playOut, remainingTricks } from './round-simulator';
 import { sampleBlowDeal, sampleDeal, SampledDeal } from './sampler';
 import { chooseStrongNegri } from './strong-negri';
@@ -44,7 +45,7 @@ export interface SearchDeps {
   cardService: ICardService;
   playService: IPlayService;
   scoreService: IScoreService;
-  /** Plays the other seats inside each imagined deal, and the decisions search does not cover. */
+  /** The ふつう COM: plays out the deals a blow imagines, and makes the decisions search does not cover. */
   rollout: IComStrategyService;
 }
 
@@ -52,7 +53,7 @@ export interface SearchOptions {
   /** Stop searching after this long and decide from the deals already scored. */
   timeMs: number;
   maxSamples: number;
-  /** Solve exactly once this many tricks are left; play by `rollout` before that. */
+  /** In a play search, solve exactly once this many tricks are left; play by `RolloutStrategy` before that. */
   exactTricks: number;
   mode: GameMode;
   seed: number;
@@ -94,6 +95,7 @@ interface Candidate {
 export class SearchComStrategy implements IComStrategyService {
   private readonly options: SearchOptions;
   private readonly random: Random;
+  private readonly playRollout: RolloutStrategy;
 
   constructor(
     private readonly deps: SearchDeps,
@@ -101,6 +103,12 @@ export class SearchComStrategy implements IComStrategyService {
   ) {
     this.options = { ...DEFAULT_OPTIONS, ...options };
     this.random = seededRandom(this.options.seed);
+    this.playRollout = new RolloutStrategy(
+      deps.rollout,
+      deps.cardService,
+      deps.playService,
+      this.options.mode,
+    );
   }
 
   chooseBlowAction(state: GameState, comPlayer: DomainPlayer): ComBlowAction {
@@ -365,8 +373,8 @@ export class SearchComStrategy implements IComStrategyService {
     }
     if (candidate.baseSuit) field.baseSuit = candidate.baseSuit;
 
-    const { playService, rollout } = this.deps;
-    playOut(world, () => rollout, playService, {
+    const { playService } = this.deps;
+    playOut(world, () => this.playRollout, playService, {
       stopAtRemaining: this.options.exactTricks,
     });
     const declaration = observation.highestDeclaration!;
@@ -377,7 +385,7 @@ export class SearchComStrategy implements IComStrategyService {
         declarerTricks += this.solveRest(world, declaringTeam, deadline);
       } catch (error) {
         if (!(error instanceof SolverBudgetExceeded)) throw error;
-        playOut(world, () => rollout, playService);
+        playOut(world, () => this.playRollout, playService);
         declarerTricks = tricksWon(world, declaringTeam);
       }
     }
