@@ -31,7 +31,7 @@ function setup(options: {
     playState: {
       currentField: {
         cards: [] as string[],
-        playedBySeatIds: [],
+        playedBySeatIds: [] as string[],
         baseCard: '',
         dealerSeatId: comSeat,
         isComplete: false,
@@ -62,6 +62,7 @@ function setup(options: {
     execute: jest.fn(async ({ card }: PlayCardRequest) => {
       const field = state.playState.currentField;
       field.cards.push(card);
+      field.playedBySeatIds.push(comSeat);
       field.baseCard = field.baseCard || card;
       return { success: true, events: [] };
     }),

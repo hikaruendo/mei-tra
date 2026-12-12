@@ -192,6 +192,18 @@ describe('ComAutoPlayUseCase.prepare', () => {
     expect(fixture.asked).toHaveLength(1);
   });
 
+  it('does not search a card for a COM that only has to name the Joker suit', async () => {
+    const fixture = await setup();
+    fixture.state.players[0].isCOM = true;
+    Object.assign(fixture.state.playState!.currentField!, {
+      cards: ['JOKER'],
+      playedBySeatIds: [asSeatId('winner')],
+      baseCard: 'JOKER',
+    });
+    await fixture.prepare();
+    expect(fixture.asked).toEqual([]);
+  });
+
   it('does nothing while the switch is off', async () => {
     delete process.env.COM_SEARCH_ENABLED;
     const fixture = await setup();

@@ -35,6 +35,7 @@ import { IRevealBrokenHandUseCase } from './interfaces/reveal-broken-hand.use-ca
 import { transitionToPlayPhase } from './blow-phase-transition.helper';
 import { countPlayersActedInBlow } from './helpers/blow-action.helper';
 import { resolveCurrentSeatId } from '../domain/current-turn';
+import { awaitsBaseSuitFrom } from '../domain/base-suit';
 import { IBlowService } from '../services/interfaces/blow-service.interface';
 import { ICardService } from '../services/interfaces/card-service.interface';
 import { IPlayService } from '../services/interfaces/play-service.interface';
@@ -42,6 +43,7 @@ import { IGameEventLogService } from '../services/interfaces/game-event-log.serv
 import {
   ComDecisionSource,
   DomainPlayer,
+  Field,
   GameState,
 } from '../types/game.types';
 import { GameStateService } from '../services/game-state.service';
@@ -157,7 +159,13 @@ export class ComAutoPlayUseCase implements IComAutoPlayUseCase {
     const phase = state.gamePhase;
     if (phase !== 'blow' && phase !== 'play') return;
     if (phase === 'blow' && player.hasRequiredBroken) return;
-    if (phase === 'play' && needsNegri(state, player)) return;
+    if (
+      phase === 'play' &&
+      (needsNegri(state, player) ||
+        awaitsBaseSuitFrom(state.playState?.currentField, player.seatId))
+    ) {
+      return;
+    }
 
     const room = await this.roomService.getRoom(roomId);
     if (comStrengthInPlay(room?.settings.comStrength) !== 'strong') return;
@@ -350,6 +358,25 @@ export class ComAutoPlayUseCase implements IComAutoPlayUseCase {
   ): Promise<ComAutoPlayResponse> {
     const state = gameState.getState();
 
+    // The Joker is already on the table when a COM takes over from a player who
+    // left before naming its suit; the seat has no second card to play.
+    if (awaitsBaseSuitFrom(state.playState?.currentField, comPlayer.seatId)) {
+      const events = await this.chooseBaseSuitForLedJoker(
+        roomId,
+        comPlayer,
+        gameState,
+        room,
+        state.playState.currentField,
+      );
+      const nextPlayer = gameState.getCurrentPlayer();
+      return {
+        success: true,
+        events,
+        shouldContinue:
+          !!nextPlayer && this.comPlayerService.isComPlayer(nextPlayer),
+      };
+    }
+
     if (needsNegri(state, comPlayer)) {
       const isStrong =
         comStrengthInPlay(room?.settings.comStrength) === 'strong';
@@ -417,53 +444,18 @@ export class ComAutoPlayUseCase implements IComAutoPlayUseCase {
     const delayedEvents: GatewayEvent[] = [...(playResult.delayedEvents ?? [])];
     const { completeFieldTrigger } = playResult;
 
-    const updatedState = gameState.getState();
-    const updatedField = updatedState.playState?.currentField ?? null;
-    if (
-      result.success &&
-      updatedField &&
-      updatedField.baseCard === 'JOKER' &&
-      !updatedField.baseSuit &&
-      updatedField.dealerSeatId === comPlayer.seatId
-    ) {
-      // The play search scored the Joker with a base suit; keep that suit.
-      const searchedSuit = searchedPlay?.baseSuit
-        ? { baseSuit: searchedPlay.baseSuit, searched: searchedPlay.searched }
-        : await this.search(
-            room,
-            (service, mode) =>
-              service.chooseBaseSuit(updatedState, comPlayer.seatId, mode),
-            (choice) => BASE_SUITS.includes(choice.baseSuit),
-          );
-      updatedField.baseSuit =
-        searchedSuit?.baseSuit ??
-        this.comStrategyService.chooseBaseSuit(updatedState, comPlayer);
-      recordDecision(
-        updatedState,
-        comPlayer,
-        { kind: 'base-suit', baseSuit: updatedField.baseSuit },
-        decisionSource(searchedSuit?.searched),
-      );
-
-      events.push({
-        scope: 'room',
-        roomId,
-        event: 'field-updated',
-        payload: updatedField,
-      });
-
-      gameState.nextTurn();
-      const nextPlayer = gameState.getCurrentPlayer();
-      if (nextPlayer) {
-        events.push({
-          scope: 'room',
+    const updatedField = gameState.getState().playState?.currentField;
+    if (result.success && awaitsBaseSuitFrom(updatedField, comPlayer.seatId)) {
+      events.push(
+        ...(await this.chooseBaseSuitForLedJoker(
           roomId,
-          event: 'update-turn',
-          payload: nextPlayer.seatId,
-        });
-      }
-
-      await gameState.saveState();
+          comPlayer,
+          gameState,
+          room,
+          updatedField,
+          searchedPlay,
+        )),
+      );
     }
 
     const nextPlayer = gameState.getCurrentPlayer();
@@ -483,6 +475,54 @@ export class ComAutoPlayUseCase implements IComAutoPlayUseCase {
       shouldContinue,
       error: result.error,
     };
+  }
+
+  /** Names the suit of the Joker the COM's seat led and passes the turn on. */
+  private async chooseBaseSuitForLedJoker(
+    roomId: string,
+    comPlayer: DomainPlayer,
+    gameState: GameStateService,
+    room: Room | null,
+    field: Field,
+    searchedPlay?: { baseSuit?: string; searched: boolean } | null,
+  ): Promise<GatewayEvent[]> {
+    const state = gameState.getState();
+    // The play search scored the Joker with a base suit; keep that suit.
+    const searchedSuit = searchedPlay?.baseSuit
+      ? { baseSuit: searchedPlay.baseSuit, searched: searchedPlay.searched }
+      : await this.search(
+          room,
+          (service, mode) =>
+            service.chooseBaseSuit(state, comPlayer.seatId, mode),
+          (choice) => BASE_SUITS.includes(choice.baseSuit),
+        );
+    field.baseSuit =
+      searchedSuit?.baseSuit ??
+      this.comStrategyService.chooseBaseSuit(state, comPlayer);
+    recordDecision(
+      state,
+      comPlayer,
+      { kind: 'base-suit', baseSuit: field.baseSuit },
+      decisionSource(searchedSuit?.searched),
+    );
+
+    const events: GatewayEvent[] = [
+      { scope: 'room', roomId, event: 'field-updated', payload: field },
+    ];
+
+    gameState.nextTurn();
+    const nextPlayer = gameState.getCurrentPlayer();
+    if (nextPlayer) {
+      events.push({
+        scope: 'room',
+        roomId,
+        event: 'update-turn',
+        payload: nextPlayer.seatId,
+      });
+    }
+
+    await gameState.saveState();
+    return events;
   }
 
   private async handleComBlowPhase(
