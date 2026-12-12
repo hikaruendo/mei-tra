@@ -18,6 +18,9 @@ let sharedConnectInFlight = false;
 export function useSocket(): UseSocketReturn {
   const { getAccessToken, loading, user } = useAuth();
   const socketRef = useRef<Socket | null>(null);
+  // Hand the socket to callers through state: a ref read during render can change
+  // without React seeing it, so effects that depend on the socket could miss it.
+  const [socket, setSocket] = useState<Socket | null>(null);
   const authTokenRef = useRef<string | null>(null);
   const isInitializingRef = useRef<boolean>(false);
   const [isConnected, setIsConnected] = useState(false);
@@ -39,6 +42,9 @@ export function useSocket(): UseSocketReturn {
       const existingSocket = getExistingSocket();
       if (existingSocket) {
         socketRef.current = existingSocket;
+        if (isMounted) {
+          setSocket(existingSocket);
+        }
       }
 
       // If a socket already exists and is connected, reflect that immediately
@@ -78,6 +84,9 @@ export function useSocket(): UseSocketReturn {
         // created and connected.
         socketRef.current = getExistingSocket() ?? getSocket(token);
         managedSocket = socketRef.current;
+        if (isMounted) {
+          setSocket(managedSocket);
+        }
 
         // Set up connection listeners
         if (managedSocket) {
@@ -215,7 +224,7 @@ export function useSocket(): UseSocketReturn {
   }, []);
 
   return {
-    socket: socketRef.current,
+    socket,
     isConnected,
     isConnecting
   };
