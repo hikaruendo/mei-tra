@@ -193,9 +193,6 @@ export function inferConstraints(
       { voidSuits: new Set<string>(), noJoker: false },
     ]),
   );
-  // Pro mode accepts illegal plays (reported later as chombo), so a missed
-  // follow there proves nothing.
-  if (observation.mode === 'pro') return constraints;
   // A declarer who has not set the negri aside holds one card more than the
   // count below assumes, so the two-card Joker rule cannot be read for it.
   const negriPendingSeat =
@@ -220,6 +217,11 @@ export function inferConstraints(
         ]
       : []),
   ];
+  readKingUnderPartnersAce(observation, fields, constraints, cardService);
+  // Pro mode accepts illegal plays (reported later as chombo), so a missed
+  // follow there proves nothing.
+  if (observation.mode === 'pro') return constraints;
+
   for (const field of fields) {
     const lead = field.cards[0];
     if (lead === undefined) continue;
@@ -264,6 +266,45 @@ export function inferConstraints(
     if (play.baseSuit === trumpSuit) constraint.noJoker = true;
   }
   return constraints;
+}
+
+/**
+ * While a teammate's side-suit A is still winning, a player keeps the K unless
+ * it is the last card of that suit, so playing the K shows the suit is gone.
+ * The K follows the suit, so this holds in pro mode too.
+ */
+function readKingUnderPartnersAce(
+  observation: ComObservation,
+  fields: Array<{ cards: string[]; seatIds: SeatId[] }>,
+  constraints: Map<SeatId, SeatConstraint>,
+  cardService: ICardService,
+): void {
+  const trump = observation.trump;
+  const trumpSuit = trump ? TRUMP_SUIT[trump] : '';
+  const teamOf = new Map(
+    observation.seats.map((seat) => [seat.seatId, seat.team]),
+  );
+  for (const field of fields) {
+    const lead = field.cards[0];
+    if (!lead || lead === 'JOKER' || !lead.startsWith('A')) continue;
+    const suit = cardService.getCardSuit(lead, trump);
+    if (suit === trumpSuit || lead !== `A${suit}`) continue;
+    const leaderTeam = teamOf.get(field.seatIds[0]);
+    field.cards.forEach((card, index) => {
+      const seatId = field.seatIds[index];
+      if (index === 0 || card !== `K${suit}`) return;
+      if (teamOf.get(seatId) !== leaderTeam) return;
+      const beaten = field.cards
+        .slice(1, index)
+        .some(
+          (other) =>
+            other === 'JOKER' ||
+            cardService.getCardSuit(other, trump) === trumpSuit,
+        );
+      if (beaten) return;
+      constraints.get(seatId)?.voidSuits.add(suit);
+    });
+  }
 }
 
 /** Completed fields keep the leader, not the play order, so rebuild it. */

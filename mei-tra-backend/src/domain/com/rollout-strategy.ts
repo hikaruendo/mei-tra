@@ -6,8 +6,7 @@ import type {
 import type { ICardService } from '../../services/interfaces/card-service.interface';
 import type { IPlayService } from '../../services/interfaces/play-service.interface';
 import type { DomainPlayer, Field, GameState } from '../../types/game.types';
-import type { SeatId } from '../../types/identity.types';
-import { FULL_DECK } from './deck';
+import { chooseJosekiLead, opponentsOutOfTrumps, unseenCards } from './joseki';
 import { TRUMP_SUIT } from './sampler';
 
 /**
@@ -52,23 +51,33 @@ export class RolloutStrategy implements IComStrategyService {
     );
   }
 
-  /** Takes tricks with unbeaten plain cards, and stops drawing trumps once the opponents have none. */
+  /** Plays the 定石 first. Otherwise takes tricks with unbeaten plain cards, and stops drawing trumps once the opponents have none. */
   private chooseLead(
     state: GameState,
     comPlayer: DomainPlayer,
     legal: string[],
   ): string | null {
+    const joseki = chooseJosekiLead(
+      state,
+      comPlayer,
+      legal,
+      this.cardService,
+      this.mode,
+    );
+    if (joseki) return joseki;
     const trumpSuit = this.trumpSuit(state);
     const plain = legal.filter(
       (card) => card !== 'JOKER' && this.suitOf(state, card) !== trumpSuit,
     );
     if (plain.length === 0) return null;
 
-    const unseen = this.unseenCards(state, comPlayer);
-    const opponentsOutOfTrumps =
-      !trumpSuit ||
-      !unseen.some((card) => this.suitOf(state, card) === trumpSuit) ||
-      this.opponentsShowedOut(state, comPlayer, trumpSuit);
+    const unseen = unseenCards(state, comPlayer);
+    const outOfTrumps = opponentsOutOfTrumps(
+      state,
+      comPlayer,
+      this.mode,
+      this.cardService,
+    );
     const declarerSeatId = state.blowState.currentHighestDeclaration?.seatId;
     const defending =
       state.players.find((player) => player.seatId === declarerSeatId)?.team !==
@@ -77,14 +86,14 @@ export class RolloutStrategy implements IComStrategyService {
     const unbeaten = plain.filter((card) =>
       this.isUnbeaten(state, card, unseen),
     );
-    if (unbeaten.length > 0 && (opponentsOutOfTrumps || defending)) {
+    if (unbeaten.length > 0 && (outOfTrumps || defending)) {
       const held = (card: string): number =>
         comPlayer.hand.filter(
           (other) => this.suitOf(state, other) === this.suitOf(state, card),
         ).length;
       return unbeaten.reduce((a, b) => (held(b) > held(a) ? b : a));
     }
-    if (!trumpSuit || !opponentsOutOfTrumps) return null;
+    if (!trumpSuit || !outOfTrumps) return null;
     const ruleCard = this.ruleCom.choosePlayCard(state, comPlayer);
     return this.suitOf(state, ruleCard) === trumpSuit
       ? this.weakest(state, plain)
@@ -128,7 +137,7 @@ export class RolloutStrategy implements IComStrategyService {
     );
     if (following.length === 0) return null;
 
-    const unseen = this.unseenCards(state, comPlayer);
+    const unseen = unseenCards(state, comPlayer);
     const unbeaten = following.filter((card) =>
       this.isUnbeaten(state, card, unseen),
     );
@@ -156,15 +165,6 @@ export class RolloutStrategy implements IComStrategyService {
       : this.cardService.getCardSuit(card, state.blowState.currentTrump);
   }
 
-  private unseenCards(state: GameState, comPlayer: DomainPlayer): string[] {
-    const seen = new Set([
-      ...comPlayer.hand,
-      ...state.playState!.fields.flatMap((field) => field.cards),
-      ...state.playState!.currentField!.cards,
-    ]);
-    return FULL_DECK.filter((card) => !seen.has(card));
-  }
-
   /** True when no unseen card of the same suit is stronger; a ruff or the Joker can still win. */
   private isUnbeaten(
     state: GameState,
@@ -181,32 +181,6 @@ export class RolloutStrategy implements IComStrategyService {
     return !unseen.some(
       (other) =>
         this.suitOf(state, other) === suit && strength(other) > strength(card),
-    );
-  }
-
-  private opponentsShowedOut(
-    state: GameState,
-    comPlayer: DomainPlayer,
-    suit: string,
-  ): boolean {
-    // Pro mode accepts a missed follow, so it does not prove the suit is gone.
-    if (this.mode === 'pro') return false;
-    const { players } = state;
-    const showedOut = new Set<SeatId>();
-    for (const field of state.playState!.fields) {
-      if (this.suitOf(state, field.cards[0]) !== suit) continue;
-      const leader = players.findIndex(
-        (player) => player.seatId === field.dealerSeatId,
-      );
-      field.cards.forEach((card, i) => {
-        if (card !== 'JOKER' && this.suitOf(state, card) !== suit) {
-          showedOut.add(players[(leader + i) % players.length].seatId);
-        }
-      });
-    }
-    return players.every(
-      (player) =>
-        player.team === comPlayer.team || showedOut.has(player.seatId),
     );
   }
 
