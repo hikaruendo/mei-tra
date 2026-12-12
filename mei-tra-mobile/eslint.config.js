@@ -10,8 +10,8 @@ module.exports = defineConfig([
   {
     rules: {
       // eslint-config-expo 58 turns these React Compiler rules on. Existing code breaks them in
-      // many places; the compiler skips such components, as it did on SDK 55. Turning them on
-      // means rewriting those components, which is separate from the SDK upgrade.
+      // many places, and fixing them means rewriting those components, which is separate from
+      // the SDK upgrade.
       "react-hooks/refs": "off",
       "react-hooks/set-state-in-effect": "off",
       "react-hooks/globals": "off",
