@@ -70,6 +70,10 @@ jobs:
       - name: Unit tests
         run: npm test -- --ci
 
+      # Supabase is mocked, so these need no database or secrets.
+      - name: E2E tests
+        run: npm run test:e2e -- --ci
+
       # Production scripts (rollback image choice, migration and health checks)
       # are plain .mjs files with node:test tests that jest does not pick up.
       - name: Script tests
