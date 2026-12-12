@@ -8,7 +8,10 @@ import { join } from 'node:path';
 import { Worker } from 'node:worker_threads';
 import type { GameMode } from '@contracts/room';
 import { isComSearchEnabled } from '../../domain/com/com-strength';
-import type { SearchedPlay } from '../../domain/com/search-strategy';
+import type {
+  SearchedBlow,
+  SearchedPlay,
+} from '../../domain/com/search-strategy';
 import type { GameState } from '../../types/game.types';
 import type { SeatId } from '../../types/identity.types';
 import type {
@@ -46,6 +49,22 @@ export class ComSearchService implements OnModuleInit, OnModuleDestroy {
   private worker: Worker | null = null;
   private readonly pending = new Map<number, Pending>();
   private nextId = 1;
+
+  /** The blow action, and whether the search chose it. */
+  async chooseBlow(
+    state: GameState,
+    seatId: SeatId,
+    mode: GameMode,
+  ): Promise<SearchedBlow> {
+    const { action, searched } = await this.request(
+      'blow',
+      state,
+      seatId,
+      mode,
+    );
+    if (!action) throw new Error('COM search returned no blow action');
+    return { action, searched };
+  }
 
   /** The card, for a Joker lead the base suit the search scored it with, and whether the search chose it. */
   async choosePlay(

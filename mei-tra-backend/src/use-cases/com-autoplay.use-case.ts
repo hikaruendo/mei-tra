@@ -2,6 +2,7 @@ import {
   COM_DECISION_SOURCE,
   recordDecision,
   SEARCH_COM_DECISION_SOURCE,
+  STRONG_RULE_COM_DECISION_SOURCE,
 } from '../domain/game-decision';
 import { allowsRoomAction } from '../domain/room-lifecycle';
 import { Injectable, Inject, Logger, Optional } from '@nestjs/common';
@@ -54,6 +55,7 @@ import { isWaitingForAbsentOwner } from '../domain/absent-owner';
 import { GameMode, Room } from '../types/room.types';
 import { ComSearchService } from '../services/com-search/com-search.service';
 import { comStrengthInPlay } from '../domain/com/com-strength';
+import { chooseStrongNegri } from '../domain/com/strong-negri';
 
 const BASE_SUITS = ['♠', '♥', '♦', '♣'];
 
@@ -221,7 +223,12 @@ export class ComAutoPlayUseCase implements IComAutoPlayUseCase {
           return await this.handleComRequiredBrokenHand(roomId, currentPlayer);
         }
 
-        return await this.handleComBlowPhase(roomId, currentPlayer, gameState);
+        return await this.handleComBlowPhase(
+          roomId,
+          currentPlayer,
+          gameState,
+          room,
+        );
       }
 
       return { success: true, events: [], shouldContinue: false };
@@ -282,10 +289,16 @@ export class ComAutoPlayUseCase implements IComAutoPlayUseCase {
       state.playState?.negriCard == null &&
       state.blowState.currentHighestDeclaration?.seatId === comPlayer.seatId
     ) {
-      const negriCard = this.comStrategyService.chooseNegriCard(
-        state,
-        comPlayer,
-      );
+      const isStrong =
+        comStrengthInPlay(room?.settings.comStrength) === 'strong';
+      const negriCard = isStrong
+        ? chooseStrongNegri(
+            state,
+            comPlayer,
+            this.comStrategyService,
+            this.cardService,
+          )
+        : this.comStrategyService.chooseNegriCard(state, comPlayer);
 
       if (!negriCard) {
         return {
@@ -301,6 +314,9 @@ export class ComAutoPlayUseCase implements IComAutoPlayUseCase {
           roomId,
           actorId: comPlayer.seatId,
           card: negriCard,
+          comDecisionSource: isStrong
+            ? STRONG_RULE_COM_DECISION_SOURCE
+            : COM_DECISION_SOURCE,
         });
 
       const negriEvents = negriResult.events ?? [];
@@ -411,11 +427,24 @@ export class ComAutoPlayUseCase implements IComAutoPlayUseCase {
     roomId: string,
     comPlayer: DomainPlayer,
     gameState: GameStateService,
+    room: Room | null,
   ): Promise<ComAutoPlayResponse> {
-    const action = this.comStrategyService.chooseBlowAction(
-      gameState.getState(),
-      comPlayer,
+    const stateBefore = gameState.getState();
+    const searchedBlow = await this.search(
+      room,
+      (service, mode) =>
+        service.chooseBlow(stateBefore, comPlayer.seatId, mode),
+      ({ action }) =>
+        action.type !== 'declare' ||
+        this.blowService.isValidDeclaration(
+          action.declaration,
+          stateBefore.blowState.currentHighestDeclaration,
+        ),
     );
+    const action =
+      searchedBlow?.action ??
+      this.comStrategyService.chooseBlowAction(stateBefore, comPlayer);
+    const comDecisionSource = decisionSource(searchedBlow?.searched);
 
     if (action.type === 'skip') {
       // The seat already declared, so the rules leave it no action. Move the
@@ -430,10 +459,12 @@ export class ComAutoPlayUseCase implements IComAutoPlayUseCase {
             roomId,
             actorId: comPlayer.seatId,
             declaration: action.declaration,
+            comDecisionSource,
           })
         : await this.passBlowUseCase.execute({
             roomId,
             actorId: comPlayer.seatId,
+            comDecisionSource,
           });
 
     const { events = [], delayedEvents = [] } =

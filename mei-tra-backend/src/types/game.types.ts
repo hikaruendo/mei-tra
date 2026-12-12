@@ -168,10 +168,14 @@ export type GameDecisionKind =
   | 'open'
   | 'chombo-report';
 
-/** Which COM chose a move: the rule COM is ふつう, the search COM is つよい. */
+/**
+ * How a COM seat made a decision. `strong` is the search, or the つよい COM's own
+ * rule for the negri. `normal` is the ふつう COM's rule, which a つよい seat also
+ * uses when nothing was searched.
+ */
 export type ComDecisionSource =
   | { level: 'normal'; engine: 'rule'; version: string }
-  | { level: 'strong'; engine: 'search'; version: string };
+  | { level: 'strong'; engine: 'search' | 'rule'; version: string };
 
 /** One decision by one seat, committed in the same frame as its result. */
 export interface GameDecision {

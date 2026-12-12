@@ -32,9 +32,14 @@ function decide(request: ComSearchRequest): ComSearchChoice {
     { ...services, rollout },
     { timeMs, mode: request.mode, seed: request.seed },
   );
-  return request.kind === 'play'
-    ? strategy.choosePlay(request.state, player)
-    : strategy.searchBaseSuit(request.state, player);
+  switch (request.kind) {
+    case 'play':
+      return strategy.choosePlay(request.state, player);
+    case 'base-suit':
+      return strategy.searchBaseSuit(request.state, player);
+    case 'blow':
+      return strategy.chooseBlow(request.state, player);
+  }
 }
 
 parentPort?.on('message', (request: ComSearchRequest) => {

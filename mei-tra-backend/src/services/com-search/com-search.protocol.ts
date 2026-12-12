@@ -1,10 +1,11 @@
 import type { GameMode } from '@contracts/room';
+import type { ComBlowAction } from '../interfaces/com-strategy-service.interface';
 import type { GameState } from '../../types/game.types';
 import type { SeatId } from '../../types/identity.types';
 
 export interface ComSearchRequest {
   id: number;
-  kind: 'play' | 'base-suit';
+  kind: 'play' | 'base-suit' | 'blow';
   state: GameState;
   seatId: SeatId;
   mode: GameMode;
@@ -17,7 +18,8 @@ export interface ComSearchRequest {
 export interface ComSearchChoice {
   card?: string;
   baseSuit?: string;
-  /** False when the worker answered with the rule move: a forced card, or no deal scored in time. */
+  action?: ComBlowAction;
+  /** False when the worker answered with the rule move: a seat with no choice to make, or too few deals scored in time. */
   searched: boolean;
 }
 

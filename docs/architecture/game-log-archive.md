@@ -61,7 +61,7 @@ S3の保存先は非公開の`matches/{match_id}/`です。圧縮JSONとマニ�
 | `open` | `DeclareOpenUseCase` | なし |
 | `chombo-report` | `ReportChomboUseCase` | なし（結果は`roundSettlement`） |
 
-COMの席が選んだときは`com: { level, engine, version }`を付けます。いまは`level='normal'`、`engine='rule'`です。`GameStateService.saveState()`は保存のたびに`lastAction`を書き、保存後にメモリ上の値を消します。判断を含まない保存のフレームでは`null`です。読み込み時には`lastAction`を状態へ戻しません。
+COMの席が選んだときは`com: { level, engine, version }`を付けます。ふつうのCOMは`level='normal'`、`engine='rule'`です。つよいCOMは、探索で決めた宣言・パス・プレイ・台札の色を`level='strong'`、`engine='search'`、ネグリを`level='strong'`、`engine='rule'`とします。つよいCOMの席でも、探索を使わずふつうのCOMと同じ決め方をした判断は`level='normal'`、`engine='rule'`です。`GameStateService.saveState()`は保存のたびに`lastAction`を書き、保存後にメモリ上の値を消します。判断を含まない保存のフレームでは`null`です。読み込み時には`lastAction`を状態へ戻しません。
 
 ### 学習同意と学習候補
 
