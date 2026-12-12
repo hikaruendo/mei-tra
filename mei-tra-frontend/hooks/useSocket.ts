@@ -18,8 +18,6 @@ let sharedConnectInFlight = false;
 export function useSocket(): UseSocketReturn {
   const { getAccessToken, loading, user } = useAuth();
   const socketRef = useRef<Socket | null>(null);
-  // Hand the socket to callers through state: a ref read during render can change
-  // without React seeing it, so effects that depend on the socket could miss it.
   const [socket, setSocket] = useState<Socket | null>(null);
   const authTokenRef = useRef<string | null>(null);
   const isInitializingRef = useRef<boolean>(false);
@@ -34,6 +32,8 @@ export function useSocket(): UseSocketReturn {
     if (!loading && !user) {
       socketRef.current = null;
       authTokenRef.current = null;
+      // A socket closed before it connected sends no disconnect event, so this flag is never cleared otherwise.
+      sharedConnectInFlight = false;
       setSocket(null);
       setIsConnected(false);
       setIsConnecting(false);
@@ -75,6 +75,11 @@ export function useSocket(): UseSocketReturn {
         // Get auth token first - authentication is required
         console.log('[useSocket] Getting auth token before connection...');
         const token = authTokenRef.current ?? await getAccessToken();
+
+        // The user signed out or this effect re-ran while waiting: a newer run owns the socket now.
+        if (!isMounted) {
+          return;
+        }
 
         if (!token) {
           console.warn('[useSocket] No auth token available - cannot connect');
