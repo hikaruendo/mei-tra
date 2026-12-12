@@ -9,6 +9,7 @@ import { IRoomService } from '../services/interfaces/room-service.interface';
 import { GatewayEvent } from './interfaces/gateway-event.interface';
 import { resolvePlayerByActorId } from './helpers/player-resolution.helper';
 import { resolveCurrentPlayer } from '../domain/current-turn';
+import { awaitsBaseSuitFrom } from '../domain/base-suit';
 
 @Injectable()
 export class SelectBaseSuitUseCase implements ISelectBaseSuitUseCase {
@@ -44,7 +45,7 @@ export class SelectBaseSuitUseCase implements ISelectBaseSuitUseCase {
         return { success: false, error: 'Player not found in game state' };
       }
 
-      if (state.playState.currentField.dealerSeatId !== player.seatId) {
+      if (!awaitsBaseSuitFrom(state.playState.currentField, player.seatId)) {
         return {
           success: false,
           error: "It's not your turn to select base suit",
