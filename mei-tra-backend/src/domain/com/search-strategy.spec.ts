@@ -88,6 +88,23 @@ function seatToPlay(state: GameState): DomainPlayer {
   return state.players[index];
 }
 
+describe('playOut', () => {
+  it('ends after ten tricks when the declarer never set the negri aside', () => {
+    const state = midRound(3, 4);
+    const declarer = state.players[0];
+    declarer.hand.push(state.playState!.negriCard!);
+    state.playState!.negriCard = null;
+    state.playState!.negriSeatId = null;
+
+    playOut(state, () => rule, services.playService);
+
+    expect(state.playState!.fields).toHaveLength(10);
+    expect(state.players.map((player) => player.hand.length)).toEqual([
+      1, 0, 0, 0,
+    ]);
+  });
+});
+
 describe('SearchComStrategy', () => {
   it('decides the same whatever the hidden hands hold', () => {
     for (let seed = 1; seed <= 6; seed++) {

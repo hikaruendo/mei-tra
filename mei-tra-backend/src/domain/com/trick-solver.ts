@@ -161,7 +161,7 @@ export function solveTricks(
   const remainingTricks = (): number => {
     let cards = fieldCards.length;
     for (let seat = 0; seat < seatCount; seat++) cards += counts[seat];
-    return Math.ceil(cards / seatCount);
+    return Math.floor(cards / seatCount);
   };
 
   /** Chosen cards of one seat, best first, with equal cards searched once. */
@@ -280,7 +280,7 @@ export function solveTricks(
     if (fieldCards.length === seatCount) {
       const winner = winnerSeat();
       const won = ours[winner] ? 1 : 0;
-      if (counts.every((count) => count === 0)) return won;
+      if (remainingTricks() === 1) return won;
       const savedCards = fieldCards.splice(0);
       const savedSeats = fieldSeats.splice(0);
       const savedBase = fieldBase;

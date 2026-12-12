@@ -45,12 +45,15 @@ type Timed = <T>(
   decide: () => T,
 ) => T;
 
-/** Tricks still to finish, the one in progress included. */
+/**
+ * Tricks still to finish, the one in progress included. A declarer who has not
+ * set the negri aside holds one card more, so one card stays unplayed.
+ */
 export function remainingTricks(state: GameState): number {
   const field = state.playState?.currentField;
   const inHands = state.players.reduce((sum, p) => sum + p.hand.length, 0);
   const onField = field && !field.isComplete ? field.cards.length : 0;
-  return Math.ceil((inHands + onField) / state.players.length);
+  return Math.floor((inHands + onField) / state.players.length);
 }
 
 /**
