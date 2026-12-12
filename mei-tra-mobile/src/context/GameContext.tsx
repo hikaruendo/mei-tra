@@ -16,7 +16,12 @@ import type {
   ModeratePlayerPayload,
   RoomActionPayload,
 } from '@meitra/contracts/socket';
-import type { GameMode, RoomContract } from '@meitra/contracts/room';
+import {
+  isComStrength,
+  type ComStrength,
+  type GameMode,
+  type RoomContract,
+} from '@meitra/contracts/room';
 import { resolveWaitingRoomSync } from '@meitra/game-client/room-sync';
 import { asSeatId } from '@meitra/contracts/ids';
 import {
@@ -114,6 +119,8 @@ export type NoticeMessage =
 
 interface MobileState {
   rooms: MobileRoom[];
+  /** The COM strengths a new room can be created with. A server that never says offers ふつう only. */
+  comStrengths: ComStrength[];
   currentRoom: MobileRoom | null;
   game: MobileGameSnapshot | null;
   pendingGamePatches: Partial<MobileGameSnapshot> | null;
@@ -142,6 +149,7 @@ export type MobileFirstTurnReveal = FirstTurnReveal;
 type Action =
   | { type: 'connection'; status: ConnectionStatus }
   | { type: 'rooms'; rooms: RoomContract[] }
+  | { type: 'room-options'; comStrengths: ComStrength[] }
   | { type: 'room'; room: RoomContract | null; latestMatchId?: string | null }
   | { type: 'game'; game: MobileGameSnapshot }
   | { type: 'patchGame'; patch: Partial<MobileGameSnapshot> }
@@ -173,6 +181,7 @@ type CurrentPlayerAckEvent = Extract<
 
 const initialState: MobileState = {
   rooms: [],
+  comStrengths: ['normal'],
   currentRoom: null,
   game: null,
   pendingGamePatches: null,
@@ -200,6 +209,8 @@ function reducer(state: MobileState, action: Action): MobileState {
   switch (action.type) {
     case 'connection':
       return { ...state, connectionStatus: action.status };
+    case 'room-options':
+      return { ...state, comStrengths: action.comStrengths };
     case 'rooms': {
       const rooms = action.rooms;
       return {
@@ -433,7 +444,7 @@ interface GameContextValue extends MobileState {
   isHost: boolean;
   refreshRooms: () => void;
   resumeRoom: (roomId: string) => Promise<void>;
-  createRoom: (name: string, pointsToWin: number, gameMode?: GameMode) => Promise<boolean>;
+  createRoom: (name: string, pointsToWin: number, gameMode?: GameMode, comStrength?: ComStrength) => Promise<boolean>;
   joinRoom: (roomId: string) => Promise<boolean>;
   watchRoom: (roomId: string) => Promise<boolean>;
   leaveRoom: () => Promise<boolean>;
@@ -854,6 +865,13 @@ export function GameProvider({ children }: PropsWithChildren) {
       pendingNegriCardRef.current = null;
       finishResyncFlight(undefined, false);
       dispatch({ type: 'connection', status: 'connecting' });
+    });
+    socket.on('room-options', (payload) => {
+      const offered = payload.comStrengths.filter(isComStrength);
+      dispatch({
+        type: 'room-options',
+        comStrengths: offered.length > 0 ? offered : ['normal'],
+      });
     });
     socket.on('rooms-list', (rooms) => {
       dispatch({ type: 'rooms', rooms });
@@ -1371,12 +1389,13 @@ export function GameProvider({ children }: PropsWithChildren) {
   }, [resyncActiveRoom]);
 
   const createRoom = useCallback(
-    async (name: string, pointsToWin: number, gameMode: GameMode = 'normal') => {
+    async (name: string, pointsToWin: number, gameMode: GameMode = 'normal', comStrength: ComStrength = 'normal') => {
       if (!canSendServerAction()) return false;
       const response = await emitAck('create-room', {
         name: name.trim(),
         pointsToWin,
         gameMode,
+        comStrength,
       });
       if (!response.success || !response.room) {
         dispatch({

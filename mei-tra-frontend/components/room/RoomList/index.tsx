@@ -7,7 +7,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { GameLogNotice } from '@/components/profile/GameLogNotice';
 import { SupportWidget } from '@/components/support/SupportWidget';
 import { RoomStatus } from '@/types/room.types';
-import { MAX_POINTS_TO_WIN, MIN_POINTS_TO_WIN, type GameMode } from '@contracts/room';
+import { MAX_POINTS_TO_WIN, MIN_POINTS_TO_WIN, isComStrength, type ComStrength, type GameMode } from '@contracts/room';
 import { ConnectionUser } from '@/types/game.types';
 import styles from './index.module.scss';
 
@@ -57,6 +57,7 @@ export const RoomList: React.FC<RoomListProps> = ({
   const memoizedUsers = useMemo(() => users, [users]);
   const {
     availableRooms,
+    comStrengths,
     createRoom,
     joinRoom,
     watchRoom,
@@ -74,6 +75,9 @@ export const RoomList: React.FC<RoomListProps> = ({
   );
   const pointsToWin = pointsDraft && pointsDraft.userId === (user?.id ?? null) ? pointsDraft.value : String(savedDefault);
   const [pointsError, setPointsError] = useState<string | null>(null);
+  const [comStrength, setComStrength] = useState<ComStrength>('strong');
+  const canChooseStrength = comStrengths.includes('strong');
+  const chosenStrength: ComStrength = canChooseStrength ? comStrength : 'normal';
   const [isCreatingRoom, setIsCreatingRoom] = useState(false);
   const [activeModeTooltip, setActiveModeTooltip] = useState<GameMode | null>(null);
   const creatingRoomRef = useRef(false);
@@ -117,10 +121,11 @@ export const RoomList: React.FC<RoomListProps> = ({
       'Host';
     const fallbackRoomName = t('room.defaultRoomName', { name: hostDisplayName });
     try {
-      const created = await createRoom(newRoomName.trim() || fallbackRoomName, points, gameMode);
+      const created = await createRoom(newRoomName.trim() || fallbackRoomName, points, gameMode, chosenStrength);
       if (created) {
         setNewRoomName('');
         setPointsDraft(null);
+        setComStrength('strong');
       }
     } finally {
       creatingRoomRef.current = false;
@@ -134,7 +139,7 @@ export const RoomList: React.FC<RoomListProps> = ({
       <section className={`${styles.panel} ${styles.createPanel}`} aria-labelledby="room-create-title">
         <h2 id="room-create-title" className={styles.sectionTitle}>{t('room.create')}</h2>
         <form noValidate onSubmit={(event) => { event.preventDefault(); void handleCreateRoom('normal'); }} className={styles.createForm}>
-          <div className={styles.formFields}>
+          <div className={`${styles.formFields} ${canChooseStrength ? styles.withStrength : ''}`}>
             <label className={styles.field}>
               <span className={styles.fieldLabel}>{t('room.roomNameLabel')}</span>
               <input
@@ -157,6 +162,19 @@ export const RoomList: React.FC<RoomListProps> = ({
                 className={styles.pointsToWinInput}
               />
             </label>
+            {canChooseStrength ? (
+              <label className={styles.field}>
+                <span className={styles.fieldLabel}>{t('room.comStrength')}</span>
+                <select
+                  value={comStrength}
+                  onChange={(event) => { if (isComStrength(event.target.value)) setComStrength(event.target.value); }}
+                  className={styles.comStrengthSelect}
+                >
+                  <option value="normal">{t('room.comStrengthNormal')}</option>
+                  <option value="strong">{t('room.comStrengthStrong')}</option>
+                </select>
+              </label>
+            ) : null}
           </div>
           <div className={styles.createActions}>
             <div className={styles.modeAction} data-tooltip-open={activeModeTooltip === 'normal'}>
@@ -255,6 +273,9 @@ export const RoomList: React.FC<RoomListProps> = ({
                     <h3 title={room.name}>{room.name}</h3>
                     {room.settings.gameMode === 'pro' && (
                       <span className={styles.proBadge}>{t('room.proBadge')}</span>
+                    )}
+                    {room.settings.comStrength === 'strong' && (
+                      <span className={styles.strongComBadge}>{t('room.strongComBadge')}</span>
                     )}
                   </div>
                   <p>{t('room.players')}: {actualPlayerCount}/{room.settings.maxPlayers}</p>
