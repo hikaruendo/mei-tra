@@ -139,6 +139,7 @@ export class SearchComStrategy implements IComStrategyService {
         declaration,
       })),
     ];
+    const max = Math.min(MAX_BLOW_SAMPLES, this.options.maxSamples);
     const best = this.best(
       actions,
       () => sampleBlowDeal(observation, this.deps.cardService, this.random),
@@ -155,10 +156,7 @@ export class SearchComStrategy implements IComStrategyService {
           ? this.scoreDeclaration(observation, deal, declaration)
           : 0;
       },
-      {
-        min: MIN_BLOW_SAMPLES,
-        max: Math.min(MAX_BLOW_SAMPLES, this.options.maxSamples),
-      },
+      { min: Math.min(MIN_BLOW_SAMPLES, max), max },
     );
     return best
       ? { action: best, searched: true }

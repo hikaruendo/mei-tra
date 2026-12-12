@@ -19,7 +19,7 @@ export interface ComSearchChoice {
   card?: string;
   baseSuit?: string;
   action?: ComBlowAction;
-  /** False when the worker answered with the rule move: a forced card, or no deal scored in time. */
+  /** False when the worker answered with the rule move: a seat with no choice to make, or too few deals scored in time. */
   searched: boolean;
 }
 
