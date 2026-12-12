@@ -6,6 +6,7 @@ import { UserProfileController } from '../src/controllers/user-profile.controlle
 import { AuthGuard } from '../src/auth/auth.guard';
 import { AuthService } from '../src/auth/auth.service';
 import { SupabaseService } from '../src/database/supabase.service';
+import { SupabaseAvatarStorage } from '../src/storage/supabase-avatar-storage';
 
 describe('UserProfileController (e2e)', () => {
   let app: INestApplication<App>;
@@ -20,7 +21,7 @@ describe('UserProfileController (e2e)', () => {
   const from = jest.fn();
 
   const tinyPng = Buffer.from(
-    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2l8AAAAASUVORK5CYII=',
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWP4z8AAAAMBAQCc479ZAAAAAElFTkSuQmCC',
     'base64',
   );
 
@@ -144,6 +145,18 @@ describe('UserProfileController (e2e)', () => {
             findById,
             update,
           },
+        },
+        {
+          provide: 'IAvatarStorage',
+          useClass: SupabaseAvatarStorage,
+        },
+        {
+          provide: 'IGetUserRecentGameHistoryUseCase',
+          useValue: { execute: jest.fn() },
+        },
+        {
+          provide: 'IDeleteAccountUseCase',
+          useValue: { execute: jest.fn() },
         },
         {
           provide: AuthService,
