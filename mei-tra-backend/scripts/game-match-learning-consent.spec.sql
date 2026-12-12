@@ -29,6 +29,20 @@ declare rid uuid; v bigint;begin
  perform public.atomic_update_game_state(rid,'{}','{"winningTeam":0}',v);
  update public.game_matches set validation_status='passed',archive_operation=null,archived_through_seq=v+2,lease_until=null where id=p_match;
 end $$;
+-- 席0の人をCOMに替え、同じ人を席0に戻す（再接続）。
+create function pg_temp.reseat(p_match uuid,p_user uuid) returns void language sql as $$
+ update public.room_players set user_id=null,is_com=true where user_id=p_user and room_id=(select room_id from public.game_matches where id=p_match);
+ update public.room_players set user_id=p_user,is_com=false where seat_index=0 and room_id=(select room_id from public.game_matches where id=p_match);
+$$;
+-- p_match を引き当てるまで保存の対象を引く。ほかの spec が残した対局はリース中になるだけで、最後に rollback する。
+create function pg_temp.claim_until(p_match uuid) returns jsonb language plpgsql as $$
+declare job jsonb;begin
+ loop
+  job:=public.claim_game_archive();
+  if job is null then raise exception 'match % was never claimed',p_match;end if;
+  if (job->>'id')::uuid=p_match then return job;end if;
+ end loop;
+end $$;
 create function pg_temp.is_candidate(p_match uuid) returns boolean language sql as $$
  select exists(select 1 from public.list_game_training_candidates(null,100) c where c.match_id=p_match);
 $$;
@@ -64,8 +78,7 @@ do $$declare a uuid; b uuid; off_user uuid; mid uuid;begin
  update public.user_profiles set preferences=preferences||'{"gameLogLearningEnabled":false}' where id=a;
  assert pg_temp.consent(mid,a)=array[false],'opt-out did not withdraw an in-progress match';
  update public.user_profiles set preferences=preferences||'{"gameLogLearningEnabled":true}' where id=a;
- update public.room_players set user_id=null,is_com=true where user_id=a and room_id=(select room_id from public.game_matches where id=mid);
- update public.room_players set user_id=a,is_com=false where seat_index=0 and room_id=(select room_id from public.game_matches where id=mid);
+ perform pg_temp.reseat(mid,a);
  assert pg_temp.consent(mid,a)=array[false,false],'rejoining after turning learning on restored consent';
  perform pg_temp.finish_match(mid);
  assert not pg_temp.is_candidate(mid),'match withdrawn mid-game became a candidate';
@@ -73,8 +86,7 @@ do $$declare a uuid; b uuid; off_user uuid; mid uuid;begin
  -- 席を COM に渡して戻っても、ON のままなら同意は続く。
  a:=pg_temp.make_user(true); b:=pg_temp.make_user(true);
  mid:=pg_temp.start_match(array[a,b,null,null]);
- update public.room_players set user_id=null,is_com=true where user_id=a and room_id=(select room_id from public.game_matches where id=mid);
- update public.room_players set user_id=a,is_com=false where seat_index=0 and room_id=(select room_id from public.game_matches where id=mid);
+ perform pg_temp.reseat(mid,a);
  perform pg_temp.finish_match(mid);
  assert pg_temp.consent(mid,a)=array[true,true],'reconnect lost consent';
  assert pg_temp.is_candidate(mid),'reconnected consented match is not a candidate';
@@ -137,16 +149,19 @@ do $$begin
  assert not has_function_privilege('authenticated','public.list_game_training_candidates(uuid,integer)','EXECUTE'),'training candidates exposed';
  assert not has_function_privilege('authenticated','public.read_game_archive_payload(uuid,bigint)','EXECUTE'),'archive payload exposed';
  assert has_function_privilege('service_role','public.read_game_archive_payload(uuid,bigint)','EXECUTE'),'worker cannot read archive payload';
+ assert not has_function_privilege('authenticated','meitra_private.is_anonymous_user(uuid)','EXECUTE'),'anonymous check exposed to clients';
+ assert not has_function_privilege('anon','meitra_private.is_anonymous_user(uuid)','EXECUTE'),'anonymous check exposed to anon';
+ assert has_function_privilege('service_role','meitra_private.is_anonymous_user(uuid)','EXECUTE'),'backend cannot run the anonymous check';
+ assert (select prosecdef from pg_proc where oid='meitra_private.is_anonymous_user(uuid)'::regprocedure),'anonymous check does not run as its owner';
+ assert not has_function_privilege('authenticated','meitra_private.game_learning_enabled(jsonb)','EXECUTE'),'learning setting check exposed to clients';
 end $$;
 
 -- S3 へ出す参加者にはユーザー ID と学習同意、対局には勝利点数が入る。
 do $$declare a uuid; b uuid; mid uuid; job jsonb; payload jsonb;begin
- update public.game_matches set archive_operation=null,lease_until=null;
  a:=pg_temp.make_user(true); b:=pg_temp.make_user(false);
  mid:=pg_temp.start_match(array[a,b,null,null],'pro');
  update public.game_matches set next_attempt_at=now()-interval '1 day' where id=mid;
- job:=public.claim_game_archive();
- assert (job->>'id')::uuid=mid,'payload fixture not claimed';
+ job:=pg_temp.claim_until(mid);
  payload:=public.read_game_archive_payload(mid,(job->>'archive_revision')::bigint);
  assert payload#>>'{match,mode}'='pro','payload lost the mode';
  assert (payload#>>'{match,points_to_win}') is not null,'payload lost points to win';
