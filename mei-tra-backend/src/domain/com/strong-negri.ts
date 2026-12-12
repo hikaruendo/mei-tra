@@ -1,5 +1,6 @@
 import type { ICardService } from '../../services/interfaces/card-service.interface';
-import type { TrumpType } from '../../types/game.types';
+import type { IComStrategyService } from '../../services/interfaces/com-strategy-service.interface';
+import type { DomainPlayer, GameState } from '../../types/game.types';
 
 /**
  * The つよい COM's negri. The rule COM keeps every Jack, but outside the trump
@@ -7,21 +8,22 @@ import type { TrumpType } from '../../types/game.types';
  * COM's choice is set aside.
  */
 export function chooseStrongNegri(
-  hand: readonly string[],
-  ruleChoice: string,
-  trump: TrumpType | null,
+  state: GameState,
+  comPlayer: DomainPlayer,
+  ruleCom: Pick<IComStrategyService, 'chooseNegriCard'>,
   cardService: ICardService,
 ): string {
+  const trump = state.blowState.currentTrump;
   const strength = (card: string): number =>
     cardService.getCardStrength(
       card,
       cardService.getCardSuit(card, trump),
       trump,
     );
-  return hand
+  return comPlayer.hand
     .filter((card) => card.startsWith('J') && card !== 'JOKER')
     .reduce(
       (weakest, jack) => (strength(jack) < strength(weakest) ? jack : weakest),
-      ruleChoice,
+      ruleCom.chooseNegriCard(state, comPlayer),
     );
 }

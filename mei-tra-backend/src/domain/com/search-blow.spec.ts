@@ -127,6 +127,14 @@ describe('SearchComStrategy blow', () => {
     );
   });
 
+  it('passes without a search when ノートラ 10 leaves nothing to declare', () => {
+    const { state, me } = lastToBlow(STRONG_HERZ, [[0, 'tra', 10]]);
+    expect(search().chooseBlow(state, me)).toEqual({
+      action: { type: 'pass' },
+      searched: false,
+    });
+  });
+
   it('leaves the rule action when the seat already declared, is broken, or time runs out', () => {
     const declared = lastToBlow(STRONG_HERZ, [[3, 'herz', 6]]);
     expect(search().chooseBlow(declared.state, declared.me)).toEqual({

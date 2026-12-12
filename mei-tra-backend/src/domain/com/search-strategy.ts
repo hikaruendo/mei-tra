@@ -103,9 +103,9 @@ export class SearchComStrategy implements IComStrategyService {
   }
 
   /**
-   * Compares passing with the lowest declaration each trump still allows, as
-   * if every later seat passed. Passing scores the standing declaration, or
-   * nothing when there is none.
+   * Compares passing with the lowest declaration of up to 10 pairs each trump
+   * still allows, as if every later seat passed. Passing scores the standing
+   * declaration, or nothing when there is none.
    */
   chooseBlow(state: GameState, comPlayer: DomainPlayer): SearchedBlow {
     const ruleAction = this.deps.rollout.chooseBlowAction(state, comPlayer);
@@ -132,6 +132,9 @@ export class SearchComStrategy implements IComStrategyService {
       );
       return numberOfPairs === undefined ? [] : [{ trumpType, numberOfPairs }];
     });
+    if (declarations.length === 0) {
+      return { action: { type: 'pass' }, searched: false };
+    }
     const actions: ComBlowAction[] = [
       { type: 'pass' },
       ...declarations.map((declaration) => ({
@@ -165,9 +168,9 @@ export class SearchComStrategy implements IComStrategyService {
 
   chooseNegriCard(state: GameState, comPlayer: DomainPlayer): string {
     return chooseStrongNegri(
-      comPlayer.hand,
-      this.deps.rollout.chooseNegriCard(state, comPlayer),
-      state.blowState.currentTrump,
+      state,
+      comPlayer,
+      this.deps.rollout,
       this.deps.cardService,
     );
   }

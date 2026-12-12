@@ -289,12 +289,18 @@ export class ComAutoPlayUseCase implements IComAutoPlayUseCase {
       state.playState?.negriCard == null &&
       state.blowState.currentHighestDeclaration?.seatId === comPlayer.seatId
     ) {
-      const ruleNegri = this.comStrategyService.chooseNegriCard(
-        state,
-        comPlayer,
-      );
+      const isStrong =
+        comStrengthInPlay(room?.settings.comStrength) === 'strong';
+      const negriCard = isStrong
+        ? chooseStrongNegri(
+            state,
+            comPlayer,
+            this.comStrategyService,
+            this.cardService,
+          )
+        : this.comStrategyService.chooseNegriCard(state, comPlayer);
 
-      if (!ruleNegri) {
+      if (!negriCard) {
         return {
           success: false,
           events: [],
@@ -302,17 +308,6 @@ export class ComAutoPlayUseCase implements IComAutoPlayUseCase {
           error: 'COM has no card available to select as Negri',
         };
       }
-
-      const isStrong =
-        comStrengthInPlay(room?.settings.comStrength) === 'strong';
-      const negriCard = isStrong
-        ? chooseStrongNegri(
-            comPlayer.hand,
-            ruleNegri,
-            state.blowState.currentTrump,
-            this.cardService,
-          )
-        : ruleNegri;
 
       const negriResult: SelectNegriResponse =
         await this.selectNegriUseCase.execute({
