@@ -81,7 +81,7 @@
     "eslint-config-expo": "~55.0.1",
     "jest-expo": "~55.0.22",
     "react-native-svg-transformer": "^1.5.3",
-    "sharp": "^0.35.3",
+    "sharp": "^0.35.5",
     "svgo": "^4.0.2",
     "typescript": "~5.9.2"
   },
