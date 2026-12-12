@@ -1,3 +1,4 @@
+import { chooseJosekiLead } from './joseki';
 import type { GameMode } from '@contracts/room';
 import type {
   ComBlowAction,
@@ -213,6 +214,16 @@ export class SearchComStrategy implements IComStrategyService {
     const cards = [...new Set(legal)];
     if (cards.length === 1 && !(leading && cards[0] === 'JOKER')) {
       return { card: cards[0], searched: false };
+    }
+    if (leading) {
+      const joseki = chooseJosekiLead(
+        state,
+        comPlayer,
+        cards,
+        this.deps.cardService,
+        this.options.mode,
+      );
+      if (joseki) return { card: joseki, searched: false };
     }
 
     const candidates: Candidate[] = cards.flatMap((card) =>

@@ -1,0 +1,165 @@
+import { CardService } from '../../services/card.service';
+import type {
+  CompletedField,
+  DomainPlayer,
+  GameState,
+  Team,
+} from '../../types/game.types';
+import { asSeatId } from '../../types/identity.types';
+import { chooseJosekiLead } from './joseki';
+
+const cardService = new CardService();
+const [north, east, south, west] = ['n', 'e', 's', 'w'].map(asSeatId);
+
+/** North declared 6 pairs in herz; `me` leads with `hand`. */
+function lead(
+  me: 'n' | 'e',
+  hand: string[],
+  fields: string[][] = [],
+): { state: GameState; player: DomainPlayer } {
+  const players: DomainPlayer[] = [north, east, south, west].map(
+    (seatId, i) => ({
+      seatId,
+      name: seatId,
+      team: (i % 2) as Team,
+      hand: seatId === asSeatId(me) ? hand : [],
+      isPasser: i !== 0,
+    }),
+  );
+  const declaration = {
+    seatId: north,
+    team: 0 as Team,
+    trumpType: 'herz' as const,
+    numberOfPairs: 6,
+    timestamp: 0,
+  };
+  const completed: CompletedField[] = fields.map((cards) => ({
+    cards,
+    winnerSeatId: north,
+    winnerTeam: 0,
+    dealerSeatId: north,
+  }));
+  const state = {
+    players,
+    blowState: {
+      currentTrump: 'herz',
+      currentHighestDeclaration: declaration,
+      declarations: [declaration],
+      actionHistory: [],
+    },
+    playState: {
+      currentField: {
+        cards: [],
+        playedBySeatIds: [],
+        baseCard: '',
+        dealerSeatId: asSeatId(me),
+        isComplete: false,
+      },
+      fields: completed,
+    },
+  } as unknown as GameState;
+  return { state, player: players.find((p) => p.seatId === asSeatId(me))! };
+}
+
+function joseki(me: 'n' | 'e', hand: string[], fields?: string[][]) {
+  const { state, player } = lead(me, hand, fields);
+  return chooseJosekiLead(state, player, hand, cardService, 'normal');
+}
+
+const SIDE = ['A♠', 'Q♠', 'K♣', '7♣', '9♣', '8♦'];
+const TRUMP_LEADS = [
+  ['A♥', '5♥', '6♥', '7♥'],
+  ['K♥', '8♥', '9♥', '10♥'],
+];
+
+describe('chooseJosekiLead', () => {
+  describe('キリ回し', () => {
+    it('leads the strongest trump while the declaring team has led trumps fewer than twice', () => {
+      expect(joseki('n', ['Q♥', 'J♥', '5♥', ...SIDE])).toBe('J♥');
+      expect(
+        joseki(
+          'n',
+          ['Q♥', '5♥', ...SIDE],
+          [TRUMP_LEADS[0], ['5♠', '6♠', '7♠', '8♠']],
+        ),
+      ).toBe('Q♥');
+    });
+
+    it('stops after two trump leads', () => {
+      expect(joseki('n', ['Q♥', '5♥', ...SIDE], TRUMP_LEADS)).not.toMatch(
+        /♥/,
+      );
+    });
+
+    it('is not for the defending team', () => {
+      expect(joseki('e', ['Q♥', 'J♥', '5♥', ...SIDE])).not.toMatch(/♥/);
+    });
+  });
+
+  describe('エースクイーン', () => {
+    it('leads the A when holding the A and the Q but not the K', () => {
+      expect(joseki('e', ['A♠', 'Q♠', '6♠', '8♦', '9♦', '10♦'])).toBe(
+        'A♠',
+      );
+    });
+
+    it('leads the Q once the A and the K are gone', () => {
+      expect(
+        joseki(
+          'e',
+          ['Q♠', '6♠', '8♦', '9♦', '10♦'],
+          [['A♠', '5♠', 'K♠', '7♠']],
+        ),
+      ).toBe('Q♠');
+    });
+
+    it('does not lead the Q while the K is still out', () => {
+      expect(
+        joseki(
+          'e',
+          ['Q♠', '6♠', '8♦', '9♦', '10♦'],
+          [['A♠', '5♠', '8♠', '7♠']],
+        ),
+      ).toBeNull();
+    });
+
+    it('is not for a suit that also holds the K', () => {
+      expect(
+        joseki('e', ['A♠', 'K♠', 'Q♠', '8♦', '9♦', '10♦']),
+      ).toBeNull();
+    });
+  });
+
+  describe('ローゴン', () => {
+    it('leads the lowest card of a suit holding the K but not the A', () => {
+      expect(joseki('e', ['K♣', '9♣', '7♣', '8♦', '10♦', 'J♦'])).toBe(
+        '7♣',
+      );
+    });
+
+    it('is not for a suit that also holds the A', () => {
+      expect(
+        joseki('e', ['A♣', 'K♣', '7♣', '8♦', '10♦', 'J♦']),
+      ).toBeNull();
+    });
+
+    it('is not for a suit whose A was already played', () => {
+      expect(
+        joseki(
+          'e',
+          ['K♣', '9♣', '7♣', '8♦', '10♦', 'J♦'],
+          [['A♣', '5♣', '6♣', '8♣']],
+        ),
+      ).toBeNull();
+    });
+  });
+
+  it('leaves the lead to the search with three cards or fewer', () => {
+    expect(joseki('e', ['A♠', 'Q♠', '8♦'])).toBeNull();
+  });
+
+  it('leaves the lead to the search when the declaring team needs every trick', () => {
+    // Six pairs to make with six cards left, nothing taken yet and no trump to draw.
+    expect(joseki('n', ['A♠', 'Q♠', '7♦', '8♦', '9♦', '10♦'])).toBeNull();
+  });
+});

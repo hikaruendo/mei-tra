@@ -129,6 +129,32 @@ describe('SearchComStrategy', () => {
     }
   });
 
+  it('draws trumps without searching when the declaring team leads', () => {
+    let checked = 0;
+    for (let seed = 1; seed <= 10; seed++) {
+      const state = midRound(seed, 10);
+      const declarer = state.players[0];
+      const trumps = declarer.hand.filter(
+        (card) =>
+          card !== 'JOKER' &&
+          services.cardService.getCardSuit(card, 'herz') === '♥',
+      );
+      if (trumps.length === 0) continue;
+      const strongest = trumps.reduce((a, b) =>
+        services.cardService.getCardStrength(b, '♥', 'herz') >
+        services.cardService.getCardStrength(a, '♥', 'herz')
+          ? b
+          : a,
+      );
+      expect(search().choosePlay(state, declarer)).toEqual({
+        card: strongest,
+        searched: false,
+      });
+      checked++;
+    }
+    expect(checked).toBeGreaterThan(0);
+  });
+
   it('plays a legal card from its own hand', () => {
     for (let seed = 10; seed < 16; seed++) {
       const state = midRound(seed, 7);

@@ -168,6 +168,40 @@ describe('sampleDeal', () => {
     }
   });
 
+  it.each(['normal', 'pro'] as const)(
+    "reads a K played under the partner's A as the end of that suit (%s mode)",
+    (mode) => {
+      const state = playState();
+      const [n, e, s] = state.players;
+      // North leads A♣ and south, its partner, plays K♣ under it.
+      n.hand = n.hand.filter((card) => card !== 'A♣' && card !== 'K♣');
+      n.hand.push('J♣');
+      s.hand = s.hand.filter((card) => card !== 'J♣');
+      e.hand = e.hand.filter((card) => card !== '5♣');
+      state.playState!.currentField = {
+        cards: ['A♣', '5♣', 'K♣'],
+        playedBySeatIds: [north, east, south],
+        baseCard: 'A♣',
+        dealerSeatId: north,
+        isComplete: false,
+      };
+      const observation = buildComObservation(state, west, mode);
+
+      const constraints = inferConstraints(observation, cardService);
+      expect(constraints.get(south)!.voidSuits.has('♣')).toBe(true);
+      // An opponent's card under the A says nothing.
+      expect(constraints.get(east)!.voidSuits.has('♣')).toBe(false);
+
+      const random = seededRandom(3);
+      for (let i = 0; i < 30; i++) {
+        const deal = sampleDeal(observation, cardService, random);
+        expect(deal.hands.get(south)!.some((card) => card.endsWith('♣'))).toBe(
+          false,
+        );
+      }
+    },
+  );
+
   it('infers the Joker is elsewhere when a trump lead went unfollowed', () => {
     const state = playState();
     state.playState!.currentField = {
