@@ -1,11 +1,12 @@
 import { AuthenticatedUser } from '../../types/user.types';
-import { GameMode, Room } from '../../types/room.types';
+import { ComStrength, GameMode, Room } from '../../types/room.types';
 import { RoomPlayer } from '../../types/room.types';
 
 export interface CreateRoomRequest {
   roomName: string;
   pointsToWin: number;
   gameMode?: GameMode;
+  comStrength?: ComStrength;
   playerName?: string;
   socketId: string;
   authenticatedUser?: AuthenticatedUser | null;

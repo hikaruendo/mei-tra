@@ -1,4 +1,8 @@
-import { recordDecision } from '../domain/game-decision';
+import {
+  COM_DECISION_SOURCE,
+  recordDecision,
+  SEARCH_COM_DECISION_SOURCE,
+} from '../domain/game-decision';
 import { allowsRoomAction } from '../domain/room-lifecycle';
 import { Injectable, Inject, Logger, Optional } from '@nestjs/common';
 import {
@@ -32,7 +36,7 @@ import { resolveCurrentSeatId } from '../domain/current-turn';
 import { IBlowService } from '../services/interfaces/blow-service.interface';
 import { ICardService } from '../services/interfaces/card-service.interface';
 import { IGameEventLogService } from '../services/interfaces/game-event-log.service.interface';
-import { DomainPlayer } from '../types/game.types';
+import { ComDecisionSource, DomainPlayer } from '../types/game.types';
 import { GameStateService } from '../services/game-state.service';
 import { GatewayEvent } from './interfaces/gateway-event.interface';
 import { CompleteFieldTrigger } from './interfaces/play-card.use-case.interface';
@@ -47,7 +51,16 @@ import {
 } from './helpers/round-completion.helper';
 import { isHostSeatPlayedByCom } from '../domain/host-election';
 import { isWaitingForAbsentOwner } from '../domain/absent-owner';
-import { Room } from '../types/room.types';
+import { GameMode, Room } from '../types/room.types';
+import { ComSearchService } from '../services/com-search/com-search.service';
+import { comStrengthInPlay } from '../domain/com/com-strength';
+
+const BASE_SUITS = ['♠', '♥', '♦', '♣'];
+
+/** The search COM only when the search itself chose the move. */
+function decisionSource(searched: boolean | undefined): ComDecisionSource {
+  return searched ? SEARCH_COM_DECISION_SOURCE : COM_DECISION_SOURCE;
+}
 
 type ResponseWithDelayed<T> = T & {
   delayedEvents?: GatewayEvent[];
@@ -82,7 +95,45 @@ export class ComAutoPlayUseCase implements IComAutoPlayUseCase {
     @Optional()
     @Inject('IGameEventLogService')
     private readonly gameEventLogService?: IGameEventLogService,
+    @Optional()
+    private readonly comSearchService?: ComSearchService,
   ) {}
+
+  /**
+   * The search's answer for a つよい room, or null when the room plays the
+   * rule move: a ふつう room, the switch off, or the search failing.
+   */
+  private async search<T extends { searched: boolean }>(
+    room: Room | null,
+    run: (service: ComSearchService, mode: GameMode) => Promise<T>,
+    isUsable: (choice: T) => boolean,
+  ): Promise<T | null> {
+    const service = this.comSearchService;
+    if (
+      !service ||
+      comStrengthInPlay(room?.settings.comStrength) !== 'strong'
+    ) {
+      return null;
+    }
+    try {
+      const choice = await run(service, room?.settings.gameMode ?? 'normal');
+      if (isUsable(choice)) return choice;
+      this.logger.warn(
+        `COM search chose ${JSON.stringify(choice)}, which is not playable`,
+      );
+    } catch (error) {
+      this.warnSearchFailed(error);
+    }
+    return null;
+  }
+
+  private warnSearchFailed(error: unknown): void {
+    this.logger.warn(
+      `COM search failed, playing the rule move: ${
+        error instanceof Error ? error.message : String(error)
+      }`,
+    );
+  }
 
   // Skipping a human's turn is normal, so this stays quiet unless nobody can act:
   // auto-play declines (not a COM) AND the turn holder has no live socket. That
@@ -159,7 +210,12 @@ export class ComAutoPlayUseCase implements IComAutoPlayUseCase {
       const phase = gameState.getState().gamePhase;
 
       if (phase === 'play') {
-        return await this.handleComPlayPhase(roomId, currentPlayer, gameState);
+        return await this.handleComPlayPhase(
+          roomId,
+          currentPlayer,
+          gameState,
+          room,
+        );
       } else if (phase === 'blow') {
         if (currentPlayer.hasRequiredBroken) {
           return await this.handleComRequiredBrokenHand(roomId, currentPlayer);
@@ -218,6 +274,7 @@ export class ComAutoPlayUseCase implements IComAutoPlayUseCase {
     roomId: string,
     comPlayer: DomainPlayer,
     gameState: GameStateService,
+    room: Room | null,
   ): Promise<ComAutoPlayResponse> {
     const state = gameState.getState();
 
@@ -261,12 +318,20 @@ export class ComAutoPlayUseCase implements IComAutoPlayUseCase {
       };
     }
 
-    const bestCard = this.comStrategyService.choosePlayCard(state, comPlayer);
+    const searchedPlay = await this.search(
+      room,
+      (service, mode) => service.choosePlay(state, comPlayer.seatId, mode),
+      (choice) => comPlayer.hand.includes(choice.card),
+    );
+    const bestCard =
+      searchedPlay?.card ??
+      this.comStrategyService.choosePlayCard(state, comPlayer);
 
     const result: PlayCardResponse = await this.playCardUseCase.execute({
       roomId,
       actorId: comPlayer.seatId,
       card: bestCard,
+      comDecisionSource: decisionSource(searchedPlay?.searched),
     });
 
     const playResult = result as ResponseWithDelayed<PlayCardResponse>;
@@ -283,14 +348,24 @@ export class ComAutoPlayUseCase implements IComAutoPlayUseCase {
       !updatedField.baseSuit &&
       updatedField.dealerSeatId === comPlayer.seatId
     ) {
-      updatedField.baseSuit = this.comStrategyService.chooseBaseSuit(
+      // The play search scored the Joker with a base suit; keep that suit.
+      const searchedSuit = searchedPlay?.baseSuit
+        ? { baseSuit: searchedPlay.baseSuit, searched: searchedPlay.searched }
+        : await this.search(
+            room,
+            (service, mode) =>
+              service.chooseBaseSuit(updatedState, comPlayer.seatId, mode),
+            (choice) => BASE_SUITS.includes(choice.baseSuit),
+          );
+      updatedField.baseSuit =
+        searchedSuit?.baseSuit ??
+        this.comStrategyService.chooseBaseSuit(updatedState, comPlayer);
+      recordDecision(
         updatedState,
         comPlayer,
+        { kind: 'base-suit', baseSuit: updatedField.baseSuit },
+        decisionSource(searchedSuit?.searched),
       );
-      recordDecision(updatedState, comPlayer, {
-        kind: 'base-suit',
-        baseSuit: updatedField.baseSuit,
-      });
 
       events.push({
         scope: 'room',

@@ -42,7 +42,7 @@ function bruteForce(
   if (field.cards.length === 4) {
     const winner = playService.determineFieldWinner(field, players, trump)!;
     const won = winner.team === team ? 1 : 0;
-    if ([...hands.values()].every((h) => h.length === 0)) return won;
+    if ([...hands.values()].some((h) => h.length === 0)) return won;
     return (
       won +
       bruteForce(hands, trump, team, winner.seatId, emptyField(winner.seatId))
@@ -89,6 +89,36 @@ describe('solveTricks', () => {
       const hands = new Map(
         seats.map((s, j) => [s, deck.slice(j * 3, j * 3 + 3)]),
       );
+      const trump = trumps[i % trumps.length];
+      const leader = seats[i % 4];
+      const position: SolverPosition = {
+        hands,
+        order: seats,
+        teamOf,
+        trump,
+        field: emptyField(leader),
+        turnSeatId: leader,
+      };
+      const expected = bruteForce(
+        new Map([...hands].map(([s, h]) => [s, [...h]])),
+        trump,
+        0,
+        leader,
+        emptyField(leader),
+      );
+      expect(solveTricks(position, 0, deps)).toBe(expected);
+    }
+  });
+
+  it('matches plain minimax when the declarer still holds the negri', () => {
+    const random = seededRandom(23);
+    for (let i = 0; i < 40; i++) {
+      const deck = shuffled(FULL_DECK, random);
+      const hands = new Map(
+        seats.map((s, j) => [s, deck.slice(j * 3, j * 3 + 3)]),
+      );
+      const declarer = seats[(i >> 2) % 4];
+      hands.get(declarer)!.push(deck[12]);
       const trump = trumps[i % trumps.length];
       const leader = seats[i % 4];
       const position: SolverPosition = {
@@ -175,6 +205,29 @@ describe('solveTricks', () => {
       expect(solveTricks(position, 1, deps)).toBe(expected);
     }
   });
+
+  it.each([
+    ['takes', 'A♠', 1],
+    ['loses', '5♠', 0],
+  ])(
+    'leaves the spare card of a declarer without a negri unplayed when their team %s the last trick',
+    (_result, declarerCard, expected) => {
+      const position: SolverPosition = {
+        hands: new Map<SeatId, string[]>([
+          [seats[0], [declarerCard, '5♦']],
+          [seats[1], ['K♠']],
+          [seats[2], ['6♠']],
+          [seats[3], ['7♠']],
+        ]),
+        order: seats,
+        teamOf,
+        trump: 'herz',
+        field: emptyField(seats[1]),
+        turnSeatId: seats[1],
+      };
+      expect(solveTricks(position, 0, deps)).toBe(expected);
+    },
+  );
 
   it('solves seven-trick deals within the default node budget', () => {
     const random = seededRandom(11);

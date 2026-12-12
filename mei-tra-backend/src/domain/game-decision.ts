@@ -12,14 +12,21 @@ export const COM_DECISION_SOURCE: ComDecisionSource = {
   version: '1',
 };
 
+export const SEARCH_COM_DECISION_SOURCE: ComDecisionSource = {
+  level: 'strong',
+  engine: 'search',
+  version: '1',
+};
+
 export function recordDecision(
   state: GameState,
   player: Pick<DomainPlayer, 'seatId' | 'isCOM'>,
   decision: Omit<GameDecision, 'seatId' | 'com'>,
+  comSource: ComDecisionSource = COM_DECISION_SOURCE,
 ): void {
   state.lastAction = {
     seatId: asSeatId(player.seatId),
     ...decision,
-    ...(player.isCOM ? { com: { ...COM_DECISION_SOURCE } } : {}),
+    ...(player.isCOM ? { com: { ...comSource } } : {}),
   };
 }
