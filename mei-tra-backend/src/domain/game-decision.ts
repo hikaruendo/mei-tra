@@ -18,6 +18,13 @@ export const SEARCH_COM_DECISION_SOURCE: ComDecisionSource = {
   version: '1',
 };
 
+/** A つよい COM decision made by a rule the ふつう COM does not have. */
+export const STRONG_RULE_COM_DECISION_SOURCE: ComDecisionSource = {
+  level: 'strong',
+  engine: 'rule',
+  version: '1',
+};
+
 export function recordDecision(
   state: GameState,
   player: Pick<DomainPlayer, 'seatId' | 'isCOM'>,

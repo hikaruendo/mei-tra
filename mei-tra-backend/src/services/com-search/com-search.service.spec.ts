@@ -105,6 +105,27 @@ describe('ComSearchService', () => {
     }
   });
 
+  it('answers with a blow action from the worker thread', async () => {
+    const service = new TsWorkerComSearchService();
+    const state = playStartState();
+    state.gamePhase = 'blow';
+    state.playState = undefined;
+    state.blowState.currentTrump = null;
+    state.blowState.currentHighestDeclaration = null;
+    state.blowState.declarations = [];
+    try {
+      const { action, searched } = await service.chooseBlow(
+        state,
+        seats[0],
+        'normal',
+      );
+      expect(['declare', 'pass']).toContain(action.type);
+      expect(searched).toBe(true);
+    } finally {
+      await service.onModuleDestroy();
+    }
+  });
+
   it('rejects when the worker dies, so the caller can play the rule move', async () => {
     const service = new BrokenWorkerComSearchService();
     await expect(

@@ -1,5 +1,5 @@
 import { GatewayEvent } from './gateway-event.interface';
-import { TrumpType } from '../../types/game.types';
+import { ComDecisionSource, TrumpType } from '../../types/game.types';
 
 export interface DeclareBlowRequest {
   roomId: string;
@@ -8,6 +8,8 @@ export interface DeclareBlowRequest {
     trumpType: TrumpType;
     numberOfPairs: number;
   };
+  /** Set by COM autoplay: which COM made the choice, for the learning log. */
+  comDecisionSource?: ComDecisionSource;
 }
 
 export interface DeclareBlowResponse {

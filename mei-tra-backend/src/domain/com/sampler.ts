@@ -27,6 +27,8 @@ interface SeatConstraint {
 }
 
 const MAX_ATTEMPTS = 50;
+const MAX_DECLARED_ATTEMPTS = 30;
+const DECLARED_TRUMPS = 4;
 
 /**
  * Deals the cards the observing seat cannot see to the other seats, keeping
@@ -86,6 +88,39 @@ export function sampleDeal(
     }
   }
   throw new Error('Could not sample a deal for the observation');
+}
+
+/**
+ * A deal for the blow phase: the other seats that declared a suit hold at
+ * least four trumps of it, the Joker included. Keeps the last deal when none
+ * of 30 fits, because a seat can declare a suit it is short in.
+ */
+export function sampleBlowDeal(
+  observation: ComObservation,
+  cardService: ICardService,
+  random: Random,
+): SampledDeal {
+  const declared = observation.declarations.filter(
+    (declaration) =>
+      declaration.seatId !== observation.seatId &&
+      declaration.trumpType !== 'tra',
+  );
+  const fits = (deal: SampledDeal): boolean =>
+    declared.every(({ seatId, trumpType }) => {
+      const trumps = deal.hands
+        .get(seatId)!
+        .filter(
+          (card) =>
+            card === 'JOKER' ||
+            cardService.getCardSuit(card, trumpType) === TRUMP_SUIT[trumpType],
+        );
+      return trumps.length >= DECLARED_TRUMPS;
+    });
+  let deal = sampleDeal(observation, cardService, random);
+  for (let i = 1; i < MAX_DECLARED_ATTEMPTS && !fits(deal); i++) {
+    deal = sampleDeal(observation, cardService, random);
+  }
+  return deal;
 }
 
 function tryDeal(

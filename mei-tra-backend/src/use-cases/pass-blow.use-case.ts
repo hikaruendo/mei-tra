@@ -105,7 +105,12 @@ export class PassBlowUseCase implements IPassBlowUseCase {
         timestamp: Date.now(),
       });
       state.blowState.lastPasserSeatId = asSeatId(player.seatId);
-      recordDecision(state, player, { kind: 'blow-pass' });
+      recordDecision(
+        state,
+        player,
+        { kind: 'blow-pass' },
+        request.comDecisionSource,
+      );
 
       await this.gameEventLogService?.log({
         roomId,

@@ -171,7 +171,7 @@ export type GameDecisionKind =
 /** Which COM chose a move: the rule COM is ふつう, the search COM is つよい. */
 export type ComDecisionSource =
   | { level: 'normal'; engine: 'rule'; version: string }
-  | { level: 'strong'; engine: 'search'; version: string };
+  | { level: 'strong'; engine: 'search' | 'rule'; version: string };
 
 /** One decision by one seat, committed in the same frame as its result. */
 export interface GameDecision {

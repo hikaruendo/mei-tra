@@ -1,0 +1,166 @@
+import { ComStrategyService } from '../../services/com-strategy.service';
+import type {
+  DomainPlayer,
+  GameState,
+  Team,
+  TrumpType,
+} from '../../types/game.types';
+import { asSeatId } from '../../types/identity.types';
+import { createSimulatorServices } from './arena';
+import { FULL_DECK } from './deck';
+import { buildComObservation } from './observation';
+import { seededRandom, shuffled } from './random';
+import { sampleBlowDeal } from './sampler';
+import { SearchComStrategy } from './search-strategy';
+
+const services = createSimulatorServices();
+const rule = new ComStrategyService(
+  services.cardService,
+  services.playService,
+  services.blowService,
+);
+const search = (timeMs = 60_000) =>
+  new SearchComStrategy({ ...services, rollout: rule }, { timeMs, seed: 5 });
+const seats = ['s0', 's1', 's2', 's3'].map(asSeatId);
+
+/** Seat 3 blows last. Seats 0 to 2 made the given declarations, or passed. */
+function lastToBlow(
+  hand: string[],
+  declared: Array<[seat: number, trumpType: TrumpType, pairs: number]> = [],
+): { state: GameState; me: DomainPlayer } {
+  const rest = shuffled(
+    FULL_DECK.filter((card) => !hand.includes(card)),
+    seededRandom(2),
+  );
+  const players: DomainPlayer[] = seats.map((seatId, i) => ({
+    seatId,
+    name: seatId,
+    team: (i % 2) as Team,
+    hand: i === 3 ? hand : rest.slice(i * 10, i * 10 + 10),
+    isPasser: false,
+    isCOM: true,
+  }));
+  const declarations = declared.map(([seat, trumpType, numberOfPairs]) => ({
+    seatId: seats[seat],
+    trumpType,
+    numberOfPairs,
+    timestamp: seat,
+  }));
+  const state: GameState = {
+    players,
+    currentSeatId: seats[3],
+    gamePhase: 'blow',
+    deck: [],
+    agari: rest[30],
+    teamScores: { 0: { play: 0, total: 0 }, 1: { play: 0, total: 0 } },
+    teamScoreRecords: { 0: [], 1: [] },
+    blowState: {
+      currentTrump: null,
+      currentHighestDeclaration: declarations[declarations.length - 1] ?? null,
+      declarations,
+      actionHistory: [],
+      isRoundCancelled: false,
+      currentBlowIndex: 0,
+    },
+    roundNumber: 1,
+    pointsToWin: 17,
+  };
+  return { state, me: players[3] };
+}
+
+const STRONG_HERZ = 'JOKER J♥ J♦ A♥ K♥ Q♥ 10♥ A♠ K♠ A♣'.split(' ');
+
+describe('SearchComStrategy blow', () => {
+  it('declares the lowest pairs the round allows, however strong the hand', () => {
+    const { state, me } = lastToBlow(STRONG_HERZ);
+    expect(search().chooseBlow(state, me)).toEqual({
+      action: {
+        type: 'declare',
+        declaration: { trumpType: 'herz', numberOfPairs: 6 },
+      },
+      searched: true,
+    });
+  });
+
+  it('declares on many low trumps the rule COM passes', () => {
+    const hand = '5♥ 6♥ 7♥ 9♥ K♥ 10♠ A♠ 8♦ 9♦ 7♣'.split(' ');
+    const { state, me } = lastToBlow(hand);
+    expect(rule.chooseBlowAction(state, me)).toEqual({ type: 'pass' });
+    expect(search().chooseBlowAction(state, me)).toMatchObject({
+      type: 'declare',
+      declaration: { trumpType: 'herz' },
+    });
+  });
+
+  it('does not raise a partner last to blow, where the rule COM does', () => {
+    const hand = 'JOKER J♣ Q♣ 7♣ 5♦ 8♦ 9♠ 6♠ 10♥ 7♥'.split(' ');
+    const { state, me } = lastToBlow(hand, [[1, 'herz', 6]]);
+    expect(rule.chooseBlowAction(state, me).type).toBe('declare');
+    expect(search().chooseBlowAction(state, me)).toEqual({ type: 'pass' });
+  });
+
+  it('declares its own long suit instead of raising an opponent in the suit they declared', () => {
+    const hand = '8♠ J♠ Q♠ Q♦ A♣ 5♥ 6♥ 7♥ 9♥ K♥'.split(' ');
+    const { state, me } = lastToBlow(hand, [[2, 'zuppe', 6]]);
+    expect(rule.chooseBlowAction(state, me)).toMatchObject({
+      type: 'declare',
+      declaration: { trumpType: 'zuppe' },
+    });
+    expect(search().chooseBlowAction(state, me)).toEqual({
+      type: 'declare',
+      declaration: { trumpType: 'herz', numberOfPairs: 6 },
+    });
+  });
+
+  it('decides the same whatever the hidden hands and the agari hold', () => {
+    const { state, me } = lastToBlow(STRONG_HERZ, [[0, 'club', 6]]);
+    const swapped = structuredClone(state);
+    [swapped.players[0].hand, swapped.players[1].hand] = [
+      swapped.players[1].hand,
+      swapped.players[0].hand,
+    ];
+    const agari = swapped.agari!;
+    swapped.agari = swapped.players[2].hand[0];
+    swapped.players[2].hand[0] = agari;
+    expect(search().chooseBlow(swapped, swapped.players[3])).toEqual(
+      search().chooseBlow(state, me),
+    );
+  });
+
+  it('leaves the rule action when the seat already declared, is broken, or time runs out', () => {
+    const declared = lastToBlow(STRONG_HERZ, [[3, 'herz', 6]]);
+    expect(search().chooseBlow(declared.state, declared.me)).toEqual({
+      action: { type: 'skip' },
+      searched: false,
+    });
+    const broken = lastToBlow(STRONG_HERZ);
+    broken.me.hasBroken = true;
+    expect(search().chooseBlow(broken.state, broken.me)).toEqual({
+      action: { type: 'pass' },
+      searched: false,
+    });
+    const late = lastToBlow(STRONG_HERZ);
+    expect(search(-1).chooseBlow(late.state, late.me)).toEqual({
+      action: rule.chooseBlowAction(late.state, late.me),
+      searched: false,
+    });
+  });
+
+  it('deals a seat that declared a suit at least four of its trumps', () => {
+    const { state } = lastToBlow(
+      'A♠ K♠ Q♠ 10♠ 9♠ 8♦ 7♦ 6♣ 5♣ 9♣'.split(' '),
+      [[0, 'herz', 6]],
+    );
+    const observation = buildComObservation(state, seats[3], 'normal');
+    const random = seededRandom(9);
+    for (let i = 0; i < 50; i++) {
+      const deal = sampleBlowDeal(observation, services.cardService, random);
+      const trumps = deal.hands
+        .get(seats[0])!
+        .filter(
+          (card) => card === 'JOKER' || card === 'J♦' || /♥$/.test(card),
+        );
+      expect(trumps.length).toBeGreaterThanOrEqual(4);
+    }
+  });
+});
