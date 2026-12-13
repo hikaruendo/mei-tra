@@ -23,6 +23,7 @@ const createService = () => {
     getRoomGameState: jest.fn(),
   };
   const comAutoPlayUseCase = {
+    prepare: jest.fn().mockResolvedValue(undefined),
     execute: jest.fn(),
   };
   const completeFieldUseCase = {
@@ -264,6 +265,78 @@ describe('ComAutoPlayRecoveryService', () => {
     await flushPromises();
 
     expect(comAutoPlayUseCase.execute).toHaveBeenCalledTimes(1);
+    jest.useRealTimers();
+  });
+
+  it('starts the next COM search with the wait, and not before a retry', async () => {
+    jest.useFakeTimers();
+    const loggerError = jest
+      .spyOn(Logger.prototype, 'error')
+      .mockImplementation();
+    const { service, roomService, comAutoPlayUseCase, handlers } =
+      createService();
+    roomService.getRoomGameState.mockResolvedValue({
+      getState: () => ({
+        gamePhase: 'play',
+        playState: { currentField: null },
+        pendingBrokenHandReveal: null,
+      }),
+    });
+    comAutoPlayUseCase.execute
+      .mockResolvedValueOnce({
+        success: true,
+        events: [],
+        shouldContinue: true,
+      })
+      .mockResolvedValueOnce({
+        success: false,
+        events: [],
+        shouldContinue: false,
+        error: 'temporary persistence error',
+      });
+
+    service.trigger('room-1', handlers);
+    await flushPromises();
+    const ahead = { roomId: 'room-1', waitMs: 1_500 };
+    expect(comAutoPlayUseCase.prepare.mock.calls).toEqual([[ahead]]);
+    expect(comAutoPlayUseCase.execute).not.toHaveBeenCalled();
+
+    await jest.advanceTimersByTimeAsync(1_500);
+    expect(comAutoPlayUseCase.execute).toHaveBeenCalledTimes(1);
+    expect(comAutoPlayUseCase.prepare.mock.calls).toEqual([[ahead], [ahead]]);
+
+    await jest.advanceTimersByTimeAsync(1_500);
+    expect(comAutoPlayUseCase.execute).toHaveBeenCalledTimes(2);
+    expect(comAutoPlayUseCase.prepare).toHaveBeenCalledTimes(2);
+    service.clearRoom('room-1');
+    loggerError.mockRestore();
+    jest.useRealTimers();
+  });
+
+  it('plays the turn on time when starting the search ahead fails', async () => {
+    jest.useFakeTimers();
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+    const { service, roomService, comAutoPlayUseCase, handlers } =
+      createService();
+    roomService.getRoomGameState.mockResolvedValue({
+      getState: () => ({
+        gamePhase: 'play',
+        playState: { currentField: null },
+        pendingBrokenHandReveal: null,
+      }),
+    });
+    comAutoPlayUseCase.prepare.mockRejectedValue(new Error('database down'));
+    comAutoPlayUseCase.execute.mockResolvedValue({
+      success: true,
+      events: [],
+      shouldContinue: false,
+    });
+
+    service.trigger('room-1', handlers);
+    await jest.advanceTimersByTimeAsync(1_500);
+    expect(comAutoPlayUseCase.execute).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('database down'));
+    warn.mockRestore();
     jest.useRealTimers();
   });
 

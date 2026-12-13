@@ -1,10 +1,17 @@
+import { EventEmitter } from 'node:events';
 import { join } from 'node:path';
 import { Worker } from 'node:worker_threads';
 import { createSimulatorServices } from '../../domain/com/arena';
 import { FULL_DECK } from '../../domain/com/deck';
 import { seededRandom, shuffled } from '../../domain/com/random';
-import type { DomainPlayer, GameState, Team } from '../../types/game.types';
+import type {
+  DomainPlayer,
+  Field,
+  GameState,
+  Team,
+} from '../../types/game.types';
 import { asSeatId } from '../../types/identity.types';
+import type { ComSearchRequest } from './com-search.protocol';
 import { ComSearchService } from './com-search.service';
 
 class TsWorkerComSearchService extends ComSearchService {
@@ -26,6 +33,31 @@ class TsWorkerComSearchService extends ComSearchService {
 class BrokenWorkerComSearchService extends ComSearchService {
   protected createWorker(): Worker {
     return new Worker('process.exit(3)', { eval: true });
+  }
+}
+
+/** Records the requests and answers them only when the test says so. */
+class ManualWorkerComSearchService extends ComSearchService {
+  readonly requests: ComSearchRequest[] = [];
+  private readonly fakeWorker = Object.assign(new EventEmitter(), {
+    unref: () => undefined,
+    terminate: () => Promise.resolve(0),
+    postMessage: (request: ComSearchRequest) => this.requests.push(request),
+  });
+
+  protected createWorker(): Worker {
+    return this.fakeWorker as unknown as Worker;
+  }
+
+  answer(index: number, card: string): void {
+    const { id } = this.requests[index];
+    const value = { card, searched: true, samples: 20 };
+    this.fakeWorker.emit('message', { id, value });
+  }
+
+  fail(index: number): void {
+    const { id } = this.requests[index];
+    this.fakeWorker.emit('message', { id, error: 'no time' });
   }
 }
 
@@ -153,6 +185,7 @@ describe('ComSearchService', () => {
         seatId: seats[0],
         mode: 'normal',
         timeMs: 250,
+        wantedBy: Date.now() - 1,
         deadline: Date.now() - 1,
         seed: 1,
       });
@@ -163,5 +196,80 @@ describe('ComSearchService', () => {
     expect(replies).toEqual([
       { id: 1, error: 'COM search request expired in the queue' },
     ]);
+  });
+
+  describe('prepare', () => {
+    const original = process.env.COM_SEARCH_TIME_MS;
+    let service: ManualWorkerComSearchService;
+
+    beforeEach(() => {
+      process.env.COM_SEARCH_TIME_MS = '1000';
+      service = new ManualWorkerComSearchService();
+    });
+
+    afterEach(async () => {
+      if (original === undefined) delete process.env.COM_SEARCH_TIME_MS;
+      else process.env.COM_SEARCH_TIME_MS = original;
+      await service.onModuleDestroy();
+    });
+
+    it('answers the turn from the search started during the wait', async () => {
+      const state = playStartState();
+      service.prepare('play', state, seats[0], 'normal', 1_500);
+      service.prepare('play', state, seats[0], 'normal', 1_500);
+      const card = state.players[0].hand[3];
+      // Saving the state to the database and back reorders its keys.
+      const reloaded = structuredClone(state);
+      const field = Object.entries(state.playState!.currentField!).reverse();
+      reloaded.playState!.currentField = Object.fromEntries(
+        field,
+      ) as unknown as Field;
+      const choice = service.choosePlay(reloaded, seats[0], 'normal');
+      service.answer(0, card);
+
+      expect((await choice).card).toBe(card);
+      expect(service.requests).toHaveLength(1);
+      expect(service.requests[0].timeMs).toBe(1_000);
+    });
+
+    it('searches again for the default time when the position changed', async () => {
+      const changes: ((state: GameState) => void)[] = [
+        (state) => state.players[0].hand.pop(),
+        (state) => {
+          const field = state.playState!.currentField!;
+          field.cards.push('5♠');
+          field.playedBySeatIds.push(seats[3]);
+        },
+        (state) =>
+          state.playState!.fields.push({
+            cards: ['5♠', '6♠', '7♠', '8♠'],
+            winnerSeatId: seats[3],
+            winnerTeam: 1,
+            dealerSeatId: seats[0],
+          }),
+      ];
+      for (const [i, change] of changes.entries()) {
+        const state = playStartState();
+        state.roundNumber = i;
+        service.prepare('play', state, seats[0], 'normal', 1_500);
+        change(state);
+        const choice = service.choosePlay(state, seats[0], 'normal');
+        const onTheSpot = service.requests[2 * i + 1];
+        expect(onTheSpot.timeMs).toBe(250);
+        service.answer(2 * i + 1, state.players[0].hand[0]);
+        expect((await choice).card).toBe(state.players[0].hand[0]);
+      }
+    });
+
+    it('searches again on the turn when the search ahead failed', async () => {
+      const state = playStartState();
+      service.prepare('play', state, seats[0], 'normal', 1_500);
+      service.fail(0);
+      await new Promise((resolve) => setImmediate(resolve));
+
+      const choice = service.choosePlay(state, seats[0], 'normal');
+      service.answer(1, state.players[0].hand[0]);
+      expect((await choice).card).toBe(state.players[0].hand[0]);
+    });
   });
 });

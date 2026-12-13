@@ -197,6 +197,7 @@ export class ComAutoPlayRecoveryService {
     }, trigger.delayMs);
 
     this.fieldCompletionTimeouts.set(trigger.roomId, timeout);
+    this.prepareComTurn(trigger.roomId, trigger.delayMs);
   }
 
   /**
@@ -486,6 +487,21 @@ export class ComAutoPlayRecoveryService {
       );
     }, COM_AUTO_PLAY_INITIAL_DELAY_MS);
     this.retryTimeouts.set(roomId, { timeout, kind: 'initial' });
+    this.prepareComTurn(roomId, COM_AUTO_PLAY_INITIAL_DELAY_MS);
+  }
+
+  /**
+   * Starts the next COM's search while the table waits for its move. Without it
+   * the turn searches on the spot, so a failure here is only logged.
+   */
+  private prepareComTurn(roomId: string, waitMs: number): void {
+    void this.comAutoPlayUseCase.prepare({ roomId, waitMs }).catch((error) => {
+      this.logger.warn(
+        `Could not start the COM search ahead in room ${roomId}: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    });
   }
 
   private scheduleTrigger(
@@ -507,6 +523,7 @@ export class ComAutoPlayRecoveryService {
       this.triggerInternal(roomId, handlers, true);
     }, delayMs);
     this.retryTimeouts.set(roomId, { timeout, kind });
+    if (kind === 'continuation') this.prepareComTurn(roomId, delayMs);
   }
 
   private clearRetry(roomId: string): void {

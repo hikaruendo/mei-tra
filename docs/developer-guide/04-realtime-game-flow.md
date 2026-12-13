@@ -484,7 +484,15 @@ frontend は idle 状態を `idleSeatIds` と notification に反映します。
 COM が current player の場合、`ComAutoPlayRecoveryService` が通常 1.5 秒の
 思考 delay を置いて `ComAutoPlayUseCase` を呼びます。場の完成、フェーズ遷移、
 ゲーム開始などですでに演出 delay を待った場合は、同じ手番へ思考 delay を
-重ねず、そのまま COM の行動を再開します。COM は:
+重ねず、そのまま COM の行動を再開します。
+
+つよい COM の部屋では、この 1.5 秒と、4 枚目が出てから場が片付くまでの 3 秒に、
+`ComAutoPlayUseCase.prepare` が次の COM の手を探索し始めます。手番が来たときに
+その席から見える局面が同じなら、`ComSearchService` はその結果を返します。
+局面が変わっていれば、手番で探索します。探索の時間は `COM_SEARCH_TIME_MS` で
+変えられます（既定 250ms）。
+
+COM は:
 
 - blow では基本 pass
 - play では best card を選択

@@ -97,6 +97,8 @@ export class SearchComStrategy implements IComStrategyService {
   private readonly options: SearchOptions;
   private readonly random: Random;
   private readonly playRollout: RolloutStrategy;
+  /** Deals the last search scored; null when no decision needed a search. */
+  samplesScored: number | null = null;
 
   constructor(
     private readonly deps: SearchDeps,
@@ -315,6 +317,7 @@ export class SearchComStrategy implements IComStrategyService {
     } catch (error) {
       if (!(error instanceof SolverTimeUp)) throw error;
     }
+    this.samplesScored = scored;
     if (scored < samples.min) return null;
     let bestIndex = 0;
     totals.forEach((total, i) => {
