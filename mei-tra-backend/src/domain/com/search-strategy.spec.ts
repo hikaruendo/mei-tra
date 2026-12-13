@@ -3,6 +3,7 @@ import type { DomainPlayer, GameState, Team } from '../../types/game.types';
 import { asSeatId } from '../../types/identity.types';
 import { ArenaSide, createSimulatorServices, runArena } from './arena';
 import { FULL_DECK } from './deck';
+import { isTrumpCard, opponentsOutOfTrumps } from './joseki';
 import { seededRandom, shuffled } from './random';
 import { playOut } from './round-simulator';
 import { SearchComStrategy } from './search-strategy';
@@ -153,6 +154,28 @@ describe('SearchComStrategy', () => {
       checked++;
     }
     expect(checked).toBeGreaterThan(0);
+  });
+
+  it('does not lead a trump the opponents cannot follow while it holds a plain card', () => {
+    let checked = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      for (const left of [5, 4, 3]) {
+        const state = midRound(seed, left);
+        const player = seatToPlay(state);
+        const isTrump = (card: string) =>
+          isTrumpCard(card, 'herz', services.cardService);
+        if (
+          !player.hand.some(isTrump) ||
+          player.hand.every((card) => card === 'JOKER' || isTrump(card)) ||
+          !opponentsOutOfTrumps(state, player, 'normal', services.cardService)
+        ) {
+          continue;
+        }
+        expect(isTrump(search().choosePlay(state, player).card)).toBe(false);
+        checked++;
+      }
+    }
+    expect(checked).toBeGreaterThan(5);
   });
 
   it('plays a legal card from its own hand', () => {

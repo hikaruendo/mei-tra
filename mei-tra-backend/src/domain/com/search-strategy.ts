@@ -1,4 +1,4 @@
-import { chooseJosekiLead } from './joseki';
+import { chooseJosekiLead, holdBackTrumps } from './joseki';
 import type { GameMode } from '@contracts/room';
 import type {
   ComBlowAction,
@@ -214,7 +214,7 @@ export class SearchComStrategy implements IComStrategyService {
       leading ? null : field,
       observation.trump,
     );
-    const cards = [...new Set(legal)];
+    let cards = [...new Set(legal)];
     if (cards.length === 1 && !(leading && cards[0] === 'JOKER')) {
       return { card: cards[0], searched: false };
     }
@@ -227,6 +227,16 @@ export class SearchComStrategy implements IComStrategyService {
         this.options.mode,
       );
       if (joseki) return { card: joseki, searched: false };
+      cards = holdBackTrumps(
+        state,
+        comPlayer,
+        cards,
+        this.deps.cardService,
+        this.options.mode,
+      );
+      if (cards.length === 1 && cards[0] !== 'JOKER') {
+        return { card: cards[0], searched: false };
+      }
     }
 
     // Equal scores go to the first candidate: when following, that is the lowest card.

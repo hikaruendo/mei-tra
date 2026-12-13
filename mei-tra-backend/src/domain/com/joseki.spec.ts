@@ -6,7 +6,7 @@ import type {
   Team,
 } from '../../types/game.types';
 import { asSeatId } from '../../types/identity.types';
-import { chooseJosekiLead } from './joseki';
+import { chooseJosekiLead, holdBackTrumps } from './joseki';
 
 const cardService = new CardService();
 const [north, east, south, west] = ['n', 'e', 's', 'w'].map(asSeatId);
@@ -193,5 +193,49 @@ describe('chooseJosekiLead', () => {
   it('leaves the lead to the search when the declaring team needs every trick', () => {
     // Six pairs to make with six cards left, nothing taken yet and no trump to draw.
     expect(joseki('n', ['A♠', 'Q♠', '7♦', '8♦', '9♦', '10♦'])).toBeNull();
+  });
+});
+
+describe('holdBackTrumps', () => {
+  const SHOWED_OUT = [
+    ['A♥', '5♥', '6♥', '7♥'],
+    ['K♥', '5♠', '8♥', '6♠'],
+  ];
+  const HAND = ['Q♥', '9♥', 'A♣', '8♦'];
+  const leads = (
+    me: 'n' | 'e',
+    hand: string[],
+    fields: string[][],
+    mode: 'normal' | 'pro' = 'normal',
+  ) => {
+    const { state, player } = lead(me, hand, fields);
+    return holdBackTrumps(state, player, hand, cardService, mode);
+  };
+
+  it('leaves out the trumps once both opponents showed out of them', () => {
+    expect(leads('n', HAND, SHOWED_OUT)).toEqual(['A♣', '8♦']);
+  });
+
+  it('counts the second trump Jack as a trump, and keeps the Joker', () => {
+    expect(leads('n', ['J♦', 'JOKER', '8♦'], SHOWED_OUT)).toEqual([
+      'JOKER',
+      '8♦',
+    ]);
+  });
+
+  it('keeps every card while an opponent may hold a trump', () => {
+    expect(leads('n', HAND, [SHOWED_OUT[0]])).toEqual(HAND);
+    expect(
+      leads('n', HAND, [SHOWED_OUT[0], ['K♥', '5♠', '8♥', '10♥']]),
+    ).toEqual(HAND);
+  });
+
+  it('keeps the trumps when there is no plain card to lead', () => {
+    expect(leads('n', ['Q♥', '9♥'], SHOWED_OUT)).toEqual(['Q♥', '9♥']);
+    expect(leads('n', ['Q♥', 'JOKER'], SHOWED_OUT)).toEqual(['Q♥', 'JOKER']);
+  });
+
+  it('does not take a missed follow as proof in pro mode', () => {
+    expect(leads('n', HAND, SHOWED_OUT, 'pro')).toEqual(HAND);
   });
 });
