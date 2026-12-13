@@ -300,10 +300,10 @@ export class SearchComStrategy implements IComStrategyService {
    * The candidate with the best total over the deals scored before the time
    * limit, or null when fewer than `samples.min` deals finished in time.
    */
-  private best<T, Deal>(
+  private best<T, Sample>(
     candidates: T[],
-    sample: () => Deal,
-    score: (deal: Deal, candidate: T, deadline: number) => number,
+    sample: () => Sample,
+    score: (sample: Sample, candidate: T, deadline: number) => number,
     samples: { min: number; max: number },
   ): T | null {
     const totals = candidates.map(() => 0);
@@ -312,9 +312,9 @@ export class SearchComStrategy implements IComStrategyService {
     try {
       for (; scored < samples.max; scored++) {
         if (performance.now() > deadline) break;
-        const deal = sample();
+        const sampled = sample();
         const scores = candidates.map((candidate) =>
-          score(deal, candidate, deadline),
+          score(sampled, candidate, deadline),
         );
         scores.forEach((score, i) => (totals[i] += score));
       }
@@ -458,9 +458,7 @@ export class SearchComStrategy implements IComStrategyService {
       },
       team,
       this.deps,
-      undefined,
-      deadline,
-      solved,
+      { deadline, table: solved },
     );
   }
 }

@@ -106,6 +106,12 @@ function buildTables(
   return tables;
 }
 
+/** The lower and upper bound of a trick count in one number, never 0. */
+const packBounds = (lower: number, upper: number): number =>
+  1 + ((lower << 8) | upper);
+const lowerBound = (packed: number): number => (packed - 1) >> 8;
+const upperBound = (packed: number): number => (packed - 1) & 0xff;
+
 /**
  * The bounds found so far for trick starts of one deal: the same hands, trump
  * and counting team. Sharing one table lets each choice in that deal reuse
@@ -115,52 +121,62 @@ function buildTables(
 export class TrickTable {
   private size = 1 << 10;
   private used = 0;
-  private low = new Int32Array(this.size);
-  private high = new Int32Array(this.size);
-  /** 0 when the place is free, else 1 + (lower << 8 | upper). */
+  private keyLows = new Int32Array(this.size);
+  private keyHighs = new Int32Array(this.size);
+  /** Packed bounds, or 0 when the place is free. */
   private bounds = new Int32Array(this.size);
 
-  /** The place of a key; `boundsAt` is 0 there when the key is new. */
-  find(low: number, high: number): number {
+  /** The packed bounds of a key, or 0 when it has none yet. */
+  get(keyLow: number, keyHigh: number): number {
+    return this.bounds[this.find(keyLow, keyHigh)];
+  }
+
+  set(keyLow: number, keyHigh: number, packed: number): void {
+    const at = this.find(keyLow, keyHigh);
+    if (this.bounds[at] === 0) {
+      this.used += 1;
+      this.keyLows[at] = keyLow;
+      this.keyHighs[at] = keyHigh;
+    }
+    this.bounds[at] = packed;
+    if (this.used * 2 > this.size) this.grow();
+  }
+
+  /** The place of a key, or the free place where it would go. */
+  private find(keyLow: number, keyHigh: number): number {
     const last = this.size - 1;
-    let hash = Math.imul(low, 0x9e3779b1) ^ Math.imul(high, 0x85ebca6b);
+    let hash = Math.imul(keyLow, 0x9e3779b1) ^ Math.imul(keyHigh, 0x85ebca6b);
     hash ^= hash >>> 15;
     let at = hash & last;
     while (
       this.bounds[at] !== 0 &&
-      (this.low[at] !== low || this.high[at] !== high)
+      (this.keyLows[at] !== keyLow || this.keyHighs[at] !== keyHigh)
     ) {
       at = (at + 1) & last;
     }
     return at;
   }
 
-  boundsAt(at: number): number {
-    return this.bounds[at];
-  }
-
-  set(low: number, high: number, bounds: number): void {
-    const at = this.find(low, high);
-    if (this.bounds[at] === 0) {
-      this.used += 1;
-      this.low[at] = low;
-      this.high[at] = high;
-    }
-    this.bounds[at] = bounds;
-    if (this.used * 2 > this.size) this.grow();
-  }
-
   private grow(): void {
-    const { low, high, bounds } = this;
+    const { keyLows, keyHighs, bounds } = this;
     this.size *= 2;
     this.used = 0;
-    this.low = new Int32Array(this.size);
-    this.high = new Int32Array(this.size);
+    this.keyLows = new Int32Array(this.size);
+    this.keyHighs = new Int32Array(this.size);
     this.bounds = new Int32Array(this.size);
-    bounds.forEach((value, i) => {
-      if (value !== 0) this.set(low[i], high[i], value);
+    bounds.forEach((packed, i) => {
+      if (packed !== 0) this.set(keyLows[i], keyHighs[i], packed);
     });
   }
+}
+
+export interface SolveOptions {
+  /** The solver throws SolverBudgetExceeded after this many positions. */
+  maxNodes?: number;
+  /** A `performance.now()` time; the solver throws SolverTimeUp after it. */
+  deadline?: number;
+  /** Shared between solves of one deal, for the same trump and team. */
+  table?: TrickTable;
 }
 
 const CARD_INDEX = new Map(FULL_DECK.map((card, index) => [card, index]));
@@ -178,10 +194,11 @@ export function solveTricks(
   position: SolverPosition,
   team: Team,
   deps: SolverDeps,
-  maxNodes = 1_000_000,
-  /** A `performance.now()` time; the solver throws SolverTimeUp after it. */
-  deadline = Infinity,
-  table = new TrickTable(),
+  {
+    maxNodes = 1_000_000,
+    deadline = Infinity,
+    table = new TrickTable(),
+  }: SolveOptions = {},
 ): number {
   const { order } = position;
   const seatCount = order.length;
@@ -305,10 +322,10 @@ export function solveTricks(
     const keyHigh = (heldHigh << 2) | leader;
     let lower = 0;
     let upper = tricks;
-    const found = table.boundsAt(table.find(keyLow, keyHigh));
+    const found = table.get(keyLow, keyHigh);
     if (found !== 0) {
-      lower = (found - 1) >> 8;
-      upper = (found - 1) & 0xff;
+      lower = lowerBound(found);
+      upper = upperBound(found);
       if (lower >= beta || lower === upper) return lower;
       if (upper <= alpha) return upper;
       alpha = Math.max(alpha, lower);
@@ -361,7 +378,7 @@ export function solveTricks(
     if (best <= alpha) upper = Math.min(upper, best);
     else if (best >= beta) lower = Math.max(lower, best);
     else lower = upper = best;
-    table.set(keyLow, keyHigh, 1 + ((lower << 8) | upper));
+    table.set(keyLow, keyHigh, packBounds(lower, upper));
     return best;
   };
 
