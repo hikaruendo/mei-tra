@@ -179,6 +179,26 @@ export function opponentsOutOfTrumps(
   );
 }
 
+/**
+ * The cards to choose a lead from: without the trumps once the opponents have
+ * none, as long as a plain card is left. Those trumps win no more by being
+ * led, and are the way back in when an opponent takes a trick.
+ */
+export function holdBackTrumps(
+  state: GameState,
+  comPlayer: DomainPlayer,
+  legal: string[],
+  cardService: ICardService,
+  mode: GameMode,
+): string[] {
+  const trump = state.blowState.currentTrump;
+  const rest = legal.filter((card) => !isTrumpCard(card, trump, cardService));
+  return rest.some((card) => card !== 'JOKER') &&
+    opponentsOutOfTrumps(state, comPlayer, mode, cardService)
+    ? rest
+    : legal;
+}
+
 /** Cards another seat may still hold: not in this hand, not played, and not the negri this seat set aside. */
 export function unseenCards(
   state: GameState,
