@@ -27,6 +27,7 @@ import {
   SolverBudgetExceeded,
   SolverTimeUp,
   solveTricks,
+  TrickTable,
 } from './trick-solver';
 
 const SUITS = ['♠', '♥', '♦', '♣'];
@@ -285,9 +286,12 @@ export class SearchComStrategy implements IComStrategyService {
   ): Candidate | null {
     return this.best(
       candidates,
-      () => sampleDeal(observation, this.deps.cardService, this.random),
-      (deal, candidate, deadline) =>
-        this.score(observation, deal, candidate, deadline),
+      () => ({
+        deal: sampleDeal(observation, this.deps.cardService, this.random),
+        solved: new TrickTable(),
+      }),
+      ({ deal, solved }, candidate, deadline) =>
+        this.score(observation, deal, candidate, deadline, solved),
       { min: 1, max: this.options.maxSamples },
     );
   }
@@ -296,10 +300,10 @@ export class SearchComStrategy implements IComStrategyService {
    * The candidate with the best total over the deals scored before the time
    * limit, or null when fewer than `samples.min` deals finished in time.
    */
-  private best<T>(
+  private best<T, Sample>(
     candidates: T[],
-    sample: () => SampledDeal,
-    score: (deal: SampledDeal, candidate: T, deadline: number) => number,
+    sample: () => Sample,
+    score: (sample: Sample, candidate: T, deadline: number) => number,
     samples: { min: number; max: number },
   ): T | null {
     const totals = candidates.map(() => 0);
@@ -308,9 +312,9 @@ export class SearchComStrategy implements IComStrategyService {
     try {
       for (; scored < samples.max; scored++) {
         if (performance.now() > deadline) break;
-        const deal = sample();
+        const sampled = sample();
         const scores = candidates.map((candidate) =>
-          score(deal, candidate, deadline),
+          score(sampled, candidate, deadline),
         );
         scores.forEach((score, i) => (totals[i] += score));
       }
@@ -386,6 +390,7 @@ export class SearchComStrategy implements IComStrategyService {
     deal: SampledDeal,
     candidate: Candidate,
     deadline: number,
+    solved: TrickTable,
   ): number {
     const world = imagineState(observation, deal);
     const field = world.playState!.currentField!;
@@ -409,7 +414,12 @@ export class SearchComStrategy implements IComStrategyService {
     let declarerTricks = tricksWon(world, declaringTeam);
     if (remainingTricks(world) > 0) {
       try {
-        declarerTricks += this.solveRest(world, declaringTeam, deadline);
+        declarerTricks += this.solveRest(
+          world,
+          declaringTeam,
+          deadline,
+          solved,
+        );
       } catch (error) {
         if (!(error instanceof SolverBudgetExceeded)) throw error;
         playOut(world, () => this.playRollout, playService);
@@ -419,7 +429,12 @@ export class SearchComStrategy implements IComStrategyService {
     return this.roundPoints(observation, declaration, declarerTricks);
   }
 
-  private solveRest(world: GameState, team: Team, deadline: number): number {
+  private solveRest(
+    world: GameState,
+    team: Team,
+    deadline: number,
+    solved: TrickTable,
+  ): number {
     const field = world.playState!.currentField!;
     const order = world.players.map((p) => p.seatId);
     const next =
@@ -443,8 +458,7 @@ export class SearchComStrategy implements IComStrategyService {
       },
       team,
       this.deps,
-      undefined,
-      deadline,
+      { deadline, table: solved },
     );
   }
 }
