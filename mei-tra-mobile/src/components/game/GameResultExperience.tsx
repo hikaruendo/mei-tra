@@ -308,7 +308,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   revealPressable: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",

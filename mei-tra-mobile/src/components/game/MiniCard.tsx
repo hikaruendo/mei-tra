@@ -92,7 +92,7 @@ const styles = StyleSheet.create({
     backgroundColor: palette.card.back,
   },
   artClip: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     // Web's .cardCorner clips with overflow: hidden so the joker artwork takes
     // the chip's rounded corners instead of squaring them off.
     overflow: 'hidden',

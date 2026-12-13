@@ -108,7 +108,7 @@ const styles = StyleSheet.create({
     borderColor: colors.gold,
   },
   disabledScrim: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: colors.cardDisabled,
   },
 });

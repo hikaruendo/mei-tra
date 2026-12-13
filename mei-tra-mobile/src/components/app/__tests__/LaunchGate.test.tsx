@@ -101,7 +101,7 @@ beforeEach(() => {
     restartCount: 0,
     downloadProgress: undefined,
   };
-  openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+  openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
 });
 
 afterEach(async () => {
