@@ -4,7 +4,7 @@ import type { MobileGameSnapshot } from '@/types/game';
 import type { GameMode } from '@meitra/contracts/room';
 import { asSeatId } from '@meitra/contracts/ids';
 import React from 'react';
-import { AccessibilityInfo, Alert, Platform, StyleSheet, Text } from 'react-native';
+import { AccessibilityInfo, Alert, Platform, Text } from 'react-native';
 import type { ViewStyle } from 'react-native';
 import TestRenderer, { act } from 'react-test-renderer';
 
@@ -16,6 +16,7 @@ import { CompletedTrickPiles } from '@/components/game/CompletedTrickPiles';
 import { NegriCard } from '@/components/game/NegriCard';
 
 import { GameBoard } from '../GameBoard';
+import { flattenStyle } from '@/test-utils/flatten-style';
 
 
 jest.mock('@/components/game/BlowControls', () => ({
@@ -296,7 +297,7 @@ describe('GameBoard interactions', () => {
     const playerInfo = renderer.root.findByProps({
       testID: 'self-player-info',
     });
-    expect(StyleSheet.flatten(playerInfo.props.style)).toMatchObject({
+    expect(flattenStyle(playerInfo.props.style)).toMatchObject({
       alignSelf: 'flex-start',
     });
 
@@ -340,14 +341,14 @@ describe('GameBoard interactions', () => {
       renderer.root.findByProps({ testID: 'game-options-menu' }),
     ).toBeDefined();
     expect(
-      StyleSheet.flatten(
+      flattenStyle(
         renderer.root.findByProps({
           testID: 'game-options-trigger-surface',
         }).props.style,
       ),
     ).toMatchObject({ width: 40 });
     expect(
-      StyleSheet.flatten(
+      flattenStyle(
         renderer.root.findByProps({ testID: 'game-options-close' }).props.style,
       ),
     ).toMatchObject({ width: 44, height: 44 });
@@ -424,7 +425,7 @@ describe('GameBoard interactions', () => {
       'opponent-seat-player-2',
     );
     expect(
-      StyleSheet.flatten(opponentSlot?.props?.style as ViewStyle),
+      flattenStyle(opponentSlot?.props?.style as ViewStyle),
     ).toMatchObject({
       flex: 1,
       minWidth: 0,
@@ -552,7 +553,7 @@ describe('GameBoard field mat', () => {
       ) as unknown as typeof renderer;
     });
 
-    const style = StyleSheet.flatten(
+    const style = flattenStyle(
       renderer.root.findByProps({ testID: 'field-center' }).props.style as ViewStyle,
     ) as ViewStyle;
     const expected = computeFieldMatSize(width, height);
@@ -1540,8 +1541,8 @@ describe('GameBoard large-card layout', () => {
     await act(async () => renderer.root.findByProps({ testID: 'game-board' }).props.onLayout?.({ nativeEvent: { layout: { width: 390, height: 500 } } }));
     expect(useHandFanMetrics).toHaveBeenLastCalledWith(expect.any(Number), 2, 500 / 620);
     await act(async () => renderer.root.findByProps({ testID: 'field-stage' }).props.onLayout?.({ nativeEvent: { layout: { width: 390, height: 150 } } }));
-    expect(StyleSheet.flatten(renderer.root.findByProps({ testID: 'field-center' }).props.style as ViewStyle)).toMatchObject({ width: 149, height: 149 });
-    expect(StyleSheet.flatten(renderer.root.findByProps({ testID: 'field-self-info' }).props.style as ViewStyle)).toMatchObject({ bottom: 0 });
+    expect(flattenStyle(renderer.root.findByProps({ testID: 'field-center' }).props.style as ViewStyle)).toMatchObject({ width: 149, height: 149 });
+    expect(flattenStyle(renderer.root.findByProps({ testID: 'field-self-info' }).props.style as ViewStyle)).toMatchObject({ bottom: 0 });
     await act(async () => renderer.unmount());
   });
 });

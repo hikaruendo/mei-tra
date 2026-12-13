@@ -14,7 +14,7 @@ export type AppLifecycleListener = (
 const listeners = new Set<AppLifecycleListener>();
 let initialized = false;
 let snapshot: AppLifecycleSnapshot = {
-  appState: AppState.currentState ?? 'active',
+  appState: (AppState.currentState as AppStateStatus | null | undefined) ?? 'active',
   isOnline: true,
 };
 

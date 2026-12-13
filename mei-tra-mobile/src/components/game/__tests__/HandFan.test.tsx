@@ -5,7 +5,7 @@ import {
   Platform,
   StyleSheet,
   type StyleProp,
-  type View,
+  type ViewInstance,
   type ViewStyle,
 } from 'react-native';
 import TestRenderer, { act } from 'react-test-renderer';
@@ -153,7 +153,7 @@ const negriTarget = (rect = { left: 0, top: 400, width: 80, height: 200 }) =>
         ) => void,
       ) => callback(0, 0, rect.width, rect.height, rect.left, rect.top),
     },
-  }) as unknown as React.RefObject<View | null>;
+  }) as unknown as React.RefObject<ViewInstance | null>;
 
 /** A leftward drag that ends with the finger at x = 40, inside the default target. */
 const OVER_NEGRI_TARGET_DX = 40 - (START_X - ACTIVATE_PX);

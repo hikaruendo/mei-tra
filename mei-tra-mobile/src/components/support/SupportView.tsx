@@ -6,6 +6,7 @@ import {
   ScrollView,
   StyleSheet,
   View,
+  type ScrollViewInstance,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as Crypto from 'expo-crypto';
@@ -39,7 +40,7 @@ function SupportSession({ active = true, onClose }: Props) {
   const router = useRouter();
   const t = (key: string) => translate(`support.${key}`);
   const { getAccessToken } = useAuth();
-  const feed = useRef<ScrollView>(null);
+  const feed = useRef<ScrollViewInstance>(null);
   const follow = useRef(true);
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [cap, setCap] = useState<SupportCapabilities | null>(null);

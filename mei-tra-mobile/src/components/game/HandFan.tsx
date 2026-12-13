@@ -11,6 +11,7 @@ import {
   View,
   type PanResponderGestureState,
   type PanResponderInstance,
+  type ViewInstance,
 } from 'react-native';
 
 import { useScreenTapProtection } from '@/components/ui/ScreenTapBoundary';
@@ -81,7 +82,7 @@ interface HandFanProps {
    * The player's own seat info. Letting a card go over it places the Negri,
    * so it is passed only while a Negri can be placed.
    */
-  negriDropTarget?: RefObject<View | null>;
+  negriDropTarget?: RefObject<ViewInstance | null>;
   /** What letting go right now would do, among the drops that act. */
   onDropPreview?: (action: CardDropAction | null) => void;
   /** ドラッグ中の状態を親へ通知する。 */

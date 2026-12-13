@@ -183,7 +183,7 @@ const styles = StyleSheet.create({
     height: CARD_SIZE.height,
   },
   face: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     // Centred so MiniCard's own marginHorizontal (which it carries for the
     // face-up tally elsewhere) cancels out instead of shifting the card.
     alignItems: 'center',

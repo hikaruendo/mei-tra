@@ -1,16 +1,11 @@
 import type { BlowActionContract } from '@meitra/contracts/game';
 import { asSeatId } from '@meitra/contracts/ids';
 import React from 'react';
-import {
-  Modal,
-  ScrollView,
-  StyleSheet,
-  type StyleProp,
-  type ViewStyle,
-} from 'react-native';
+import { Modal, ScrollView, type StyleProp, type ViewStyle } from 'react-native';
 import TestRenderer, { act } from 'react-test-renderer';
 
 import { BlowControls } from '../BlowControls';
+import { flattenStyle } from '@/test-utils/flatten-style';
 
 const player = {
   socketId: 'socket-1',
@@ -54,14 +49,14 @@ describe('BlowControls', () => {
     const options = renderer.root.findByProps({
       testID: 'blow-trump-options',
     });
-    expect(StyleSheet.flatten(options.props.style)).toMatchObject({
+    expect(flattenStyle(options.props.style)).toMatchObject({
       flexDirection: 'row',
       flexWrap: 'wrap',
     });
 
     for (const trump of ['zuppe', 'club', 'daiya', 'herz', 'tra']) {
       const option = renderer.root.findByProps({ testID: `blow-trump-${trump}` });
-      const style = StyleSheet.flatten(option.props.style);
+      const style = flattenStyle(option.props.style);
       expect(style.minHeight).toBeGreaterThanOrEqual(44);
       expect(compact ? style.flexBasis : style.width).toBe('30%');
     }

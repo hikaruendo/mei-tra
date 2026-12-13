@@ -1,12 +1,13 @@
 import { asSeatId } from '@meitra/contracts/ids';
 import React from 'react';
-import { StyleSheet } from 'react-native';
+
 import TestRenderer, { act } from 'react-test-renderer';
 
 import { NegriCard } from '../NegriCard';
 import { PlayerSeat } from '../PlayerSeat';
 import { PlayerAvatar } from '../PlayerAvatar';
 import { PlayingCard } from '../PlayingCard';
+import { flattenStyle } from '@/test-utils/flatten-style';
 
 jest.mock('@/components/game/PlayerAvatar', () => ({
   PlayerAvatar: () => null,
@@ -49,7 +50,7 @@ describe('PlayerSeat layout', () => {
         let right = 0;
         for (let i = 0; i < cards.length; i++) {
           const wrapper = renderer.root.findByProps({ testID: `hidden-hand-card-stack-seat-${i}` });
-          const style = StyleSheet.flatten(wrapper.props.style) as { marginLeft?: number };
+          const style = flattenStyle(wrapper.props.style) as { marginLeft?: number };
           right += (style.marginLeft ?? 0) + cards[i].props.width!;
         }
         expect(right).toBeGreaterThan(0);
@@ -92,7 +93,7 @@ describe('PlayerSeat layout', () => {
 
     const seat = renderer.root.findByProps({ testID: 'player-seat-seat-2' });
     expect(renderer.root.findAllByType(PlayerAvatar)[0].props.size).toBe(56);
-    expect(StyleSheet.flatten(seat.props.style)).toMatchObject({
+    expect(flattenStyle(seat.props.style)).toMatchObject({
       width: '100%',
       flexGrow: 0,
     });
@@ -131,7 +132,7 @@ describe('PlayerSeat layout', () => {
       ) as unknown as typeof renderer;
     });
 
-    const seatStyle = StyleSheet.flatten(
+    const seatStyle = flattenStyle(
       renderer.root.findByProps({ testID: 'player-seat-seat-2' }).props.style,
     ) as { opacity?: number; borderWidth?: number };
     expect(seatStyle.opacity).toBeUndefined();
@@ -215,7 +216,6 @@ describe('PlayerSeat layout', () => {
     await act(async () => renderer.unmount());
   });
 });
-
 
 it('keeps the hand count accessible without a visible count label', async () => {
   let renderer!: {

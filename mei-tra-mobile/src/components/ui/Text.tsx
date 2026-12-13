@@ -3,6 +3,8 @@ import {
   StyleSheet,
   Text as NativeText,
   TextInput as NativeTextInput,
+  type TextInputInstance,
+  type TextInstance,
   type TextProps,
   type TextInputProps,
   type TextStyle,
@@ -25,7 +27,7 @@ function scaledTypography(
   };
 }
 
-export const Text = forwardRef<NativeText, TextProps>(function Text({ style, ...props }, ref) {
+export const Text = forwardRef<TextInstance, TextProps>(function Text({ style, ...props }, ref) {
   const scale = useTextScale();
   const nested = useContext(NestedTextContext);
   return (
@@ -35,7 +37,7 @@ export const Text = forwardRef<NativeText, TextProps>(function Text({ style, ...
   );
 });
 
-export const TextInput = forwardRef<NativeTextInput, TextInputProps>(
+export const TextInput = forwardRef<TextInputInstance, TextInputProps>(
   function TextInput({ style, ...props }, ref) {
     const scale = useTextScale();
     return (
