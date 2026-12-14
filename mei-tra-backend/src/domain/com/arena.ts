@@ -34,6 +34,8 @@ export interface SideReport {
   name: string;
   /** Round points of this side minus the other side's, averaged per deal. */
   marginPerRound: number;
+  /** The standard error of marginPerRound over the deals. */
+  marginStandardError: number;
   declarations: number;
   declarationsMade: number;
   decisionMsMedian: number;
@@ -60,6 +62,7 @@ export function runArena(
   const policies = [a.create(services), b.create(services)];
   const random = seededRandom(seed);
   const margin = [0, 0];
+  const dealMargins: number[] = [];
   const declarations = [0, 0];
   const made = [0, 0];
   const timings: DecisionTiming[][] = [[], []];
@@ -89,6 +92,7 @@ export function runArena(
       continue;
     }
     played += 1;
+    const before = margin[0];
     for (const { sideAt, outcome, seatTimings } of runs) {
       if (outcome.kind !== 'played') continue;
       const teamOfSide = (side: number): Team =>
@@ -110,13 +114,20 @@ export function runArena(
         timings[sideAt[timing.seatIndex]].push(timing);
       }
     }
+    dealMargins.push(margin[0] - before);
   }
+  const mean = margin[0] / deals;
+  const variance =
+    dealMargins.reduce((sum, m) => sum + (m - mean) ** 2, 0) /
+    Math.max(1, deals - 1);
+  const standardError = Math.sqrt(variance / deals);
 
   const report = (side: number, name: string): SideReport => {
     const ms = timings[side].map((t) => t.ms).sort((x, y) => x - y);
     return {
       name,
       marginPerRound: margin[side] / deals,
+      marginStandardError: standardError,
       declarations: declarations[side],
       declarationsMade: made[side],
       decisionMsMedian: ms[Math.floor(ms.length / 2)] ?? 0,
