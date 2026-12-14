@@ -59,31 +59,33 @@ const setup = () => {
     worker: new GameArchiveWorker(repository, storage, alerts),
   };
 };
+const purgeJobs = (payload: ReturnType<typeof archiveFixture>, count: number) =>
+  Array.from({ length: count }, (_, i) => ({
+    ...payload.match,
+    id: `60000000-0000-4000-8000-${String(i).padStart(12, '0')}`,
+    archive_operation: 'purge_derived' as const,
+  }));
+const queueJobs = (
+  repository: ReturnType<typeof setup>['repository'],
+  jobs: ReturnType<typeof purgeJobs>,
+) => {
+  repository.claim.mockReset();
+  for (const job of jobs) repository.claim.mockResolvedValueOnce(job);
+  repository.claim.mockResolvedValue(null);
+};
 describe('archive worker', () => {
   it('keeps claiming past ten jobs while time remains', async () => {
     const { worker, repository, payload } = setup();
-    repository.claim.mockReset();
-    for (let i = 0; i < 12; i++)
-      repository.claim.mockResolvedValueOnce({
-        ...payload.match,
-        id: `60000000-0000-4000-8000-${String(i).padStart(12, '0')}`,
-        archive_operation: 'purge_derived',
-      });
-    repository.claim.mockResolvedValue(null);
+    queueJobs(repository, purgeJobs(payload, 12));
     expect(await worker.run()).toEqual({ processed: 12, failed: 0, pruned: 0 });
   });
   it('keeps going when failures are separated by a successful job', async () => {
     const { worker, repository, payload } = setup();
-    const job = (i: number) => ({
-      ...payload.match,
-      id: `70000000-0000-4000-8000-${String(i).padStart(12, '0')}`,
-      archive_operation: 'purge_derived' as const,
-    });
-    repository.claim.mockReset();
-    for (let i = 0; i < 6; i++) repository.claim.mockResolvedValueOnce(job(i));
-    repository.claim.mockResolvedValue(null);
-    repository.valid.mockImplementation((j: { id: string }) =>
-      Promise.resolve(!['0', '1', '3', '4'].includes(j.id.slice(-1))),
+    const jobs = purgeJobs(payload, 6);
+    const failingIds = new Set([0, 1, 3, 4].map((i) => jobs[i].id));
+    queueJobs(repository, jobs);
+    repository.valid.mockImplementation((job: { id: string }) =>
+      Promise.resolve(!failingIds.has(job.id)),
     );
     expect(await worker.run()).toEqual({ processed: 2, failed: 4, pruned: 0 });
   });

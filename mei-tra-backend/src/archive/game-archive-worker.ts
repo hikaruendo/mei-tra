@@ -10,19 +10,19 @@ import {
   learningEligible,
 } from '../domain/game-archive';
 
+const MAX_CONSECUTIVE_FAILURES = 3;
+
 export class GameArchiveWorker {
   constructor(
     private readonly repository: IGameArchiveRepository,
     private readonly storage: IGameArchiveStorage,
     private readonly alerts: IGameArchiveAlerts,
   ) {}
-  // The scheduled workflow allows 3 minutes, including checkout and npm ci.
-  // A run stops after a few failures in a row so one outage does not push
-  // every waiting job to a later retry.
+  // timeout-minutes in .github/workflows/game-log-archive.yml (3 minutes)
+  // also covers checkout and npm ci, so the deadline stays well below it.
   async run(
     limit = Number.POSITIVE_INFINITY,
     deadlineMs = 90_000,
-    maxConsecutiveFailures = 3,
   ): Promise<{ processed: number; failed: number; pruned: number }> {
     const until = Date.now() + deadlineMs;
     let processed = 0,
@@ -30,7 +30,7 @@ export class GameArchiveWorker {
       consecutiveFailures = 0;
     while (
       processed + failed < limit &&
-      consecutiveFailures < maxConsecutiveFailures &&
+      consecutiveFailures < MAX_CONSECUTIVE_FAILURES &&
       Date.now() < until
     ) {
       const job = await this.repository.claim();
