@@ -16,14 +16,23 @@ export class GameArchiveWorker {
     private readonly storage: IGameArchiveStorage,
     private readonly alerts: IGameArchiveAlerts,
   ) {}
+  // The scheduled workflow allows 3 minutes, including checkout and npm ci.
+  // A run stops after a few failures in a row so one outage does not push
+  // every waiting job to a later retry.
   async run(
-    limit = 10,
-    deadlineMs = 50_000,
+    limit = Number.POSITIVE_INFINITY,
+    deadlineMs = 90_000,
+    maxConsecutiveFailures = 3,
   ): Promise<{ processed: number; failed: number; pruned: number }> {
     const until = Date.now() + deadlineMs;
     let processed = 0,
-      failed = 0;
-    while (processed + failed < limit && Date.now() < until) {
+      failed = 0,
+      consecutiveFailures = 0;
+    while (
+      processed + failed < limit &&
+      consecutiveFailures < maxConsecutiveFailures &&
+      Date.now() < until
+    ) {
       const job = await this.repository.claim();
       if (!job) break;
       const prefix = archivePrefix(job.id),
@@ -129,6 +138,7 @@ export class GameArchiveWorker {
             .notify('recovered', job.id)
             .catch(() => console.error('archive_alert_failed'));
         processed++;
+        consecutiveFailures = 0;
       } catch {
         // Never log raw payloads, credentials or provider exceptions.
         if (written && !(await this.repository.valid(job)))
@@ -139,6 +149,7 @@ export class GameArchiveWorker {
             .notify('delayed', job.id)
             .catch(() => console.error('archive_alert_failed'));
         failed++;
+        consecutiveFailures++;
       }
     }
     return { processed, failed, pruned: await this.repository.prune() };

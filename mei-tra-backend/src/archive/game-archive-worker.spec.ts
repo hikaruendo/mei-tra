@@ -60,6 +60,41 @@ const setup = () => {
   };
 };
 describe('archive worker', () => {
+  it('keeps claiming past ten jobs while time remains', async () => {
+    const { worker, repository, payload } = setup();
+    repository.claim.mockReset();
+    for (let i = 0; i < 12; i++)
+      repository.claim.mockResolvedValueOnce({
+        ...payload.match,
+        id: `60000000-0000-4000-8000-${String(i).padStart(12, '0')}`,
+        archive_operation: 'purge_derived',
+      });
+    repository.claim.mockResolvedValue(null);
+    expect(await worker.run()).toEqual({ processed: 12, failed: 0, pruned: 0 });
+  });
+  it('keeps going when failures are separated by a successful job', async () => {
+    const { worker, repository, payload } = setup();
+    const job = (i: number) => ({
+      ...payload.match,
+      id: `70000000-0000-4000-8000-${String(i).padStart(12, '0')}`,
+      archive_operation: 'purge_derived' as const,
+    });
+    repository.claim.mockReset();
+    for (let i = 0; i < 6; i++) repository.claim.mockResolvedValueOnce(job(i));
+    repository.claim.mockResolvedValue(null);
+    repository.valid.mockImplementation((j: { id: string }) =>
+      Promise.resolve(!['0', '1', '3', '4'].includes(j.id.slice(-1))),
+    );
+    expect(await worker.run()).toEqual({ processed: 2, failed: 4, pruned: 0 });
+  });
+  it('stops a run after three failed jobs in a row', async () => {
+    const { worker, repository, payload } = setup();
+    repository.claim.mockReset();
+    repository.claim.mockResolvedValue(payload.match);
+    repository.valid.mockResolvedValue(false);
+    expect((await worker.run()).failed).toBe(3);
+    expect(repository.claim).toHaveBeenCalledTimes(3);
+  });
   it('verifies objects and manifest before advancing the database watermark', async () => {
     const { worker, repository, storage } = setup();
     expect(await worker.run(1)).toEqual({ processed: 1, failed: 0, pruned: 0 });
