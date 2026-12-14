@@ -43,5 +43,28 @@ describe('runArena', () => {
     expect(report.sides[0].marginPerRound).toBeCloseTo(0);
     expect(report.sides[1].marginPerRound).toBeCloseTo(0);
     expect(report.sides[0].declarations).toBe(report.sides[1].declarations);
+    expect(report.sides[0].marginStandardError).toBe(0);
+  });
+
+  it('reports the standard error of the margin when the sides differ', () => {
+    const passer: ArenaSide = {
+      name: 'passer',
+      create: (s) => {
+        const com = new ComStrategyService(
+          s.cardService,
+          s.playService,
+          s.blowService,
+        );
+        com.chooseBlowAction = () => ({ type: 'pass' });
+        return com;
+      },
+    };
+    const report = runArena(rule, passer, 30, 9);
+
+    expect(report.sides[0].marginPerRound).toBeGreaterThan(0);
+    expect(report.sides[0].marginStandardError).toBeGreaterThan(0);
+    expect(report.sides[1].marginStandardError).toBe(
+      report.sides[0].marginStandardError,
+    );
   });
 });
