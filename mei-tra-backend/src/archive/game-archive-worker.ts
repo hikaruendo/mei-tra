@@ -10,20 +10,29 @@ import {
   learningEligible,
 } from '../domain/game-archive';
 
+const MAX_CONSECUTIVE_FAILURES = 3;
+
 export class GameArchiveWorker {
   constructor(
     private readonly repository: IGameArchiveRepository,
     private readonly storage: IGameArchiveStorage,
     private readonly alerts: IGameArchiveAlerts,
   ) {}
+  // timeout-minutes in .github/workflows/game-log-archive.yml (3 minutes)
+  // also covers checkout and npm ci, so the deadline stays well below it.
   async run(
-    limit = 10,
-    deadlineMs = 50_000,
+    limit = Number.POSITIVE_INFINITY,
+    deadlineMs = 90_000,
   ): Promise<{ processed: number; failed: number; pruned: number }> {
     const until = Date.now() + deadlineMs;
     let processed = 0,
-      failed = 0;
-    while (processed + failed < limit && Date.now() < until) {
+      failed = 0,
+      consecutiveFailures = 0;
+    while (
+      processed + failed < limit &&
+      consecutiveFailures < MAX_CONSECUTIVE_FAILURES &&
+      Date.now() < until
+    ) {
       const job = await this.repository.claim();
       if (!job) break;
       const prefix = archivePrefix(job.id),
@@ -129,6 +138,7 @@ export class GameArchiveWorker {
             .notify('recovered', job.id)
             .catch(() => console.error('archive_alert_failed'));
         processed++;
+        consecutiveFailures = 0;
       } catch {
         // Never log raw payloads, credentials or provider exceptions.
         if (written && !(await this.repository.valid(job)))
@@ -139,6 +149,7 @@ export class GameArchiveWorker {
             .notify('delayed', job.id)
             .catch(() => console.error('archive_alert_failed'));
         failed++;
+        consecutiveFailures++;
       }
     }
     return { processed, failed, pruned: await this.repository.prune() };

@@ -59,7 +59,44 @@ const setup = () => {
     worker: new GameArchiveWorker(repository, storage, alerts),
   };
 };
+const purgeJobs = (payload: ReturnType<typeof archiveFixture>, count: number) =>
+  Array.from({ length: count }, (_, i) => ({
+    ...payload.match,
+    id: `60000000-0000-4000-8000-${String(i).padStart(12, '0')}`,
+    archive_operation: 'purge_derived' as const,
+  }));
+const queueJobs = (
+  repository: ReturnType<typeof setup>['repository'],
+  jobs: ReturnType<typeof purgeJobs>,
+) => {
+  repository.claim.mockReset();
+  for (const job of jobs) repository.claim.mockResolvedValueOnce(job);
+  repository.claim.mockResolvedValue(null);
+};
 describe('archive worker', () => {
+  it('keeps claiming past ten jobs while time remains', async () => {
+    const { worker, repository, payload } = setup();
+    queueJobs(repository, purgeJobs(payload, 12));
+    expect(await worker.run()).toEqual({ processed: 12, failed: 0, pruned: 0 });
+  });
+  it('keeps going when failures are separated by a successful job', async () => {
+    const { worker, repository, payload } = setup();
+    const jobs = purgeJobs(payload, 6);
+    const failingIds = new Set([0, 1, 3, 4].map((i) => jobs[i].id));
+    queueJobs(repository, jobs);
+    repository.valid.mockImplementation((job: { id: string }) =>
+      Promise.resolve(!failingIds.has(job.id)),
+    );
+    expect(await worker.run()).toEqual({ processed: 2, failed: 4, pruned: 0 });
+  });
+  it('stops a run after three failed jobs in a row', async () => {
+    const { worker, repository, payload } = setup();
+    repository.claim.mockReset();
+    repository.claim.mockResolvedValue(payload.match);
+    repository.valid.mockResolvedValue(false);
+    expect((await worker.run()).failed).toBe(3);
+    expect(repository.claim).toHaveBeenCalledTimes(3);
+  });
   it('verifies objects and manifest before advancing the database watermark', async () => {
     const { worker, repository, storage } = setup();
     expect(await worker.run(1)).toEqual({ processed: 1, failed: 0, pruned: 0 });
