@@ -1156,10 +1156,7 @@ export type Database = {
         Args: { p_actor: string; p_conversation_id: string };
         Returns: undefined;
       };
-      support_status_updates: {
-        Args: { p_actor: string };
-        Returns: number;
-      };
+      support_status_updates: { Args: { p_actor: string }; Returns: number };
       update_user_last_seen: {
         Args: { user_uuid: string };
         Returns: undefined;
