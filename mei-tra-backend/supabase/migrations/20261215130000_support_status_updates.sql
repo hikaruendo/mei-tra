@@ -15,7 +15,7 @@ create trigger support_status_unseen
  before update of status on public.support_conversations
  for each row execute function private.support_status_unseen();
 
--- Same as 20261209035836, plus hasUpdate on the player's own rows.
+-- Same as 20261209035836, plus hasUpdate on rows in the player's own history (not the operator inbox).
 create or replace function private.support_conversation_page(p_actor uuid,p_all boolean,p_cursor jsonb,p_include_done boolean)
 returns jsonb language sql stable security invoker set search_path='' as $$
  with page as materialized (
@@ -28,7 +28,7 @@ returns jsonb language sql stable security invoker set search_path='' as $$
   order by c.updated_at desc,c.id desc limit 21
  ), visible as (select * from page order by updated_at desc,id desc limit 20)
  select jsonb_build_object(
-  'conversations',coalesce((select jsonb_agg(private.support_conversation_json(id,false)||jsonb_build_object('owned',user_id=p_actor,'hasUpdate',user_id=p_actor and status_unseen) order by updated_at desc,id desc) from visible),'[]'::jsonb),
+  'conversations',coalesce((select jsonb_agg(private.support_conversation_json(id,false)||jsonb_build_object('owned',user_id=p_actor,'hasUpdate',not p_all and user_id=p_actor and status_unseen) order by updated_at desc,id desc) from visible),'[]'::jsonb),
   'nextCursor',case when (select count(*) from page)>20 then
    (select jsonb_build_object('updatedAt',updated_at,'id',id) from visible order by updated_at,id limit 1) else null end
  )

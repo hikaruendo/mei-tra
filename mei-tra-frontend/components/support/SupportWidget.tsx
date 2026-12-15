@@ -27,7 +27,13 @@ function WidgetSession() {
       .catch(() => undefined);
   }, [getAccessToken]);
   useEffect(() => {
-    if (!open) refreshUpdates();
+    if (open) return;
+    refreshUpdates();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') refreshUpdates();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
   }, [open, refreshUpdates]);
   return (
     <>

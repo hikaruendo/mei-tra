@@ -231,6 +231,10 @@ begin
  assert (row->>'hasUpdate')::boolean,'本人の履歴に更新の印がない';
  row:=public.support_command('admin_list',op,op,'{}')->'conversations'->0;
  assert not (row->>'hasUpdate')::boolean,'運営の一覧に本人向けの印が出る';
+ perform public.support_command('submit',op,op,jsonb_build_object('conversationId','92000002-0000-4000-8000-000000000002','requestId',gen_random_uuid(),'body','運営の試し','locale','ja','context',jsonb_build_object('screen','rooms'),'aiConsentVersion',1));
+ perform public.support_command('status',op,op,'{"conversationId":"92000002-0000-4000-8000-000000000002","status":"planned"}');
+ assert not exists(select 1 from jsonb_array_elements(public.support_command('admin_list',op,op,'{}')->'conversations') x where (x->>'hasUpdate')::boolean),'運営の受信箱に自分の会話の印が出る';
+ assert (public.support_command('list',op,op,'{}')->'conversations'->0->>'hasUpdate')::boolean,'運営本人の履歴に印が出ない';
  perform public.support_mark_status_seen(op,cid);
  assert public.support_status_updates(player)=1,'運営が開いただけで本人の印が消える';
  perform public.support_mark_status_seen(player,cid);
