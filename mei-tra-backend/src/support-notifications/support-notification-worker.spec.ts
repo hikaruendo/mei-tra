@@ -43,6 +43,39 @@ describe('support conversation emails', () => {
     expect(repository.claim).toHaveBeenCalledTimes(1);
   });
 
+  it('hands back the claims it has no time to send', async () => {
+    const clock = jest.spyOn(Date, 'now').mockReturnValue(0);
+    repository.claim.mockResolvedValue([
+      notification('a'),
+      notification('b'),
+      notification('c'),
+    ]);
+    notifier.notify.mockImplementation(() => {
+      clock.mockReturnValue(90_000);
+      return Promise.resolve();
+    });
+    await expect(
+      new SupportNotificationWorker(repository, notifier).run(),
+    ).resolves.toEqual({ sent: 1, failed: 0 });
+    expect(repository.release.mock.calls).toEqual([
+      [notification('b')],
+      [notification('c')],
+    ]);
+    clock.mockRestore();
+  });
+
+  it('logs a fixed code when a failed email cannot be handed back', async () => {
+    const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+    repository.claim.mockResolvedValue([notification('a')]);
+    notifier.notify.mockRejectedValue(new Error('down'));
+    repository.release.mockRejectedValue(new Error('db down'));
+    await expect(
+      new SupportNotificationWorker(repository, notifier).run(),
+    ).resolves.toEqual({ sent: 0, failed: 1 });
+    expect(log).toHaveBeenCalledWith('support_notification_release_failed');
+    log.mockRestore();
+  });
+
   it('puts the conversation id, count and admin link in the email, without message text', async () => {
     const send = jest.fn().mockResolvedValue(undefined);
     await new ResendSupportNotifier({

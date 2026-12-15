@@ -12,7 +12,8 @@ jobs:
   notify:
     if: vars.SUPPORT_NOTIFY_ENABLED == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    # npm ci plus the script's 90-second deadline and one last email, with room to spare.
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
