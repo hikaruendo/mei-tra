@@ -192,35 +192,4 @@ describe('support persistence boundary', () => {
       );
     },
   );
-
-  it('claims quiet conversations with the idle time and maps the rows', async () => {
-    rpc.mockResolvedValue({
-      data: [
-        { conversation_id: 'c', seq: 7, previous_seq: null, new_messages: 3 },
-      ],
-      error: null,
-    });
-    await expect(repository.claimNotifications(30, 20)).resolves.toEqual([
-      { conversationId: 'c', seq: 7, previousSeq: null, newMessages: 3 },
-    ]);
-    expect(rpc).toHaveBeenCalledWith('support_claim_notifications', {
-      p_idle: '30 minutes',
-      p_limit: 20,
-    });
-  });
-
-  it('releases a claim only for the seq it marked', async () => {
-    rpc.mockResolvedValue({ data: null, error: null });
-    await repository.releaseNotification({
-      conversationId: 'c',
-      seq: 7,
-      previousSeq: 4,
-      newMessages: 3,
-    });
-    expect(rpc).toHaveBeenCalledWith('support_release_notification', {
-      p_conversation_id: 'c',
-      p_seq: 7,
-      p_previous_seq: 4,
-    });
-  });
 });

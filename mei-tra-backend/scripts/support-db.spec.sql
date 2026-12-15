@@ -210,3 +210,27 @@ begin
  assert not has_function_privilege('authenticated','private.support_conversation_page(uuid,boolean,jsonb,boolean)','execute'),'一般クライアントに検索関数を公開した';
 end $$;
 rollback;
+-- 運営へのメール: 30分投稿がない会話だけを1回選び、戻せばもう一度選ぶ。
+begin;
+insert into auth.users(id,email,is_anonymous) values ('82000001-0000-4000-8000-000000000001','notify@example.invalid',false);
+set local role service_role;
+select public.support_command('settings','82000001-0000-4000-8000-000000000001','82000001-0000-4000-8000-000000000001','{"paused":true,"provider":"api","rollout":"all","pilotIds":[]}');
+select public.support_command('submit','82000001-0000-4000-8000-000000000001','82000001-0000-4000-8000-000000000001','{"conversationId":"82000002-0000-4000-8000-000000000001","requestId":"82000003-0000-4000-8000-000000000001","body":"quiet","locale":"ja","context":{"screen":"rooms"},"aiConsentVersion":1}');
+select public.support_command('submit','82000001-0000-4000-8000-000000000001','82000001-0000-4000-8000-000000000001','{"conversationId":"82000002-0000-4000-8000-000000000001","requestId":"82000003-0000-4000-8000-000000000002","body":"quiet two","locale":"ja","context":{"screen":"rooms"},"aiConsentVersion":1}');
+select public.support_command('submit','82000001-0000-4000-8000-000000000001','82000001-0000-4000-8000-000000000001','{"conversationId":"82000002-0000-4000-8000-000000000002","requestId":"82000003-0000-4000-8000-000000000003","body":"recent","locale":"ja","context":{"screen":"rooms"},"aiConsentVersion":1}');
+reset role;
+update public.support_messages set created_at=now()-interval '40 minutes' where conversation_id='82000002-0000-4000-8000-000000000001';
+set local role service_role;
+do $$declare claimed record; again integer;begin
+ select * into strict claimed from public.support_claim_notifications('30 minutes',20);
+ assert claimed.conversation_id='82000002-0000-4000-8000-000000000001','30分たった会話が選ばれない、または最近の会話が選ばれた';
+ assert claimed.new_messages=2 and claimed.previous_seq is null,'新しいメッセージの件数が違う';
+ select count(*) into again from public.support_claim_notifications('30 minutes',20);
+ assert again=0,'同じ会話を二重に選んだ';
+ perform public.support_release_notification(claimed.conversation_id,claimed.seq,claimed.previous_seq);
+ select count(*) into again from public.support_claim_notifications('30 minutes',20);
+ assert again=1,'戻した会話がもう一度選ばれない';
+ assert not has_function_privilege('anon','public.support_claim_notifications(interval,integer)','execute'),'匿名クライアントに通知関数を公開した';
+ assert not has_function_privilege('authenticated','public.support_release_notification(uuid,bigint,bigint)','execute'),'一般クライアントに通知関数を公開した';
+end $$;
+rollback;

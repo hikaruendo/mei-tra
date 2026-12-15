@@ -21,7 +21,6 @@ import type { AuthenticatedUser } from '../types/user.types';
 import type { IIdentityProvider } from '../identity/interfaces/identity-provider.interface';
 import type { ISupportRepository } from '../repositories/interfaces/support.repository.interface';
 import type { ISupportModel } from './interfaces/support-model.interface';
-import type { ISupportNotifier } from './interfaces/support-notifier.interface';
 import { buildSupportInput, validReferences } from '../domain/support-prompt';
 import { safeSupportContent } from '../domain/support-content';
 import type { GenerationResult, SupportActor } from '../types/support.types';
@@ -32,7 +31,6 @@ export class SupportService {
   private warningAt = 0;
   private processing = false;
   private maintaining = false;
-  private notifying = false;
 
   constructor(
     @Inject('ISupportRepository')
@@ -44,8 +42,6 @@ export class SupportService {
     private readonly local: ISupportModel,
     @Inject('IIdentityProvider')
     private readonly identities: IIdentityProvider,
-    @Inject('ISupportNotifier')
-    private readonly notifier: ISupportNotifier,
   ) {}
 
   private get enabled() {
@@ -263,31 +259,6 @@ export class SupportService {
       this.warn();
     } finally {
       this.maintaining = false;
-    }
-  }
-
-  /** Emails the operator once a conversation has had no new message for 30 minutes. */
-  @Interval(60000)
-  async notifyEndedConversations(): Promise<void> {
-    if (!this.enabled || !this.notifier.configured || this.notifying) return;
-    this.notifying = true;
-    try {
-      const notifications = await this.repository.claimNotifications(30, 20);
-      for (const notification of notifications) {
-        try {
-          await this.notifier.notify(notification);
-        } catch {
-          // Released claims are sent again on the next run.
-          await this.repository
-            .releaseNotification(notification)
-            .catch(() => undefined);
-          this.warn();
-        }
-      }
-    } catch {
-      this.warn();
-    } finally {
-      this.notifying = false;
     }
   }
 

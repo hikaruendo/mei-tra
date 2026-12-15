@@ -25,7 +25,6 @@ import type {
   SupportActor,
   SupportClaimOptions,
   SupportCompletion,
-  SupportNotification,
   SupportStoredSubmission,
 } from '../../types/support.types';
 import type { ISupportRepository } from '../interfaces/support.repository.interface';
@@ -146,37 +145,6 @@ export class SupabaseSupportRepository implements ISupportRepository {
 
   async cleanup(operatorId: string | null): Promise<void> {
     await this.command('cleanup', null, operatorId);
-  }
-
-  async claimNotifications(
-    idleMinutes: number,
-    limit: number,
-  ): Promise<SupportNotification[]> {
-    const { data, error } = await this.database.client.rpc(
-      'support_claim_notifications',
-      { p_idle: `${idleMinutes} minutes`, p_limit: limit },
-    );
-    if (error)
-      throw new ServiceUnavailableException('Support storage unavailable');
-    return (data ?? []).map((row) => ({
-      conversationId: row.conversation_id,
-      seq: row.seq,
-      previousSeq: row.previous_seq,
-      newMessages: row.new_messages,
-    }));
-  }
-
-  async releaseNotification(notification: SupportNotification): Promise<void> {
-    const { error } = await this.database.client.rpc(
-      'support_release_notification',
-      {
-        p_conversation_id: notification.conversationId,
-        p_seq: notification.seq,
-        p_previous_seq: notification.previousSeq,
-      },
-    );
-    if (error)
-      throw new ServiceUnavailableException('Support storage unavailable');
   }
 
   private async command<T>(
