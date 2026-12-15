@@ -121,3 +121,27 @@ it('shows a dot until the player opens the updated conversation', async () => {
       .length,
   ).toBeGreaterThan(0);
 });
+it('checks for updates again when the app comes back to the front', async () => {
+  const { AppState } = jest.requireActual('react-native');
+  let onChange: ((state: string) => void) | undefined;
+  const remove = jest.fn();
+  const listen = jest
+    .spyOn(AppState, 'addEventListener')
+    .mockImplementation((...args: unknown[]) => {
+      onChange = args[1] as (state: string) => void;
+      return { remove };
+    });
+  await act(async () => {
+    view = TestRenderer.create(<SupportWidget />) as unknown as Renderer;
+  });
+  expect(mockUpdates).toHaveBeenCalledTimes(1);
+  mockUpdates.mockResolvedValueOnce({ count: 1 });
+  await act(async () => onChange?.('active'));
+  expect(mockUpdates).toHaveBeenCalledTimes(2);
+  expect(
+    view.root.findAllByProps({ testID: 'support-update-dot' }).length,
+  ).toBeGreaterThan(0);
+  await act(async () => view.unmount());
+  expect(remove).toHaveBeenCalled();
+  listen.mockRestore();
+});

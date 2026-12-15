@@ -1,6 +1,6 @@
 import { Text } from '@/components/ui/Text';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { AppState, Pressable, StyleSheet, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { useAuth } from '@/context/AuthContext';
 import { useLocale } from '@/context/LocaleContext';
@@ -52,7 +52,12 @@ function WidgetSession({
   );
   const visible = open && focused;
   useEffect(() => {
-    if (focused && !open) refreshUpdates();
+    if (!focused || open) return;
+    refreshUpdates();
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') refreshUpdates();
+    });
+    return () => subscription.remove();
   }, [focused, open, refreshUpdates]);
   useEffect(() => {
     onOpenChange?.(visible);
