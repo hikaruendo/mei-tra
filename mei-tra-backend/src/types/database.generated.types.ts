@@ -1144,11 +1144,11 @@ export type Database = {
         Returns: Json;
       };
       support_claim_notifications: {
-        Args: { p_idle: unknown; p_limit: number };
+        Args: { p_idle: string; p_limit: number };
         Returns: {
           conversation_id: string;
           new_messages: number;
-          previous_seq: number | null;
+          previous_seq: number;
           seq: number;
         }[];
       };
@@ -1164,7 +1164,7 @@ export type Database = {
       support_release_notification: {
         Args: {
           p_conversation_id: string;
-          p_previous_seq: number | null;
+          p_previous_seq?: number;
           p_seq: number;
         };
         Returns: undefined;

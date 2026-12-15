@@ -20,7 +20,7 @@ export class SupabaseSupportNotificationRepository
     return (data ?? []).map((row) => ({
       conversationId: row.conversation_id,
       seq: row.seq,
-      previousSeq: row.previous_seq,
+      previousSeq: row.previous_seq ?? null,
       newMessages: row.new_messages,
     }));
   }
@@ -29,7 +29,7 @@ export class SupabaseSupportNotificationRepository
     const { error } = await this.client.rpc('support_release_notification', {
       p_conversation_id: notification.conversationId,
       p_seq: notification.seq,
-      p_previous_seq: notification.previousSeq,
+      p_previous_seq: notification.previousSeq ?? undefined,
     });
     if (error) throw new Error('support_notification_release_failed');
   }

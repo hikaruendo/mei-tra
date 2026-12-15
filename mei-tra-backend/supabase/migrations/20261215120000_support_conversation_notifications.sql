@@ -41,7 +41,7 @@ begin
 end $$;
 
 -- Undoes a claim whose email failed, unless a newer claim already replaced it.
-create function public.support_release_notification(p_conversation_id uuid, p_seq bigint, p_previous_seq bigint)
+create function public.support_release_notification(p_conversation_id uuid, p_seq bigint, p_previous_seq bigint default null)
 returns void language sql security definer set search_path = '' as $$
   update public.support_conversations set notified_seq = p_previous_seq
   where id = p_conversation_id and notified_seq = p_seq;
