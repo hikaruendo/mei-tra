@@ -6,6 +6,7 @@ import { SupportController } from './controllers/support.controller';
 import { SupportService } from './services/support.service';
 import { AnthropicSupportModel } from './adapters/anthropic-support-model';
 import { OllamaSupportModel } from './adapters/ollama-support-model';
+import { ResendSupportNotifier } from './adapters/resend-support-notifier';
 
 @Module({
   imports: [AuthModule, RepositoriesModule, DatabaseModule],
@@ -14,6 +15,7 @@ import { OllamaSupportModel } from './adapters/ollama-support-model';
     SupportService,
     { provide: 'ISupportApiModel', useClass: AnthropicSupportModel },
     { provide: 'ISupportLocalModel', useClass: OllamaSupportModel },
+    { provide: 'ISupportNotifier', useClass: ResendSupportNotifier },
   ],
 })
 export class SupportModule {}

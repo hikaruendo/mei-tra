@@ -6,6 +6,7 @@ import { SupportService } from './services/support.service';
 import { SupportController } from './controllers/support.controller';
 import { AnthropicSupportModel } from './adapters/anthropic-support-model';
 import { OllamaSupportModel } from './adapters/ollama-support-model';
+import { ResendSupportNotifier } from './adapters/resend-support-notifier';
 import { SupabaseSupportRepository } from './repositories/implementations/supabase-support.repository';
 
 describe('support dependency injection', () => {
@@ -34,6 +35,9 @@ describe('support dependency injection', () => {
       );
       expect(module.get('ISupportLocalModel')).toBeInstanceOf(
         OllamaSupportModel,
+      );
+      expect(module.get('ISupportNotifier')).toBeInstanceOf(
+        ResendSupportNotifier,
       );
     } finally {
       await module.close();

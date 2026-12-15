@@ -777,6 +777,7 @@ export type Database = {
           created_at: string;
           id: string;
           locale: string;
+          notified_seq: number | null;
           status: string;
           updated_at: string;
           user_id: string;
@@ -787,6 +788,7 @@ export type Database = {
           created_at?: string;
           id: string;
           locale: string;
+          notified_seq?: number | null;
           status?: string;
           updated_at?: string;
           user_id: string;
@@ -797,6 +799,7 @@ export type Database = {
           created_at?: string;
           id?: string;
           locale?: string;
+          notified_seq?: number | null;
           status?: string;
           updated_at?: string;
           user_id?: string;
@@ -1140,6 +1143,15 @@ export type Database = {
         };
         Returns: Json;
       };
+      support_claim_notifications: {
+        Args: { p_idle: unknown; p_limit: number };
+        Returns: {
+          conversation_id: string;
+          new_messages: number;
+          previous_seq: number | null;
+          seq: number;
+        }[];
+      };
       support_command: {
         Args: {
           p_action: string;
@@ -1148,6 +1160,14 @@ export type Database = {
           p_operator?: string;
         };
         Returns: Json;
+      };
+      support_release_notification: {
+        Args: {
+          p_conversation_id: string;
+          p_previous_seq: number | null;
+          p_seq: number;
+        };
+        Returns: undefined;
       };
       update_user_last_seen: {
         Args: { user_uuid: string };

@@ -13,6 +13,7 @@ import type {
   SupportActor,
   SupportClaimOptions,
   SupportCompletion,
+  SupportNotification,
   SupportStoredSubmission,
 } from '../../types/support.types';
 
@@ -55,4 +56,11 @@ export interface ISupportRepository {
     input: SupportCompletion,
   ): Promise<void>;
   cleanup(operatorId: string | null): Promise<void>;
+  /** Marks conversations idle for idleMinutes as notified and returns them. */
+  claimNotifications(
+    idleMinutes: number,
+    limit: number,
+  ): Promise<SupportNotification[]>;
+  /** Undoes a claim whose email was not sent. */
+  releaseNotification(notification: SupportNotification): Promise<void>;
 }

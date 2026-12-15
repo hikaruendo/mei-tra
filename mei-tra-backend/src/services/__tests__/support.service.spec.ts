@@ -3,6 +3,7 @@ import type { SupportConversation } from '@contracts/support';
 import { SupportService } from '../support.service';
 import type { ISupportRepository } from '../../repositories/interfaces/support.repository.interface';
 import type { ISupportModel } from '../interfaces/support-model.interface';
+import type { ISupportNotifier } from '../interfaces/support-notifier.interface';
 import type { ClaimedMessage } from '../../types/support.types';
 import type { AuthenticatedUser } from '../../types/user.types';
 import type { IIdentityProvider } from '../../identity/interfaces/identity-provider.interface';
@@ -41,6 +42,7 @@ describe('support intake and operator isolation', () => {
   let api: jest.Mocked<ISupportModel>;
   let local: jest.Mocked<ISupportModel>;
   let identities: jest.Mocked<IIdentityProvider>;
+  let notifier: jest.Mocked<ISupportNotifier>;
   const setup = (extra: Record<string, string> = {}) =>
     new SupportService(
       repository,
@@ -52,6 +54,7 @@ describe('support intake and operator isolation', () => {
       api,
       local,
       identities,
+      notifier,
     );
   beforeEach(() => {
     repository = {
@@ -66,7 +69,10 @@ describe('support intake and operator isolation', () => {
       claimMessage: jest.fn().mockResolvedValue(null),
       completeMessage: jest.fn(),
       cleanup: jest.fn(),
+      claimNotifications: jest.fn().mockResolvedValue([]),
+      releaseNotification: jest.fn().mockResolvedValue(undefined),
     };
+    notifier = { configured: true, notify: jest.fn() };
     api = { configured: true, model: 'claude-haiku-5-5', generate: jest.fn() };
     local = { configured: false, model: 'qwen3:8b', generate: jest.fn() };
     identities = {
@@ -74,6 +80,46 @@ describe('support intake and operator isolation', () => {
       verifyAccessToken: jest.fn(),
       deleteUser: jest.fn(),
     };
+  });
+
+  describe('ended conversation emails', () => {
+    const notification = {
+      conversationId: 'c',
+      seq: 2,
+      previousSeq: null,
+      newMessages: 2,
+    };
+
+    it('emails each conversation that has been quiet for 30 minutes', async () => {
+      repository.claimNotifications.mockResolvedValue([notification]);
+      notifier.notify.mockResolvedValue(undefined);
+      await setup().notifyEndedConversations();
+      expect(repository.claimNotifications).toHaveBeenCalledWith(30, 20);
+      expect(notifier.notify).toHaveBeenCalledWith(notification);
+      expect(repository.releaseNotification).not.toHaveBeenCalled();
+    });
+
+    it('releases the claim when the email fails so the next run sends it', async () => {
+      const second = { ...notification, conversationId: 'd' };
+      repository.claimNotifications.mockResolvedValue([notification, second]);
+      notifier.notify
+        .mockRejectedValueOnce(new Error('down'))
+        .mockResolvedValueOnce(undefined);
+      await setup().notifyEndedConversations();
+      expect(repository.releaseNotification).toHaveBeenCalledWith(notification);
+      expect(notifier.notify).toHaveBeenCalledWith(second);
+    });
+
+    it('does nothing when the email sender is not configured', async () => {
+      notifier = { configured: false, notify: jest.fn() };
+      await setup().notifyEndedConversations();
+      expect(repository.claimNotifications).not.toHaveBeenCalled();
+    });
+
+    it('does nothing when support is disabled', async () => {
+      await setup({ SUPPORT_ENABLED: 'false' }).notifyEndedConversations();
+      expect(repository.claimNotifications).not.toHaveBeenCalled();
+    });
   });
 
   it('keeps inbox view selection behind operator authorization', async () => {
