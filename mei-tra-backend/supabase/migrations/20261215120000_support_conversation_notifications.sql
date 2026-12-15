@@ -19,7 +19,9 @@ begin
       select max(m.seq) as seq, max(m.created_at) as created_at
       from public.support_messages m where m.conversation_id = c.id
     ) last
-    where last.seq > coalesce(c.notified_seq, 0)
+    -- Submitting a message sets updated_at, so older conversations have nothing new.
+    where c.updated_at > now() - interval '7 days'
+      and last.seq > coalesce(c.notified_seq, 0)
       and last.created_at < now() - p_idle
     order by last.created_at
     limit least(greatest(p_limit, 1), 50)
