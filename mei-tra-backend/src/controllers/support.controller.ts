@@ -33,6 +33,11 @@ export class SupportController {
   capabilities(@CurrentUser() user: AuthenticatedUser) {
     return this.support.capabilities(user);
   }
+  @Get('updates')
+  @Header('Cache-Control', 'private, no-store')
+  updates(@CurrentUser() user: AuthenticatedUser) {
+    return this.support.updates(user);
+  }
   @Get('conversations')
   @Header('Cache-Control', 'private, no-store')
   list(

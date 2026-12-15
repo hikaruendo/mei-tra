@@ -25,6 +25,8 @@ export interface SupportConversation {
   aiConsentVersion?: number | null;
   preview?: string;
   owned?: boolean;
+  /** The owner has not opened it since it became planned or done. */
+  hasUpdate?: boolean;
   id: string;
   locale: SupportLocale;
   status: SupportStatus;
@@ -35,6 +37,9 @@ export interface SupportConversation {
 export interface SupportCapabilities {
   available: boolean;
   operator: boolean;
+}
+export interface SupportStatusUpdates {
+  count: number;
 }
 export interface SupportConversationCursor {
   updatedAt: string;

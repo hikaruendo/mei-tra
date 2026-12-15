@@ -44,6 +44,7 @@ export const colors = {
   dangerText: palette.status.dangerText,
   warning: palette.status.warning,
   success: palette.status.success,
+  notice: palette.status.notice,
 
   // Physical card chrome (the artwork carries its own colours)
   card: palette.card.face,

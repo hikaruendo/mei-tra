@@ -5,8 +5,13 @@ import { SupportWidget } from '../SupportWidget';
 import { t } from '@/i18n';
 let mockUser = { id: 'viewer' };
 let mockAvailable = true;
+const mockToken = jest.fn();
+const mockUpdates = jest.fn();
 jest.mock('@/context/AuthContext', () => ({
-  useAuth: () => ({ user: mockUser }),
+  useAuth: () => ({ user: mockUser, getAccessToken: mockToken }),
+}));
+jest.mock('@/lib/support-api', () => ({
+  supportApi: { updates: (...args: unknown[]) => mockUpdates(...args) },
 }));
 jest.mock('@/context/LocaleContext', () => ({ useLocale: jest.fn() }));
 jest.mock('@/hooks/useSupportAccess', () => ({
@@ -19,7 +24,15 @@ jest.mock('expo-router', () => ({
   },
 }));
 jest.mock('../SupportView', () => ({
-  SupportView: ({ onClose }: { onClose: () => void }) => {
+  SupportView: ({
+    onClose,
+    hasUpdates,
+    onUpdateSeen,
+  }: {
+    onClose: () => void;
+    hasUpdates?: boolean;
+    onUpdateSeen?: () => void;
+  }) => {
     const React = jest.requireActual('react');
     const { TextInput, Pressable } = jest.requireActual('react-native');
     const { t } = jest.requireActual('@/i18n');
@@ -28,6 +41,9 @@ jest.mock('../SupportView', () => ({
       <>
         <TextInput value={value} onChangeText={setValue} />
         <Pressable accessibilityLabel={t('settings.back')} onPress={onClose} />
+        {hasUpdates && (
+          <Pressable accessibilityLabel="open-updated" onPress={onUpdateSeen} />
+        )}
       </>
     );
   },
@@ -55,6 +71,8 @@ const press = async (label: string) => {
 beforeEach(() => {
   mockUser = { id: 'viewer' };
   mockAvailable = true;
+  mockToken.mockReset().mockResolvedValue('session');
+  mockUpdates.mockReset().mockResolvedValue({ count: 0 });
 });
 afterEach(async () => {
   await act(async () => view?.unmount());
@@ -85,4 +103,21 @@ it('does not show the launcher before rollout', async () => {
   expect(
     view.root.findAllByProps({ accessibilityLabel: t('support.launcher') }),
   ).toHaveLength(0);
+});
+it('shows a dot until the player opens the updated conversation', async () => {
+  mockUpdates.mockResolvedValueOnce({ count: 1 });
+  await act(async () => {
+    view = TestRenderer.create(<SupportWidget />) as unknown as Renderer;
+  });
+  const dots = () => view.root.findAllByProps({ testID: 'support-update-dot' });
+  expect(dots().length).toBeGreaterThan(0);
+  await press(`${t('support.launcher')}: ${t('support.statusUpdated')}`);
+  await press('open-updated');
+  expect(mockUpdates).toHaveBeenCalledTimes(2);
+  await press(t('settings.back'));
+  expect(dots()).toHaveLength(0);
+  expect(
+    view.root.findAllByProps({ accessibilityLabel: t('support.launcher') })
+      .length,
+  ).toBeGreaterThan(0);
 });

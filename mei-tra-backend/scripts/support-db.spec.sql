@@ -210,3 +210,42 @@ begin
  assert not has_function_privilege('authenticated','private.support_conversation_page(uuid,boolean,jsonb,boolean)','execute'),'一般クライアントに検索関数を公開した';
 end $$;
 rollback;
+begin;
+insert into auth.users(id,email,is_anonymous) values
+ ('82000001-0000-4000-8000-000000000001','status-operator@example.invalid',false),
+ ('82000002-0000-4000-8000-000000000002','status-player@example.invalid',false);
+set local role service_role;
+select public.support_command('settings','82000001-0000-4000-8000-000000000001','82000001-0000-4000-8000-000000000001','{"paused":false,"provider":"api","rollout":"all","pilotIds":[]}');
+do $$
+declare
+ op uuid:='82000001-0000-4000-8000-000000000001';
+ player uuid:='82000002-0000-4000-8000-000000000002';
+ cid uuid:='92000001-0000-4000-8000-000000000001';
+ row jsonb;
+begin
+ perform public.support_command('submit',player,op,jsonb_build_object('conversationId',cid,'requestId',gen_random_uuid(),'body','要望','locale','ja','context',jsonb_build_object('screen','rooms'),'aiConsentVersion',1));
+ assert public.support_status_updates(player)=0,'新しい問い合わせが更新ありになる';
+ perform public.support_command('status',op,op,jsonb_build_object('conversationId',cid,'status','planned'));
+ assert public.support_status_updates(player)=1,'対応予定にしても更新が数えられない';
+ row:=public.support_command('list',player,op,'{}')->'conversations'->0;
+ assert (row->>'hasUpdate')::boolean,'本人の履歴に更新の印がない';
+ row:=public.support_command('admin_list',op,op,'{}')->'conversations'->0;
+ assert not (row->>'hasUpdate')::boolean,'運営の一覧に本人向けの印が出る';
+ perform public.support_mark_status_seen(op,cid);
+ assert public.support_status_updates(player)=1,'運営が開いただけで本人の印が消える';
+ perform public.support_mark_status_seen(player,cid);
+ assert public.support_status_updates(player)=0,'本人が開いても印が消えない';
+ perform public.support_command('status',op,op,jsonb_build_object('conversationId',cid,'status','planned'));
+ assert public.support_status_updates(player)=0,'同じ状態の再保存で印が戻る';
+ perform public.support_command('status',op,op,jsonb_build_object('conversationId',cid,'status','done'));
+ assert public.support_status_updates(player)=1,'対応済みにしても更新が数えられない';
+ perform public.support_command('submit',player,op,jsonb_build_object('conversationId',cid,'requestId',gen_random_uuid(),'body','追加','locale','ja','context',jsonb_build_object('screen','rooms'),'aiConsentVersion',1));
+ assert public.support_status_updates(player)=0,'本人の追加投稿で未確認に戻っても印が残る';
+ update public.support_messages set expires_at=now()-interval '1 second' where conversation_id=cid;
+ update public.support_conversations set status='done' where id=cid;
+ assert public.support_status_updates(player)=0,'期限切れで見えない会話が数えられる';
+ assert not has_function_privilege('anon','public.support_status_updates(uuid)','execute'),'匿名クライアントに件数関数を公開した';
+ assert not has_function_privilege('authenticated','public.support_status_updates(uuid)','execute'),'一般クライアントに件数関数を公開した';
+ assert not has_function_privilege('authenticated','public.support_mark_status_seen(uuid,uuid)','execute'),'一般クライアントに既読関数を公開した';
+end $$;
+rollback;

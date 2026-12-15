@@ -17,6 +17,7 @@ import type {
   SupportInboxView,
   SupportSettings,
   SupportStatus,
+  SupportStatusUpdates,
 } from '@contracts/support';
 import { SupabaseService } from '../../database/supabase.service';
 import type { Json } from '../../types/database.generated.types';
@@ -59,6 +60,28 @@ export class SupabaseSupportRepository implements ISupportRepository {
       },
     );
     return this.withOperatorAuthor(actor, conversation);
+  }
+
+  async getStatusUpdates(actor: SupportActor): Promise<SupportStatusUpdates> {
+    const { data, error } = await this.database.client.rpc(
+      'support_status_updates',
+      { p_actor: actor.userId },
+    );
+    if (error)
+      throw new ServiceUnavailableException('Support storage unavailable');
+    return { count: data ?? 0 };
+  }
+
+  async markStatusSeen(
+    actor: SupportActor,
+    conversationId: string,
+  ): Promise<void> {
+    const { error } = await this.database.client.rpc(
+      'support_mark_status_seen',
+      { p_actor: actor.userId, p_conversation_id: conversationId },
+    );
+    if (error)
+      throw new ServiceUnavailableException('Support storage unavailable');
   }
 
   submitMessage(

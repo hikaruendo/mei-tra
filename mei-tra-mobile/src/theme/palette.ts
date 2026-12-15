@@ -69,6 +69,8 @@ export const palette = {
     dangerSubtle: 'rgba(192, 54, 44, 0.16)',
     success: '#6fb98f',
     warning: '#e0c784',
+    /** Something new to look at. Mirrors the web `--color-blue`. */
+    notice: '#2196f3',
     /**
      * Danger used as TEXT on the felt background.
      *

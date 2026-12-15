@@ -16,13 +16,21 @@ import { SupportMessages } from './SupportMessages';
 import { SupportPrivacy } from './SupportPrivacy';
 import styles from './SupportPanel.module.scss';
 
-type Props = { active?: boolean };
+type Props = {
+  active?: boolean;
+  hasUpdates?: boolean;
+  onUpdateSeen?: () => void;
+};
 type Pending = { id: string; requestId: string; body: string };
 export function SupportPanel(props: Props) {
   const { user } = useAuth();
   return user ? <SupportPanelSession key={user.id} {...props} /> : null;
 }
-function SupportPanelSession({ active = true }: Props) {
+function SupportPanelSession({
+  active = true,
+  hasUpdates = false,
+  onUpdateSeen,
+}: Props) {
   const { getAccessToken } = useAuth();
   const locale = useLocale() === 'ja' ? 'ja' : 'en';
   const t = useTranslations('support');
@@ -197,7 +205,19 @@ function SupportPanelSession({ active = true }: Props) {
     setError(false);
     try {
       const c = await supportApi.get(id, await token());
-      if (alive.current && selected.current === id) setCurrent(c);
+      if (!alive.current) return;
+      if (selected.current === id) setCurrent(c);
+      if (page?.conversations.some((row) => row.id === id && row.hasUpdate)) {
+        setPage((previous) =>
+          previous && {
+            ...previous,
+            conversations: previous.conversations.map((row) =>
+              row.id === id ? { ...row, hasUpdate: false } : row,
+            ),
+          },
+        );
+        onUpdateSeen?.();
+      }
     } catch {
       if (alive.current && selected.current === id) setError(true);
     } finally {
@@ -283,8 +303,15 @@ function SupportPanelSession({ active = true }: Props) {
           <button disabled={busy} onClick={startNew}>
             {t('write')}
           </button>
-          <button disabled={busy} onClick={showHistory}>
+          <button
+            disabled={busy}
+            onClick={showHistory}
+            aria-label={
+              hasUpdates ? `${t('history')}: ${t('statusUpdated')}` : undefined
+            }
+          >
             {t('history')}
+            {hasUpdates && <span className={styles.updateDot} aria-hidden />}
           </button>
         </nav>
       </header>

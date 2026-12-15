@@ -26,6 +26,7 @@ jest.mock('@/lib/api/support', () => ({
     get: jest.fn(),
     submit: jest.fn(),
     list: jest.fn(),
+    updates: jest.fn(),
   },
 }));
 const api = jest.mocked(supportApi);
@@ -35,6 +36,7 @@ beforeEach(() => {
   mockAvailable = true;
   mockToken.mockResolvedValue('session');
   api.capabilities.mockResolvedValue({ available: true, operator: false });
+  api.updates.mockResolvedValue({ count: 0 });
 });
 it('opens in place, preserves the draft after Escape and returns focus to its launcher', async () => {
   render(<SupportWidget />);
@@ -97,4 +99,43 @@ it('refreshes the retained history when the chat dialog is reopened', async () =
   fireEvent.click(screen.getByRole('button', { name: 'launcher' }));
   await screen.findByText('status.done');
   expect(api.list).toHaveBeenCalledTimes(2);
+});
+
+it('shows a dot until the player opens the updated conversation', async () => {
+  const updated = {
+    id: 'updated',
+    preview: 'Planned idea',
+    locale: 'en' as const,
+    status: 'planned' as const,
+    createdAt: '2026-12-07',
+    updatedAt: '2026-12-07',
+    owned: true,
+    hasUpdate: true,
+  };
+  api.updates.mockResolvedValueOnce({ count: 1 }).mockResolvedValue({
+    count: 0,
+  });
+  api.list.mockResolvedValue({ conversations: [updated], nextCursor: null });
+  api.get.mockResolvedValue({ ...updated, messages: [] });
+  render(<SupportWidget />);
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'launcher: statusUpdated' }),
+  );
+  fireEvent.click(
+    screen.getByRole('button', { name: 'history: statusUpdated' }),
+  );
+  expect(
+    await screen.findByRole('img', { name: 'statusUpdated' }),
+  ).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: /Planned idea/ }));
+  await waitFor(() => expect(api.updates).toHaveBeenCalledTimes(2));
+  await waitFor(() =>
+    expect(
+      screen.getByRole('button', { name: 'history' }),
+    ).toBeInTheDocument(),
+  );
+  fireEvent.keyDown(document, { key: 'Escape' });
+  expect(
+    await screen.findByRole('button', { name: 'launcher' }),
+  ).toBeInTheDocument();
 });

@@ -7,6 +7,7 @@ import type {
   SupportConversation,
   SupportSettings,
   SupportStatus,
+  SupportStatusUpdates,
   SupportSubmission,
 } from '@meitra/contracts/support';
 export class SupportApiError extends Error {
@@ -48,6 +49,8 @@ export function createSupportApiClient({
   return {
     capabilities: (token: string) =>
       request<SupportCapabilities>('/capabilities', token),
+    updates: (token: string, signal?: AbortSignal) =>
+      request<SupportStatusUpdates>('/updates', token, 'GET', undefined, signal),
     list: (
       token: string,
       cursor?: SupportConversationCursor | null,

@@ -7,9 +7,13 @@ import styles from './SupportPanel.module.scss';
 export function SupportDialog({
   open,
   onClose,
+  hasUpdates,
+  onUpdateSeen,
 }: {
   open: boolean;
   onClose: () => void;
+  hasUpdates?: boolean;
+  onUpdateSeen?: () => void;
 }) {
   const panel = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
@@ -85,7 +89,11 @@ export function SupportDialog({
         >
           ×
         </button>
-        <SupportPanel active={open} />
+        <SupportPanel
+          active={open}
+          hasUpdates={hasUpdates}
+          onUpdateSeen={onUpdateSeen}
+        />
       </div>
     </div>,
     document.body,

@@ -37,6 +37,13 @@ export function SupportConversationList({
               disabled={loading}
             >
               <span className={styles.rowTitle}>
+                {c.hasUpdate && (
+                  <span
+                    className={styles.updateDot}
+                    role="img"
+                    aria-label={t('statusUpdated')}
+                  />
+                )}
                 {c.preview || t('untitled')}
               </span>
               <span className={styles.rowMeta}>

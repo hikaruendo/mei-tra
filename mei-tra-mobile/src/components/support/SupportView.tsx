@@ -28,13 +28,20 @@ import { SupportSendButton } from './SupportSendButton';
 type Props = {
   active?: boolean;
   onClose?: () => void;
+  hasUpdates?: boolean;
+  onUpdateSeen?: () => void;
 };
 type Pending = { id: string; requestId: string; body: string };
 export function SupportView(props: Props) {
   const { user } = useAuth();
   return user ? <SupportSession key={user.id} {...props} /> : null;
 }
-function SupportSession({ active = true, onClose }: Props) {
+function SupportSession({
+  active = true,
+  onClose,
+  hasUpdates = false,
+  onUpdateSeen,
+}: Props) {
   useLocale();
   const locale = getLocale();
   const router = useRouter();
@@ -198,7 +205,19 @@ function SupportSession({ active = true, onClose }: Props) {
     setError(false);
     try {
       const c = await supportApi.get(id, await token());
-      if (alive.current && selected.current === id) setCurrent(c);
+      if (!alive.current) return;
+      if (selected.current === id) setCurrent(c);
+      if (page?.conversations.some((row) => row.id === id && row.hasUpdate)) {
+        setPage((previous) =>
+          previous && {
+            ...previous,
+            conversations: previous.conversations.map((row) =>
+              row.id === id ? { ...row, hasUpdate: false } : row,
+            ),
+          },
+        );
+        onUpdateSeen?.();
+      }
     } catch {
       if (alive.current && selected.current === id) setError(true);
     } finally {
@@ -299,14 +318,28 @@ function SupportSession({ active = true, onClose }: Props) {
           >
             {t('write')}
           </Button>
-          <Button
-            variant="ghost"
-            style={styles.tab}
-            disabled={busy}
-            onPress={showHistory}
-          >
-            {t('history')}
-          </Button>
+          <View style={styles.tabSlot}>
+            <Button
+              variant="ghost"
+              style={styles.tabFill}
+              disabled={busy}
+              onPress={showHistory}
+              accessibilityLabel={
+                hasUpdates
+                  ? `${t('history')}: ${t('statusUpdated')}`
+                  : t('history')
+              }
+            >
+              {t('history')}
+            </Button>
+            {hasUpdates && (
+              <View
+                style={styles.tabDot}
+                pointerEvents="none"
+                testID="support-history-tab-dot"
+              />
+            )}
+          </View>
         </View>
       </View>
       <ScrollView
@@ -363,14 +396,27 @@ function SupportSession({ active = true, onClose }: Props) {
                 key={c.id}
                 testID={`support-history-${c.id}`}
                 accessibilityRole="button"
+                accessibilityLabel={
+                  c.hasUpdate
+                    ? `${c.preview || t('untitled')}: ${t('statusUpdated')}`
+                    : undefined
+                }
                 disabled={historyBusy}
                 onPress={() => void choose(c.id)}
                 style={styles.historyRow}
               >
                 <View style={styles.historyCopy}>
-                  <Text style={styles.rowTitle} numberOfLines={2}>
-                    {c.preview || t('untitled')}
-                  </Text>
+                  <View style={styles.rowTitleLine}>
+                    {c.hasUpdate && (
+                      <View
+                        style={styles.rowDot}
+                        testID={`support-history-dot-${c.id}`}
+                      />
+                    )}
+                    <Text style={styles.rowTitle} numberOfLines={2}>
+                      {c.preview || t('untitled')}
+                    </Text>
+                  </View>
                   <View style={styles.rowMeta}>
                     <Text style={styles.hint}>
                       {new Date(c.updatedAt).toLocaleDateString(locale)}
@@ -579,6 +625,17 @@ const styles = StyleSheet.create({
   closeText: { color: colors.text, fontSize: 28 },
   tabs: { flexDirection: 'row', gap: 8 },
   tab: { flex: 1, paddingHorizontal: 6 },
+  tabSlot: { flex: 1 },
+  tabFill: { paddingHorizontal: 6 },
+  tabDot: {
+    position: 'absolute',
+    top: 6,
+    right: 12,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: colors.notice,
+  },
   text: { color: colors.text, fontSize: 16, lineHeight: 25, flexShrink: 1 },
   hint: { color: colors.textMuted, fontSize: 13, lineHeight: 21 },
   error: {
@@ -657,7 +714,15 @@ const styles = StyleSheet.create({
     backgroundColor: colors.panel,
   },
   historyCopy: { flex: 1, gap: 10 },
+  rowTitleLine: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  rowDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: colors.notice,
+  },
   rowTitle: {
+    flexShrink: 1,
     color: colors.text,
     fontSize: 16,
     fontWeight: '600',

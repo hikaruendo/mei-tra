@@ -1315,6 +1315,7 @@
     "settingsSaved": "設定を保存しました。",
     "loadError": "読み込めませんでした。接続を確認して、もう一度お試しください。",
     "retry": "もう一度読み込む",
+    "statusUpdated": "運営が対応状況を更新しました",
     "launcher": "お問い合わせ",
     "chatSettings": "設定・データの取り扱い",
     "readPrivacy": "詳しくはプライバシーポリシー",

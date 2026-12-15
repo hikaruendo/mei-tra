@@ -1,8 +1,9 @@
 'use client';
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSupportAccess } from '@/hooks/useSupportAccess';
+import { supportApi } from '@/lib/api/support';
 import { SupportDialog } from './SupportDialog';
 import styles from './SupportPanel.module.scss';
 
@@ -13,14 +14,30 @@ export function SupportWidget() {
 }
 function WidgetSession() {
   const t = useTranslations('support');
+  const { getAccessToken } = useAuth();
   const [open, setOpen] = useState(false);
   const [started, setStarted] = useState(false);
+  const [updates, setUpdates] = useState(0);
+  const refreshUpdates = useCallback(() => {
+    void getAccessToken()
+      .then((token) => (token ? supportApi.updates(token) : null))
+      .then((result) => {
+        if (result) setUpdates(result.count);
+      })
+      .catch(() => undefined);
+  }, [getAccessToken]);
+  useEffect(() => {
+    if (!open) refreshUpdates();
+  }, [open, refreshUpdates]);
   return (
     <>
       <button
         className={styles.launcher}
         aria-haspopup="dialog"
         aria-expanded={open}
+        aria-label={
+          updates > 0 ? `${t('launcher')}: ${t('statusUpdated')}` : undefined
+        }
         onClick={() => {
           setStarted(true);
           setOpen(true);
@@ -39,8 +56,16 @@ function WidgetSession() {
           <path d="M7 9h10M7 13h7" />
         </svg>
         {t('launcher')}
+        {updates > 0 && <span className={styles.updateDot} aria-hidden />}
       </button>
-      {started && <SupportDialog open={open} onClose={() => setOpen(false)} />}
+      {started && (
+        <SupportDialog
+          open={open}
+          onClose={() => setOpen(false)}
+          hasUpdates={updates > 0}
+          onUpdateSeen={refreshUpdates}
+        />
+      )}
     </>
   );
 }
