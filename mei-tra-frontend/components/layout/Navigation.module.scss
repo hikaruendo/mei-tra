@@ -21,13 +21,8 @@ $desktop-breakpoint: 960px;
     padding: 0.45rem 0;
   }
 
-  .gameNavigation .brandLogo {
-    width: 36px;
-    height: 36px;
-  }
-
-  .gameNavigation .brandName {
-    font-size: typography.scale(1.1rem);
+  .gameNavigation .wordmark {
+    width: 168px;
   }
 }
 
@@ -78,25 +73,22 @@ $desktop-breakpoint: 960px;
   }
 }
 
-.brandLogo {
-  border-radius: 8px;
-  height: 48px;
-  width: 48px;
-  object-fit: contain;
-  flex-shrink: 0;
-}
+.wordmark {
+  width: 212px;
+  max-width: 100%;
+  aspect-ratio: 540 / 122;
+  background: url('/brand/meitra-header-dark.png') left center / contain no-repeat;
 
-.brandName {
-  margin-left: 0.375rem;
-  font-family: var(--mt-font-heading);
-  font-size: typography.scale(1.25rem);
-  font-weight: 600;
-  letter-spacing: 0.5px;
-  color: var(--mt-accent);
-  white-space: nowrap;
+  &[lang='en'] {
+    background-image: url('/brand/meitra-header-en-dark.png');
+  }
 
-  @media (min-width: $desktop-breakpoint) {
-    font-size: typography.scale(1.5rem);
+  :global(html[data-theme='light']) & {
+    background-image: url('/brand/meitra-header-light.png');
+
+    &[lang='en'] {
+      background-image: url('/brand/meitra-header-en-light.png');
+    }
   }
 }
 

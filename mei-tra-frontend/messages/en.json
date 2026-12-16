@@ -46,142 +46,67 @@
   },
   "landing": {
     "hero": {
-      "label": "Since early 1900s",
-      "titleLeading": "Meisen Trump. ",
-      "titleHighlight": "A century old.",
-      "titleTrailing": " Now in your browser.",
-      "description": "A 4-player, 2-team trick-taking game with real depth—bidding, Jack hierarchy, and penalty calls. Play solo against AI or with four people in real time.",
-      "loginCta": "Already have an account? Log in",
-      "signupCta": "Create a free account",
-      "metrics": [
-        {
-          "value": "100+ years",
-          "label": "Passed down through student clubs"
-        },
-        {
-          "value": "4P · 2 Teams",
-          "label": "Core format"
-        },
-        {
-          "value": "Free",
-          "label": "Browser only, no install"
-        }
-      ],
-      "guestCta": "Try without signing up",
-      "guestNote": "Stats are not saved, but you can carry them over by registering later."
+      "label": "Four players · Two teams · Trick-taking",
+      "title": "The ultimate battle of wits.",
+      "highlight": "Anytime.",
+      "description": "You can’t see your partner’s hand. How many of the ten tricks can you win together?",
+      "guest": "Play as a guest",
+      "login": "Log in",
+      "signup": "Create a free account",
+      "note": "Free on the web, iPhone and Android.",
+      "summary": "Play Meitra, a four-player Japanese trick-taking game, with friends or computer players."
     },
-    "mobileApp": {
-      "title": "Also available on iPhone and Android",
-      "appStoreLabel": "Get the iPhone app on the App Store (opens in a new tab)",
-      "googlePlayLabel": "Get the Android app on Google Play (opens in a new tab)"
+    "trick": {
+      "partner": "Partner",
+      "table": "Your partner played the king of hearts. Your opponents played the eight and queen of hearts. You play last.",
+      "prompt": "Your partner’s king is winning. Your play?",
+      "low": "Play the six of hearts",
+      "high": "Play the ace of hearts",
+      "lowResult": "Your partner wins and leads next. You keep your ace.",
+      "highResult": "Your ace wins. You get to lead the next trick."
     },
-    "screenshot": {
-      "placeholder": "Game Screen Preview",
-      "caption": "Four players, real time. Bids, Jack hierarchy, Broken hands—full rules, nothing cut."
-    },
-    "features": {
-      "eyebrow": "Features",
-      "title": "Built for focus",
-      "description": "Everything you need. Nothing you don't.",
-      "items": [
-        {
-          "badge": "01",
-          "title": "Instant Rooms",
-          "description": "Create or join a room in seconds. Zero wait time."
-        },
-        {
-          "badge": "02",
-          "title": "Full Rule Engine",
-          "description": "Bids, Broken hands. The complete Meisen Trump rules, nothing simplified."
-        },
-        {
-          "badge": "03",
-          "title": "Live Score Tracking",
-          "description": "Scores tallied after each round. Running total until someone hits the target."
-        },
-        {
-          "badge": "04",
-          "title": "Play Solo or with Four",
-          "description": "No friends online? Add a COM player. The AI fills the seat so you can play immediately."
-        }
-      ]
-    },
-    "community": {
-      "eyebrow": "How It Works",
-      "title": "Learn, play, come back",
-      "description": "Account to first hand in under five minutes.",
+    "play": {
+      "label": "How to play",
+      "title": "How many tricks can you take together?",
+      "caption": "A Meitra Online game. Your partner played the king of hearts. You can play the ace or the six.",
       "steps": [
         {
-          "step": "01",
-          "title": "Learn the Rules",
-          "description": "The rules guide covers Bids, scoring, and edge cases. Most players are ready to start within minutes."
+          "title": "Make a bid",
+          "description": "Bid seven hearts and you’re betting your team can take at least seven of the ten tricks with hearts as trump."
         },
         {
-          "step": "02",
-          "title": "Play in Real Time",
-          "description": "Four players, live. Chat built in. The club room atmosphere, minus the commute."
+          "title": "Play one card each",
+          "description": "Follow the suit of the first card if you can. Whoever plays the strongest card wins the trick and leads the next one."
         },
         {
-          "step": "03",
-          "title": "Review and Return",
-          "description": "Auto-generated score summary after every game. See where the round turned, plan the next bid."
+          "title": "Make the bid or stop it",
+          "description": "If the other team bids seven, you only need four tricks to stop them. Spend your trump now, or leave it to your partner?"
         }
-      ]
-    },
-    "testimonials": {
-      "eyebrow": "History",
-      "title": "Why 100+ years?",
-      "items": [
-        {
-          "quote": "Born among students in the early 1900s. Pre-war students created it. Post-war students kept it going.",
-          "name": "Origin",
-          "role": "Early 1900s, Japan"
-        },
-        {
-          "quote": "You declare how many tricks you'll win, then you have to deliver. Miss your bid and you go negative. That gap between confidence and result is what makes people come back.",
-          "name": "The core loop",
-          "role": "Why it stuck for 100 years"
-        },
-        {
-          "quote": "The rules haven't changed. The medium has. Full trick-taking mechanics, browser-based, no download.",
-          "name": "2025",
-          "role": "Online, unchanged"
-        }
-      ]
+      ],
+      "rules": "Read the rules"
     },
     "faq": {
-      "eyebrow": "FAQ",
-      "title": "Frequently asked questions",
+      "title": "Common questions",
       "items": [
         {
-          "question": "What is Meisen Trump?",
-          "answer": "A 4-player, 2-team trick-taking card game from Kyushu Institute of Technology. It centers on bidding—declaring how many tricks you'll win and which suit is trump—and has been passed down through student clubs for over 100 years."
+          "question": "What is Meitra?",
+          "answer": "Meitra is short for Meisen Trump, a Japanese trick-taking card game. Four players form two teams, with partners sitting across from each other."
         },
         {
-          "question": "Can I play alone?",
-          "answer": "Yes. Add a COM player and the AI fills the empty seat. It's useful for practicing before playing against real opponents, or when you can't get four people together."
+          "question": "Can I play solo?",
+          "answer": "Yes. Create a room and computer players fill the empty seats. Friends can take their places when they join."
         },
         {
-          "question": "Is it hard to learn?",
-          "answer": "The rules have real depth, but most players pick it up quickly by jumping in with COM. Most are ready for their first real game within minutes."
-        },
-        {
-          "question": "How many players?",
-          "answer": "4 players in 2 teams. Partners sit opposite each other. If you can't fill all four seats, COM players take the empty spots."
-        },
-        {
-          "question": "Is it free?",
-          "answer": "Completely free. Create an account and start playing. No app to install—works in any browser."
+          "question": "Do I need an account or an app?",
+          "answer": "You can play as a guest in your browser without installing anything. Play for free on the web, iPhone and Android. You can create an account later to keep your results."
         }
       ]
     },
-    "cta": {
-      "eyebrow": "Ready?",
-      "title": "Your first hand is waiting.",
-      "description": "Free to sign up. First hand in under five minutes.",
-      "login": "Already have an account? Log in",
-      "signup": "Create a free account",
-      "guest": "Try without signing up"
+    "cta": "Ready to play your first hand?",
+    "mobileApp": {
+      "title": "Play for free on iPhone and Android",
+      "appStoreLabel": "Get the iPhone app on the App Store (opens in a new tab)",
+      "googlePlayLabel": "Get the Android app on Google Play (opens in a new tab)"
     },
     "footer": {
       "links": [

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { NextIntlClientProvider } from 'next-intl';
-import { getMessages } from 'next-intl/server';
+import { getMessages, getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { routing } from '@/i18n/routing';
 
@@ -13,20 +13,18 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
 
-  const jaTitle = '明専トランプ（Mei-Tra）とは？ルール解説とオンライン対戦';
-  const jaDescription = '明専トランプとは、4人2チームで遊ぶ戦略的トランプゲーム。Mei-Traでルール解説・チュートリアル・オンライン対戦を無料で始められます。';
-
-  const enTitle = 'What is Meisen Trump (Mei-Tra)? Rules & Online Play';
-  const enDescription = 'Meisen Trump (明専トランプ) is a strategic 4-player partnership card game. Learn the rules and play online for free on Mei-Tra.';
-
-  const title = locale === 'ja' ? jaTitle : enTitle;
-  const description = locale === 'ja' ? jaDescription : enDescription;
+  const title = locale === 'ja'
+    ? '明トラ Online｜明専トランプを無料でオンライン対戦'
+    : 'Meitra Online | Play Meisen Trump for free';
+  const hero = await getTranslations({ locale, namespace: 'landing.hero' });
+  const description = [hero('title'), hero('highlight'), hero('note'), hero('summary')]
+    .join(locale === 'ja' ? '' : ' ');
   const path = locale === 'ja' ? '/' : `/${locale}`;
   const url = new URL(path, SITE_URL).toString();
-  const socialImage =
-    locale === 'ja'
-      ? new URL('/demo-ja.png', SITE_URL).toString()
-      : new URL('/demo-en.png', SITE_URL).toString();
+  const socialImage = new URL(
+    locale === 'ja' ? '/landing/og-ja.png' : '/landing/og-en.png',
+    SITE_URL,
+  ).toString();
 
   return {
     metadataBase: new URL(SITE_URL),
@@ -46,7 +44,7 @@ export async function generateMetadata({
       title,
       description,
       url,
-      siteName: 'Mei-Tra',
+      siteName: locale === 'ja' ? '明トラ Online' : 'Meitra Online',
       locale: locale === 'ja' ? 'ja_JP' : 'en_US',
       type: 'website',
       images: [

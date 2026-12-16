@@ -9,27 +9,7 @@ jest.mock('@/hooks/useSupportAccess', () => ({
 const replaceMock = jest.fn();
 const setThemePreferenceMock = jest.fn();
 const setFontSizePreferenceMock = jest.fn();
-
-jest.mock('next/image', () => ({
-  __esModule: true,
-  default: ({
-    alt,
-    priority,
-    unoptimized,
-    ...props
-  }: React.ImgHTMLAttributes<HTMLImageElement> & {
-    priority?: boolean;
-    unoptimized?: boolean;
-  }) => {
-    void priority;
-    void unoptimized;
-
-    return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img alt={alt} {...props} />
-    );
-  },
-}));
+let mockLocale = 'ja';
 
 jest.mock('@/hooks/useAuth', () => ({
   useAuth: () => ({
@@ -55,11 +35,11 @@ jest.mock('@/i18n/routing', () => ({
 }));
 
 jest.mock('next-intl', () => ({
-  useLocale: () => 'ja',
+  useLocale: () => mockLocale,
   useTranslations: () => {
     const labels: Record<string, string> = {
       rooms: 'ルーム一覧',
-      appName: '明トラ Online',
+      appName: mockLocale === 'ja' ? '明トラ Online' : 'Meitra Online',
       tutorial: 'ドキュメント',
       discord: 'Discord',
       x: 'X',
@@ -105,12 +85,18 @@ jest.mock('@/components/profile/UserProfile', () => ({
 describe('Navigation', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockLocale = 'ja';
   });
 
-  it('モバイルと同じロゴ表記を表示する', () => {
+  it.each([
+    ['ja', '明トラ Online'],
+    ['en', 'Meitra Online'],
+  ])('ホームリンクに表示言語の手書きロゴと読み上げ名を使う (%s)', (locale, name) => {
+    mockLocale = locale;
     render(<Navigation />);
-    expect(screen.getByText('明トラ Online')).toBeInTheDocument();
-    expect(screen.getByAltText('明トラ Online')).toBeInTheDocument();
+    const home = screen.getByRole('link', { name });
+    expect(within(home).getByRole('img', { name })).toHaveAttribute('lang', locale);
+    expect(home).toHaveAttribute('href', '/');
   });
 
   it('opens the font size menu and updates the selected preset', () => {
@@ -174,7 +160,7 @@ describe('Navigation', () => {
       expect(link).toHaveAttribute('aria-disabled', 'true');
       expect(link).not.toHaveAttribute('href');
     }
-    expect(screen.getByText('明トラ Online').closest('a')).toBeNull();
+    expect(screen.getByRole('img', { name: '明トラ Online' }).closest('a')).toBeNull();
     expect(screen.getByTestId('user-profile-compact')).toHaveAttribute('data-game-in-progress', 'true');
     expect(screen.getByTestId('user-profile-default')).toHaveAttribute('data-game-in-progress', 'true');
 

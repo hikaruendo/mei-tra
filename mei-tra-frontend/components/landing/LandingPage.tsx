@@ -1,8 +1,11 @@
 'use client';
 
+import { useState } from 'react';
 import Image from 'next/image';
-import { useTranslations, useLocale } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
+import { CardFace } from '@/components/game/CardFace';
 import { Footer } from '@/components/layout/Footer';
+import { Link } from '@/i18n/routing';
 import { AppDownloadLinks } from './AppDownloadLinks';
 import styles from './LandingPage.module.scss';
 
@@ -13,242 +16,115 @@ interface LandingPageProps {
   guestPending?: boolean;
 }
 
-type LandingMetric = {
-  value: string;
-  label: string;
-  prefix?: string;
-};
+function PlayLinks({ onLoginClick, onSignupClick, onGuestClick, guestPending }: LandingPageProps) {
+  const t = useTranslations('landing.hero');
+  return (
+    <div className={styles.actions}>
+      {onGuestClick && (
+        <button type="button" className={styles.primary} onClick={onGuestClick} disabled={guestPending}>
+          {t('guest')} <span aria-hidden="true">→</span>
+        </button>
+      )}
+      <button type="button" className={styles.login} onClick={onLoginClick}>{t('login')}</button>
+      <button type="button" className={styles.signup} onClick={onSignupClick}>{t('signup')}</button>
+    </div>
+  );
+}
 
-type LandingFeature = {
-  badge: string;
-  title: string;
-  description: string;
-};
+function SampleTrick() {
+  const t = useTranslations('landing.trick');
+  const [choice, setChoice] = useState<'low' | 'high' | null>(null);
 
-type LandingStep = {
-  step: string;
-  title: string;
-  description: string;
-};
+  return (
+    <div className={styles.trick} role="group" aria-label={t('table')}>
+      <div className={styles.mat} aria-hidden="true">
+        <span className={styles.partner}>{t('partner')}</span>
+        <div className={styles.queen}><CardFace card="Q♥" /></div>
+        <div className={styles.king}><CardFace card="K♥" /></div>
+        <div className={styles.eight}><CardFace card="8♥" /></div>
+      </div>
+      <p className={styles.prompt} role="status">
+        {choice === 'low' ? t('lowResult') : choice === 'high' ? t('highResult') : t('prompt')}
+      </p>
+      <div className={styles.hand}>
+        {(['low', 'high'] as const).map((play) => (
+          <button type="button" key={play} aria-label={t(play)}
+            aria-pressed={choice === play} onClick={() => setChoice(choice === play ? null : play)}>
+            <CardFace card={play === 'low' ? '6♥' : 'A♥'} />
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
-type LandingTestimonial = {
-  quote: string;
-  name: string;
-  role: string;
-};
-
-type LandingFaqItem = {
-  question: string;
-  answer: string;
-};
-
-export function LandingPage({
-  onLoginClick,
-  onSignupClick,
-  onGuestClick,
-  guestPending = false,
-}: LandingPageProps) {
+export function LandingPage(props: LandingPageProps) {
   const t = useTranslations('landing');
   const locale = useLocale();
-
-  const metrics = t.raw('hero.metrics') as LandingMetric[];
-  const features = t.raw('features.items') as LandingFeature[];
-  const steps = t.raw('community.steps') as LandingStep[];
-  const testimonials = t.raw('testimonials.items') as LandingTestimonial[];
-  const faqItems = t.raw('faq.items') as LandingFaqItem[];
+  const steps = t.raw('play.steps') as { title: string; description: string }[];
+  const faqItems = t.raw('faq.items') as { question: string; answer: string }[];
   const faqJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
     mainEntity: faqItems.map((item) => ({
       '@type': 'Question',
       name: item.question,
-      acceptedAnswer: {
-        '@type': 'Answer',
-        text: item.answer,
-      },
+      acceptedAnswer: { '@type': 'Answer', text: item.answer },
     })),
   };
 
   return (
-    <main className={styles.landing}>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
-      />
-      {/* 1. Hero */}
+    <main className={styles.landing} lang={locale}>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
       <section className={styles.hero}>
-        <span className={styles.heroLabel}>{t('hero.label')}</span>
-        <h1 className={styles.heroTitle}>
-          {t('hero.titleLeading')}
-          <span>{t('hero.titleHighlight')}</span>
-          {t('hero.titleTrailing')}
-        </h1>
-        <p className={styles.heroDescription}>{t('hero.description')}</p>
-        <div className={styles.ctaRow}>
-          <button type="button" className={styles.primaryCta} onClick={onLoginClick}>
-            {t('hero.loginCta')}
-          </button>
-          <button type="button" className={styles.secondaryCta} onClick={onSignupClick}>
-            {t('hero.signupCta')}
-          </button>
-        </div>
-        {onGuestClick && (
-          <div className={styles.guestLinkGroup}>
-            <button
-              type="button"
-              className={styles.guestCta}
-              onClick={onGuestClick}
-              disabled={guestPending}
-            >
-              {t('hero.guestCta')}
-            </button>
-            <p className={styles.ctaNote}>{t('hero.guestNote')}</p>
+        <div className={styles.spread}>
+          <div className={styles.intro}>
+            <p className={styles.label}>{t('hero.label')}</p>
+            <h1>{t('hero.title')}{locale === 'en' && ' '}<span>{t('hero.highlight')}</span></h1>
+            <p className={styles.description}>{t('hero.description')}</p>
+            <PlayLinks {...props} />
+            <p className={styles.note}>{t('hero.note')}</p>
           </div>
-        )}
+          <SampleTrick />
+        </div>
+      </section>
+
+      <section className={styles.play} id="features">
+        <div className={styles.guide}>
+          <p className={styles.label}>{t('play.label')}</p>
+          <h2>{t('play.title')}</h2>
+          <ol>
+            {steps.map(({ title, description }) => (
+              <li key={title}><h3>{title}</h3><p>{description}</p></li>
+            ))}
+          </ol>
+          <Link href="/docs">{t('play.rules')} <span aria-hidden="true">→</span></Link>
+        </div>
+        <Image
+          src={locale === 'ja' ? '/landing/table-ja.png' : '/landing/table-en.png'}
+          alt={t('play.caption')}
+          width={1536}
+          height={1005}
+          sizes="(max-width: 900px) 100vw, 660px"
+          className={styles.table}
+        />
+      </section>
+
+      <section className={styles.faq} id="faq">
+        <h2>{t('faq.title')}</h2>
+        {faqItems.map(({ question, answer }) => (
+          <details key={question}>
+            <summary>{question}</summary>
+            <p>{answer}</p>
+          </details>
+        ))}
+      </section>
+
+      <section className={styles.cta} id="cta">
+        <h2>{t('cta')}</h2>
+        <PlayLinks {...props} />
         <AppDownloadLinks />
-        <div className={styles.metrics}>
-          {metrics.map((metric) => (
-            <div key={metric.label} className={styles.metric}>
-              <strong>
-                {metric.prefix && <span className={styles.metricPrefix}>{metric.prefix}</span>}
-                {metric.value}
-              </strong>
-              <span>{metric.label}</span>
-            </div>
-          ))}
-        </div>
       </section>
-
-      {/* 2. Screenshot */}
-      <section className={styles.screenshotSection}>
-        <div className={styles.screenshotFrame}>
-          <Image
-            src={locale === 'ja' ? '/demo-ja.png' : '/demo-en.png'}
-            alt={t('screenshot.caption')}
-            width={1366}
-            height={878}
-            className={styles.screenshotImage}
-            priority
-          />
-        </div>
-        <p className={styles.screenshotCaption}>{t('screenshot.caption')}</p>
-      </section>
-
-      {/* 3. Features */}
-      <section className={styles.section} id="features">
-        <div className={styles.sectionHeader}>
-          <div>
-            <p className={styles.sectionEyebrow}>{t('features.eyebrow')}</p>
-            <h2 className={styles.sectionTitle}>{t('features.title')}</h2>
-          </div>
-          <p className={styles.sectionDescription}>{t('features.description')}</p>
-        </div>
-        <div className={styles.featureGrid}>
-          {features.map((feature) => (
-            <article key={feature.title} className={styles.featureCard}>
-              <div className={styles.featureBadge}>{feature.badge}</div>
-              <h3>{feature.title}</h3>
-              <p>{feature.description}</p>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      {/* 4. Community */}
-      <section className={styles.section} id="experience">
-        <div className={styles.sectionHeader}>
-          <div>
-            <p className={styles.sectionEyebrow}>{t('community.eyebrow')}</p>
-            <h2 className={styles.sectionTitle}>{t('community.title')}</h2>
-          </div>
-          <p className={styles.sectionDescription}>{t('community.description')}</p>
-        </div>
-        <div className={styles.timeline}>
-          {steps.map((step) => (
-            <article key={step.title} className={styles.timelineCard}>
-              <p className={styles.timelineStep}>{step.step}</p>
-              <h3>{step.title}</h3>
-              <p>{step.description}</p>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      {/* 5. Testimonials */}
-      <section className={styles.section} id="testimonials">
-        <div className={styles.sectionHeader}>
-          <div>
-            <p className={styles.sectionEyebrow}>{t('testimonials.eyebrow')}</p>
-            <h2 className={styles.sectionTitle}>{t('testimonials.title')}</h2>
-          </div>
-        </div>
-        <div className={styles.testimonialGrid}>
-          {testimonials.map((item) => (
-            <article key={item.name} className={styles.testimonialCard}>
-              <p className={styles.testimonialQuote}>&ldquo;{item.quote}&rdquo;</p>
-              <div className={styles.testimonialAuthor}>
-                <span className={styles.testimonialName}>{item.name}</span>
-                <span className={styles.testimonialRole}>{item.role}</span>
-              </div>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      {/* 6. FAQ */}
-      <section className={styles.section} id="faq">
-        <div className={styles.sectionHeader}>
-          <div>
-            <p className={styles.sectionEyebrow}>{t('faq.eyebrow')}</p>
-            <h2 className={styles.sectionTitle}>{t('faq.title')}</h2>
-          </div>
-        </div>
-        <div className={styles.faqList}>
-          {faqItems.map((item) => (
-            <details key={item.question} className={styles.faqItem}>
-              <summary className={styles.faqSummary}>
-                <span>{item.question}</span>
-                <span className={styles.faqIcon} />
-              </summary>
-              <div>
-                <p className={styles.faqAnswer}>{item.answer}</p>
-              </div>
-            </details>
-          ))}
-        </div>
-      </section>
-
-      {/* 7. CTA */}
-      <section className={styles.ctaSection} id="cta">
-        <p className={styles.sectionEyebrow}>{t('cta.eyebrow')}</p>
-        <h2 className={styles.ctaSectionTitle}>{t('cta.title')}</h2>
-        <p className={styles.ctaSectionDescription}>{t('cta.description')}</p>
-        <div className={styles.ctaSectionRow}>
-          <button type="button" className={styles.primaryCta} onClick={onLoginClick}>
-            {t('cta.login')}
-          </button>
-          <button type="button" className={styles.secondaryCta} onClick={onSignupClick}>
-            {t('cta.signup')}
-          </button>
-        </div>
-        <div className={styles.ctaSectionFooter}>
-          {onGuestClick && (
-            <button
-              type="button"
-              className={styles.guestCta}
-              onClick={onGuestClick}
-              disabled={guestPending}
-            >
-              {t('cta.guest')}
-            </button>
-          )}
-        </div>
-        <div className={styles.appDownloads}>
-          <AppDownloadLinks />
-        </div>
-      </section>
-
-      {/* 8. Footer */}
       <Footer />
     </main>
   );

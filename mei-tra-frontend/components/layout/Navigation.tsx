@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
 import { usePathname, useRouter, Link } from '@/i18n/routing';
-import Image from 'next/image';
 import { useAuth } from '@/hooks/useAuth';
 import { FONT_SIZE_PRESETS, FONT_SIZE_PRESET_ORDER } from '@/lib/preferences';
 import { FontSizePreset } from '@/types/user.types';
@@ -205,17 +204,17 @@ export function Navigation({ gameStarted = false, inRoom = false }: NavigationPr
       <div className={styles.container}>
         <div className={styles.content}>
           <div className={styles.brand}>
-            {renderGameSafeLink('/', styles.brandLink, <>
-              <Image
-                src="/brand/meitra-spade.png"
-                alt={tBrand('appName')}
-                width={48}
-                height={48}
-                className={styles.brandLogo}
-                priority
-              />
-              <span className={styles.brandName}>{tBrand('appName')}</span>
-            </>, closeMobileMenu)}
+            {renderGameSafeLink(
+              '/',
+              styles.brandLink,
+              <span
+                className={styles.wordmark}
+                lang={currentLocale}
+                role="img"
+                aria-label={tBrand('appName')}
+              />,
+              closeMobileMenu,
+            )}
           </div>
 
           <div className={styles.desktopMenu}>
