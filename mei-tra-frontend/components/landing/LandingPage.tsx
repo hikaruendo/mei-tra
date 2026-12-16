@@ -80,7 +80,7 @@ export function LandingPage(props: LandingPageProps) {
         <div className={styles.spread}>
           <div className={styles.intro}>
             <p className={styles.label}>{t('hero.label')}</p>
-            <h1>{t('hero.title')} <span>{t('hero.highlight')}</span></h1>
+            <h1>{t('hero.title')}{locale === 'en' && ' '}<span>{t('hero.highlight')}</span></h1>
             <p className={styles.description}>{t('hero.description')}</p>
             <PlayLinks {...props} />
             <p className={styles.note}>{t('hero.note')}</p>

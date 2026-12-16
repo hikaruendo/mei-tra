@@ -10,7 +10,12 @@ for (const [lang, messages, width] of [['ja', ja, 375], ['en', en, 1280]] as con
       await page.goto(lang === 'ja' ? '/' : '/en');
       const { hero, trick } = messages.landing;
       const main = page.getByRole('main');
-      await expect(main.getByRole('heading', { level: 1 })).toContainText(hero.highlight);
+      const headline = [hero.title, hero.highlight].join(lang === 'ja' ? '' : ' ');
+      await expect(main.getByRole('heading', { level: 1 })).toHaveText(headline);
+      await expect(main.getByText(hero.note, { exact: true })).toBeVisible();
+      await expect(page.locator('meta[property="og:description"]')).toHaveAttribute(
+        'content', [headline, hero.note, hero.summary].join(lang === 'ja' ? '' : ' '),
+      );
       const status = main.getByRole('status');
       await expect(status).toHaveText(trick.prompt);
       for (const play of ['low', 'high'] as const) {

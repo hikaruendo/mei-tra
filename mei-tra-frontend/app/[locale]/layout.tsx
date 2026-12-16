@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { NextIntlClientProvider } from 'next-intl';
-import { getMessages } from 'next-intl/server';
+import { getMessages, getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { routing } from '@/i18n/routing';
 
@@ -16,9 +16,9 @@ export async function generateMetadata({
   const title = locale === 'ja'
     ? '明トラ Online｜明専トランプを無料でオンライン対戦'
     : 'Meitra Online | Play Meisen Trump for free';
-  const description = locale === 'ja'
-    ? '相棒とは、カードで話す。明専トランプは4人2チームのトリックテイキング。友達とオンライン対戦も、ひとりでCOM対戦も、登録なしで遊べます。'
-    : 'Let the cards do the talking. Play Meitra, a four-player Japanese trick-taking game, with friends or computer players. No sign-up required.';
+  const hero = await getTranslations({ locale, namespace: 'landing.hero' });
+  const description = [hero('title'), hero('highlight'), hero('note'), hero('summary')]
+    .join(locale === 'ja' ? '' : ' ');
   const path = locale === 'ja' ? '/' : `/${locale}`;
   const url = new URL(path, SITE_URL).toString();
   const socialImage = new URL(

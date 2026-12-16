@@ -47,13 +47,14 @@
   "landing": {
     "hero": {
       "label": "Four players · Two teams · Trick-taking",
-      "title": "Let the cards",
-      "highlight": "do the talking.",
+      "title": "The ultimate battle of wits.",
+      "highlight": "Anytime.",
       "description": "You can’t see your partner’s hand. How many of the ten tricks can you win together?",
       "guest": "Play as a guest",
       "login": "Log in",
       "signup": "Create a free account",
-      "note": "Free in your browser. Play solo or with friends."
+      "note": "Free on the web, iPhone and Android.",
+      "summary": "Play Meitra, a four-player Japanese trick-taking game, with friends or computer players."
     },
     "trick": {
       "partner": "Partner",
@@ -97,13 +98,13 @@
         },
         {
           "question": "Do I need an account or an app?",
-          "answer": "Play for free as a guest in your browser. You can create an account later to keep your results."
+          "answer": "You can play as a guest in your browser without installing anything. Play for free on the web, iPhone and Android. You can create an account later to keep your results."
         }
       ]
     },
     "cta": "Ready to play your first hand?",
     "mobileApp": {
-      "title": "Also available on iPhone and Android",
+      "title": "Play for free on iPhone and Android",
       "appStoreLabel": "Get the iPhone app on the App Store (opens in a new tab)",
       "googlePlayLabel": "Get the Android app on Google Play (opens in a new tab)"
     },

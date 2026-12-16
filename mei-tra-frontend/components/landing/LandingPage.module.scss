@@ -85,7 +85,7 @@
 }
 
 .intro h1 {
-  font-size: clamp(3.3rem, 6.25vw, 5.25rem);
+  font-size: clamp(2.5rem, 4.4vw, 3.6875rem);
   letter-spacing: -0.05em;
   line-height: 1.22;
   margin: 24px 0;
@@ -93,6 +93,10 @@
   span {
     display: block;
     color: var(--ink);
+  }
+
+  &:lang(ja) span {
+    font-size: 1.5em;
   }
 
   &:lang(en) {
@@ -309,10 +313,11 @@
     gap: 40px;
   }
   .intro { text-align: center; }
-  .intro h1, .intro h1:lang(en) {
-    font-size: clamp(2.5rem, 11.5vw, 4.5rem);
+  .intro h1 {
+    font-size: clamp(1.75rem, 9.2vw, 3.75rem);
     margin: 16px 0;
   }
+  .intro h1:lang(en) { font-size: clamp(2.15rem, 10vw, 4.5rem); }
   .description { margin: auto; font-size: 1rem; }
   .actions, .intro .label { justify-content: center; }
   .intro .label::before { display: none; }

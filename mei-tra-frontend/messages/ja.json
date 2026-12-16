@@ -47,13 +47,14 @@
   "landing": {
     "hero": {
       "label": "4人2チームのトリックテイキング",
-      "title": "相棒とは、",
-      "highlight": "カードで話す。",
+      "title": "史上最高の頭脳戦を、",
+      "highlight": "いつでも。",
       "description": "相棒の手札は見えない。10回の勝負、ふたりで何回勝てる？",
       "guest": "登録せずに遊ぶ",
       "login": "ログイン",
       "signup": "無料でアカウント登録",
-      "note": "ブラウザで無料。ひとりでもCOMと遊べます。"
+      "note": "ブラウザ版もiPhone・Androidアプリも無料。",
+      "summary": "明専トランプは4人2チームのトリックテイキング。友達とオンラインで、ひとりならCOMと遊べます。"
     },
     "trick": {
       "partner": "相棒",
@@ -97,13 +98,13 @@
         },
         {
           "question": "登録やインストールは必要ですか？",
-          "answer": "ブラウザから無料でゲスト参加できます。戦績を残したい場合は、ゲストで遊んだあとからでもアカウントを登録できます。"
+          "answer": "ブラウザなら登録もインストールも不要です。ブラウザ版もiPhone・Androidアプリも無料で遊べます。戦績を残したい場合は、ゲストで遊んだあとからでもアカウントを登録できます。"
         }
       ]
     },
     "cta": "最初の一枚を、出してみよう。",
     "mobileApp": {
-      "title": "iPhone・Androidアプリでも遊べます",
+      "title": "iPhone・Androidアプリも無料で遊べます",
       "appStoreLabel": "App StoreでiPhoneアプリを入手（新しいタブで開きます）",
       "googlePlayLabel": "Google PlayでAndroidアプリを入手（新しいタブで開きます）"
     },
