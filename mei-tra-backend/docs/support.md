@@ -39,7 +39,7 @@ SupportModule
 |`SUPPORT_PUBLIC_READY`|回答品質・安全性・保持期間の運用を確認した場合に`true`。未設定では非運営の生成と試用/全体への設定変更を拒否|
 |`SUPPORT_LOCAL_APPROVED` / `SUPPORT_PUBLIC_LOCAL_URL`|常時稼働・到達性・回答品質を確認したローカルモデルを、公開回答の接続先に設定する場合に使用|
 |`SUPPORT_LOCAL_MODEL`|公開ローカル接続のモデル。既定`qwen3:8b`|
-|`SUPPORT_NOTIFY_ENABLED` / `SUPPORT_NOTIFY_FROM` / `RESEND_API_KEY`|3つともそろうと、運営以外のユーザーが新しい会話の最初のメッセージを送ったときに`contact@kando1.com`へメールする。メールには会話IDと運営画面へのリンクだけを入れ、本文は入れない。同じ会話の2通目以降では送らない。送信に失敗しても投稿は保存され、ログに`support_notification_failed`を出す。`SUPPORT_NOTIFY_ENABLED`を外すと止まる|
+|`SUPPORT_NOTIFY_ENABLED` / `SUPPORT_NOTIFY_FROM` / `RESEND_API_KEY`|3つともそろうと、運営以外のユーザーが新しい会話の最初のメッセージを送ったときに`contact@kando1.com`へメールする。メールには会話IDと運営画面へのリンクだけを入れ、本文は入れない。同じ会話の2通目以降では送らない。backend の1プロセスが送るのは1時間に20通までで、超えた分は送らず`support_notification_suppressed`をログに出す。送信に失敗しても投稿は保存され、ログに`support_notification_failed`を出す。`SUPPORT_NOTIFY_ENABLED`を外すと止まる|
 
 Webのプロフィールメニュー「運営画面」、またはお問い合わせ内「設定・データの取り扱い」から `/support/admin` へ入る。公開設定で、AI停止、公開範囲、接続先を変更する。非運営には導線を出さず、ページは404。DB既定は運営のみ・AI停止中。API失敗時にローカルへ自動で切り替えない。
 
