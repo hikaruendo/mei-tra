@@ -11,27 +11,6 @@ const setThemePreferenceMock = jest.fn();
 const setFontSizePreferenceMock = jest.fn();
 let mockLocale = 'ja';
 
-jest.mock('next/image', () => ({
-  __esModule: true,
-  default: ({
-    alt,
-    priority,
-    unoptimized,
-    ...props
-  }: React.ImgHTMLAttributes<HTMLImageElement> & {
-    priority?: boolean;
-    unoptimized?: boolean;
-  }) => {
-    void priority;
-    void unoptimized;
-
-    return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img alt={alt} {...props} />
-    );
-  },
-}));
-
 jest.mock('@/hooks/useAuth', () => ({
   useAuth: () => ({
     themePreference: 'dark',
@@ -109,19 +88,15 @@ describe('Navigation', () => {
     mockLocale = 'ja';
   });
 
-  it('日本語の手書きロゴをホームリンクの名前として一度だけ読み上げる', () => {
+  it.each([
+    ['ja', '明トラ Online'],
+    ['en', 'Meitra Online'],
+  ])('ホームリンクに表示言語の手書きロゴと読み上げ名を使う (%s)', (locale, name) => {
+    mockLocale = locale;
     render(<Navigation />);
-    const home = screen.getByRole('link', { name: '明トラ Online' });
-    expect(within(home).getByRole('img', { name: '明トラ Online' })).toBeInTheDocument();
+    const home = screen.getByRole('link', { name });
+    expect(within(home).getByRole('img', { name })).toHaveAttribute('lang', locale);
     expect(home).toHaveAttribute('href', '/');
-  });
-
-  it('英語では札と英語のアプリ名を表示する', () => {
-    mockLocale = 'en';
-    render(<Navigation />);
-    const home = screen.getByRole('link', { name: 'Meitra Online' });
-    expect(home).toHaveTextContent('Meitra Online');
-    expect(within(home).getByAltText('')).toHaveAttribute('src', '/brand/meitra-card.png');
   });
 
   it('opens the font size menu and updates the selected preset', () => {

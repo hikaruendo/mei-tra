@@ -45,31 +45,37 @@ test('adaptive icon stays inside the central safe circle', async () => {
   assert.ok(ink > 100_000);
 });
 
-test('Webとモバイルで同じ札と手書きロゴを使い、テーマ間で文字の濃淡を維持する', async () => {
-  const mobile = await decode('mei-tra-mobile/assets/images/meitra-header-dark.png');
-  const dark = await decode('mei-tra-frontend/public/brand/meitra-header-dark.png');
-  const light = await decode('mei-tra-frontend/public/brand/meitra-header-light.png');
-  const card = await decode('mei-tra-frontend/public/brand/meitra-card.png');
-  assert.deepEqual((await decode('mei-tra-mobile/assets/images/meitra-brand.png')).data, card.data);
-  assert.deepEqual(mobile.data, dark.data);
-  assert.equal(dark.info.channels, 4);
-  for (let y = 0; y < dark.info.height; y++) {
-    const start = y * dark.info.width * 4;
-    const end = start + card.info.width * 4;
-    const row = card.data.subarray(y * card.info.width * 4, (y + 1) * card.info.width * 4);
-    assert.deepEqual(dark.data.subarray(start, end), row);
-    assert.deepEqual(light.data.subarray(start, end), row);
-  }
-  for (const [mask, left, top] of [['meitra-ink.png', 248, 34], ['online-ink.png', 762, 70]]) {
-    const { data, info } = await sharp(await readFile(new URL(mask, import.meta.url)))
-      .greyscale().raw().toBuffer({ resolveWithObject: true });
-    assert.ok(data.includes(255));
-    for (let i = 0; i < data.length; i++) {
-      const pixel = ((top + Math.floor(i / info.width)) * dark.info.width + left + (i % info.width)) * 4;
-      assert.equal(dark.data[pixel + 3], data[i]);
-      assert.equal(light.data[pixel + 3], data[i]);
-      if (data[i] === 255) assert.ok(dark.data[pixel] > light.data[pixel]);
+for (const [locale, prefix, name] of [
+  ['ja', 'meitra-header', 'meitra-ink.png'],
+  ['en', 'meitra-header-en', 'meitra-en-ink.png'],
+]) {
+  test(`Webとモバイルで同じ手書きロゴを使い、テーマ間で筆跡を維持する (${locale})`, async () => {
+    const mobile = await decode(`mei-tra-mobile/assets/images/${prefix}-dark.png`);
+    const dark = await decode(`mei-tra-frontend/public/brand/${prefix}-dark.png`);
+    const light = await decode(`mei-tra-frontend/public/brand/${prefix}-light.png`);
+    assert.deepEqual(mobile.data, dark.data);
+    assert.equal(dark.info.channels, 4);
+    for (const [mask, left, top] of [[name, 248, 34], ['online-ink.png', 762, 70]]) {
+      const { data, info } = await sharp(await readFile(new URL(mask, import.meta.url)))
+        .greyscale().raw().toBuffer({ resolveWithObject: true });
+      assert.ok(data.includes(255));
+      for (let i = 0; i < data.length; i++) {
+        const pixel = ((top + Math.floor(i / info.width)) * dark.info.width + left + (i % info.width)) * 4;
+        assert.equal(dark.data[pixel + 3], data[i]);
+        assert.equal(light.data[pixel + 3], data[i]);
+        if (data[i] === 255) assert.ok(dark.data[pixel] > light.data[pixel]);
+      }
     }
+  });
+}
+
+test('両言語・両テーマで金枠の札が一致する', async () => {
+  const readCard = async file => sharp(await readFile(new URL('mei-tra-frontend/public/brand/' + file, root)))
+    .extract({ left: 0, top: 0, width: 240, height: 244 }).raw().toBuffer();
+  const card = await readCard('meitra-header-dark.png');
+  assert.ok(card.includes(255));
+  for (const file of ['meitra-header-light.png', 'meitra-header-en-dark.png', 'meitra-header-en-light.png']) {
+    assert.deepEqual(await readCard(file), card);
   }
 });
 
