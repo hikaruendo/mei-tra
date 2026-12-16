@@ -982,16 +982,13 @@ export function GameProvider({ children }: PropsWithChildren) {
       matchIdentityRef.current = { roomId: payload.roomId, matchId: payload.matchId };
       pendingNegriCardRef.current = null;
       gameOverKeyRef.current = null;
-      void trackEvent({
-        name: 'game_start',
-        params: { spectator: stateRef.current.game?.isSpectator ?? false },
-      });
       startDealAnimation('game-started', payload.players);
       const currentSeatId = resolveSeatId(
         stateRef.current.game,
         stateRef.current.currentRoom,
         userRef.current?.id,
       );
+      void trackEvent({ name: 'game_start', params: { spectator: currentSeatId === null } });
       gameEventStateRef.current = createGameEventStateFromStartedGame(payload);
       dispatch({
         type: 'game',

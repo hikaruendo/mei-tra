@@ -74,6 +74,21 @@ describe('trackEvent', () => {
     );
   });
 
+  it('sends a held event once when two events go out together', async () => {
+    mockToken = null;
+    await trackEvent({ name: 'sign_up', params: { method: 'email' } });
+
+    mockToken = 'token-1';
+    await Promise.all([
+      trackEvent({ name: 'login', params: { method: 'email' } }),
+      trackEvent({ name: 'room_join' }),
+    ]);
+    const sent = fetchMock.mock.calls.map(
+      ([, init]) => (JSON.parse((init as RequestInit).body as string) as { event: { name: string } }).event.name,
+    );
+    expect(sent).toEqual(['sign_up', 'login', 'room_join']);
+  });
+
   it('holds an event without a session and sends it before the next one', async () => {
     mockToken = null;
     await trackEvent({ name: 'sign_up', params: { method: 'email' } });

@@ -253,7 +253,9 @@ export function AuthProvider({ children }: PropsWithChildren) {
         },
       });
 
-      if (!error) void trackEvent({ name: 'sign_up', params: { method: 'email' } });
+      // Supabase answers an already-registered address with a user that has no identities and no error.
+      if (!error && data.user?.identities?.length)
+        void trackEvent({ name: 'sign_up', params: { method: 'email' } });
       return {
         error: error?.message ?? null,
         emailConfirmationRequired: Boolean(data.user && !data.session),

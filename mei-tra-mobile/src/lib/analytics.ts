@@ -68,13 +68,7 @@ const postEvent = async (
   });
 };
 
-/**
- * Sends one event to the backend, which forwards it to GA4. Analytics must never
- * break the app, so every failure is swallowed and the caller does not await it.
- * An event with no session yet (an email sign-up waiting for confirmation) is
- * kept and sent before the next event that has one.
- */
-export async function trackEvent(event: AnalyticsEvent): Promise<void> {
+const sendNow = async (event: AnalyticsEvent): Promise<void> => {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   try {
@@ -98,6 +92,20 @@ export async function trackEvent(event: AnalyticsEvent): Promise<void> {
   } finally {
     clearTimeout(timeout);
   }
+};
+
+let queue: Promise<void> = Promise.resolve();
+
+/**
+ * Sends one event to the backend, which forwards it to GA4. Analytics must never
+ * break the app, so every failure is swallowed and the caller does not await it.
+ * An event with no session yet (an email sign-up waiting for confirmation) is
+ * kept and sent before the next event that has one. Events go one at a time, so
+ * two sends never read the same held events and send them twice.
+ */
+export function trackEvent(event: AnalyticsEvent): Promise<void> {
+  queue = queue.then(() => sendNow(event));
+  return queue;
 }
 
 export function resetAnalyticsClientIdForTests(): void {
