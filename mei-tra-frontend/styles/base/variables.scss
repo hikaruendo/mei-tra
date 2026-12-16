@@ -295,11 +295,11 @@ html[data-theme='light'] {
   // --mt-surface-raised-2, which is what made the two themes look alike);
   // --mt-raw-card-red-dk reaches 5.08:1. The glow carries a higher alpha for
   // the same reason — a faint halo disappears entirely on a pale ground.
-  --mt-update-dot: var(--mt-raw-alert-600);
   --mt-turn-clock-bg: var(--mt-raw-alert-600);
   --mt-turn-clock-dial: var(--mt-raw-pale-100);
   --mt-turn-ring: var(--mt-raw-card-red-dk);
   --mt-turn-ring-glow: rgba(158, 42, 34, 0.34);
+  --mt-update-dot: var(--mt-raw-alert-600);
 
   --mt-btn-primary-bg: linear-gradient(180deg, #a9863b 0%, #8a6c2e 100%);
   --mt-btn-primary-bg-hover: linear-gradient(180deg, #c9a34e 0%, #a9863b 100%);

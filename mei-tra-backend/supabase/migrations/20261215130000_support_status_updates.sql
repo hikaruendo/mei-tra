@@ -16,19 +16,33 @@ create trigger support_status_unseen
  for each row execute function private.support_status_unseen();
 
 -- Same as 20261209035836, plus hasUpdate on rows in the player's own history (not the operator inbox).
+-- A status change does not move a conversation, so in the player's own history the first page lists the
+-- updated ones first and later pages skip them; otherwise an old updated one could sit pages down.
 create or replace function private.support_conversation_page(p_actor uuid,p_all boolean,p_cursor jsonb,p_include_done boolean)
 returns jsonb language sql stable security invoker set search_path='' as $$
- with page as materialized (
-  select c.id,c.updated_at,c.user_id,c.status_unseen from public.support_conversations c
-  where (p_all or c.user_id=p_actor)
+ with first_page as (select p_cursor is null or p_cursor='null'::jsonb as yes),
+ updated as materialized (
+  select c.id,c.updated_at from public.support_conversations c
+  where not p_all and (select yes from first_page) and c.user_id=p_actor and c.status_unseen
    and (p_include_done or c.status <> 'done')
    and exists(select 1 from public.support_messages m where m.conversation_id=c.id and m.expires_at>now())
-   and (p_cursor is null or p_cursor='null'::jsonb or
+  order by c.updated_at desc,c.id desc limit 20
+ ), page as materialized (
+  select c.id,c.updated_at,c.user_id,c.status_unseen from public.support_conversations c
+  where (p_all or c.user_id=p_actor)
+   and (p_all or not c.status_unseen)
+   and (p_include_done or c.status <> 'done')
+   and exists(select 1 from public.support_messages m where m.conversation_id=c.id and m.expires_at>now())
+   and ((select yes from first_page) or
     (c.updated_at,c.id)<((p_cursor->>'updatedAt')::timestamptz,(p_cursor->>'id')::uuid))
   order by c.updated_at desc,c.id desc limit 21
  ), visible as (select * from page order by updated_at desc,id desc limit 20)
  select jsonb_build_object(
-  'conversations',coalesce((select jsonb_agg(private.support_conversation_json(id,false)||jsonb_build_object('owned',user_id=p_actor,'hasUpdate',not p_all and user_id=p_actor and status_unseen) order by updated_at desc,id desc) from visible),'[]'::jsonb),
+  'conversations',coalesce((select jsonb_agg(row order by rank,updated_at desc,id desc) from (
+   select private.support_conversation_json(id,false)||jsonb_build_object('owned',true,'hasUpdate',true) as row,0 as rank,updated_at,id from updated
+   union all
+   select private.support_conversation_json(id,false)||jsonb_build_object('owned',user_id=p_actor,'hasUpdate',false),1,updated_at,id from visible
+  ) rows),'[]'::jsonb),
   'nextCursor',case when (select count(*) from page)>20 then
    (select jsonb_build_object('updatedAt',updated_at,'id',id) from visible order by updated_at,id limit 1) else null end
  )

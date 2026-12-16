@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSupportAccess } from '@/hooks/useSupportAccess';
@@ -18,11 +18,15 @@ function WidgetSession() {
   const [open, setOpen] = useState(false);
   const [started, setStarted] = useState(false);
   const [updates, setUpdates] = useState(0);
+  const latestRequest = useRef(0);
   const refreshUpdates = useCallback(() => {
+    const request = ++latestRequest.current;
     void getAccessToken()
       .then((token) => (token ? supportApi.updates(token) : null))
       .then((result) => {
-        if (result) setUpdates(result.count);
+        // An older count can arrive after a newer one; only the latest counts.
+        if (result && request === latestRequest.current)
+          setUpdates(result.count);
       })
       .catch(() => undefined);
   }, [getAccessToken]);

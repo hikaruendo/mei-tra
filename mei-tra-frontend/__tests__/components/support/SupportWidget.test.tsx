@@ -1,5 +1,11 @@
 import type React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { SupportWidget } from '@/components/support/SupportWidget';
 import { supportApi } from '@/lib/api/support';
 const mockToken = jest.fn().mockResolvedValue('session');
@@ -138,4 +144,23 @@ it('shows a dot until the player opens the updated conversation', async () => {
   expect(
     await screen.findByRole('button', { name: 'launcher' }),
   ).toBeInTheDocument();
+});
+
+it('keeps the newest count when an older count arrives late', async () => {
+  let finishFirst: (value: { count: number }) => void = () => undefined;
+  api.updates
+    .mockReturnValueOnce(
+      new Promise((resolve) => {
+        finishFirst = resolve;
+      }),
+    )
+    .mockResolvedValueOnce({ count: 0 });
+  render(<SupportWidget />);
+  await waitFor(() => expect(api.updates).toHaveBeenCalledTimes(1));
+  fireEvent(document, new Event('visibilitychange'));
+  await waitFor(() => expect(api.updates).toHaveBeenCalledTimes(2));
+  await act(async () => {
+    finishFirst({ count: 1 });
+  });
+  expect(screen.getByRole('button', { name: 'launcher' })).toBeInTheDocument();
 });

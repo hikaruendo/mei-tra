@@ -145,3 +145,31 @@ it('checks for updates again when the app comes back to the front', async () => 
   expect(remove).toHaveBeenCalled();
   listen.mockRestore();
 });
+it('keeps the newest count when an older count arrives late', async () => {
+  const { AppState } = jest.requireActual('react-native');
+  let onChange: ((state: string) => void) | undefined;
+  const listen = jest
+    .spyOn(AppState, 'addEventListener')
+    .mockImplementation((...args: unknown[]) => {
+      onChange = args[1] as (state: string) => void;
+      return { remove: jest.fn() };
+    });
+  let finishFirst: (value: { count: number }) => void = () => undefined;
+  mockUpdates
+    .mockReturnValueOnce(
+      new Promise((resolve) => {
+        finishFirst = resolve;
+      }),
+    )
+    .mockResolvedValueOnce({ count: 0 });
+  await act(async () => {
+    view = TestRenderer.create(<SupportWidget />) as unknown as Renderer;
+  });
+  await act(async () => onChange?.('active'));
+  expect(mockUpdates).toHaveBeenCalledTimes(2);
+  await act(async () => finishFirst({ count: 1 }));
+  expect(view.root.findAllByProps({ testID: 'support-update-dot' })).toHaveLength(
+    0,
+  );
+  listen.mockRestore();
+});
