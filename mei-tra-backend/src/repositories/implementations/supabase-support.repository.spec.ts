@@ -192,4 +192,26 @@ describe('support persistence boundary', () => {
       );
     },
   );
+  it('counts and clears status updates for the verified actor only', async () => {
+    rpc.mockResolvedValueOnce({ data: 3, error: null });
+    await expect(
+      repository.getStatusUpdates({ userId: 'user', operatorId: null }),
+    ).resolves.toEqual({ count: 3 });
+    expect(rpc).toHaveBeenCalledWith('support_status_updates', {
+      p_actor: 'user',
+    });
+    rpc.mockResolvedValueOnce({ data: null, error: null });
+    await repository.markStatusSeen(
+      { userId: 'user', operatorId: null },
+      'conversation',
+    );
+    expect(rpc).toHaveBeenLastCalledWith('support_mark_status_seen', {
+      p_actor: 'user',
+      p_conversation_id: 'conversation',
+    });
+    rpc.mockResolvedValueOnce({ data: null, error: { message: 'boom' } });
+    await expect(
+      repository.getStatusUpdates({ userId: 'user', operatorId: null }),
+    ).rejects.toThrow('Support storage unavailable');
+  });
 });

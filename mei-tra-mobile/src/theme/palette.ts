@@ -70,6 +70,12 @@ export const palette = {
     success: '#6fb98f',
     warning: '#e0c784',
     /**
+     * The operator changed the status of the player's inquiry. The turn
+     * clock's red, so every "look here" cue is one colour; brass would vanish
+     * on the brass support button. Mirrors the web `--mt-update-dot`.
+     */
+    updateDot: raw.alert500,
+    /**
      * Danger used as TEXT on the felt background.
      *
      * Deliberately lighter than `danger`. The web app colours error text with

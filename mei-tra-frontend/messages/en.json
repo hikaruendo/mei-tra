@@ -1315,6 +1315,7 @@
     "settingsSaved": "Settings saved.",
     "loadError": "Could not load. Check your connection and try again.",
     "retry": "Try loading again",
+    "statusUpdated": "We updated the status",
     "launcher": "Contact us",
     "chatSettings": "Settings & data use",
     "readPrivacy": "Read the privacy policy",

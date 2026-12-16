@@ -778,6 +778,7 @@ export type Database = {
           id: string;
           locale: string;
           status: string;
+          status_unseen: boolean;
           updated_at: string;
           user_id: string;
         };
@@ -788,6 +789,7 @@ export type Database = {
           id: string;
           locale: string;
           status?: string;
+          status_unseen?: boolean;
           updated_at?: string;
           user_id: string;
         };
@@ -798,6 +800,7 @@ export type Database = {
           id?: string;
           locale?: string;
           status?: string;
+          status_unseen?: boolean;
           updated_at?: string;
           user_id?: string;
         };
@@ -1149,6 +1152,11 @@ export type Database = {
         };
         Returns: Json;
       };
+      support_mark_status_seen: {
+        Args: { p_actor: string; p_conversation_id: string };
+        Returns: undefined;
+      };
+      support_status_updates: { Args: { p_actor: string }; Returns: number };
       update_user_last_seen: {
         Args: { user_uuid: string };
         Returns: undefined;

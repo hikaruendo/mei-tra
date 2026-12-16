@@ -15,6 +15,7 @@ import type {
   SupportConversationCursor,
   SupportSettings,
   SupportStatus,
+  SupportStatusUpdates,
   SupportSubmission,
 } from '@contracts/support';
 import type { AuthenticatedUser } from '../types/user.types';
@@ -114,11 +115,18 @@ export class SupportService {
     return this.repository.listConversations(this.actor(user), cursor);
   }
 
+  async updates(user: AuthenticatedUser): Promise<SupportStatusUpdates> {
+    if (!this.enabled) return { count: 0 };
+    return this.repository.getStatusUpdates(this.actor(user));
+  }
+
   async get(id: string, user: AuthenticatedUser) {
-    const conversation = await this.repository.getConversation(
-      this.actor(user),
-      id,
-    );
+    const actor = this.actor(user);
+    const conversation = await this.repository.getConversation(actor, id);
+    if (conversation.owned)
+      await this.repository.markStatusSeen(actor, id).catch(() => {
+        this.logger.warn('Failed to clear a support status update');
+      });
     return this.withPublicProfile(conversation);
   }
 

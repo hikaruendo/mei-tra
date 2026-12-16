@@ -62,6 +62,8 @@ describe('support intake and operator isolation', () => {
       getCapabilities: jest.fn(),
       listConversations: jest.fn(),
       getConversation: jest.fn(),
+      getStatusUpdates: jest.fn().mockResolvedValue({ count: 2 }),
+      markStatusSeen: jest.fn().mockResolvedValue(undefined),
       submitMessage: jest.fn().mockResolvedValue(saved),
       getAdministration: jest.fn(),
       listOperatorConversations: jest.fn(),
@@ -123,6 +125,36 @@ describe('support intake and operator isolation', () => {
     expect(identities.findUserById).not.toHaveBeenCalled();
     identities.findUserById.mockResolvedValue(null);
     expect(await service.get('saved', actor)).toEqual(saved);
+  });
+
+  it('clears the update mark only when the owner opens the conversation', async () => {
+    const service = setup();
+    repository.getConversation
+      .mockResolvedValueOnce({ ...saved, owned: true })
+      .mockResolvedValueOnce({ ...saved, owned: false });
+    await service.get('saved', actor);
+    expect(repository.markStatusSeen).toHaveBeenCalledWith(
+      { userId: actor.id, operatorId: actor.id },
+      'saved',
+    );
+    await service.get('saved', actor);
+    expect(repository.markStatusSeen).toHaveBeenCalledTimes(1);
+  });
+
+  it('still returns the conversation if clearing the update mark fails', async () => {
+    repository.getConversation.mockResolvedValue({ ...saved, owned: true });
+    repository.markStatusSeen.mockRejectedValue(new Error('down'));
+    await expect(setup().get('saved', actor)).resolves.toMatchObject({
+      id: saved.id,
+    });
+  });
+
+  it('reports no updates while support is switched off', async () => {
+    expect(await setup().updates(actor)).toEqual({ count: 2 });
+    expect(await setup({ SUPPORT_ENABLED: 'false' }).updates(actor)).toEqual({
+      count: 0,
+    });
+    expect(repository.getStatusUpdates).toHaveBeenCalledTimes(1);
   });
 
   it('returns the saved receipt even when background generation fails', async () => {

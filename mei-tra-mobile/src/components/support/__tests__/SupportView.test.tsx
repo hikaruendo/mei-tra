@@ -126,6 +126,39 @@ it('shows an updated operator status when history is reopened', async () => {
   expect(textOf(row)).toContain(t('support.status.done'));
   expect(textOf(row)).not.toContain(t('support.status.unreviewed'));
 });
+it('marks updated rows and clears the mark once the player opens one', async () => {
+  const updated = {
+    id: 'updated',
+    preview: 'Planned idea',
+    locale: 'en' as const,
+    status: 'planned' as const,
+    createdAt: '2026-12-07',
+    updatedAt: '2026-12-07',
+    owned: true,
+    hasUpdate: true,
+  };
+  api.list.mockResolvedValue({ conversations: [updated], nextCursor: null });
+  api.get.mockResolvedValue({ ...updated, messages: [] });
+  const onUpdateSeen = jest.fn();
+  await act(async () => {
+    view = TestRenderer.create(
+      <SupportView hasUpdates onUpdateSeen={onUpdateSeen} />,
+    ) as unknown as Renderer;
+  });
+  expect(
+    view.root.findAllByProps({ testID: 'support-history-tab-dot' }).length,
+  ).toBeGreaterThan(0);
+  await press(`${t('support.history')}: ${t('support.statusUpdated')}`);
+  expect(
+    view.root.findAllByProps({ testID: 'support-history-dot-updated' }).length,
+  ).toBeGreaterThan(0);
+  const row = view.root.findAllByProps({ testID: 'support-history-updated' })[0];
+  await act(async () => {
+    await (row.props.onPress as () => Promise<void>)();
+  });
+  expect(onUpdateSeen).toHaveBeenCalledTimes(1);
+});
+
 it('does not send before consent or after unchecking it', async () => {
   await act(async () => {
     view = TestRenderer.create(<SupportView />) as unknown as Renderer;

@@ -7,6 +7,7 @@ import type {
   SupportInboxView,
   SupportSettings,
   SupportStatus,
+  SupportStatusUpdates,
 } from '@contracts/support';
 import type {
   ClaimedMessage,
@@ -27,6 +28,9 @@ export interface ISupportRepository {
     actor: SupportActor,
     conversationId: string,
   ): Promise<SupportConversation>;
+  getStatusUpdates(actor: SupportActor): Promise<SupportStatusUpdates>;
+  /** Clears the owner's update mark; does nothing for anyone else. */
+  markStatusSeen(actor: SupportActor, conversationId: string): Promise<void>;
   submitMessage(
     actor: SupportActor,
     input: SupportStoredSubmission,

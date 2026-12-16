@@ -338,6 +338,28 @@
   border-top: 1px solid var(--mt-border-hairline);
   margin: 28px 0;
 }
+.updateDot {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--mt-update-dot);
+}
+.launcher > .updateDot {
+  box-shadow: 0 0 0 2px var(--mt-surface-raised);
+  position: absolute;
+  top: 2px;
+  right: 6px;
+}
+.chatNavigation > button > .updateDot {
+  margin-left: 6px;
+  vertical-align: middle;
+}
+.rowTitle > .updateDot {
+  margin-right: 8px;
+  vertical-align: middle;
+}
 .launcher {
   position: fixed;
   right: max(20px, env(safe-area-inset-right));

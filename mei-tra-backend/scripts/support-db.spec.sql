@@ -210,3 +210,77 @@ begin
  assert not has_function_privilege('authenticated','private.support_conversation_page(uuid,boolean,jsonb,boolean)','execute'),'一般クライアントに検索関数を公開した';
 end $$;
 rollback;
+begin;
+insert into auth.users(id,email,is_anonymous) values
+ ('82000001-0000-4000-8000-000000000001','status-operator@example.invalid',false),
+ ('82000002-0000-4000-8000-000000000002','status-player@example.invalid',false);
+set local role service_role;
+select public.support_command('settings','82000001-0000-4000-8000-000000000001','82000001-0000-4000-8000-000000000001','{"paused":false,"provider":"api","rollout":"all","pilotIds":[]}');
+do $$
+declare
+ op uuid:='82000001-0000-4000-8000-000000000001';
+ player uuid:='82000002-0000-4000-8000-000000000002';
+ cid uuid:='92000001-0000-4000-8000-000000000001';
+ row jsonb;
+begin
+ perform public.support_command('submit',player,op,jsonb_build_object('conversationId',cid,'requestId',gen_random_uuid(),'body','要望','locale','ja','context',jsonb_build_object('screen','rooms'),'aiConsentVersion',1));
+ assert public.support_status_updates(player)=0,'新しい問い合わせが更新ありになる';
+ perform public.support_command('status',op,op,jsonb_build_object('conversationId',cid,'status','planned'));
+ assert public.support_status_updates(player)=1,'対応予定にしても更新が数えられない';
+ row:=public.support_command('list',player,op,'{}')->'conversations'->0;
+ assert (row->>'hasUpdate')::boolean,'本人の履歴に更新の印がない';
+ row:=public.support_command('admin_list',op,op,'{}')->'conversations'->0;
+ assert not (row->>'hasUpdate')::boolean,'運営の一覧に本人向けの印が出る';
+ perform public.support_command('submit',op,op,jsonb_build_object('conversationId','92000002-0000-4000-8000-000000000002','requestId',gen_random_uuid(),'body','運営の試し','locale','ja','context',jsonb_build_object('screen','rooms'),'aiConsentVersion',1));
+ perform public.support_command('status',op,op,'{"conversationId":"92000002-0000-4000-8000-000000000002","status":"planned"}');
+ assert not exists(select 1 from jsonb_array_elements(public.support_command('admin_list',op,op,'{}')->'conversations') x where (x->>'hasUpdate')::boolean),'運営の受信箱に自分の会話の印が出る';
+ assert (public.support_command('list',op,op,'{}')->'conversations'->0->>'hasUpdate')::boolean,'運営本人の履歴に印が出ない';
+ perform public.support_mark_status_seen(op,cid);
+ assert public.support_status_updates(player)=1,'運営が開いただけで本人の印が消える';
+ perform public.support_mark_status_seen(player,cid);
+ assert public.support_status_updates(player)=0,'本人が開いても印が消えない';
+ perform public.support_command('status',op,op,jsonb_build_object('conversationId',cid,'status','planned'));
+ assert public.support_status_updates(player)=0,'同じ状態の再保存で印が戻る';
+ perform public.support_command('status',op,op,jsonb_build_object('conversationId',cid,'status','done'));
+ assert public.support_status_updates(player)=1,'対応済みにしても更新が数えられない';
+ perform public.support_command('submit',player,op,jsonb_build_object('conversationId',cid,'requestId',gen_random_uuid(),'body','追加','locale','ja','context',jsonb_build_object('screen','rooms'),'aiConsentVersion',1));
+ assert public.support_status_updates(player)=0,'本人の追加投稿で未確認に戻っても印が残る';
+ update public.support_messages set expires_at=now()-interval '1 second' where conversation_id=cid;
+ update public.support_conversations set status='done' where id=cid;
+ assert public.support_status_updates(player)=0,'期限切れで見えない会話が数えられる';
+ assert not has_function_privilege('anon','public.support_status_updates(uuid)','execute'),'匿名クライアントに件数関数を公開した';
+ assert not has_function_privilege('authenticated','public.support_status_updates(uuid)','execute'),'一般クライアントに件数関数を公開した';
+ assert not has_function_privilege('authenticated','public.support_mark_status_seen(uuid,uuid)','execute'),'一般クライアントに既読関数を公開した';
+end $$;
+rollback;
+begin;
+insert into auth.users(id,email,is_anonymous) values
+ ('83000001-0000-4000-8000-000000000001','page-operator@example.invalid',false),
+ ('83000002-0000-4000-8000-000000000002','page-player@example.invalid',false);
+set local role service_role;
+do $$
+declare
+ op uuid:='83000001-0000-4000-8000-000000000001';
+ player uuid:='83000002-0000-4000-8000-000000000002';
+ oldest uuid;
+ first_page jsonb;
+ second_page jsonb;
+begin
+ insert into public.support_conversations(id,user_id,locale,updated_at)
+  select ('93000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,player,'ja',now()-n*interval '1 minute' from generate_series(1,25) n;
+ insert into public.support_messages(id,conversation_id,body,state)
+  select gen_random_uuid(),id,'古い問い合わせ','answered' from public.support_conversations where user_id=player;
+ oldest:='93000000-0000-4000-8000-000000000025';
+ perform public.support_command('status',op,op,jsonb_build_object('conversationId',oldest,'status','done'));
+ first_page:=public.support_command('list',player,op,'{}');
+ assert first_page->'conversations'->0->>'id'=oldest::text,'更新のあった古い会話が1ページ目の先頭に来ない';
+ assert (first_page->'conversations'->0->>'hasUpdate')::boolean,'先頭の会話に更新の印がない';
+ assert jsonb_array_length(first_page->'conversations')=21,'更新のあった会話と通常の20件が1ページ目にそろわない';
+ second_page:=public.support_command('list',player,op,jsonb_build_object('cursor',first_page->'nextCursor'));
+ assert not exists(select 1 from jsonb_array_elements(second_page->'conversations') x where x->>'id'=oldest::text),'更新のあった会話が2ページ目にも出る';
+ assert jsonb_array_length(second_page->'conversations')=4,'2ページ目の件数が合わない';
+ assert (public.support_command('admin_list',op,op,'{}')->'conversations'->0->>'id')<>oldest::text,'運営の受信箱の並びが変わった';
+ perform public.support_mark_status_seen(player,oldest);
+ assert public.support_command('list',player,op,'{}')->'conversations'->0->>'id'<>oldest::text,'開いたあとも先頭に残る';
+end $$;
+rollback;
