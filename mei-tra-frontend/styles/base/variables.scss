@@ -212,6 +212,9 @@ $z-index-tooltip: 50;
   --mt-turn-clock-dial: var(--mt-raw-pale-100);
   --mt-turn-ring: var(--mt-raw-card-red-md);
   --mt-turn-ring-glow: rgba(232, 139, 128, 0.3);
+  // The operator changed the status of an inquiry. Same red as the turn clock,
+  // so every "look here" cue is one colour. Mirrored in palette.ts (status.updateDot).
+  --mt-update-dot: var(--mt-raw-alert-500);
 
   --mt-btn-primary-bg: linear-gradient(180deg, #c9a34e 0%, #a9863b 100%);
   --mt-btn-primary-bg-hover: linear-gradient(180deg, #e0c784 0%, #c9a34e 100%);
@@ -292,6 +295,7 @@ html[data-theme='light'] {
   // --mt-surface-raised-2, which is what made the two themes look alike);
   // --mt-raw-card-red-dk reaches 5.08:1. The glow carries a higher alpha for
   // the same reason — a faint halo disappears entirely on a pale ground.
+  --mt-update-dot: var(--mt-raw-alert-600);
   --mt-turn-clock-bg: var(--mt-raw-alert-600);
   --mt-turn-clock-dial: var(--mt-raw-pale-100);
   --mt-turn-ring: var(--mt-raw-card-red-dk);

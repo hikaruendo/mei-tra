@@ -122,7 +122,7 @@ const styles = StyleSheet.create({
     width: 12,
     height: 12,
     borderRadius: 6,
-    backgroundColor: colors.notice,
+    backgroundColor: colors.updateDot,
     borderWidth: 2,
     borderColor: colors.background,
   },

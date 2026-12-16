@@ -634,7 +634,7 @@ const styles = StyleSheet.create({
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: colors.notice,
+    backgroundColor: colors.updateDot,
   },
   text: { color: colors.text, fontSize: 16, lineHeight: 25, flexShrink: 1 },
   hint: { color: colors.textMuted, fontSize: 13, lineHeight: 21 },
@@ -719,7 +719,7 @@ const styles = StyleSheet.create({
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: colors.notice,
+    backgroundColor: colors.updateDot,
   },
   rowTitle: {
     flexShrink: 1,
