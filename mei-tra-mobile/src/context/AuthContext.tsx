@@ -43,6 +43,7 @@ import {
 } from '@/lib/session-cleanup';
 import { clearLocalAuthSession, supabase } from '@/lib/supabase';
 import { signInWithAppleIdToken } from '@/lib/apple-sign-in';
+import { trackEvent } from '@/lib/analytics';
 import {
   normalizeGuestName,
   randomGuestNumber,
@@ -235,6 +236,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       password,
     });
 
+    if (!error) void trackEvent({ name: 'login', params: { method: 'email' } });
     return { error: error?.message ?? null };
   }, []);
 
@@ -251,6 +253,9 @@ export function AuthProvider({ children }: PropsWithChildren) {
         },
       });
 
+      // Supabase answers an already-registered address with a user that has no identities and no error.
+      if (!error && data.user?.identities?.length)
+        void trackEvent({ name: 'sign_up', params: { method: 'email' } });
       return {
         error: error?.message ?? null,
         emailConfirmationRequired: Boolean(data.user && !data.session),
@@ -286,12 +291,14 @@ export function AuthProvider({ children }: PropsWithChildren) {
     }
 
     const callback = await completeOAuthCallback(result.url, supabase.auth);
+    if (!callback.error) void trackEvent({ name: 'login', params: { method: 'google' } });
     return { error: callback.error };
   }, []);
 
   const signInWithApple = useCallback(async () => {
     const result = await signInWithAppleIdToken();
     if (!result.error && !result.cancelled) {
+      void trackEvent({ name: 'login', params: { method: 'apple' } });
       try {
         const { data } = await supabase.auth.getUser();
         if (data.user) await loadProfile(data.user);
@@ -319,6 +326,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       },
     });
 
+    if (!error) void trackEvent({ name: 'login', params: { method: 'guest' } });
     return { error: error?.message ?? null };
   }, []);
 
@@ -339,6 +347,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
           ? t('auth.emailAlreadyRegistered')
           : (error?.message ?? null);
 
+      if (!error) void trackEvent({ name: 'sign_up', params: { method: 'upgrade' } });
       // Supabase parks the address in new_email until the link is clicked; when
       // confirmations are disabled the address applies immediately instead.
       return {
