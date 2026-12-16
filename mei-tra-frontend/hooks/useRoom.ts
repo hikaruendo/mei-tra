@@ -25,6 +25,7 @@ import { ConnectionUser, Team } from '../types/game.types';
 import { clearPlayerProfileCache } from '../lib/utils/profileUtils';
 import { resolveSelfSeatId } from '../lib/utils/playerIdentity';
 import { asSeatId } from '@contracts/ids';
+import { trackEvent } from '../lib/analytics';
 
 interface UseRoomOptions {
   users?: ConnectionUser[];
@@ -454,6 +455,10 @@ export const useRoom = (options: UseRoomOptions = {}) => {
               sessionStorage.setItem('roomId', nextRoom.id);
             }
             setCurrentRoom(nextRoom);
+            trackEvent({
+              name: 'room_create',
+              params: { game_mode: gameMode, com_strength: comStrength },
+            });
             resolve(true);
             return;
           }
@@ -502,6 +507,7 @@ export const useRoom = (options: UseRoomOptions = {}) => {
           sessionStorage.setItem('roomId', nextRoom.id);
         }
         setCurrentRoom(nextRoom);
+        trackEvent({ name: 'room_join' });
       }
       },
     );

@@ -4,6 +4,10 @@
   "private": true,
   "sideEffects": false,
   "exports": {
+    "./analytics": {
+      "types": "./analytics.ts",
+      "default": "./analytics.ts"
+    },
     "./ids": {
       "types": "./ids.ts",
       "default": "./ids.ts"

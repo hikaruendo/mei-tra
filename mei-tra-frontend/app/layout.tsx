@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Script from "next/script";
 import "./globals.scss";
 import { NORMALIZED_FONT_SIZE_PRESETS } from "@/lib/preferences";
+import { INTERNAL_TRAFFIC_KEY } from "@/lib/analytics";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { SocialSocketProvider } from "@/contexts/SocialSocketContext";
 
@@ -58,6 +59,11 @@ export default function RootLayout({
                 window.dataLayer = window.dataLayer || [];
                 function gtag(){dataLayer.push(arguments);}
                 gtag('js', new Date());
+                try {
+                  if (localStorage.getItem('${INTERNAL_TRAFFIC_KEY}') === '1') {
+                    gtag('set', { traffic_type: 'internal' });
+                  }
+                } catch (e) {}
                 gtag('config', '${gaId}');
               `}
             </Script>
