@@ -990,7 +990,6 @@ export const useGame = () => {
       }: GameStartedPayload) => {
         matchIdentityRef.current = { roomId, matchId };
         pendingNegriCardRef.current = null;
-        trackEvent({ name: 'game_start', params: { spectator: isSpectator } });
         startDealAnimation('game-started', playerContracts);
         gameEventStateRef.current = createGameEventStateFromStartedGame({
           roomId,
@@ -1014,6 +1013,7 @@ export const useGame = () => {
           nextPlayers,
           currentSeatId,
         );
+        trackEvent({ name: 'game_start', params: { spectator: !selfSeatId } });
         if (selfSeatId) {
           setCurrentSeatId(selfSeatId);
         } else if (currentSeatId) {
