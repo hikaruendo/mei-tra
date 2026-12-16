@@ -26,12 +26,17 @@ import { buildSupportInput, validReferences } from '../domain/support-prompt';
 import { safeSupportContent } from '../domain/support-content';
 import type { GenerationResult, SupportActor } from '../types/support.types';
 
+// Guests can open new chats from fresh anonymous accounts, so cap the operator emails per backend process.
+const NOTIFY_LIMIT = 20;
+const NOTIFY_WINDOW_MS = 60 * 60 * 1000;
+
 @Injectable()
 export class SupportService {
   private readonly logger = new Logger(SupportService.name);
   private warningAt = 0;
   private processing = false;
   private maintaining = false;
+  private readonly notifiedAt = new Map<string, number>();
 
   constructor(
     @Inject('ISupportRepository')
@@ -134,6 +139,15 @@ export class SupportService {
 
   private notifyStarted(conversationId: string) {
     if (!this.notifier.configured) return;
+    const now = Date.now();
+    for (const [id, at] of this.notifiedAt)
+      if (now - at >= NOTIFY_WINDOW_MS) this.notifiedAt.delete(id);
+    if (this.notifiedAt.has(conversationId)) return;
+    if (this.notifiedAt.size >= NOTIFY_LIMIT) {
+      this.logger.warn('support_notification_suppressed');
+      return;
+    }
+    this.notifiedAt.set(conversationId, now);
     void this.notifier
       .conversationStarted(conversationId)
       .catch(() => this.logger.warn('support_notification_failed'));

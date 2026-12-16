@@ -356,5 +356,56 @@ describe('support intake and operator isolation', () => {
       expect(warn).toHaveBeenCalledWith('support_notification_failed');
       warn.mockRestore();
     });
+
+    it('emails a resent first message only once', async () => {
+      const service = setup();
+      repository.submitMessage.mockResolvedValue({
+        ...saved,
+        id: 'c',
+        messages: [message('r')],
+      });
+      const input = {
+        requestId: 'r',
+        body: 'b',
+        locale: 'ja' as const,
+        context: { screen: 'rooms' },
+      };
+      await service.submit('c', input, player);
+      await service.submit('c', input, player);
+      expect(notifier.conversationStarted).toHaveBeenCalledTimes(1);
+    });
+
+    it('sends at most 20 emails an hour, then logs and resumes', async () => {
+      const warn = jest
+        .spyOn(Logger.prototype, 'warn')
+        .mockImplementation(() => undefined);
+      const now = jest.spyOn(Date, 'now').mockReturnValue(1_000_000);
+      const service = setup();
+      const start = async (id: string) => {
+        repository.submitMessage.mockResolvedValueOnce({
+          ...saved,
+          id,
+          messages: [message('r')],
+        });
+        await service.submit(
+          id,
+          {
+            requestId: 'r',
+            body: 'b',
+            locale: 'ja',
+            context: { screen: 'rooms' },
+          },
+          player,
+        );
+      };
+      for (let i = 0; i < 21; i += 1) await start(`c${i}`);
+      expect(notifier.conversationStarted).toHaveBeenCalledTimes(20);
+      expect(warn).toHaveBeenCalledWith('support_notification_suppressed');
+      now.mockReturnValue(1_000_000 + 60 * 60 * 1000);
+      await start('later');
+      expect(notifier.conversationStarted).toHaveBeenLastCalledWith('later');
+      now.mockRestore();
+      warn.mockRestore();
+    });
   });
 });
