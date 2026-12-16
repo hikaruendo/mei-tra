@@ -67,10 +67,3 @@ export interface ClaimedMessage {
     context: Record<string, string>;
   }[];
 }
-
-export interface SupportNotification {
-  conversationId: string;
-  seq: number;
-  previousSeq: number | null;
-  newMessages: number;
-}

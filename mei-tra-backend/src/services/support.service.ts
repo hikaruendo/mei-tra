@@ -21,6 +21,7 @@ import type { AuthenticatedUser } from '../types/user.types';
 import type { IIdentityProvider } from '../identity/interfaces/identity-provider.interface';
 import type { ISupportRepository } from '../repositories/interfaces/support.repository.interface';
 import type { ISupportModel } from './interfaces/support-model.interface';
+import type { ISupportNotifier } from './interfaces/support-notifier.interface';
 import { buildSupportInput, validReferences } from '../domain/support-prompt';
 import { safeSupportContent } from '../domain/support-content';
 import type { GenerationResult, SupportActor } from '../types/support.types';
@@ -42,6 +43,8 @@ export class SupportService {
     private readonly local: ISupportModel,
     @Inject('IIdentityProvider')
     private readonly identities: IIdentityProvider,
+    @Inject('ISupportNotifier')
+    private readonly notifier: ISupportNotifier,
   ) {}
 
   private get enabled() {
@@ -124,7 +127,16 @@ export class SupportService {
       allowPublic: this.publicReady,
     });
     void this.process().catch(() => undefined);
+    if (result.messages?.length === 1 && user.id !== this.operator)
+      this.notifyStarted(result.id);
     return result;
+  }
+
+  private notifyStarted(conversationId: string) {
+    if (!this.notifier.configured) return;
+    void this.notifier
+      .conversationStarted(conversationId)
+      .catch(() => this.logger.warn('support_notification_failed'));
   }
 
   admin(user: AuthenticatedUser) {
