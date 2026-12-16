@@ -610,10 +610,11 @@ frontend はトップページ一枚に見えても、画面ごとに責務が�
 
 未ログイン時の入口であり、marketing page と auth entry が同居しています。
 
-- login / signup CTA
-- locale 対応 screenshot
-- FAQ JSON-LD
-- 外部 product URL への導線
+- ゲスト参加、ログイン、新規登録への導線
+- 手札を一枚選び、次の先手がどう変わるかを試せる例。選択はコンポーネント内だけで保持し、対局には接続しません。
+- 言語別の対局画面（`public/landing/table-*.png`）。SNS の共有画像には `app/[locale]/layout.tsx` で `public/landing/og-*.png`（1200 × 630）を指定します。
+- FAQ と同じ翻訳データを使った JSON-LD
+- ルール解説とアプリストアへのリンク
 
 ### 17.2 RoomList
 
