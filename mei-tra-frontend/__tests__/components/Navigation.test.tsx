@@ -9,6 +9,7 @@ jest.mock('@/hooks/useSupportAccess', () => ({
 const replaceMock = jest.fn();
 const setThemePreferenceMock = jest.fn();
 const setFontSizePreferenceMock = jest.fn();
+let mockLocale = 'ja';
 
 jest.mock('next/image', () => ({
   __esModule: true,
@@ -55,11 +56,11 @@ jest.mock('@/i18n/routing', () => ({
 }));
 
 jest.mock('next-intl', () => ({
-  useLocale: () => 'ja',
+  useLocale: () => mockLocale,
   useTranslations: () => {
     const labels: Record<string, string> = {
       rooms: 'ルーム一覧',
-      appName: '明トラ Online',
+      appName: mockLocale === 'ja' ? '明トラ Online' : 'Meitra Online',
       tutorial: 'ドキュメント',
       discord: 'Discord',
       x: 'X',
@@ -105,12 +106,22 @@ jest.mock('@/components/profile/UserProfile', () => ({
 describe('Navigation', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockLocale = 'ja';
   });
 
-  it('モバイルと同じロゴ表記を表示する', () => {
+  it('日本語の手書きロゴをホームリンクの名前として一度だけ読み上げる', () => {
     render(<Navigation />);
-    expect(screen.getByText('明トラ Online')).toBeInTheDocument();
-    expect(screen.getByAltText('明トラ Online')).toBeInTheDocument();
+    const home = screen.getByRole('link', { name: '明トラ Online' });
+    expect(within(home).getByRole('img', { name: '明トラ Online' })).toBeInTheDocument();
+    expect(home).toHaveAttribute('href', '/');
+  });
+
+  it('英語では札と英語のアプリ名を表示する', () => {
+    mockLocale = 'en';
+    render(<Navigation />);
+    const home = screen.getByRole('link', { name: 'Meitra Online' });
+    expect(home).toHaveTextContent('Meitra Online');
+    expect(within(home).getByAltText('')).toHaveAttribute('src', '/brand/meitra-card.png');
   });
 
   it('opens the font size menu and updates the selected preset', () => {
@@ -174,7 +185,7 @@ describe('Navigation', () => {
       expect(link).toHaveAttribute('aria-disabled', 'true');
       expect(link).not.toHaveAttribute('href');
     }
-    expect(screen.getByText('明トラ Online').closest('a')).toBeNull();
+    expect(screen.getByRole('img', { name: '明トラ Online' }).closest('a')).toBeNull();
     expect(screen.getByTestId('user-profile-compact')).toHaveAttribute('data-game-in-progress', 'true');
     expect(screen.getByTestId('user-profile-default')).toHaveAttribute('data-game-in-progress', 'true');
 

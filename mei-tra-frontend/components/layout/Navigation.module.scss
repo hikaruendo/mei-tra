@@ -29,6 +29,10 @@ $desktop-breakpoint: 960px;
   .gameNavigation .brandName {
     font-size: typography.scale(1.1rem);
   }
+
+  .gameNavigation .wordmark {
+    width: 168px;
+  }
 }
 
 .container {
@@ -78,8 +82,18 @@ $desktop-breakpoint: 960px;
   }
 }
 
+.wordmark {
+  width: 212px;
+  max-width: 100%;
+  aspect-ratio: 540 / 122;
+  background: url('/brand/meitra-header-dark.png') left center / contain no-repeat;
+
+  :global(html[data-theme='light']) & {
+    background-image: url('/brand/meitra-header-light.png');
+  }
+}
+
 .brandLogo {
-  border-radius: 8px;
   height: 48px;
   width: 48px;
   object-fit: contain;

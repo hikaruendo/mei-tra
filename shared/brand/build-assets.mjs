@@ -11,15 +11,24 @@ const sourcePath = 'shared/game-client/assets/densho/A_S.jpg';
 const manifestPath = resolve(root, 'shared/brand/manifest.json');
 const hash = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const source = await readFile(resolve(root, sourcePath));
+const meitraInk = await readFile(new URL('./meitra-ink.png', import.meta.url));
+const onlineInk = await readFile(new URL('./online-ink.png', import.meta.url));
+const lettering = hash(Buffer.concat([meitraInk, onlineInk]));
 const recipe = await readFile(fileURLToPath(import.meta.url));
 const crop = { left: 348, top: 524, width: 456, height: 534 };
+const header = { width: 1080, height: 244, transparent: true };
+const card = { width: 240, height: header.height, transparent: true };
 const outputs = [
-  { path: 'shared/brand/meitra-spade.png', width: crop.width, height: crop.height, transparent: true },
+  { path: 'shared/brand/meitra-spade.png', width: crop.width, height: crop.height, transparent: true, asset: 'master' },
   { path: 'mei-tra-mobile/assets/images/meitra-icon.png', width: 1024, height: 1024, ink: 800, transparent: false },
   // The whole drawing fits within the central 66/108 safe circle, including wing tips.
   { path: 'mei-tra-mobile/assets/images/meitra-adaptive-foreground.png', width: 1024, height: 1024, ink: 600, transparent: true },
   { path: 'mei-tra-mobile/assets/images/meitra-splash.png', width: 1024, height: 1024, ink: 800, transparent: true },
-  { path: 'mei-tra-mobile/assets/images/meitra-brand.png', width: 192, height: 192, ink: 158, transparent: false },
+  { path: 'mei-tra-mobile/assets/images/meitra-brand.png', ...card, asset: 'card' },
+  { path: 'mei-tra-frontend/public/brand/meitra-card.png', ...card, asset: 'card' },
+  { path: 'mei-tra-mobile/assets/images/meitra-header-dark.png', ...header, asset: 'dark' },
+  { path: 'mei-tra-frontend/public/brand/meitra-header-dark.png', ...header, asset: 'dark' },
+  { path: 'mei-tra-frontend/public/brand/meitra-header-light.png', ...header, asset: 'light' },
   { path: 'mei-tra-frontend/public/brand/meitra-spade.png', width: 192, height: 192, ink: 158, transparent: false },
   { path: 'mei-tra-frontend/app/icon.png', width: 512, height: 512, ink: 400, transparent: false },
   { path: 'mei-tra-frontend/app/apple-icon.png', width: 180, height: 180, ink: 140, transparent: false },
@@ -29,7 +38,7 @@ const icoPath = 'mei-tra-frontend/app/favicon.ico';
 if (process.argv.includes('--check')) {
   // Hash committed renders rather than relying on platform-specific PNG encoders.
   const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
-  if (manifest.source !== hash(source) || manifest.recipe !== hash(recipe)) {
+  if (manifest.source !== hash(source) || manifest.lettering !== lettering || manifest.recipe !== hash(recipe)) {
     throw new Error('Brand source/recipe changed; run npm run assets:brand.');
   }
   const expected = [...outputs.map(({ path }) => path), icoPath].sort();
@@ -77,14 +86,41 @@ if (process.argv.includes('--check')) {
     if (!transparent) result = result.removeAlpha();
     return result.png().toBuffer();
   };
-  const manifest = { source: hash(source), recipe: hash(recipe), outputs: {} };
+  const frame = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${card.width}" height="${card.height}" viewBox="0 0 120 122">
+    <rect x="16" y="4" width="88" height="114" rx="8" fill="#fff"/>
+    <rect x="20" y="8" width="80" height="106" rx="5" fill="none" stroke="#bb903d" stroke-width="2"/>
+    <path fill="#bb903d" d="M26 22L30 15L34 22L30 29ZM86 100L90 93L94 100L90 107Z"/>
+  </svg>`);
+  const spade = await sharp(master).resize({ width: 144, height: 168, fit: 'inside' }).png().toBuffer();
+  const framedCard = await sharp(frame).composite([{ input: spade }]).png().toBuffer();
+  // 墨の濃淡をアルファ値として使い、配色だけをテーマごとに切り替える。
+  const ink = async (mask, background) => {
+    const { width, height } = await sharp(mask).metadata();
+    return sharp({ create: { width, height, channels: 3, background } })
+      .joinChannel(mask).png().toBuffer();
+  };
+  const wordmark = async (main, accent) =>
+    sharp({ create: { width: header.width, height: header.height, channels: 4, background: 'transparent' } })
+      .composite([
+        { input: framedCard, left: 0, top: 0 },
+        { input: await ink(meitraInk, main), left: 248, top: 34 },
+        { input: await ink(onlineInk, accent), left: 762, top: 70 },
+      ]).png().toBuffer();
+  const assets = {
+    master,
+    card: framedCard,
+    dark: await wordmark('#f7f1de', '#dfc58b'),
+    light: await wordmark('#172c21', '#73572f'),
+  };
+  const manifest = { source: hash(source), lettering, recipe: hash(recipe), outputs: {} };
   const save = async (path, bytes) => {
     await mkdir(dirname(resolve(root, path)), { recursive: true });
     await writeFile(resolve(root, path), bytes);
     manifest.outputs[path] = hash(bytes);
   };
   for (const spec of outputs) {
-    await save(spec.path, spec.ink ? await square(spec.width, spec.ink, spec.transparent) : master);
+    const bytes = spec.ink ? await square(spec.width, spec.ink, spec.transparent) : assets[spec.asset];
+    await save(spec.path, bytes);
   }
   // ICO directory with lossless PNG entries, for 16/32/48 px browser tabs.
   const sizes = [16, 32, 48];

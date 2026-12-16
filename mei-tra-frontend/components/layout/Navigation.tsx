@@ -205,17 +205,26 @@ export function Navigation({ gameStarted = false, inRoom = false }: NavigationPr
       <div className={styles.container}>
         <div className={styles.content}>
           <div className={styles.brand}>
-            {renderGameSafeLink('/', styles.brandLink, <>
-              <Image
-                src="/brand/meitra-spade.png"
-                alt={tBrand('appName')}
-                width={48}
-                height={48}
-                className={styles.brandLogo}
-                priority
-              />
-              <span className={styles.brandName}>{tBrand('appName')}</span>
-            </>, closeMobileMenu)}
+            {renderGameSafeLink(
+              '/',
+              styles.brandLink,
+              currentLocale === 'ja' ? (
+                <span className={styles.wordmark} role="img" aria-label={tBrand('appName')} />
+              ) : (
+                <>
+                  <Image
+                    src="/brand/meitra-card.png"
+                    alt=""
+                    width={48}
+                    height={49}
+                    className={styles.brandLogo}
+                    priority
+                  />
+                  <span className={styles.brandName}>{tBrand('appName')}</span>
+                </>
+              ),
+              closeMobileMenu,
+            )}
           </div>
 
           <div className={styles.desktopMenu}>
