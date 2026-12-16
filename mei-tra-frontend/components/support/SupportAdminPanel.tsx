@@ -12,6 +12,7 @@ import type {
 import { useAuth } from '@/contexts/AuthContext';
 import { Link } from '@/i18n/routing';
 import { supportApi } from '@/lib/api/support';
+import { markInternalTraffic } from '@/lib/analytics';
 import { SupportConversationList } from './SupportConversationList';
 import { SupportMessages } from './SupportMessages';
 import styles from './SupportPanel.module.scss';
@@ -38,6 +39,7 @@ function AdminSession() {
     void token()
       .then((v) => supportApi.capabilities(v))
       .then((c) => {
+        if (c.operator) markInternalTraffic();
         if (active) setAllowed(c.operator);
       })
       .catch(() => {

@@ -48,6 +48,7 @@ import type {
 import type { GatewayAck } from '@contracts/socket';
 import { useSocket } from './useSocket';
 import { useAuth } from './useAuth';
+import { trackEvent } from '../lib/analytics';
 import {
   BlowAction,
   BlowDeclaration,
@@ -989,6 +990,7 @@ export const useGame = () => {
       }: GameStartedPayload) => {
         matchIdentityRef.current = { roomId, matchId };
         pendingNegriCardRef.current = null;
+        trackEvent({ name: 'game_start', params: { spectator: isSpectator } });
         startDealAnimation('game-started', playerContracts);
         gameEventStateRef.current = createGameEventStateFromStartedGame({
           roomId,
@@ -1141,6 +1143,10 @@ export const useGame = () => {
           token: gameResultTokenRef.current,
         });
         setGameResult(result);
+        trackEvent({
+          name: 'game_finish',
+          params: { result: result?.viewerRole ?? 'unknown' },
+        });
         if (result) {
           playSoundEffect(soundEffectForGameResultRole(result.viewerRole));
         }

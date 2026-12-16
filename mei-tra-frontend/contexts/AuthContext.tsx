@@ -8,6 +8,7 @@ import { normalizeCardDesign } from '@meitra/game-client/card-art';
 import { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
 import { User, Session, AuthError } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
+import { trackEvent } from '@/lib/analytics';
 import { disconnectSocket } from '@/app/socket';
 import { AuthUser, FontSizePreset, SignUpData, SignInData, GuestSignInData, UpgradeAccountData, UserProfile, UserPreferences } from '@/types/user.types';
 import {
@@ -364,6 +365,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         },
       });
 
+      if (!error) trackEvent({ name: 'sign_up', params: { method: 'email' } });
       return { user: authData.user, error };
     } catch (error) {
       return { user: null, error: error as AuthError };
@@ -377,6 +379,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         password: data.password,
       });
 
+      if (!error) trackEvent({ name: 'login', params: { method: 'email' } });
       return { user: authData.user, error };
     } catch (error) {
       return { user: null, error: error as AuthError };
@@ -396,6 +399,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         },
       });
 
+      if (!error) trackEvent({ name: 'login', params: { method: 'guest' } });
       return { user: authData.user, error };
     } catch (error) {
       return { user: null, error: error as AuthError };
