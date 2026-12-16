@@ -3,7 +3,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 
-// 検査用コマンドだけを除外し、install・prebuildなどのビルド用フックは比較する。
+// 検査用コマンドと Jest の設定だけを除外し、install・prebuildなどのビルド用フックは比較する。
 const verificationScripts = new Set(['lint', 'lint:ci', 'typecheck', 'test', 'check:architecture']);
 export function requiresNativeBuild(path, readManifest) {
   if (path === 'package.json' || path === 'mei-tra-mobile/package.json') {
@@ -11,7 +11,8 @@ export function requiresNativeBuild(path, readManifest) {
       const [before, after] = readManifest(path).map(value => {
         const parsed = JSON.parse(value);
         if (!parsed || Array.isArray(parsed) || typeof parsed !== 'object') throw new Error('invalid_manifest');
-        const { scripts = {}, ...runtime } = parsed;
+        // Jest の設定はテストのときだけ読まれ、アプリのバンドルにもネイティブにも入らない。
+        const { scripts = {}, jest: _jest, ...runtime } = parsed;
         if (!scripts || Array.isArray(scripts) || typeof scripts !== 'object') throw new Error('invalid_scripts');
         return { ...runtime, scripts: Object.fromEntries(Object.entries(scripts).filter(([name]) => !verificationScripts.has(name))) };
       });

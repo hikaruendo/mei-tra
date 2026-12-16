@@ -8,6 +8,11 @@ test('検査コマンドだけの差分をOTA可能として扱う', () => {
     assert.equal(requiresNativeBuild(path, read({ ...manifest, scripts: { lint: 'eslint' } }, { ...manifest, scripts: { lint: 'sync && eslint' } })), false);
   }
 });
+test('Jest の設定だけの差分をOTA可能として扱う', () => {
+  const before = { ...manifest, jest: { setupFilesAfterEnv: ['a.js'] } };
+  const after = { ...manifest, jest: { setupFilesAfterEnv: ['a.js', 'b.js'] } };
+  assert.equal(requiresNativeBuild('mei-tra-mobile/package.json', read(before, after)), false);
+});
 test('依存関係・バージョン・その他の設定変更を拒否する', () => {
   for (const after of [{ ...manifest, dependencies: { expo: '~55.0.0' } }, { ...manifest, version: '0.1.3' }, { ...manifest, main: 'other' }]) {
     assert.equal(requiresNativeBuild('mei-tra-mobile/package.json', read(manifest, after)), true);
