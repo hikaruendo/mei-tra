@@ -93,6 +93,7 @@ import { serverErrorTranslation } from '@meitra/game-client/server-errors';
 import { PENDING_HAND_CARD_TIMEOUT_MS } from '@meitra/game-client/pending-hand-card';
 import { getTeamDisplayName } from '@/lib/team-labels';
 import { useSoundEffects } from '@/hooks/useSoundEffects';
+import { trackEvent } from '@/lib/analytics';
 import type {
   ConnectionStatus,
   MobileGameSnapshot,
@@ -981,6 +982,10 @@ export function GameProvider({ children }: PropsWithChildren) {
       matchIdentityRef.current = { roomId: payload.roomId, matchId: payload.matchId };
       pendingNegriCardRef.current = null;
       gameOverKeyRef.current = null;
+      void trackEvent({
+        name: 'game_start',
+        params: { spectator: stateRef.current.game?.isSpectator ?? false },
+      });
       startDealAnimation('game-started', payload.players);
       const currentSeatId = resolveSeatId(
         stateRef.current.game,
@@ -1132,6 +1137,10 @@ export function GameProvider({ children }: PropsWithChildren) {
         isSpectator: game.isSpectator,
         teamNames: game.teamNames,
         token: gameResultTokenRef.current,
+      });
+      void trackEvent({
+        name: 'game_finish',
+        params: { result: result?.viewerRole ?? 'unknown' },
       });
       if (result) {
         dispatch({ type: 'gameResult', result });
@@ -1407,6 +1416,10 @@ export function GameProvider({ children }: PropsWithChildren) {
 
       dispatch({ type: 'room', room: response.room });
       await roomStorage.set(response.room.id);
+      void trackEvent({
+        name: 'room_create',
+        params: { game_mode: gameMode, com_strength: comStrength },
+      });
       return true;
     },
     [canSendServerAction, emitAck],
@@ -1428,6 +1441,7 @@ export function GameProvider({ children }: PropsWithChildren) {
 
       dispatch({ type: 'room', room: response.room });
       await roomStorage.set(roomId);
+      void trackEvent({ name: 'room_join' });
       return true;
     },
     [canSendServerAction, emitAck, user],
