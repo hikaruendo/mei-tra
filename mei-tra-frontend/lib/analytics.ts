@@ -1,3 +1,5 @@
+import type { AnalyticsEvent } from '@contracts/analytics';
+
 type GtagParams = Record<string, string | number | boolean>;
 
 declare global {
@@ -8,14 +10,6 @@ declare global {
 
 export const INTERNAL_TRAFFIC_KEY = 'meitra:internal-traffic';
 export const OAUTH_LOGIN_COOKIE = 'meitra_oauth_login';
-
-export type AnalyticsEvent =
-  | { name: 'sign_up'; params: { method: 'email' | 'upgrade' } }
-  | { name: 'login'; params: { method: 'email' | 'guest' | 'google' } }
-  | { name: 'room_create'; params: { game_mode: string; com_strength: string } }
-  | { name: 'room_join'; params?: undefined }
-  | { name: 'game_start'; params: { spectator: boolean } }
-  | { name: 'game_finish'; params: { result: string } };
 
 const GTAG_WAIT_MS = 500;
 const GTAG_WAIT_TRIES = 10;

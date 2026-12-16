@@ -369,7 +369,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         },
       });
 
-      if (!error) trackEvent({ name: 'sign_up', params: { method: 'email' } });
+      // Supabase answers an already-registered address with a user that has no identities and no error.
+      if (!error && authData.user?.identities?.length)
+        trackEvent({ name: 'sign_up', params: { method: 'email' } });
       return { user: authData.user, error };
     } catch (error) {
       return { user: null, error: error as AuthError };
