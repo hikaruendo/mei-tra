@@ -22,9 +22,14 @@ import type { AuthenticatedUser } from '../types/user.types';
 import type { IIdentityProvider } from '../identity/interfaces/identity-provider.interface';
 import type { ISupportRepository } from '../repositories/interfaces/support.repository.interface';
 import type { ISupportModel } from './interfaces/support-model.interface';
+import type { ISupportNotifier } from './interfaces/support-notifier.interface';
 import { buildSupportInput, validReferences } from '../domain/support-prompt';
 import { safeSupportContent } from '../domain/support-content';
 import type { GenerationResult, SupportActor } from '../types/support.types';
+
+// Guests can open new chats from fresh anonymous accounts, so cap the operator emails per backend process.
+const NOTIFY_LIMIT = 20;
+const NOTIFY_WINDOW_MS = 60 * 60 * 1000;
 
 @Injectable()
 export class SupportService {
@@ -32,6 +37,7 @@ export class SupportService {
   private warningAt = 0;
   private processing = false;
   private maintaining = false;
+  private readonly notifiedAt = new Map<string, number>();
 
   constructor(
     @Inject('ISupportRepository')
@@ -43,6 +49,8 @@ export class SupportService {
     private readonly local: ISupportModel,
     @Inject('IIdentityProvider')
     private readonly identities: IIdentityProvider,
+    @Inject('ISupportNotifier')
+    private readonly notifier: ISupportNotifier,
   ) {}
 
   private get enabled() {
@@ -132,7 +140,25 @@ export class SupportService {
       allowPublic: this.publicReady,
     });
     void this.process().catch(() => undefined);
+    if (result.messages?.length === 1 && user.id !== this.operator)
+      this.notifyStarted(result.id);
     return result;
+  }
+
+  private notifyStarted(conversationId: string) {
+    if (!this.notifier.configured) return;
+    const now = Date.now();
+    for (const [id, at] of this.notifiedAt)
+      if (now - at >= NOTIFY_WINDOW_MS) this.notifiedAt.delete(id);
+    if (this.notifiedAt.has(conversationId)) return;
+    if (this.notifiedAt.size >= NOTIFY_LIMIT) {
+      this.logger.warn('support_notification_suppressed');
+      return;
+    }
+    this.notifiedAt.set(conversationId, now);
+    void this.notifier
+      .conversationStarted(conversationId)
+      .catch(() => this.logger.warn('support_notification_failed'));
   }
 
   admin(user: AuthenticatedUser) {

@@ -1,8 +1,10 @@
+import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { SupportConversation } from '@contracts/support';
 import { SupportService } from '../support.service';
 import type { ISupportRepository } from '../../repositories/interfaces/support.repository.interface';
 import type { ISupportModel } from '../interfaces/support-model.interface';
+import type { ISupportNotifier } from '../interfaces/support-notifier.interface';
 import type { ClaimedMessage } from '../../types/support.types';
 import type { AuthenticatedUser } from '../../types/user.types';
 import type { IIdentityProvider } from '../../identity/interfaces/identity-provider.interface';
@@ -41,6 +43,7 @@ describe('support intake and operator isolation', () => {
   let api: jest.Mocked<ISupportModel>;
   let local: jest.Mocked<ISupportModel>;
   let identities: jest.Mocked<IIdentityProvider>;
+  let notifier: jest.Mocked<ISupportNotifier>;
   const setup = (extra: Record<string, string> = {}) =>
     new SupportService(
       repository,
@@ -52,6 +55,7 @@ describe('support intake and operator isolation', () => {
       api,
       local,
       identities,
+      notifier,
     );
   beforeEach(() => {
     repository = {
@@ -75,6 +79,10 @@ describe('support intake and operator isolation', () => {
       findUserById: jest.fn(),
       verifyAccessToken: jest.fn(),
       deleteUser: jest.fn(),
+    };
+    notifier = {
+      configured: true,
+      conversationStarted: jest.fn().mockResolvedValue(undefined),
     };
   });
 
@@ -312,5 +320,124 @@ describe('support intake and operator isolation', () => {
     expect(repository.claimMessage).toHaveBeenCalledTimes(1);
     release(null);
     await first;
+  });
+
+  describe('operator email when a chat starts', () => {
+    const player = {
+      id: '20000002-0000-4000-8000-000000000002',
+      isAnonymous: false,
+    } as AuthenticatedUser;
+    const message = (id: string) => ({
+      id,
+      body: 'b',
+      context: { screen: 'rooms' as const },
+      answer: null,
+      summary: null,
+      state: 'pending' as const,
+      createdAt: '2026-12-16',
+      expiresAt: '2027-03-16',
+    });
+    const submit = (by: AuthenticatedUser) =>
+      setup().submit(
+        'c',
+        {
+          requestId: 'r',
+          body: 'b',
+          locale: 'ja',
+          context: { screen: 'rooms' },
+        },
+        by,
+      );
+    const flush = () => new Promise((resolve) => setImmediate(resolve));
+
+    it('emails the operator for the first message of a conversation', async () => {
+      repository.submitMessage.mockResolvedValue({
+        ...saved,
+        id: 'c',
+        messages: [message('r')],
+      });
+      await submit(player);
+      expect(notifier.conversationStarted).toHaveBeenCalledWith('c');
+    });
+
+    it('stays quiet for later messages, the operator, and when email is off', async () => {
+      repository.submitMessage.mockResolvedValue({
+        ...saved,
+        messages: [message('a'), message('r')],
+      });
+      await submit(player);
+      repository.submitMessage.mockResolvedValue({
+        ...saved,
+        messages: [message('r')],
+      });
+      await submit(actor);
+      notifier = { ...notifier, configured: false };
+      await submit(player);
+      expect(notifier.conversationStarted).not.toHaveBeenCalled();
+    });
+
+    it('returns the saved message even when the email fails', async () => {
+      const warn = jest
+        .spyOn(Logger.prototype, 'warn')
+        .mockImplementation(() => undefined);
+      notifier.conversationStarted.mockRejectedValue(new Error('down'));
+      const conversation = { ...saved, messages: [message('r')] };
+      repository.submitMessage.mockResolvedValue(conversation);
+      await expect(submit(player)).resolves.toBe(conversation);
+      await flush();
+      expect(warn).toHaveBeenCalledWith('support_notification_failed');
+      warn.mockRestore();
+    });
+
+    it('emails a resent first message only once', async () => {
+      const service = setup();
+      repository.submitMessage.mockResolvedValue({
+        ...saved,
+        id: 'c',
+        messages: [message('r')],
+      });
+      const input = {
+        requestId: 'r',
+        body: 'b',
+        locale: 'ja' as const,
+        context: { screen: 'rooms' },
+      };
+      await service.submit('c', input, player);
+      await service.submit('c', input, player);
+      expect(notifier.conversationStarted).toHaveBeenCalledTimes(1);
+    });
+
+    it('sends at most 20 emails an hour, then logs and resumes', async () => {
+      const warn = jest
+        .spyOn(Logger.prototype, 'warn')
+        .mockImplementation(() => undefined);
+      const now = jest.spyOn(Date, 'now').mockReturnValue(1_000_000);
+      const service = setup();
+      const start = async (id: string) => {
+        repository.submitMessage.mockResolvedValueOnce({
+          ...saved,
+          id,
+          messages: [message('r')],
+        });
+        await service.submit(
+          id,
+          {
+            requestId: 'r',
+            body: 'b',
+            locale: 'ja',
+            context: { screen: 'rooms' },
+          },
+          player,
+        );
+      };
+      for (let i = 0; i < 21; i += 1) await start(`c${i}`);
+      expect(notifier.conversationStarted).toHaveBeenCalledTimes(20);
+      expect(warn).toHaveBeenCalledWith('support_notification_suppressed');
+      now.mockReturnValue(1_000_000 + 60 * 60 * 1000);
+      await start('later');
+      expect(notifier.conversationStarted).toHaveBeenLastCalledWith('later');
+      now.mockRestore();
+      warn.mockRestore();
+    });
   });
 });
