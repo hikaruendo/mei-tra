@@ -33,6 +33,7 @@ describe("app/[locale]/auth/callback/route", () => {
     expect(response.headers.get("location")).toBe(
       "http://localhost/en/profile",
     );
+    expect(response.cookies.get("meitra_oauth_login")?.value).toBe("google");
   });
 
   it("redirects to the locale-aware login page when the code exchange fails", async () => {
@@ -49,6 +50,7 @@ describe("app/[locale]/auth/callback/route", () => {
     expect(response.headers.get("location")).toBe(
       "http://localhost/en/auth/login?error=auth_callback_failed",
     );
+    expect(response.cookies.get("meitra_oauth_login")).toBeUndefined();
   });
 
   it("keeps the default locale callback path unprefixed", async () => {

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase-server';
 import { safeAuthReturnPath } from '@/lib/auth-return-path';
+import { OAUTH_LOGIN_COOKIE } from '@/lib/analytics';
 
 function buildLocalizedPath(locale: string, path: string): string {
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
@@ -26,9 +27,15 @@ export async function GET(
     const { error } = await supabase.auth.exchangeCodeForSession(code);
 
     if (!error) {
-      return NextResponse.redirect(
+      const response = NextResponse.redirect(
         new URL(buildLocalizedPath(locale, safeNextPath), request.url),
       );
+      response.cookies.set(OAUTH_LOGIN_COOKIE, 'google', {
+        maxAge: 120,
+        path: '/',
+        sameSite: 'lax',
+      });
+      return response;
     }
   }
 
