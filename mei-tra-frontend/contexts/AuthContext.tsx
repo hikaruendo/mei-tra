@@ -418,6 +418,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       // Supabase parks the address in new_email until the link is clicked; when
       // confirmations are disabled the address applies immediately instead.
+      if (!error) trackEvent({ name: 'sign_up', params: { method: 'upgrade' } });
       return {
         error,
         confirmationRequired: Boolean(updated?.user?.new_email),

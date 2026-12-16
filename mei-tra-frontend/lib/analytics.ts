@@ -9,7 +9,7 @@ declare global {
 export const INTERNAL_TRAFFIC_KEY = 'meitra:internal-traffic';
 
 export type AnalyticsEvent =
-  | { name: 'sign_up'; params: { method: 'email' } }
+  | { name: 'sign_up'; params: { method: 'email' | 'upgrade' } }
   | { name: 'login'; params: { method: 'email' | 'guest' } }
   | { name: 'room_create'; params: { game_mode: string; com_strength: string } }
   | { name: 'room_join'; params?: undefined }
