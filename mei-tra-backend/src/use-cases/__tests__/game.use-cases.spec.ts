@@ -631,6 +631,44 @@ describe('Game Use Cases', () => {
       expect(result.data?.roomsList).toEqual([]);
     });
 
+    it.each([
+      [true, true],
+      [false, undefined],
+    ])(
+      'sends spectators to the lobby only when nobody is left at a finished table (COM-only: %s)',
+      async (comOnly, expected) => {
+        const roomService = createRoomServiceMock();
+        const useCase = new LeaveRoomUseCase(roomService);
+        const before: Room = { ...baseRoom, status: RoomStatus.FINISHED };
+        const after: Room = {
+          ...before,
+          players: before.players.map((player, index) => ({
+            ...player,
+            isCOM: comOnly || index === 0,
+            userId: comOnly || index === 0 ? undefined : player.userId,
+          })),
+        };
+        roomService.getRoom
+          .mockResolvedValueOnce(before)
+          .mockResolvedValueOnce(after);
+        roomService.leaveRoom.mockResolvedValue(true);
+        roomService.listRooms.mockResolvedValue([]);
+        roomService.getRoomGameState.mockResolvedValue({
+          getState: () => ({ players: [], blowState: undefined }),
+          getPlayerConnectionState: () => null,
+        } as unknown as GameStateService);
+
+        const result = await useCase.execute({
+          seatId: before.players[0].seatId,
+          roomId: before.id,
+        });
+
+        expect(result.success).toBe(true);
+        expect(result.data?.roomDeleted).toBe(false);
+        expect(result.data?.spectatorsBackToLobby).toBe(expected);
+      },
+    );
+
     it('replaces player with com during play and removes reconnection token', async () => {
       const roomService = createRoomServiceMock();
       const useCase = new LeaveRoomUseCase(roomService);

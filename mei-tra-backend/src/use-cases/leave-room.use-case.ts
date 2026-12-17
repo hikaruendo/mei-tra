@@ -7,6 +7,7 @@ import {
   LeaveRoomSuccessData,
 } from './interfaces/leave-room.use-case.interface';
 import { resolveRoomTransportPlayers } from './helpers/player-resolution.helper';
+import { resolveRoomLifecycle } from '../domain/room-lifecycle';
 
 @Injectable()
 export class LeaveRoomUseCase implements ILeaveRoomUseCase {
@@ -57,6 +58,16 @@ export class LeaveRoomUseCase implements ILeaveRoomUseCase {
         return {
           success: true,
           data: baseResponse,
+        };
+      }
+
+      if (
+        resolveRoomLifecycle(roomExists) === 'finished' &&
+        roomExists.players.every((seat) => seat.isCOM)
+      ) {
+        return {
+          success: true,
+          data: { ...baseResponse, spectatorsBackToLobby: true },
         };
       }
 

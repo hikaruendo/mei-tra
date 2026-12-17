@@ -367,8 +367,11 @@ export class RoomService implements IRoomService, OnModuleDestroy {
         : undefined);
 
     if (!room.players.some((player) => player.seatId === seatId)) return false;
+    // A finished room stays until cleanup: game history and replays are read
+    // through it. Its last person leaves the same way anyone else does.
     if (
       !allowsRoomAction(room, 'run-game') &&
+      resolveRoomLifecycle(room) !== 'finished' &&
       isLastPersonAtTable(room.players, seatId)
     ) {
       await this.deleteRoom(roomId);
