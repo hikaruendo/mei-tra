@@ -93,6 +93,7 @@ export default function Home() {
     currentField = null,
     players = [],
     pendingHandCard = null,
+    pendingFieldCard = null,
     negriCard = null,
     negriSeatId = null,
     completedFields = [],
@@ -290,6 +291,7 @@ export default function Home() {
                   onHandReorder={playHandReorderSound}
                   onChomboCue={playChomboCue}
                   pendingHandCard={pendingHandCard}
+                  pendingFieldCard={pendingFieldCard}
                 />
                 )}
               </div>

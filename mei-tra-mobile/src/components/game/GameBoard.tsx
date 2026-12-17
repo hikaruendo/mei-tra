@@ -13,7 +13,10 @@ import {
 import type { DealAnimationCue } from '@meitra/game-client/deal-animation';
 import { EMPTY_HAND, faceUpHandForSeat } from '@meitra/game-client/face-up-hand';
 import type { CardDropAction } from '@meitra/game-client/drag-action';
-import { withoutPendingHandCard } from '@meitra/game-client/pending-hand-card';
+import {
+  withPendingFieldCard,
+  withoutPendingHandCard,
+} from '@meitra/game-client/pending-hand-card';
 import { shouldPlayCardSelectionSound } from '@meitra/game-client/sound-effects';
 import type {
   GameHistoryReplayViewContract,
@@ -96,6 +99,8 @@ interface GameBoardProps {
   dealAnimationCue?: DealAnimationCue | null;
   /** A card this player sent to the field or to Negri, not shown until the server answers. */
   pendingHandCard?: string | null;
+  /** The same card when it was played, drawn on the field until the server answers. */
+  pendingFieldCard?: string | null;
 }
 
 const noChomboCue = () => undefined;
@@ -128,6 +133,7 @@ export function GameBoard({
   onFirstTurnRevealDone,
   dealAnimationCue = null,
   pendingHandCard = null,
+  pendingFieldCard = null,
 }: GameBoardProps) {
   const [selectedCard, setSelectedCard] = useState<string | null>(null);
   const [pendingAction, setPendingActionState] = useState<
@@ -238,6 +244,15 @@ export function GameBoard({
         game.isSpectator ? null : pendingHandCard,
       ),
     [selfHand, game.isSpectator, pendingHandCard],
+  );
+  const shownField = useMemo(
+    () =>
+      withPendingFieldCard(
+        game.currentField,
+        game.isSpectator ? null : pendingFieldCard,
+        game.youSeatId,
+      ),
+    [game.currentField, game.isSpectator, game.youSeatId, pendingFieldCard],
   );
   // 手札には情報枠を含めず、実測した横幅から扇の内側の余白を引く。
   const fanAvailableWidth = (handAreaWidth || windowWidth - 20) - HAND_FAN_HORIZONTAL_PADDING * 2;
@@ -624,6 +639,13 @@ export function GameBoard({
                     : undefined
                 }
                 isBlowWinner={blowWinnerId === player.seatId}
+                hasPassed={
+                  game.gamePhase === 'blow' &&
+                  game.blowState.actionHistory.some(
+                    (action) =>
+                      action.seatId === player.seatId && action.type === 'pass',
+                  )
+                }
                 isDisconnected={game.disconnectedSeatIds.includes(
                   player.seatId,
                 )}
@@ -700,9 +722,9 @@ export function GameBoard({
                 testID="field-center"
               >
                 <FieldMat />
-                {game.currentField?.cards.length ? (
-                  game.currentField.cards.map((card, index) => {
-                    const seatId = game.currentField!.playedBySeatIds[index];
+                {shownField.cards.length ? (
+                  shownField.cards.map((card, index) => {
+                    const seatId = shownField.playedBySeatIds[index];
                     const seat = getCardSeatPosition(
                       seatId,
                       orderedPlayers,

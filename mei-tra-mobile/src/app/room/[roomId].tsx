@@ -66,6 +66,7 @@ export default function RoomScreen() {
     clearFirstTurnReveal,
     dealAnimationCue,
     pendingHandCard,
+    pendingHandCardToField,
   } = useGame();
 
   useGameKeepAwake();
@@ -203,6 +204,7 @@ export default function RoomScreen() {
             onFirstTurnRevealDone={clearFirstTurnReveal}
             dealAnimationCue={dealAnimationCue}
             pendingHandCard={pendingHandCard}
+            pendingFieldCard={pendingHandCardToField ? pendingHandCard : null}
           />
         ) : (
           <View style={styles.center}>
