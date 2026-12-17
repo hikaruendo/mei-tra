@@ -620,7 +620,7 @@
     "waitingTurn": "Waiting",
     "a11yLabel": "{name}{self}, {status}, {count} cards in hand",
     "a11ySelf": ", you",
-    "agari": "Agari: {card}",
+    "winningBid": "Bid: {declaration}",
     "passed": "Pass",
     "fieldsWonShort": "{count} tricks",
     "fieldsWon": "{count} tricks won",

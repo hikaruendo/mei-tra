@@ -163,6 +163,7 @@ describe('PlayerSeat layout', () => {
       <PlayerSeat avatarSize={56} isTurn={false} hasPassed isBlowWinner declaration="ヘル 6" player={player} />,
     ));
     expect(renderer.root.findAllByProps({ children: 'パス' })).toHaveLength(0);
+    expect(renderer.root.findAllByProps({ children: '宣言: ヘル 6' })).not.toHaveLength(0);
 
     await act(async () => renderer.unmount());
   });

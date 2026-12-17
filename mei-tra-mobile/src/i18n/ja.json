@@ -620,7 +620,7 @@
     "waitingTurn": "手番待ち",
     "a11yLabel": "{name}{self}、{status}、手札{count}枚",
     "a11ySelf": "、あなた",
-    "agari": "アゲ: {card}",
+    "winningBid": "宣言: {declaration}",
     "passed": "パス",
     "fieldsWonShort": "{count}組",
     "fieldsWon": "取得 {count}場",

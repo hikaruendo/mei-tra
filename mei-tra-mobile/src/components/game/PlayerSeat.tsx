@@ -111,7 +111,7 @@ export function PlayerSeat({
       {isBlowWinner && declaration ? (
         <View style={styles.declarationBadge}>
           <Text style={styles.declarationBadgeText}>
-            {t('seat.agari', { card: declaration })}
+            {t('seat.winningBid', { declaration })}
           </Text>
         </View>
       ) : hasPassed ? (
