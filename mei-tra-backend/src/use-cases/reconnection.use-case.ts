@@ -13,7 +13,10 @@ import { DomainPlayer, Team } from '../types/game.types';
 import { RoomMembershipService } from '../services/room-membership.service';
 import { asSeatId, type SeatId } from '../types/identity.types';
 import { resolveCurrentSeatId } from '../domain/current-turn';
-import { allowsRoomAction } from '../domain/room-lifecycle';
+import {
+  allowsRoomAction,
+  resolveRoomLifecycle,
+} from '../domain/room-lifecycle';
 import type { GameStatePayload } from '@contracts/game';
 import {
   toBlowStateContract,
@@ -226,6 +229,16 @@ export class ReconnectionUseCase {
           room.players,
           authenticatedUser.id,
         );
+        // Someone who left a finished game sees it as ended, as when it was deleted.
+        if (!persistedRoomPlayer && resolveRoomLifecycle(room) === 'finished') {
+          return {
+            success: false,
+            code: 'roomUnavailable',
+            roomId,
+            reason:
+              'Your previous room session is no longer available. Please join or create a room again.',
+          };
+        }
         return {
           success: false,
           code: persistedRoomPlayer ? 'stateInconsistent' : 'sessionInvalid',

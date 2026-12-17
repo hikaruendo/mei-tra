@@ -1054,6 +1054,25 @@ describe('ReconnectionUseCase', () => {
         expect(roomService.handlePlayerReconnection).not.toHaveBeenCalled();
       },
     );
+
+    it('reports a finished game the user left as ended, as when it was deleted', async () => {
+      const { useCase, roomService, membershipService } = setUp(
+        RoomStatus.FINISHED,
+        'play',
+      );
+
+      const result = await useCase.execute({
+        roomId: 'room-1',
+        socketId: 'socket-new',
+        authenticatedUser,
+      });
+
+      expect(result).toEqual(
+        expect.objectContaining({ success: false, code: 'roomUnavailable' }),
+      );
+      expect(membershipService.claim).not.toHaveBeenCalled();
+      expect(roomService.handlePlayerReconnection).not.toHaveBeenCalled();
+    });
   });
 
   it('restores a finished pro-mode game snapshot before room cleanup', async () => {
