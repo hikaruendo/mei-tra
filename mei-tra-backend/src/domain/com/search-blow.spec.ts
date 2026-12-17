@@ -129,6 +129,23 @@ describe('SearchComStrategy blow', () => {
     });
   });
 
+  it('does not overcall a suit with ノートラ on three top cards', () => {
+    const hand = '8♠ K♠ J♥ 9♣ 10♣ Q♣ 7♦ A♦ A♥ 6♥'.split(' ');
+    const { state, me } = lastToBlow(hand, [[2, 'zuppe', 6]]);
+    expect(search().chooseBlowAction(state, me)).not.toMatchObject({
+      declaration: { trumpType: 'tra' },
+    });
+  });
+
+  it('declares ノートラ on four top cards when it scores best', () => {
+    const hand = 'JOKER A♠ A♥ A♦ K♦ 5♦ 7♣ 6♠ 9♥ 8♣'.split(' ');
+    const { state, me } = lastToBlow(hand, [[2, 'zuppe', 6]]);
+    expect(search().chooseBlowAction(state, me)).toEqual({
+      type: 'declare',
+      declaration: { trumpType: 'tra', numberOfPairs: 6 },
+    });
+  });
+
   it('decides the same whatever the hidden hands and the agari hold', () => {
     const { state, me } = lastToBlow(STRONG_HERZ, [[0, 'club', 6]]);
     const swapped = structuredClone(state);

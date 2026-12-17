@@ -41,6 +41,13 @@ const MIN_BLOW_SAMPLES = 10;
  * one. The dealt hands make a partner weaker than one that really declared.
  */
 const PARTNER_RAISE_MARGIN = 1;
+/**
+ * The search declares ノートラ only on a hand with this many of the Joker, aces,
+ * and kings with a second card of their suit. Its dealt hands seldom give an
+ * opponent the long, strong suit a real declaration shows, so on weaker hands
+ * the search expects ノートラ to make where it fails.
+ */
+const MIN_TRA_TOP_CARDS = 4;
 
 export interface SearchDeps {
   blowService: IBlowService;
@@ -142,6 +149,9 @@ export class SearchComStrategy implements IComStrategyService {
     );
     const standing = observation.highestDeclaration;
     const declarations = TRUMP_TYPES.flatMap((trumpType) => {
+      if (trumpType === 'tra' && !this.holdsTraTopCards(observation.hand)) {
+        return [];
+      }
       const numberOfPairs = PAIRS.find((pairs) =>
         this.deps.blowService.isValidDeclaration(
           { trumpType, numberOfPairs: pairs },
@@ -185,6 +195,16 @@ export class SearchComStrategy implements IComStrategyService {
     return best
       ? { action: best, searched: true }
       : { action: ruleAction, searched: false };
+  }
+
+  private holdsTraTopCards(hand: string[]): boolean {
+    const topCards = hand.filter((card) => {
+      if (card === 'JOKER' || card.startsWith('A')) return true;
+      if (!card.startsWith('K')) return false;
+      const suit = card.slice(1);
+      return hand.some((other) => other !== card && other.endsWith(suit));
+    });
+    return topCards.length >= MIN_TRA_TOP_CARDS;
   }
 
   chooseNegriCard(state: GameState, comPlayer: DomainPlayer): string {
