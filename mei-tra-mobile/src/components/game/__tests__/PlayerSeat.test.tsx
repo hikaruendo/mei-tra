@@ -142,6 +142,32 @@ describe('PlayerSeat layout', () => {
     await act(async () => renderer.unmount());
   });
 
+  it('labels a seat that passed in the blow, and the highest bid over it', async () => {
+    const player = {
+      socketId: 'socket-2', seatId: asSeatId('seat-2'), name: 'Player 2', team: 1 as const,
+      handCount: 10, isHost: false, isCOM: false, hasRequiredBroken: false,
+    };
+    let renderer!: {
+      root: { findAllByProps: (props: Record<string, unknown>) => unknown[] };
+      update: (element: React.ReactElement) => void;
+      unmount: () => void;
+    };
+    await act(async () => {
+      renderer = TestRenderer.create(
+        <PlayerSeat avatarSize={56} isTurn={false} hasPassed player={player} />,
+      ) as unknown as typeof renderer;
+    });
+    expect(renderer.root.findAllByProps({ children: 'パス' })).not.toHaveLength(0);
+
+    await act(async () => renderer.update(
+      <PlayerSeat avatarSize={56} isTurn={false} hasPassed isBlowWinner declaration="ヘル 6" player={player} />,
+    ));
+    expect(renderer.root.findAllByProps({ children: 'パス' })).toHaveLength(0);
+    expect(renderer.root.findAllByProps({ children: '宣言: ヘル 6' })).not.toHaveLength(0);
+
+    await act(async () => renderer.unmount());
+  });
+
   it('shows an opponent Negri face down with nothing to turn it over', async () => {
     let renderer!: {
       root: {

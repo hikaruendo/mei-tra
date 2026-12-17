@@ -143,6 +143,8 @@ interface MobileState {
    * server answers (shared/game-client/pending-hand-card.ts).
    */
   pendingHandCard: string | null;
+  /** True when `pendingHandCard` was played to the field, not set aside as Negri. */
+  pendingHandCardToField: boolean;
 }
 
 export type MobileFirstTurnReveal = FirstTurnReveal;
@@ -165,7 +167,7 @@ type Action =
   | { type: 'gameResult'; result: GameResultSnapshot | null }
   | { type: 'firstTurnReveal'; reveal: MobileFirstTurnReveal | null }
   | { type: 'dealAnimationCue'; cue: DealAnimationCue | null }
-  | { type: 'pendingHandCard'; card: string | null }
+  | { type: 'pendingHandCard'; card: string | null; toField?: boolean }
   | { type: 'resetRoom' }
   | { type: 'finishRoom'; roomId?: string | null; clearResult?: boolean };
 
@@ -195,6 +197,7 @@ const initialState: MobileState = {
   firstTurnReveal: null,
   dealAnimationCue: null,
   pendingHandCard: null,
+  pendingHandCardToField: false,
 };
 
 /** The server accepted the card once the player's hand no longer holds it. */
@@ -403,7 +406,11 @@ function reducer(state: MobileState, action: Action): MobileState {
     case 'dealAnimationCue':
       return { ...state, dealAnimationCue: action.cue };
     case 'pendingHandCard':
-      return { ...state, pendingHandCard: action.card };
+      return {
+        ...state,
+        pendingHandCard: action.card,
+        pendingHandCardToField: Boolean(action.card && action.toField),
+      };
     case 'resetRoom':
       return {
         ...state,
@@ -1623,7 +1630,7 @@ export function GameProvider({ children }: PropsWithChildren) {
     }
     emitOneWayAction('play-card', game.roomId, () => {
       socketRef.current?.emit('play-card', { roomId: game.roomId, card });
-      dispatch({ type: 'pendingHandCard', card });
+      dispatch({ type: 'pendingHandCard', card, toField: true });
     });
   }, [emitOneWayAction]);
 

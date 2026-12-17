@@ -27,6 +27,8 @@ interface PlayerSeatProps {
   isSelf?: boolean;
   declaration?: string;
   isBlowWinner?: boolean;
+  /** Passed in this round's blow, shown on the seat so the history sheet is not needed. */
+  hasPassed?: boolean;
   isDisconnected?: boolean;
   isIdle?: boolean;
   negriCard?: string;
@@ -46,6 +48,7 @@ export function PlayerSeat({
   isSelf = false,
   declaration,
   isBlowWinner = false,
+  hasPassed = false,
   isDisconnected = false,
   isIdle = false,
   negriCard,
@@ -108,8 +111,12 @@ export function PlayerSeat({
       {isBlowWinner && declaration ? (
         <View style={styles.declarationBadge}>
           <Text style={styles.declarationBadgeText}>
-            {t('seat.agari', { card: declaration })}
+            {t('seat.winningBid', { declaration })}
           </Text>
+        </View>
+      ) : hasPassed ? (
+        <View style={styles.passBadge} testID={`player-seat-pass-${player.seatId}`}>
+          <Text style={styles.passBadgeText}>{t('seat.passed')}</Text>
         </View>
       ) : null}
       {isTurn ? (
@@ -223,6 +230,20 @@ const styles = StyleSheet.create({
   },
   declarationBadgeText: {
     color: colors.gold,
+    fontSize: 9,
+    fontWeight: '800',
+    textAlign: 'center',
+  },
+  passBadge: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.backgroundElevated,
+  },
+  passBadgeText: {
+    color: colors.textMuted,
     fontSize: 9,
     fontWeight: '800',
     textAlign: 'center',

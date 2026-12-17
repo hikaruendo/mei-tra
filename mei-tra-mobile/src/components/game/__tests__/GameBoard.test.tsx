@@ -714,6 +714,7 @@ describe('GameBoard pro drag gating', () => {
     handlers: { onPlayCard: jest.Mock; onSelectNegri: jest.Mock },
     pendingHandCard: string | null = null,
     overrides: Partial<MobileGameSnapshot> = {},
+    pendingFieldCard: string | null = null,
   ) => {
     let renderer!: ProRenderer;
     act(() => {
@@ -744,11 +745,36 @@ describe('GameBoard pro drag gating', () => {
           onSelectBaseSuit={jest.fn()}
           onSelectNegri={handlers.onSelectNegri}
           pendingHandCard={pendingHandCard}
+          pendingFieldCard={pendingFieldCard}
         />,
       ) as unknown as ProRenderer;
     });
     return renderer;
   };
+
+  it('draws a played card on the field before the server answers', () => {
+    const handlers = { onPlayCard: jest.fn(), onSelectNegri: jest.fn() };
+    const [sent] = game.ownHand;
+    const renderer = renderProBoard('play', handlers, sent, {}, sent);
+    const field = (renderer as unknown as TestRenderer.ReactTestRenderer).root
+      .findByProps({ testID: 'field-center' });
+
+    expect(field.findAllByProps({ testID: `mock-playing-card-${sent}` })).not.toHaveLength(0);
+
+    act(() => renderer.unmount());
+  });
+
+  it('keeps a card set aside as Negri off the field', () => {
+    const handlers = { onPlayCard: jest.fn(), onSelectNegri: jest.fn() };
+    const [sent] = game.ownHand;
+    const renderer = renderProBoard('play', handlers, sent);
+    const field = (renderer as unknown as TestRenderer.ReactTestRenderer).root
+      .findByProps({ testID: 'field-center' });
+
+    expect(field.findAllByProps({ testID: `mock-playing-card-${sent}` })).toHaveLength(0);
+
+    act(() => renderer.unmount());
+  });
 
   it('leaves a sent card out of the hand until the server answers', () => {
     const handlers = { onPlayCard: jest.fn(), onSelectNegri: jest.fn() };
@@ -1240,6 +1266,51 @@ describe('GameBoard repeated tap play', () => {
     };
     return { ...handlers, renderer, fan, tap, update };
   };
+
+  it('marks a seat that passed in the blow on the table', async () => {
+    const opponent = (n: number) => ({
+      ...game.players[0],
+      socketId: `socket-${n}`,
+      seatId: asSeatId(`player-${n}`),
+      userId: `user-${n}`,
+      name: `Player ${n}`,
+      team: (n % 2 === 0 ? 1 : 0) as 0 | 1,
+      isHost: false,
+    });
+    const blowGame: MobileGameSnapshot = {
+      ...game,
+      players: [game.players[0], opponent(2), opponent(3), opponent(4)],
+      gamePhase: 'blow',
+      currentTurnSeatId: asSeatId('player-4'),
+      blowState: {
+        ...game.blowState,
+        actionHistory: [
+          { seatId: asSeatId('player-2'), type: 'pass', timestamp: 1 },
+          {
+            seatId: asSeatId('player-3'),
+            type: 'declare',
+            trumpType: 'herz',
+            numberOfPairs: 6,
+            timestamp: 2,
+          },
+        ],
+      },
+    };
+    const passBadge = (seat: number) =>
+      board.renderer.root
+        .findAllByProps({ hasPassed: true })
+        .filter(
+          (node) =>
+            (node.props as { player?: { seatId: string } }).player?.seatId === `player-${seat}`,
+        );
+    const board = await mount({ game: blowGame });
+    expect(passBadge(2)).not.toHaveLength(0);
+    expect(passBadge(3)).toHaveLength(0);
+    expect(passBadge(4)).toHaveLength(0);
+    await board.update({ game: { ...blowGame, gamePhase: 'play' } });
+    expect(passBadge(2)).toHaveLength(0);
+    await act(async () => board.renderer.unmount());
+  });
 
   it('keeps the normal-mode action slot available after cancelling and omits it in pro and spectator views', async () => {
     const board = await mount();
