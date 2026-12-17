@@ -4,6 +4,7 @@ import type {
   DomainPlayer,
   GameState,
   Team,
+  TrumpType,
 } from '../../types/game.types';
 import { asSeatId } from '../../types/identity.types';
 import { chooseJosekiLead, holdBackTrumps } from './joseki';
@@ -11,11 +12,12 @@ import { chooseJosekiLead, holdBackTrumps } from './joseki';
 const cardService = new CardService();
 const [north, east, south, west] = ['n', 'e', 's', 'w'].map(asSeatId);
 
-/** North declared 6 pairs in herz; `me` leads with `hand`. */
+/** North declared 6 pairs in `trumpType` (herz by default); `me` leads with `hand`. */
 function lead(
   me: 'n' | 'e',
   hand: string[],
   fields: string[][] = [],
+  trumpType: TrumpType = 'herz',
 ): { state: GameState; player: DomainPlayer } {
   const players: DomainPlayer[] = [north, east, south, west].map(
     (seatId, i) => ({
@@ -29,7 +31,7 @@ function lead(
   const declaration = {
     seatId: north,
     team: 0 as Team,
-    trumpType: 'herz' as const,
+    trumpType,
     numberOfPairs: 6,
     timestamp: 0,
   };
@@ -42,7 +44,7 @@ function lead(
   const state = {
     players,
     blowState: {
-      currentTrump: 'herz',
+      currentTrump: trumpType,
       currentHighestDeclaration: declaration,
       declarations: [declaration],
       actionHistory: [],
@@ -61,8 +63,13 @@ function lead(
   return { state, player: players.find((p) => p.seatId === asSeatId(me))! };
 }
 
-function joseki(me: 'n' | 'e', hand: string[], fields?: string[][]) {
-  const { state, player } = lead(me, hand, fields);
+function joseki(
+  me: 'n' | 'e',
+  hand: string[],
+  fields?: string[][],
+  trumpType?: TrumpType,
+) {
+  const { state, player } = lead(me, hand, fields, trumpType);
   return chooseJosekiLead(state, player, hand, cardService, 'normal');
 }
 
@@ -183,6 +190,29 @@ describe('chooseJosekiLead', () => {
           [['A♣', '5♣', '6♣', '8♣']],
         ),
       ).toBeNull();
+    });
+  });
+
+  describe('ノートラ', () => {
+    const HAND = [
+      '8♠',
+      'K♠',
+      'J♥',
+      '9♣',
+      '10♣',
+      'Q♣',
+      '7♦',
+      'A♦',
+      '10♥',
+      'A♥',
+    ];
+
+    it('leaves the lead of the declaring team to the search', () => {
+      expect(joseki('n', HAND, [], 'tra')).toBeNull();
+    });
+
+    it('leaves the defenders to ローゴン', () => {
+      expect(joseki('e', HAND, [], 'tra')).toBe('8♠');
     });
   });
 
