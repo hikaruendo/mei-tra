@@ -2552,7 +2552,7 @@ describe('Reconnection Token Management', () => {
         expect(table.getPersistedRoom()?.players[0].userId).toBeFalsy();
       });
 
-      it('still deletes a finished game when the last person leaves', async () => {
+      it('keeps a finished game without holding the seat when the last person leaves', async () => {
         const players = [
           makeRoomPlayer('mine', 'Mine', 0, { userId: 'user-mine' }),
           makeRoomPlayer('com', 'COM', 1, { isCOM: true }),
@@ -2560,7 +2560,7 @@ describe('Reconnection Token Management', () => {
         const table = seatedTable('mine', players);
         const finished = table.getPersistedRoom()!;
         finished.status = RoomStatus.FINISHED;
-        bindRoomRepositoryToState(finished);
+        const finishedTable = bindRoomRepositoryToState(finished);
         const gameState = await seatGamePlayers(players);
         gameState.getState().gameOver = {
           winner: 'Team 0',
@@ -2570,7 +2570,11 @@ describe('Reconnection Token Management', () => {
 
         await roomService.leaveRoom(roomId, asSeatId('mine'));
 
-        expect(roomRepository.delete).toHaveBeenCalledWith(roomId);
+        expect(roomRepository.delete).not.toHaveBeenCalled();
+        expect(finishedTable.getPersistedRoom()?.players[0]).toMatchObject({
+          isCOM: true,
+        });
+        expect(finishedTable.getPersistedRoom()?.players[0].userId).toBeFalsy();
       });
 
       it('keeps the seat for the last person when COM takes over an idle turn', async () => {
@@ -2849,6 +2853,64 @@ describe('Reconnection Token Management', () => {
           expect(roomRepository.delete).toHaveBeenCalledWith(roomId);
         },
       );
+
+      it('keeps a finished room for its history when its last human leaves, releasing the seat', async () => {
+        const roomId = 'room-finished-last-human';
+        const players = [
+          makeRoomPlayer('host', 'Host', 0, {
+            userId: 'user-host',
+            isAuthenticated: true,
+            isHost: true,
+          }),
+          makeRoomPlayer('com-1', 'COM', 1, { isCOM: true }),
+          makeRoomPlayer('com-2', 'COM', 0, { isCOM: true }),
+          makeRoomPlayer('com-3', 'COM', 1, { isCOM: true }),
+        ];
+        const roomState = bindRoomRepositoryToState({
+          ...baseRoom,
+          id: roomId,
+          hostSeatId: asSeatId('host'),
+          status: RoomStatus.FINISHED,
+          players,
+        });
+        const gameState = await roomService.getRoomGameState(roomId);
+        gameState.getState().players = players.map((player) =>
+          makeGamePlayer(player.seatId, player.name, player.team, {
+            isCOM: player.isCOM,
+          }),
+        );
+        gameState.registerSeatToken('user-host', asSeatId('host'));
+
+        expect(await roomService.leaveRoom(roomId, asSeatId('host'))).toBe(
+          true,
+        );
+
+        expect(roomRepository.delete).not.toHaveBeenCalled();
+        const persisted = roomState.getPersistedRoom();
+        expect(persisted?.status).toBe(RoomStatus.FINISHED);
+        const seat = persisted?.players.find(
+          (player) => player.seatId === asSeatId('host'),
+        );
+        expect(seat).toEqual(
+          expect.objectContaining({ isCOM: true, userId: undefined }),
+        );
+        expect(
+          persisted?.players.some((player) => player.userId === 'user-host'),
+        ).toBe(false);
+        expect(gameState.findPlayerByReconnectToken('user-host')).toBeNull();
+        expect(gameStateRepository.persistRoomRoster).toHaveBeenLastCalledWith(
+          roomId,
+          expect.any(Array),
+          expect.any(Object),
+          expect.anything(),
+          expect.objectContaining({
+            type: 'release',
+            seatId: asSeatId('host'),
+          }),
+        );
+        roomRepository.findAll.mockResolvedValue(persisted ? [persisted] : []);
+        expect(await roomService.listRooms()).toEqual([]);
+      });
 
       it('should preserve team when replacing a leaving waiting-room player with a COM placeholder', async () => {
         const roomId = 'room-123';

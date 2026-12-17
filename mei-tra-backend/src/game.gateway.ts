@@ -1228,6 +1228,7 @@ export class GameGateway
       const {
         seatId: leftSeatId,
         roomDeleted,
+        spectatorsBackToLobby,
         roomsList,
         room: remainingRoom,
         statePlayers,
@@ -1259,6 +1260,15 @@ export class GameGateway
         userId: authenticatedUser?.id,
         fallbackSocketId: client.id,
       });
+
+      if (spectatorsBackToLobby) {
+        await this.spectatorGatewayEffectsService.sendRoomBackToLobby(
+          this.server,
+          data.roomId,
+        );
+        this.emitRoomsListToAll(roomsList);
+        return { success: true };
+      }
 
       this.server.to(data.roomId).emit('player-left', {
         seatId: leftSeatId,
