@@ -35,10 +35,14 @@ const field = (cards: string[], seatIds: string[]) =>
     isComplete: false,
   }) as unknown as Field;
 
-const renderField = (currentField: Field | null) =>
+const renderField = (
+  currentField: Field | null,
+  pendingFieldCard: string | null = null,
+) =>
   render(
     <GameField
       currentField={currentField}
+      pendingFieldCard={pendingFieldCard}
       players={players}
       onBaseSuitSelect={jest.fn()}
       isCurrentPlayer={false}
@@ -75,6 +79,33 @@ describe('GameField', () => {
     expect(
       screen.getAllByTestId('card-front').map((card) => card.textContent),
     ).toEqual(['A♠', '10♥', 'K♣', '3♦']);
+  });
+
+  it('draws this player\'s played card before the server answers', () => {
+    renderField(field(['A♠'], ['p2']), 'Q♠');
+
+    expect(
+      screen.getAllByTestId('card-front').map((card) => card.textContent),
+    ).toEqual(['A♠', 'Q♠']);
+  });
+
+  it('starts a new trick with the played card over a completed one', () => {
+    renderField(
+      { ...field(['A♠', '10♥', 'K♣', '3♦'], ['p1', 'p2', 'p3', 'p4']), isComplete: true },
+      'Q♠',
+    );
+
+    expect(
+      screen.getAllByTestId('card-front').map((card) => card.textContent),
+    ).toEqual(['Q♠']);
+  });
+
+  it('draws the card once after the server places it', () => {
+    renderField(field(['A♠', 'Q♠'], ['p2', 'p1']), 'Q♠');
+
+    expect(
+      screen.getAllByTestId('card-front').map((card) => card.textContent),
+    ).toEqual(['A♠', 'Q♠']);
   });
 
   it('hides the mat from assistive tech', () => {

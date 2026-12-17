@@ -6,10 +6,13 @@ import {
   getSeatOrderWithSelfBottom,
 } from '@/lib/utils/tableOrder';
 import { CardFace } from '@/components/game/CardFace';
+import { withPendingFieldCard } from '@meitra/game-client/pending-hand-card';
 import styles from './index.module.scss';
 
 interface GameFieldProps {
   currentField: Field | null;
+  /** This player's played card, drawn until the server answers. */
+  pendingFieldCard?: string | null;
   players: Player[];
   onBaseSuitSelect: (suit: string) => void;
   isCurrentPlayer: boolean;
@@ -18,6 +21,7 @@ interface GameFieldProps {
 
 export const GameField: React.FC<GameFieldProps> = ({
   currentField,
+  pendingFieldCard = null,
   players,
   onBaseSuitSelect,
   isCurrentPlayer,
@@ -29,7 +33,12 @@ export const GameField: React.FC<GameFieldProps> = ({
   const isRedBaseSuit = currentField?.baseSuit === '♥' || currentField?.baseSuit === '♦';
 
   const orderedPlayers = getSeatOrderWithSelfBottom(players, currentSeatId);
-  const playedCards = currentField?.cards ?? [];
+  const shownField = withPendingFieldCard(
+    currentField,
+    pendingFieldCard,
+    currentSeatId || null,
+  );
+  const playedCards = shownField.cards;
 
   return (
     <div className={styles.fieldContainer}>
@@ -41,7 +50,7 @@ export const GameField: React.FC<GameFieldProps> = ({
 
         <div className={styles.fieldContainerInner}>
           {playedCards.map((card: string, index: number) => {
-            const playedBySeatId = currentField?.playedBySeatIds[index] ?? '';
+            const playedBySeatId = shownField.playedBySeatIds[index] ?? '';
             const position = getCardSeatPosition(playedBySeatId, orderedPlayers);
 
             return (

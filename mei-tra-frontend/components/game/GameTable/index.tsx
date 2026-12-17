@@ -74,6 +74,8 @@ interface GameTableProps {
   onHandReorder?: () => void;
   onChomboCue?: () => void;
   pendingHandCard?: string | null;
+  /** The same card when it was played, drawn on the field until the server answers. */
+  pendingFieldCard?: string | null;
 }
 
 
@@ -127,6 +129,7 @@ export const GameTable: React.FC<GameTableProps> = ({
   onHandReorder = noop,
   onChomboCue = noop,
   pendingHandCard = null,
+  pendingFieldCard = null,
 }) => {
   const tRoot = useTranslations();
   usePreloadCards();
@@ -423,6 +426,7 @@ export const GameTable: React.FC<GameTableProps> = ({
           <>
             <GameField
               currentField={currentField}
+              pendingFieldCard={isSpectator ? null : pendingFieldCard}
               players={players}
               onBaseSuitSelect={gameActions.selectBaseSuit}
               isCurrentPlayer={!isSpectator && currentSeatId === whoseTurn}

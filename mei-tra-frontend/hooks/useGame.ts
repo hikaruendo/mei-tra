@@ -272,11 +272,14 @@ export const useGame = () => {
   // The card sent to the field or to Negri, hidden from the hand until the
   // server answers (shared/game-client/pending-hand-card.ts).
   const [pendingHandCard, setPendingHandCardState] = useState<string | null>(null);
+  // True when the pending card was played to the field, not set aside as Negri.
+  const [pendingHandCardToField, setPendingHandCardToField] = useState(false);
   // One writer keeps the render state and the synchronous send guard in sync.
   const pendingHandCardRef = useRef<string | null>(null);
-  const setPendingHandCard = useCallback((card: string | null) => {
+  const setPendingHandCard = useCallback((card: string | null, toField = false) => {
     pendingHandCardRef.current = card;
     setPendingHandCardState(card);
+    setPendingHandCardToField(Boolean(card && toField));
   }, []);
   const [gameStarted, setGameStarted] = useState(false);
   const [gamePhase, setGamePhase] = useState<GamePhase>(null);
@@ -1611,7 +1614,7 @@ export const useGame = () => {
         roomId: currentRoomId,
         card,
       };
-      setPendingHandCard(card);
+      setPendingHandCard(card, true);
       socket.emit('play-card', payload);
     },
     reportChombo: (violatorSeatId: string, violationType: ChomboViolationType) => {
@@ -1703,6 +1706,7 @@ export const useGame = () => {
     currentField,
     players,
     pendingHandCard,
+    pendingFieldCard: pendingHandCardToField ? pendingHandCard : null,
     negriCard,
     negriSeatId,
     completedFields,

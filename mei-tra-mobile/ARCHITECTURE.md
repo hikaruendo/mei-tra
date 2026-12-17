@@ -582,6 +582,7 @@ Mobile App                          Backend                    Database
 
 3. GameContext.playCard(card)
    → socket.emit('play-card', { roomId, card })
+   → 返事を待つ間、出した札を手札から隠して場に描く（pendingHandCard）
                                     │
                                     ▼
                               4. GameGateway.handlePlayCard()
