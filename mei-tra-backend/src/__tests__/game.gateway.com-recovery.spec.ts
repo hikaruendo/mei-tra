@@ -804,6 +804,58 @@ describe('GameGateway COM recovery integration', () => {
     expect(testGateway.playerRooms.get('socket-other')).toBe('room-2');
   });
 
+  it('sends spectators back to the lobby when nobody is left at a finished table', async () => {
+    const gateway = createGateway();
+    const leavingSocket = {
+      id: 'socket-mine',
+      data: { user: { id: 'user-mine' } },
+      emit: jest.fn(),
+    } as unknown as Socket;
+    const roomsList: unknown[] = [];
+    const testGateway = gateway as unknown as {
+      leaveRoomUseCase: { execute: jest.Mock };
+      roomService: { getRoom: jest.Mock };
+      spectatorGatewayEffectsService: { sendRoomBackToLobby: jest.Mock };
+      server: { to: jest.Mock };
+      dispatchEvents: jest.Mock;
+      emitRoomsListToAll: jest.Mock;
+      queueSpectatorSnapshot: jest.Mock;
+    };
+    testGateway.leaveRoomUseCase = {
+      execute: jest.fn().mockResolvedValue({
+        success: true,
+        data: {
+          seatId: asSeatId('seat-mine'),
+          roomDeleted: false,
+          spectatorsBackToLobby: true,
+          roomsList,
+        },
+      }),
+    };
+    testGateway.roomService = {
+      getRoom: jest.fn().mockResolvedValue({
+        players: [
+          { seatId: asSeatId('seat-mine'), userId: 'user-mine', isCOM: false },
+        ],
+      }),
+    };
+    testGateway.spectatorGatewayEffectsService = {
+      sendRoomBackToLobby: jest.fn().mockResolvedValue(undefined),
+    };
+    testGateway.server = { to: jest.fn().mockReturnValue({ emit: jest.fn() }) };
+    testGateway.dispatchEvents = jest.fn();
+    testGateway.emitRoomsListToAll = jest.fn();
+    testGateway.queueSpectatorSnapshot = jest.fn();
+
+    await gateway.handleLeaveRoom(leavingSocket, { roomId: 'room-1' });
+
+    expect(
+      testGateway.spectatorGatewayEffectsService.sendRoomBackToLobby,
+    ).toHaveBeenCalledWith(testGateway.server, 'room-1');
+    expect(testGateway.emitRoomsListToAll).toHaveBeenCalledWith(roomsList);
+    expect(testGateway.queueSpectatorSnapshot).not.toHaveBeenCalled();
+  });
+
   it('tells the remaining seats who now hosts when the host leaves mid-game', async () => {
     const gateway = createGateway();
     const leavingSocket = {

@@ -11,6 +11,8 @@ export interface LeaveRoomRequest {
 export interface LeaveRoomSuccessData {
   seatId: SeatId;
   roomDeleted: boolean;
+  /** Nobody is left at a finished table, so its spectators go back to the lobby. */
+  spectatorsBackToLobby?: boolean;
   roomsList: Room[];
   /** The room after the leave, so the remaining seats learn who now hosts. */
   room?: Room;
