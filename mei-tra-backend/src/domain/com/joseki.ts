@@ -134,6 +134,9 @@ export function chooseJosekiLead(
   if (needsEveryTrick(state, comPlayer) || comPlayer.hand.length <= 3) {
     return null;
   }
+  // ノートラを吹いた側は探索でリードを選ぶ。ローゴンで低い札を出すと、
+  // 相手がリードを取って長いスートを走る。
+  if (trump === 'tra' && declaringTeam(state) === comPlayer.team) return null;
 
   const aceQueen = aceQueenLead(state, legal, cardService);
   if (aceQueen) return aceQueen;
