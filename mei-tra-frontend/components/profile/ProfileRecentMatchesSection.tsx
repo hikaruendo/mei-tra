@@ -92,8 +92,12 @@ export function ProfileRecentMatchesSection({
         <div className={styles.list}>
           {items.map((item) => (
             <Link
-              key={item.roomId}
-              href={`/game-history/${item.roomId}`}
+              key={item.matchId ?? item.roomId}
+              href={
+                item.matchId
+                  ? `/game-history/${item.roomId}?matchId=${encodeURIComponent(item.matchId)}`
+                  : `/game-history/${item.roomId}`
+              }
               className={styles.card}
             >
               <div className={styles.cardHeader}>

@@ -65,6 +65,8 @@ export interface GameHistorySummaryContract {
 }
 
 export interface RecentGameHistoryItemContract {
+  /** 一覧の1行は1対局。前の版のbackendは送らない。 */
+  matchId?: string;
   roomId: string;
   roomName: string;
   completedAt: string;
@@ -341,4 +343,6 @@ export interface GameHistoryReplayQueryContract {
   actorSeatId?: SeatId;
   since?: string;
   until?: string;
+  /** 指定すると、その対局だけを読む。 */
+  matchId?: string;
 }

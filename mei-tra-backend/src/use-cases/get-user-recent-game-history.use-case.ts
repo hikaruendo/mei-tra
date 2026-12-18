@@ -26,27 +26,28 @@ export class GetUserRecentGameHistoryUseCase
     userId: string,
     limit: number = DEFAULT_LIMIT,
   ): Promise<RecentGameHistoryItem[]> {
-    const normalizedLimit = Math.max(1, limit);
-    const rooms = await this.roomRepository.findRecentFinishedByUserId(
-      userId,
-      normalizedLimit,
-    );
+    const matches =
+      await this.roomRepository.findRecentCompletedMatchesByUserId(
+        userId,
+        Math.max(1, limit),
+      );
 
     const items = await Promise.all(
-      rooms.map(async (room) => {
+      matches.map(async (match) => {
         const summary = await this.gameEventLogService.summarizeByRoomId(
-          room.id,
+          match.roomId,
+          { matchId: match.matchId },
         );
-        const completedAt = summary.lastTimestamp ?? room.lastActivityAt;
 
         return {
-          roomId: room.id,
-          roomName: room.name,
-          completedAt,
+          matchId: match.matchId,
+          roomId: match.roomId,
+          roomName: match.roomName,
+          completedAt: match.completedAt,
           roundCount: summary.roundNumbers.length,
           totalEntries: summary.totalEntries,
-          teamNames: room.settings.teamNames,
-          winningTeam: summary.winningTeam,
+          teamNames: match.teamNames,
+          winningTeam: match.winningTeam ?? summary.winningTeam,
           lastActionType: this.toRecentActionType(summary.lastActionType),
         } satisfies RecentGameHistoryItem;
       }),

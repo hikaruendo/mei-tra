@@ -73,6 +73,16 @@ describe('public game history projection', () => {
     expect(events.map((e) => e.id)).toEqual(['event-2']);
     expect(events[0].actorKeySnapshot).toBeNull();
   });
+  it('reads only the events of one match when a rematch shares the room', async () => {
+    const { repository } = setup([
+      row,
+      { ...row, id: 'event-2', game_state_id: 'match-2' },
+    ]);
+    const events = await repository.findByRoomId('room-1', {
+      matchId: 'match-2',
+    });
+    expect(events.map((event) => event.id)).toEqual(['event-2']);
+  });
   it('does not expose or accept a raw private state frame as a replay event', async () => {
     const { repository } = setup([
       {

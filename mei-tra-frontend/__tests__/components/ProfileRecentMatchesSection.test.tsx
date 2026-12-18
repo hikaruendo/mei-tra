@@ -116,4 +116,39 @@ describe('ProfileRecentMatchesSection', () => {
       '/game-history/room-1',
     );
   });
+
+  it('lists each game of a rematch room separately and links to that game', () => {
+    const game = {
+      roomId: 'room-1',
+      roomName: 'Alpha room',
+      roundCount: 4,
+      totalEntries: 18,
+      winningTeam: 1,
+      lastActionType: 'game_over',
+    };
+    useProfileGameHistoryMock.mockReturnValue({
+      items: [
+        { ...game, matchId: 'match-2', completedAt: new Date('2026-04-16T02:00:00.000Z') },
+        { ...game, matchId: 'match-1', completedAt: new Date('2026-04-16T01:00:00.000Z') },
+      ],
+      isLoading: false,
+      error: null,
+    });
+
+    render(
+      <ProfileRecentMatchesSection
+        userId="user-1"
+        getAccessToken={async () => 'token'}
+      />,
+    );
+
+    expect(
+      screen
+        .getAllByRole('link', { name: /詳細を見る/ })
+        .map((link) => link.getAttribute('href')),
+    ).toEqual([
+      '/game-history/room-1?matchId=match-2',
+      '/game-history/room-1?matchId=match-1',
+    ]);
+  });
 });

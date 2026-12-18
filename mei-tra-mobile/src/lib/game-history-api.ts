@@ -16,6 +16,7 @@ function buildQueryString(query?: GameHistoryReplayQueryContract): string {
   if (query.actorSeatId) params.set('actorSeatId', query.actorSeatId);
   if (query.since) params.set('since', query.since);
   if (query.until) params.set('until', query.until);
+  if (query.matchId) params.set('matchId', query.matchId);
   const qs = params.toString();
   return qs ? `?${qs}` : '';
 }

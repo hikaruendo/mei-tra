@@ -158,7 +158,7 @@ Webのアップロードは次の経路を通ります。
 
 Web・mobileのプレイヤー情報は、認証付きの`GET /api/players/:id`を使います。`GetPublicPlayerProfileUseCase`は登録済みユーザーとプロフィールの存在を確認し、ゲスト・削除処理中の対象には404を返します。`PublicPlayerProfileDto`は表示名・アバター・モード別対人戦績に限定し、メール・利用設定・最終アクセス日時を含めません。
 
-プロフィールの「最近の対局」は、本人確認付きの`GET /api/user-profile/:id/game-history`を使います。`GetUserRecentGameHistoryUseCase`は終了した部屋を取得し、`GameEventLogService.summarizeByRoomId()`で要約します。詳細ページの識別子は部屋IDであり、この導線は部屋単位の履歴表示です。
+プロフィールの「最近の対局」は、本人確認付きの`GET /api/user-profile/:id/game-history`を使います。`GetUserRecentGameHistoryUseCase`は本人が参加して終わった対局を1件ずつ取得し、`GameEventLogService.summarizeByRoomId(roomId, { matchId })`でその対局だけを要約します。詳細ページは部屋IDと`matchId`で開き、同じ部屋の再戦とは混ざりません。
 
 ## 7. チャットと問い合わせ
 

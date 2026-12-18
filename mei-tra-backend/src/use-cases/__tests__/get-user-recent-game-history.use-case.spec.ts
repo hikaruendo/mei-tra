@@ -1,103 +1,86 @@
 import { GetUserRecentGameHistoryUseCase } from '../get-user-recent-game-history.use-case';
 import { IRoomRepository } from '../../repositories/interfaces/room.repository.interface';
 import { IGameEventLogService } from '../../services/interfaces/game-event-log.service.interface';
-import { RoomStatus } from '../../types/room.types';
+import type { GameHistorySummary } from '../../types/game-history.types';
+
+const summary = (
+  overrides: Partial<GameHistorySummary> = {},
+): GameHistorySummary => ({
+  roomId: 'room-1',
+  totalEntries: 12,
+  byActionType: { game_over: 1 },
+  actorSeatIds: [],
+  playerNames: {},
+  status: 'completed',
+  winningTeam: 1,
+  lastActionType: 'game_over',
+  roundNumbers: [1, 2, 3],
+  firstTimestamp: null,
+  lastTimestamp: null,
+  ...overrides,
+});
+
+const eventLog = (summarizeByRoomId: jest.Mock): IGameEventLogService => ({
+  log: jest.fn(),
+  listByRoomId: jest.fn(),
+  replayByRoomId: jest.fn(),
+  summarizeByRoomId,
+});
 
 describe('GetUserRecentGameHistoryUseCase', () => {
-  it('returns recent finished rooms decorated with history summaries', async () => {
-    const roomRepository: Pick<IRoomRepository, 'findRecentFinishedByUserId'> =
-      {
-        findRecentFinishedByUserId: jest.fn().mockResolvedValue([
-          {
-            id: 'room-1',
-            name: 'Alpha room',
-            hostId: 'host-1',
-            status: RoomStatus.FINISHED,
-            players: [],
-            settings: {
-              maxPlayers: 4,
-              isPrivate: false,
-              password: null,
-              pointsToWin: 7,
-              allowSpectators: true,
-              teamNames: { 0: '111', 1: '222' },
-            },
-            createdAt: new Date('2026-04-15T23:50:00.000Z'),
-            updatedAt: new Date('2026-04-16T00:10:00.000Z'),
-            lastActivityAt: new Date('2026-04-16T00:10:00.000Z'),
-          },
-          {
-            id: 'room-2',
-            name: 'Beta room',
-            hostId: 'host-2',
-            status: RoomStatus.FINISHED,
-            players: [],
-            settings: {
-              maxPlayers: 4,
-              isPrivate: false,
-              password: null,
-              pointsToWin: 7,
-              allowSpectators: true,
-              teamNames: { 0: '東軍', 1: '西軍' },
-            },
-            createdAt: new Date('2026-04-16T00:30:00.000Z'),
-            updatedAt: new Date('2026-04-16T00:35:00.000Z'),
-            lastActivityAt: new Date('2026-04-16T00:35:00.000Z'),
-          },
-        ]),
-      };
-
-    const gameEventLogService: IGameEventLogService = {
-      log: jest.fn(),
-      listByRoomId: jest.fn(),
-      replayByRoomId: jest.fn(),
-      summarizeByRoomId: jest
-        .fn()
-        .mockResolvedValueOnce({
+  it('lists each completed match of a room as its own entry, summarised for that match only', async () => {
+    const roomRepository: Pick<
+      IRoomRepository,
+      'findRecentCompletedMatchesByUserId'
+    > = {
+      findRecentCompletedMatchesByUserId: jest.fn().mockResolvedValue([
+        {
+          matchId: 'match-rematch',
           roomId: 'room-1',
-          totalEntries: 12,
-          byActionType: { game_over: 1 },
-          actorSeatIds: ['player-1'],
-          playerNames: { 'player-1': 'Player 1' },
-          status: 'completed' as const,
-          winningTeam: 1,
-          lastActionType: 'game_over' as const,
-          roundNumbers: [1, 2, 3],
-          firstTimestamp: new Date('2026-04-15T23:50:00.000Z'),
-          lastTimestamp: new Date('2026-04-16T00:20:00.000Z'),
-        })
-        .mockResolvedValueOnce({
-          roomId: 'room-2',
-          totalEntries: 6,
-          byActionType: { round_completed: 1 },
-          actorSeatIds: ['player-2'],
-          playerNames: { 'player-2': 'Player 2' },
-          status: 'completed' as const,
+          roomName: 'Alpha room',
+          teamNames: { 0: '111', 1: '222' },
+          completedAt: new Date('2026-04-16T01:00:00.000Z'),
           winningTeam: 0,
-          lastActionType: 'round_completed' as const,
-          roundNumbers: [1],
-          firstTimestamp: new Date('2026-04-16T00:30:00.000Z'),
-          lastTimestamp: null,
-        }),
+        },
+        {
+          matchId: 'match-first',
+          roomId: 'room-1',
+          roomName: 'Alpha room',
+          teamNames: { 0: '111', 1: '222' },
+          completedAt: new Date('2026-04-16T00:20:00.000Z'),
+          winningTeam: 1,
+        },
+      ]),
     };
+    const summarizeByRoomId = jest
+      .fn()
+      .mockImplementation((_roomId: string, query: { matchId: string }) =>
+        Promise.resolve(
+          query.matchId === 'match-first'
+            ? summary({ totalEntries: 12, roundNumbers: [1, 2, 3] })
+            : summary({ totalEntries: 6, roundNumbers: [1] }),
+        ),
+      );
 
     const useCase = new GetUserRecentGameHistoryUseCase(
       roomRepository as IRoomRepository,
-      gameEventLogService,
+      eventLog(summarizeByRoomId),
     );
 
     await expect(useCase.execute('user-1')).resolves.toEqual([
       {
-        roomId: 'room-2',
-        roomName: 'Beta room',
-        completedAt: new Date('2026-04-16T00:35:00.000Z'),
+        matchId: 'match-rematch',
+        roomId: 'room-1',
+        roomName: 'Alpha room',
+        completedAt: new Date('2026-04-16T01:00:00.000Z'),
         roundCount: 1,
         totalEntries: 6,
-        teamNames: { 0: '東軍', 1: '西軍' },
+        teamNames: { 0: '111', 1: '222' },
         winningTeam: 0,
-        lastActionType: 'round_completed',
+        lastActionType: 'game_over',
       },
       {
+        matchId: 'match-first',
         roomId: 'room-1',
         roomName: 'Alpha room',
         completedAt: new Date('2026-04-16T00:20:00.000Z'),
@@ -109,103 +92,56 @@ describe('GetUserRecentGameHistoryUseCase', () => {
       },
     ]);
 
-    expect(roomRepository.findRecentFinishedByUserId).toHaveBeenCalledWith(
-      'user-1',
-      10,
-    );
-    expect(gameEventLogService.summarizeByRoomId).toHaveBeenCalledWith(
-      'room-1',
-    );
-    expect(gameEventLogService.summarizeByRoomId).toHaveBeenCalledWith(
-      'room-2',
-    );
+    expect(
+      roomRepository.findRecentCompletedMatchesByUserId,
+    ).toHaveBeenCalledWith('user-1', 10);
+    expect(summarizeByRoomId).toHaveBeenCalledWith('room-1', {
+      matchId: 'match-first',
+    });
+    expect(summarizeByRoomId).toHaveBeenCalledWith('room-1', {
+      matchId: 'match-rematch',
+    });
   });
 
-  it('omits finished rooms whose retained history has been pruned', async () => {
-    const roomRepository: Pick<IRoomRepository, 'findRecentFinishedByUserId'> =
-      {
-        findRecentFinishedByUserId: jest.fn().mockResolvedValue([
-          {
-            id: 'room-with-history',
-            name: 'Retained room',
-            hostId: 'host-1',
-            status: RoomStatus.FINISHED,
-            players: [],
-            settings: {
-              maxPlayers: 4,
-              isPrivate: false,
-              password: null,
-              pointsToWin: 7,
-              allowSpectators: true,
-            },
-            createdAt: new Date('2026-04-16T00:00:00.000Z'),
-            updatedAt: new Date('2026-04-16T00:05:00.000Z'),
-            lastActivityAt: new Date('2026-04-16T00:05:00.000Z'),
-          },
-          {
-            id: 'pruned-room',
-            name: 'Pruned room',
-            hostId: 'host-2',
-            status: RoomStatus.FINISHED,
-            players: [],
-            settings: {
-              maxPlayers: 4,
-              isPrivate: false,
-              password: null,
-              pointsToWin: 7,
-              allowSpectators: true,
-            },
-            createdAt: new Date('2026-04-15T00:00:00.000Z'),
-            updatedAt: new Date('2026-04-15T00:05:00.000Z'),
-            lastActivityAt: new Date('2026-04-15T00:05:00.000Z'),
-          },
-        ]),
-      };
-
-    const gameEventLogService: IGameEventLogService = {
-      log: jest.fn(),
-      listByRoomId: jest.fn(),
-      replayByRoomId: jest.fn(),
-      summarizeByRoomId: jest
-        .fn()
-        .mockResolvedValueOnce({
-          roomId: 'room-with-history',
-          totalEntries: 2,
-          byActionType: { game_over: 1 },
-          actorSeatIds: ['player-1'],
-          playerNames: { 'player-1': 'Player 1' },
-          status: 'completed' as const,
+  it('omits matches whose retained history has been pruned', async () => {
+    const roomRepository: Pick<
+      IRoomRepository,
+      'findRecentCompletedMatchesByUserId'
+    > = {
+      findRecentCompletedMatchesByUserId: jest.fn().mockResolvedValue([
+        {
+          matchId: 'match-kept',
+          roomId: 'room-kept',
+          roomName: 'Retained room',
+          completedAt: new Date('2026-04-16T00:05:00.000Z'),
           winningTeam: 0,
-          lastActionType: 'game_over' as const,
-          roundNumbers: [1],
-          firstTimestamp: new Date('2026-04-16T00:00:00.000Z'),
-          lastTimestamp: new Date('2026-04-16T00:05:00.000Z'),
-        })
-        .mockResolvedValueOnce({
-          roomId: 'pruned-room',
-          totalEntries: 0,
-          byActionType: {},
-          actorSeatIds: [],
-          playerNames: {},
-          status: 'in_progress' as const,
-          winningTeam: null,
-          lastActionType: null,
-          roundNumbers: [],
-          firstTimestamp: null,
-          lastTimestamp: null,
-        }),
+        },
+        {
+          matchId: 'match-pruned',
+          roomId: 'room-pruned',
+          roomName: 'Pruned room',
+          completedAt: new Date('2026-04-15T00:05:00.000Z'),
+          winningTeam: 1,
+        },
+      ]),
     };
+    const summarizeByRoomId = jest
+      .fn()
+      .mockImplementation((roomId: string) =>
+        Promise.resolve(
+          roomId === 'room-kept'
+            ? summary({ roomId, totalEntries: 2 })
+            : summary({ roomId, totalEntries: 0, roundNumbers: [] }),
+        ),
+      );
 
     const useCase = new GetUserRecentGameHistoryUseCase(
       roomRepository as IRoomRepository,
-      gameEventLogService,
+      eventLog(summarizeByRoomId),
     );
 
     await expect(useCase.execute('user-1')).resolves.toEqual([
-      expect.objectContaining({
-        roomId: 'room-with-history',
-        totalEntries: 2,
-      }),
+      expect.objectContaining({ matchId: 'match-kept', totalEntries: 2 }),
     ]);
   });
 });

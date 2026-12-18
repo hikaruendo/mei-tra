@@ -20,6 +20,8 @@ import styles from './GameHistoryDock.module.scss';
 
 interface GameHistoryDockProps {
   roomId: string;
+  /** 履歴ページで1対局だけを見るとき。対局中のドックは部屋全体を読む。 */
+  matchId?: string;
   gameStarted: boolean;
   players?: Player[];
   teamNames?: TeamNames;
@@ -138,6 +140,7 @@ function getPlayerDetailName(
 
 export function GameHistoryDock({
   roomId,
+  matchId,
   gameStarted,
   players = [],
   teamNames,
@@ -160,7 +163,7 @@ export function GameHistoryDock({
   ) => t(`detailLabels.${key}` as never, values as never);
   const [isMinimized, setIsMinimized] = useState(!defaultOpen);
   const historyEnabled = variant === 'page' || !isMinimized;
-  const replayQuery = useMemo(() => ({}), []);
+  const replayQuery = useMemo(() => (matchId ? { matchId } : {}), [matchId]);
   const { replay, summary, isLoading, error, refresh } = useGameHistory(
     roomId,
     historyEnabled,

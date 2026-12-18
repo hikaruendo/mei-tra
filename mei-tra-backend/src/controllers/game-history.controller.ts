@@ -30,13 +30,30 @@ import { AuthenticatedUser } from '../types/user.types';
 import { IGetGameHistoryUseCase } from '../use-cases/interfaces/get-game-history.use-case.interface';
 import { RoomMembershipService } from '../services/room-membership.service';
 import { GameHistoryMembershipLogService } from '../services/game-history-membership-log.service';
+import {
+  matchHistoryWindow,
+  withinMatchWindow,
+} from '../domain/game-history-match-window';
 
 type GameHistoryRequestQuery = Partial<
   Record<
-    'actionType' | 'limit' | 'actorSeatId' | 'roundNumber' | 'since' | 'until',
+    | 'actionType'
+    | 'limit'
+    | 'actorSeatId'
+    | 'roundNumber'
+    | 'since'
+    | 'until'
+    | 'matchId',
     string
   >
 >;
+
+interface RoomParticipantContext {
+  participant: Pick<GameParticipant, 'seatId'> | null;
+  playerNames: Record<string, string>;
+  playerNamesByUserId: Record<string, string>;
+  teamNames: Room['settings']['teamNames'];
+}
 
 @Controller('game-history')
 export class GameHistoryController {
@@ -56,9 +73,19 @@ export class GameHistoryController {
     @Query() query: GameHistoryRequestQuery,
     @CurrentUser() currentUser: AuthenticatedUser,
   ): Promise<GameHistorySummary> {
-    const { playerNames, playerNamesByUserId, teamNames } =
-      await this.getRoomParticipantContext(roomId, currentUser.id);
+    const context = await this.getRoomParticipantContext(
+      roomId,
+      currentUser.id,
+    );
+    const { playerNames, playerNamesByUserId, teamNames } = context;
     const parsedQuery = this.parseQuery(query);
+    const scope = await this.resolveMatchScope(
+      roomId,
+      currentUser.id,
+      parsedQuery,
+      context,
+      { needsAccess: false },
+    );
     const [summary, membershipEvents] = await Promise.all([
       this.getGameHistoryUseCase.summarize(roomId, parsedQuery, playerNames),
       this.roomMembershipService.listReplayEventsForRoom(roomId),
@@ -68,7 +95,7 @@ export class GameHistoryController {
       this.gameHistoryMembershipLogService.mergeSummary(
         summary,
         membershipEvents,
-        parsedQuery,
+        scope.membershipQuery,
         playerNames,
         playerNamesByUserId,
       );
@@ -86,32 +113,35 @@ export class GameHistoryController {
     @Query() query: GameHistoryRequestQuery,
     @CurrentUser() currentUser: AuthenticatedUser,
   ): Promise<GameHistoryReplayView> {
-    const { participant, playerNames, playerNamesByUserId } =
-      await this.getRoomParticipantContext(roomId, currentUser.id);
+    const context = await this.getRoomParticipantContext(
+      roomId,
+      currentUser.id,
+    );
+    const { playerNames, playerNamesByUserId } = context;
     const parsedQuery = this.parseQuery(query);
-    const [replay, membershipEvents, matchAccess] = await Promise.all([
+    const scope = await this.resolveMatchScope(
+      roomId,
+      currentUser.id,
+      parsedQuery,
+      context,
+    );
+    const [replay, membershipEvents] = await Promise.all([
       this.getGameHistoryUseCase.replay(roomId, parsedQuery, playerNames),
       this.roomMembershipService.listReplayEventsForRoom(roomId),
-      participant
-        ? this.roomRepository.findHistoryMatchAccessByUser(
-            roomId,
-            currentUser.id,
-          )
-        : Promise.resolve([]),
     ]);
     const replayWithMembership =
       this.gameHistoryMembershipLogService.mergeReplay(
         replay,
         membershipEvents,
-        parsedQuery,
+        scope.membershipQuery,
         playerNames,
         playerNamesByUserId,
       );
     return this.withViewerStartingHands(
       replayWithMembership,
-      participant?.seatId ?? null,
+      scope.viewerSeatId,
       playerNames,
-      matchAccess,
+      scope.matchAccess,
     );
   }
 
@@ -122,26 +152,28 @@ export class GameHistoryController {
     @Query() query: GameHistoryRequestQuery,
     @CurrentUser() currentUser: AuthenticatedUser,
   ): Promise<GameHistoryEntry[]> {
-    const { participant } = await this.getRoomParticipantContext(
+    const context = await this.getRoomParticipantContext(
       roomId,
       currentUser.id,
     );
-    const [history, access] = await Promise.all([
-      this.getGameHistoryUseCase.execute(roomId, this.parseQuery(query)),
-      participant
-        ? this.roomRepository.findHistoryMatchAccessByUser(
-            roomId,
-            currentUser.id,
-          )
-        : Promise.resolve([]),
-    ]);
-    const readableMatches = new Set(access.map((match) => match.matchId));
+    const parsedQuery = this.parseQuery(query);
+    const scope = await this.resolveMatchScope(
+      roomId,
+      currentUser.id,
+      parsedQuery,
+      context,
+    );
+    const history = await this.getGameHistoryUseCase.execute(
+      roomId,
+      parsedQuery,
+    );
+    const readableMatches = new Set(
+      scope.matchAccess.map((match) => match.matchId),
+    );
     return history.map((entry) =>
       this.withSanitizedActionData(
         entry,
-        readableMatches.has(entry.gameStateId)
-          ? (participant?.seatId ?? null)
-          : null,
+        readableMatches.has(entry.gameStateId) ? scope.viewerSeatId : null,
       ),
     );
   }
@@ -149,12 +181,7 @@ export class GameHistoryController {
   private async getRoomParticipantContext(
     roomId: string,
     userId: string,
-  ): Promise<{
-    participant: Pick<GameParticipant, 'seatId'> | null;
-    playerNames: Record<string, string>;
-    playerNamesByUserId: Record<string, string>;
-    teamNames: Room['settings']['teamNames'];
-  }> {
+  ): Promise<RoomParticipantContext> {
     const room = await this.roomRepository.findById(roomId);
     if (!room) {
       throw new NotFoundException('Room not found');
@@ -206,6 +233,52 @@ export class GameHistoryController {
         ),
       ]),
       teamNames: room.settings.teamNames,
+    };
+  }
+
+  /**
+   * matchIdがあれば、その対局に本人が参加したことを確かめ、席と入退室ログの期間をその対局に合わせる。
+   * matchIdが無ければ、部屋全体を読む。
+   */
+  private async resolveMatchScope(
+    roomId: string,
+    userId: string,
+    query: GameHistoryQuery,
+    context: RoomParticipantContext,
+    { needsAccess = true }: { needsAccess?: boolean } = {},
+  ): Promise<{
+    matchAccess: GameHistoryMatchAccess[];
+    viewerSeatId: SeatId | null;
+    membershipQuery: GameHistoryQuery;
+  }> {
+    const matchAccess =
+      context.participant && (needsAccess || query.matchId)
+        ? await this.roomRepository.findHistoryMatchAccessByUser(roomId, userId)
+        : [];
+    if (!query.matchId) {
+      return {
+        matchAccess,
+        viewerSeatId: context.participant?.seatId ?? null,
+        membershipQuery: query,
+      };
+    }
+
+    const access = matchAccess.find((match) => match.matchId === query.matchId);
+    if (!access) {
+      throw new ForbiddenException('Cannot access another user game history');
+    }
+    const [periods, matchSeatId] = await Promise.all([
+      this.roomRepository.findMatchPeriodsByRoomId(roomId),
+      this.roomRepository.findHistoryViewerSeatId(query.matchId, userId),
+    ]);
+    const window = matchHistoryWindow(periods, query.matchId);
+    if (!window) {
+      throw new NotFoundException('Match not found');
+    }
+    return {
+      matchAccess: [access],
+      viewerSeatId: matchSeatId ?? context.participant?.seatId ?? null,
+      membershipQuery: withinMatchWindow(query, window),
     };
   }
 
@@ -337,6 +410,8 @@ export class GameHistoryController {
       limit: this.parseLimit(query.limit),
       since,
       until,
+      matchId:
+        query.matchId && isUuid(query.matchId) ? query.matchId : undefined,
     };
   }
 

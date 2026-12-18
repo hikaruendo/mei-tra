@@ -17,14 +17,21 @@ export default function GameHistoryScreen() {
   // function and cannot trigger that on its own.
   useLocale();
   const router = useRouter();
-  const params = useLocalSearchParams<{ roomId?: string | string[] }>();
+  const params = useLocalSearchParams<{
+    roomId?: string | string[];
+    matchId?: string | string[];
+  }>();
   const { user, loading: authLoading } = useAuth();
   const roomId = Array.isArray(params.roomId)
     ? params.roomId[0]
     : params.roomId;
+  const matchId = Array.isArray(params.matchId)
+    ? params.matchId[0]
+    : params.matchId;
   const { replay, summary, loading, error, refresh } = useGameHistory(
     roomId ?? null,
     Boolean(user && roomId),
+    matchId,
   );
 
   if (!authLoading && !user) {

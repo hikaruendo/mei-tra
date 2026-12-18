@@ -53,11 +53,13 @@ export function GameHistoryItems({
           <Pressable
             accessibilityHint={t('settings.historyHint')}
             accessibilityRole="button"
-            key={match.roomId}
+            key={match.matchId ?? match.roomId}
             onPress={() =>
               router.push({
                 pathname: '/game-history/[roomId]',
-                params: { roomId: match.roomId },
+                params: match.matchId
+                  ? { roomId: match.roomId, matchId: match.matchId }
+                  : { roomId: match.roomId },
               })
             }
             style={({ pressed }) => [

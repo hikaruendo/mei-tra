@@ -78,4 +78,16 @@ describe('GameHistoryPageClient', () => {
       '222',
     );
   });
+
+  it('reads the summary of the one game it was opened for', () => {
+    useGameHistoryMock.mockReturnValue({ summary: null });
+
+    render(<GameHistoryPageClient roomId="room-1" matchId="match-1" />);
+
+    expect(useGameHistoryMock).toHaveBeenCalledWith(
+      'room-1',
+      true,
+      expect.objectContaining({ summaryQuery: { matchId: 'match-1' } }),
+    );
+  });
 });
