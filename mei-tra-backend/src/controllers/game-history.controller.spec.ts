@@ -89,10 +89,9 @@ describe('GameHistoryController', () => {
       findGameParticipants: jest.fn().mockResolvedValue(gameParticipants),
       findHistoryMatchAccessByUser: jest
         .fn()
-        .mockResolvedValue([
-          { matchId: 'state-1', status: 'in_progress', seatIndex: 0 },
-        ]),
+        .mockResolvedValue([{ matchId: 'state-1', status: 'in_progress' }]),
       findMatchPeriodsByRoomId: jest.fn().mockResolvedValue([]),
+      findHistoryViewerSeatId: jest.fn().mockResolvedValue(null),
     }) as unknown as jest.Mocked<IRoomRepository>;
 
   const createRoomMembershipService = (
@@ -361,7 +360,7 @@ describe('GameHistoryController', () => {
     };
     const repository = createRoomRepository();
     repository.findHistoryMatchAccessByUser.mockResolvedValue([
-      { matchId: 'state-1', status: 'completed', seatIndex: 0 },
+      { matchId: 'state-1', status: 'completed' },
     ]);
     const controller = createController(useCase, repository);
     const result = await controller.replayByRoomId('room-1', {}, currentUser);
@@ -415,7 +414,6 @@ describe('GameHistoryController', () => {
       {
         matchId: 'previous-match-state',
         status: 'completed',
-        seatIndex: 0,
       },
     ]);
     useCase.replay.mockResolvedValue({
@@ -852,7 +850,7 @@ describe('GameHistoryController', () => {
       ...room,
       status: RoomStatus.PLAYING,
       players: [
-        { ...room.players[0], seatIndex: 0 },
+        { ...room.players[0] },
         {
           ...room.players[0],
           seatId: rematchSeatId,
@@ -880,8 +878,8 @@ describe('GameHistoryController', () => {
     const repositoryForMatches = () => {
       const repository = createRoomRepository(twoSeatRoom);
       repository.findHistoryMatchAccessByUser.mockResolvedValue([
-        { matchId: firstMatchId, status: 'completed', seatIndex: 0 },
-        { matchId: rematchId, status: 'in_progress', seatIndex: 1 },
+        { matchId: firstMatchId, status: 'completed' },
+        { matchId: rematchId, status: 'in_progress' },
       ]);
       repository.findMatchPeriodsByRoomId.mockResolvedValue(periods);
       return repository;
@@ -992,7 +990,9 @@ describe('GameHistoryController', () => {
           ],
         }),
       };
-      const controller = createController(useCase, repositoryForMatches());
+      const repository = repositoryForMatches();
+      repository.findHistoryViewerSeatId.mockResolvedValue(rematchSeatId);
+      const controller = createController(useCase, repository);
 
       const replay = await controller.replayByRoomId(
         'room-1',
@@ -1004,6 +1004,10 @@ describe('GameHistoryController', () => {
         'room-1',
         expect.objectContaining({ matchId: rematchId }),
         expect.any(Object),
+      );
+      expect(repository.findHistoryViewerSeatId).toHaveBeenCalledWith(
+        rematchId,
+        currentUser.id,
       );
       expect(replay.rounds[0].viewerStartingHand).toEqual(['K♥']);
     });

@@ -471,24 +471,7 @@ describe('SupabaseRoomRepository', () => {
 it('binds replay hand access to each match and the authenticated user', async () => {
   const userFilter = jest.fn().mockResolvedValue({
     data: [
-      {
-        id: 'match-1',
-        status: 'completed',
-        game_match_participants: [
-          {
-            user_id: 'user',
-            seat_index: 0,
-            controller_type: 'com',
-            joined_at: '2026-12-17T13:00:00.000Z',
-          },
-          {
-            user_id: 'user',
-            seat_index: 2,
-            controller_type: 'human',
-            joined_at: '2026-12-17T13:01:00.000Z',
-          },
-        ],
-      },
+      { id: 'match-1', status: 'completed' },
       { id: 'match-2', status: 'in_progress' },
     ],
     error: null,
@@ -502,12 +485,12 @@ it('binds replay hand access to each match and the authenticated user', async ()
   await expect(
     repository.findHistoryMatchAccessByUser('room', 'user'),
   ).resolves.toEqual([
-    { matchId: 'match-1', status: 'completed', seatIndex: 2 },
-    { matchId: 'match-2', status: 'in_progress', seatIndex: null },
+    { matchId: 'match-1', status: 'completed' },
+    { matchId: 'match-2', status: 'in_progress' },
   ]);
   expect(from).toHaveBeenCalledWith('game_matches');
   expect(select).toHaveBeenCalledWith(
-    'id, status, game_match_participants!inner(user_id, seat_index, controller_type, joined_at)',
+    'id, status, game_match_participants!inner(user_id)',
   );
   expect(roomFilter).toHaveBeenCalledWith('room_id', 'room');
   expect(userFilter).toHaveBeenCalledWith(
@@ -518,4 +501,65 @@ it('binds replay hand access to each match and the authenticated user', async ()
   await expect(
     repository.findHistoryMatchAccessByUser('room', 'user'),
   ).rejects.toThrow('Failed to load match history access');
+});
+
+describe('findHistoryViewerSeatId', () => {
+  const chain = (result: unknown) => {
+    const query: Record<string, jest.Mock> = {};
+    for (const method of ['select', 'eq', 'filter', 'order']) {
+      query[method] = jest.fn().mockReturnValue(query);
+    }
+    query.limit = jest.fn().mockResolvedValue(result);
+    return query;
+  };
+
+  it('reads the seat from the match roster, not from the seat position the room has now', async () => {
+    const participants = chain({
+      data: [{ id: 'participant-1' }],
+      error: null,
+    });
+    // チーム替えの後、この席IDは部屋では別の位置にいる。名簿の席IDをそのまま返す。
+    const commits = chain({
+      data: [
+        {
+          roster: [
+            { seatId: 'seat-b', seatIndex: 0, participantId: 'com-1' },
+            { seatId: 'seat-a', seatIndex: 2, participantId: 'participant-1' },
+          ],
+        },
+      ],
+      error: null,
+    });
+    const from = jest.fn((table: string) =>
+      table === 'game_match_participants' ? participants : commits,
+    );
+    const repository = new SupabaseRoomRepository({
+      client: { from },
+    } as unknown as SupabaseService);
+
+    await expect(
+      repository.findHistoryViewerSeatId('match-1', 'user'),
+    ).resolves.toBe('seat-a');
+    expect(participants.eq).toHaveBeenCalledWith('user_id', 'user');
+    expect(participants.eq).toHaveBeenCalledWith('controller_type', 'human');
+    expect(commits.eq).toHaveBeenCalledWith('action_type', 'state_committed');
+    expect(commits.filter).toHaveBeenCalledWith(
+      'action_data->roster',
+      'cs',
+      JSON.stringify([{ participantId: 'participant-1' }]),
+    );
+  });
+
+  it('returns null when the user had no human seat in the match', async () => {
+    const participants = chain({ data: [], error: null });
+    const from = jest.fn().mockReturnValue(participants);
+    const repository = new SupabaseRoomRepository({
+      client: { from },
+    } as unknown as SupabaseService);
+
+    await expect(
+      repository.findHistoryViewerSeatId('match-1', 'user'),
+    ).resolves.toBeNull();
+    expect(from).toHaveBeenCalledTimes(1);
+  });
 });

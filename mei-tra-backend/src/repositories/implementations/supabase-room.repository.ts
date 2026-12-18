@@ -17,7 +17,7 @@ import {
   isGameMode,
 } from '../../types/room.types';
 import type { Database } from '../../types/database.generated.types';
-import { asSeatId } from '../../types/identity.types';
+import { asSeatId, type SeatId } from '../../types/identity.types';
 import type { GameParticipant } from '../../types/game-participant.types';
 
 type GeneratedRoomRow = Database['public']['Tables']['rooms']['Row'];
@@ -346,9 +346,7 @@ export class SupabaseRoomRepository implements IRoomRepository {
   ): Promise<GameHistoryMatchAccess[]> {
     const { data, error } = await this.supabase
       .from('game_matches')
-      .select(
-        'id, status, game_match_participants!inner(user_id, seat_index, controller_type, joined_at)',
-      )
+      .select('id, status, game_match_participants!inner(user_id)')
       .eq('room_id', roomId)
       .eq('game_match_participants.user_id', userId);
     if (error)
@@ -356,8 +354,46 @@ export class SupabaseRoomRepository implements IRoomRepository {
     return (data ?? []).map((match) => ({
       matchId: match.id,
       status: match.status as GameHistoryMatchAccess['status'],
-      seatIndex: this.firstHumanSeatIndex(match.game_match_participants),
     }));
+  }
+
+  async findHistoryViewerSeatId(
+    matchId: string,
+    userId: string,
+  ): Promise<SeatId | null> {
+    // 席の位置はチーム替えで動くので、位置でなく対局が保存した名簿の席IDを使う。
+    const { data: participants, error } = await this.supabase
+      .from('game_match_participants')
+      .select('id')
+      .eq('match_id', matchId)
+      .eq('user_id', userId)
+      .eq('controller_type', 'human')
+      .order('joined_at', { ascending: true })
+      .order('id', { ascending: true })
+      .limit(1);
+    if (error)
+      throw new Error(`Failed to load match participant: ${error.message}`);
+    const participantId = participants?.[0]?.id;
+    if (!participantId) return null;
+
+    const { data: commits, error: rosterError } = await this.supabase
+      .from('game_history')
+      .select('roster:action_data->roster')
+      .eq('match_id', matchId)
+      .eq('action_type', 'state_committed')
+      .filter('action_data->roster', 'cs', JSON.stringify([{ participantId }]))
+      .order('timestamp', { ascending: true })
+      .limit(1);
+    if (rosterError)
+      throw new Error(`Failed to load match roster: ${rosterError.message}`);
+    const roster: unknown = commits?.[0]?.roster;
+    const seats: unknown[] = Array.isArray(roster) ? roster : [];
+    const entry = seats.find(
+      (seat) => this.isRecord(seat) && seat.participantId === participantId,
+    );
+    return this.isRecord(entry) && typeof entry.seatId === 'string'
+      ? asSeatId(entry.seatId)
+      : null;
   }
 
   async findGameParticipants(roomId: string): Promise<GameParticipant[]> {
@@ -533,26 +569,6 @@ export class SupabaseRoomRepository implements IRoomRepository {
       updatedAt: new Date(dbRoom.updated_at),
       lastActivityAt: new Date(dbRoom.last_activity_at),
     };
-  }
-
-  private firstHumanSeatIndex(
-    participants:
-      | {
-          seat_index: number | null;
-          controller_type: string;
-          joined_at: string;
-        }[]
-      | null
-      | undefined,
-  ): number | null {
-    const humanSeats = (participants ?? [])
-      .filter(
-        (participant) =>
-          participant.controller_type === 'human' &&
-          participant.seat_index !== null,
-      )
-      .sort((left, right) => left.joined_at.localeCompare(right.joined_at));
-    return humanSeats[0]?.seat_index ?? null;
   }
 
   private async mapRoomsWithPlayers(roomsData: unknown[]): Promise<Room[]> {

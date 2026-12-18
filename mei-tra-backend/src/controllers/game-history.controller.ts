@@ -49,7 +49,6 @@ type GameHistoryRequestQuery = Partial<
 >;
 
 interface RoomParticipantContext {
-  room: Room;
   participant: Pick<GameParticipant, 'seatId'> | null;
   playerNames: Record<string, string>;
   playerNamesByUserId: Record<string, string>;
@@ -212,7 +211,6 @@ export class GameHistoryController {
     }
 
     return {
-      room,
       participant: participants[0] ?? null,
       playerNames: Object.fromEntries([
         ...room.players.map((player): [string, string] => [
@@ -269,19 +267,14 @@ export class GameHistoryController {
     if (!access) {
       throw new ForbiddenException('Cannot access another user game history');
     }
-    const window = matchHistoryWindow(
-      await this.roomRepository.findMatchPeriodsByRoomId(roomId),
-      query.matchId,
-    );
+    const [periods, matchSeatId] = await Promise.all([
+      this.roomRepository.findMatchPeriodsByRoomId(roomId),
+      this.roomRepository.findHistoryViewerSeatId(query.matchId, userId),
+    ]);
+    const window = matchHistoryWindow(periods, query.matchId);
     if (!window) {
       throw new NotFoundException('Match not found');
     }
-    const matchSeatId =
-      access.seatIndex === null
-        ? undefined
-        : context.room.players.find(
-            (player) => player.seatIndex === access.seatIndex,
-          )?.seatId;
     return {
       matchAccess: [access],
       viewerSeatId: matchSeatId ?? context.participant?.seatId ?? null,

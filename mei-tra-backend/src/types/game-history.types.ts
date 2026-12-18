@@ -343,8 +343,6 @@ export interface CreateGameHistoryEntry {
 export interface GameHistoryMatchAccess {
   matchId: string;
   status: 'in_progress' | 'completed' | 'abandoned';
-  /** この対局で本人が座った席。COMだけの行しかなければnull。 */
-  seatIndex: number | null;
 }
 
 /** 本人が参加して終わった対局。履歴の一覧は対局ごとに並ぶ。 */

@@ -11,6 +11,7 @@ import {
   RoomPlayer,
 } from '../../types/room.types';
 import type { GameParticipant } from '../../types/game-participant.types';
+import type { SeatId } from '../../types/identity.types';
 
 export interface IRoomRepository {
   // Basic CRUD operations
@@ -41,6 +42,11 @@ export interface IRoomRepository {
     roomId: string,
     userId: string,
   ): Promise<GameHistoryMatchAccess[]>;
+  /** 対局が保存した名簿から、本人がその対局で座った席を読む。 */
+  findHistoryViewerSeatId(
+    matchId: string,
+    userId: string,
+  ): Promise<SeatId | null>;
   updateLastActivity(roomId: string): Promise<void>;
 
   // Cleanup operations
