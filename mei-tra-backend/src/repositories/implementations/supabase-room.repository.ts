@@ -1,4 +1,8 @@
-import type { GameHistoryMatchAccess } from '../../types/game-history.types';
+import type {
+  GameHistoryMatchAccess,
+  RecentCompletedMatch,
+  RoomMatchPeriod,
+} from '../../types/game-history.types';
 import type { RoomLifecycleSnapshot } from '../../types/room.types';
 import { Injectable, Logger } from '@nestjs/common';
 import { SupabaseService } from '../../database/supabase.service';
@@ -277,42 +281,63 @@ export class SupabaseRoomRepository implements IRoomRepository {
     }
   }
 
-  async findRecentFinishedByUserId(
+  async findRecentCompletedMatchesByUserId(
     userId: string,
     limit: number,
-  ): Promise<Room[]> {
-    try {
-      const { data, error: matchError } = await this.supabase.rpc(
-        'find_finished_match_room_ids',
-        { p_user_id: userId, p_limit: limit },
+  ): Promise<RecentCompletedMatch[]> {
+    // 部屋の状態は見ない。再戦が続いている部屋でも、終わった対局は履歴に出す。
+    const { data, error } = await this.supabase
+      .from('game_matches')
+      .select(
+        'id, room_id, completed_at, winning_team, rooms!inner(name, settings), game_match_participants!inner(user_id)',
+      )
+      .eq('status', 'completed')
+      .not('completed_at', 'is', null)
+      .eq('game_match_participants.user_id', userId)
+      .order('completed_at', { ascending: false })
+      .order('id', { ascending: true })
+      .limit(Math.min(Math.max(limit, 1), 100));
+    if (error)
+      throw new Error(
+        `Failed to fetch recent completed matches by user: ${error.message}`,
       );
-      if (matchError) throw matchError;
-      if (!Array.isArray(data) || data.some((id) => typeof id !== 'string'))
-        throw new Error('Invalid finished match room projection');
-      const ids = data as string[];
-      if (!ids.length) return [];
-      const { data: roomsData, error } = await this.supabase
-        .from('rooms')
-        .select('*')
-        .in('id', ids)
-        .eq('status', RoomStatus.FINISHED)
-        .order('last_activity_at', { ascending: false })
-        .limit(limit);
+    return (data ?? []).flatMap((match): RecentCompletedMatch[] => {
+      const room = match.rooms as
+        | { name: string; settings: unknown }
+        | null
+        | undefined;
+      if (!room || !match.room_id || !match.completed_at) return [];
+      const settings = this.isRecord(room.settings) ? room.settings : {};
+      return [
+        {
+          matchId: match.id,
+          roomId: match.room_id,
+          roomName: room.name,
+          teamNames: this.isRecord(settings.teamNames)
+            ? (settings.teamNames as RecentCompletedMatch['teamNames'])
+            : undefined,
+          completedAt: new Date(match.completed_at),
+          winningTeam: match.winning_team,
+        },
+      ];
+    });
+  }
 
-      if (error) {
-        throw new Error(
-          `Failed to fetch recent finished rooms by user: ${error.message}`,
-        );
-      }
-
-      return this.mapRoomsWithPlayers(roomsData ?? []);
-    } catch (error) {
-      this.logger.error(
-        'Error finding recent finished rooms by user ID:',
-        error,
-      );
-      throw error;
-    }
+  async findMatchPeriodsByRoomId(roomId: string): Promise<RoomMatchPeriod[]> {
+    const { data, error } = await this.supabase
+      .from('game_matches')
+      .select('id, status, started_at, completed_at')
+      .eq('room_id', roomId)
+      .order('started_at', { ascending: true })
+      .order('id', { ascending: true });
+    if (error)
+      throw new Error(`Failed to load room match periods: ${error.message}`);
+    return (data ?? []).map((match) => ({
+      matchId: match.id,
+      status: match.status as RoomMatchPeriod['status'],
+      startedAt: new Date(match.started_at),
+      completedAt: match.completed_at ? new Date(match.completed_at) : null,
+    }));
   }
 
   async findHistoryMatchAccessByUser(
@@ -321,7 +346,9 @@ export class SupabaseRoomRepository implements IRoomRepository {
   ): Promise<GameHistoryMatchAccess[]> {
     const { data, error } = await this.supabase
       .from('game_matches')
-      .select('id, status, game_match_participants!inner(user_id)')
+      .select(
+        'id, status, game_match_participants!inner(user_id, seat_index, controller_type, joined_at)',
+      )
       .eq('room_id', roomId)
       .eq('game_match_participants.user_id', userId);
     if (error)
@@ -329,6 +356,7 @@ export class SupabaseRoomRepository implements IRoomRepository {
     return (data ?? []).map((match) => ({
       matchId: match.id,
       status: match.status as GameHistoryMatchAccess['status'],
+      seatIndex: this.firstHumanSeatIndex(match.game_match_participants),
     }));
   }
 
@@ -505,6 +533,26 @@ export class SupabaseRoomRepository implements IRoomRepository {
       updatedAt: new Date(dbRoom.updated_at),
       lastActivityAt: new Date(dbRoom.last_activity_at),
     };
+  }
+
+  private firstHumanSeatIndex(
+    participants:
+      | {
+          seat_index: number | null;
+          controller_type: string;
+          joined_at: string;
+        }[]
+      | null
+      | undefined,
+  ): number | null {
+    const humanSeats = (participants ?? [])
+      .filter(
+        (participant) =>
+          participant.controller_type === 'human' &&
+          participant.seat_index !== null,
+      )
+      .sort((left, right) => left.joined_at.localeCompare(right.joined_at));
+    return humanSeats[0]?.seat_index ?? null;
   }
 
   private async mapRoomsWithPlayers(roomsData: unknown[]): Promise<Room[]> {

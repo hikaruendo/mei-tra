@@ -382,6 +382,7 @@ export class UserProfileController {
     item: RecentGameHistoryItem,
   ): RecentGameHistoryItemContract {
     return {
+      matchId: item.matchId,
       roomId: item.roomId,
       roomName: item.roomName,
       completedAt: item.completedAt.toISOString(),

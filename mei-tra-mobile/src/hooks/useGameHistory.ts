@@ -22,6 +22,7 @@ interface UseGameHistoryResult {
 export function useGameHistory(
   roomId: string | null,
   enabled = true,
+  matchId?: string,
 ): UseGameHistoryResult {
   const { getAccessToken } = useAuth();
   const [replay, setReplay] =
@@ -37,9 +38,10 @@ export function useGameHistory(
     setError(null);
     try {
       const token = await getAccessToken();
+      const query = matchId ? { matchId } : undefined;
       const [replayData, summaryData] = await Promise.all([
-        fetchGameHistoryReplay(roomId, token),
-        fetchGameHistorySummary(roomId, token),
+        fetchGameHistoryReplay(roomId, token, query),
+        fetchGameHistorySummary(roomId, token, query),
       ]);
       setReplay(replayData);
       setSummary(summaryData);
@@ -50,7 +52,7 @@ export function useGameHistory(
     } finally {
       setLoading(false);
     }
-  }, [roomId, enabled, getAccessToken]);
+  }, [roomId, enabled, matchId, getAccessToken]);
 
   useEffect(() => {
     void load();

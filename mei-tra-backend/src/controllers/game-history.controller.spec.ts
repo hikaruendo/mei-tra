@@ -89,7 +89,10 @@ describe('GameHistoryController', () => {
       findGameParticipants: jest.fn().mockResolvedValue(gameParticipants),
       findHistoryMatchAccessByUser: jest
         .fn()
-        .mockResolvedValue([{ matchId: 'state-1', status: 'active' }]),
+        .mockResolvedValue([
+          { matchId: 'state-1', status: 'in_progress', seatIndex: 0 },
+        ]),
+      findMatchPeriodsByRoomId: jest.fn().mockResolvedValue([]),
     }) as unknown as jest.Mocked<IRoomRepository>;
 
   const createRoomMembershipService = (
@@ -203,6 +206,7 @@ describe('GameHistoryController', () => {
         'player-1': 'Player 1',
       },
     );
+    expect(roomRepository.findHistoryMatchAccessByUser).not.toHaveBeenCalled();
   });
 
   it('uses the historical participant after the current seat becomes COM', async () => {
@@ -357,7 +361,7 @@ describe('GameHistoryController', () => {
     };
     const repository = createRoomRepository();
     repository.findHistoryMatchAccessByUser.mockResolvedValue([
-      { matchId: 'state-1', status: 'completed' },
+      { matchId: 'state-1', status: 'completed', seatIndex: 0 },
     ]);
     const controller = createController(useCase, repository);
     const result = await controller.replayByRoomId('room-1', {}, currentUser);
@@ -408,7 +412,11 @@ describe('GameHistoryController', () => {
         .handSnapshots ?? [],
     ).toEqual([]);
     repository.findHistoryMatchAccessByUser.mockResolvedValue([
-      { matchId: 'previous-match-state', status: 'completed' },
+      {
+        matchId: 'previous-match-state',
+        status: 'completed',
+        seatIndex: 0,
+      },
     ]);
     useCase.replay.mockResolvedValue({
       roomId: 'room-1',
@@ -834,5 +842,207 @@ describe('GameHistoryController', () => {
       controller.replayByRoomId('missing-room', {}, currentUser),
     ).rejects.toMatchObject({ status: 404 });
     expect(getGameHistoryUseCase.replay).not.toHaveBeenCalled();
+  });
+
+  describe('with a matchId', () => {
+    const firstMatchId = '22222222-2222-4222-8222-222222222222';
+    const rematchId = '33333333-3333-4333-8333-333333333333';
+    const rematchSeatId = asSeatId('player-2');
+    const twoSeatRoom: Room = {
+      ...room,
+      status: RoomStatus.PLAYING,
+      players: [
+        { ...room.players[0], seatIndex: 0 },
+        {
+          ...room.players[0],
+          seatId: rematchSeatId,
+          userId: undefined,
+          isCOM: true,
+          name: 'COM',
+          seatIndex: 1,
+        },
+      ],
+    };
+    const periods = [
+      {
+        matchId: firstMatchId,
+        status: 'completed' as const,
+        startedAt: new Date('2026-12-17T13:35:00.000Z'),
+        completedAt: new Date('2026-12-17T13:43:00.000Z'),
+      },
+      {
+        matchId: rematchId,
+        status: 'in_progress' as const,
+        startedAt: new Date('2026-12-17T13:43:30.000Z'),
+        completedAt: null,
+      },
+    ];
+    const repositoryForMatches = () => {
+      const repository = createRoomRepository(twoSeatRoom);
+      repository.findHistoryMatchAccessByUser.mockResolvedValue([
+        { matchId: firstMatchId, status: 'completed', seatIndex: 0 },
+        { matchId: rematchId, status: 'in_progress', seatIndex: 1 },
+      ]);
+      repository.findMatchPeriodsByRoomId.mockResolvedValue(periods);
+      return repository;
+    };
+    const membershipEvent = (
+      eventId: string,
+      happenedAt: string,
+    ): RoomMembershipReplayEvent => ({
+      id: eventId,
+      eventType: 'player_joined',
+      userId: 'user-2',
+      roomId: 'room-1',
+      seatId: actorSeatId,
+      timestamp: new Date(happenedAt),
+    });
+
+    it('summarises only that match and its membership events', async () => {
+      const useCase: IGetGameHistoryUseCase = {
+        execute: jest.fn(),
+        replay: jest.fn(),
+        summarize: jest.fn().mockResolvedValue({
+          roomId: 'room-1',
+          totalEntries: 0,
+          byActionType: {},
+          actorSeatIds: [],
+          playerNames: {},
+          status: 'completed',
+          winningTeam: 0,
+          lastActionType: null,
+          roundNumbers: [],
+          firstTimestamp: null,
+          lastTimestamp: null,
+        }),
+      };
+      const controller = createController(
+        useCase,
+        repositoryForMatches(),
+        createRoomMembershipService([
+          membershipEvent('during-first', '2026-12-17T13:34:00.000Z'),
+          membershipEvent('during-rematch', '2026-12-17T13:50:00.000Z'),
+        ]),
+      );
+
+      const summary = await controller.summarizeByRoomId(
+        'room-1',
+        { matchId: firstMatchId },
+        currentUser,
+      );
+
+      expect(useCase.summarize).toHaveBeenCalledWith(
+        'room-1',
+        expect.objectContaining({ matchId: firstMatchId }),
+        expect.any(Object),
+      );
+      expect(summary.totalEntries).toBe(1);
+    });
+
+    it('shows the starting hand of the seat the user took in that match', async () => {
+      const deal = {
+        id: 'deal',
+        roomId: 'room-1',
+        gameStateId: rematchId,
+        actionType: 'game_started' as const,
+        actorSeatId: null,
+        actorKeySnapshot: null,
+        actionData: {
+          startingHandsBySeatId: {
+            [room.players[0].seatId]: ['A♠'],
+            [rematchSeatId]: ['K♥'],
+          },
+        },
+        timestamp: new Date('2026-12-17T13:44:00.000Z'),
+      };
+      const useCase: IGetGameHistoryUseCase = {
+        execute: jest.fn(),
+        summarize: jest.fn(),
+        replay: jest.fn().mockResolvedValue({
+          roomId: 'room-1',
+          totalEntries: 1,
+          rounds: [
+            {
+              roundNumber: 1,
+              startedAt: deal.timestamp,
+              endedAt: null,
+              actionTypes: ['game_started'],
+              actorSeatIds: [],
+              entries: [deal],
+              events: [
+                {
+                  id: 'deal',
+                  timestamp: deal.timestamp,
+                  actionType: 'game_started' as const,
+                  kind: 'lifecycle' as const,
+                  actorSeatId: null,
+                  roundNumber: 1,
+                  gamePhase: 'blow' as const,
+                  summary: 'Game started',
+                  details: {
+                    firstBlowSeatId: null,
+                    startedBySeatId: null,
+                    pointsToWin: 10,
+                  },
+                  detailItems: [],
+                  actionData: deal.actionData,
+                },
+              ],
+            },
+          ],
+        }),
+      };
+      const controller = createController(useCase, repositoryForMatches());
+
+      const replay = await controller.replayByRoomId(
+        'room-1',
+        { matchId: rematchId },
+        currentUser,
+      );
+
+      expect(useCase.replay).toHaveBeenCalledWith(
+        'room-1',
+        expect.objectContaining({ matchId: rematchId }),
+        expect.any(Object),
+      );
+      expect(replay.rounds[0].viewerStartingHand).toEqual(['K♥']);
+    });
+
+    it('rejects a match the user did not play', async () => {
+      const controller = createController(
+        { execute: jest.fn(), summarize: jest.fn(), replay: jest.fn() },
+        repositoryForMatches(),
+      );
+
+      await expect(
+        controller.replayByRoomId(
+          'room-1',
+          { matchId: '44444444-4444-4444-8444-444444444444' },
+          currentUser,
+        ),
+      ).rejects.toThrow('Cannot access another user game history');
+    });
+
+    it('ignores a matchId that is not a uuid', async () => {
+      const useCase: IGetGameHistoryUseCase = {
+        execute: jest.fn().mockResolvedValue([]),
+        summarize: jest.fn(),
+        replay: jest.fn(),
+      };
+      const repository = repositoryForMatches();
+      const controller = createController(useCase, repository);
+
+      await controller.listByRoomId(
+        'room-1',
+        { matchId: 'not-a-match' },
+        currentUser,
+      );
+
+      expect(useCase.execute).toHaveBeenCalledWith(
+        'room-1',
+        expect.objectContaining({ matchId: undefined }),
+      );
+      expect(repository.findMatchPeriodsByRoomId).not.toHaveBeenCalled();
+    });
   });
 });

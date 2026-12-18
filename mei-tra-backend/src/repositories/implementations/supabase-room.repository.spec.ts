@@ -322,43 +322,65 @@ describe('SupabaseRoomRepository', () => {
     });
   });
 
-  it('queries finished match participants and deduplicates their rooms', async () => {
-    const rpc = jest.fn().mockResolvedValue({ data: ['room-1'], error: null });
-    const room = {
-      ...createRoomRow(
-        'room-1',
-        'Finished room',
-        '2026-04-16T00:00:00.000Z',
-        'room-1-player-1',
-      ),
-      status: RoomStatus.FINISHED,
-    };
-    const rooms = {
+  it('lists completed matches by the user without requiring the room to be finished', async () => {
+    const matches = {
       select: jest.fn().mockReturnThis(),
-      in: jest.fn().mockReturnThis(),
       eq: jest.fn().mockReturnThis(),
+      not: jest.fn().mockReturnThis(),
       order: jest.fn().mockReturnThis(),
-      limit: jest.fn().mockResolvedValue({ data: [room], error: null }),
+      limit: jest.fn().mockResolvedValue({
+        data: [
+          {
+            id: 'match-1',
+            room_id: 'room-1',
+            completed_at: '2026-12-17T13:43:00.000Z',
+            winning_team: 0,
+            rooms: {
+              name: 'Rematch room',
+              settings: { teamNames: { 0: 'A', 1: 'B' } },
+            },
+            game_match_participants: [{ user_id: 'user-1' }],
+          },
+          {
+            id: 'match-without-room',
+            room_id: null,
+            completed_at: '2026-12-17T10:00:00.000Z',
+            winning_team: 1,
+            rooms: null,
+            game_match_participants: [{ user_id: 'user-1' }],
+          },
+        ],
+        error: null,
+      }),
     };
-    const playerEnd = jest.fn().mockResolvedValue({ data: [], error: null });
-    const players = {
-      select: jest.fn().mockReturnThis(),
-      in: jest.fn().mockReturnThis(),
-      order: jest.fn().mockReturnValue({ order: playerEnd }),
-    };
-    const from = jest.fn((name: string) =>
-      name === 'rooms' ? rooms : players,
-    );
+    const from = jest.fn().mockReturnValue(matches);
     const repository = new SupabaseRoomRepository({
-      client: { from, rpc },
+      client: { from },
     } as unknown as SupabaseService);
-    const result = await repository.findRecentFinishedByUserId('user-1', 10);
-    expect(rpc).toHaveBeenCalledWith('find_finished_match_room_ids', {
-      p_user_id: 'user-1',
-      p_limit: 10,
-    });
-    expect(rooms.in).toHaveBeenCalledWith('id', ['room-1']);
-    expect(result).toHaveLength(1);
+
+    const result = await repository.findRecentCompletedMatchesByUserId(
+      'user-1',
+      10,
+    );
+
+    expect(from).toHaveBeenCalledWith('game_matches');
+    expect(matches.eq).toHaveBeenCalledWith('status', 'completed');
+    expect(matches.eq).toHaveBeenCalledWith(
+      'game_match_participants.user_id',
+      'user-1',
+    );
+    expect(matches.eq).not.toHaveBeenCalledWith('rooms.status', 'finished');
+    expect(matches.limit).toHaveBeenCalledWith(10);
+    expect(result).toEqual([
+      {
+        matchId: 'match-1',
+        roomId: 'room-1',
+        roomName: 'Rematch room',
+        teamNames: { 0: 'A', 1: 'B' },
+        completedAt: new Date('2026-12-17T13:43:00.000Z'),
+        winningTeam: 0,
+      },
+    ]);
   });
 
   it('derives historical participants through the dedicated match projection', async () => {
@@ -449,8 +471,25 @@ describe('SupabaseRoomRepository', () => {
 it('binds replay hand access to each match and the authenticated user', async () => {
   const userFilter = jest.fn().mockResolvedValue({
     data: [
-      { id: 'match-1', status: 'completed' },
-      { id: 'match-2', status: 'active' },
+      {
+        id: 'match-1',
+        status: 'completed',
+        game_match_participants: [
+          {
+            user_id: 'user',
+            seat_index: 0,
+            controller_type: 'com',
+            joined_at: '2026-12-17T13:00:00.000Z',
+          },
+          {
+            user_id: 'user',
+            seat_index: 2,
+            controller_type: 'human',
+            joined_at: '2026-12-17T13:01:00.000Z',
+          },
+        ],
+      },
+      { id: 'match-2', status: 'in_progress' },
     ],
     error: null,
   });
@@ -463,12 +502,12 @@ it('binds replay hand access to each match and the authenticated user', async ()
   await expect(
     repository.findHistoryMatchAccessByUser('room', 'user'),
   ).resolves.toEqual([
-    { matchId: 'match-1', status: 'completed' },
-    { matchId: 'match-2', status: 'active' },
+    { matchId: 'match-1', status: 'completed', seatIndex: 2 },
+    { matchId: 'match-2', status: 'in_progress', seatIndex: null },
   ]);
   expect(from).toHaveBeenCalledWith('game_matches');
   expect(select).toHaveBeenCalledWith(
-    'id, status, game_match_participants!inner(user_id)',
+    'id, status, game_match_participants!inner(user_id, seat_index, controller_type, joined_at)',
   );
   expect(roomFilter).toHaveBeenCalledWith('room_id', 'room');
   expect(userFilter).toHaveBeenCalledWith(

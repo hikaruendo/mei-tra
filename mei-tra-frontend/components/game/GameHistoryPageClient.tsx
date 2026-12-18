@@ -11,14 +11,21 @@ import styles from './GameHistoryPageClient.module.scss';
 
 interface GameHistoryPageClientProps {
   roomId: string;
+  matchId?: string;
 }
 
 export function GameHistoryPageClient({
   roomId,
+  matchId,
 }: GameHistoryPageClientProps) {
   const t = useTranslations('gameHistoryDock');
+  const summaryQuery = useMemo(
+    () => (matchId ? { matchId } : undefined),
+    [matchId],
+  );
   const { summary } = useGameHistory(roomId, true, {
     includeReplay: false,
+    summaryQuery,
   });
   const summaryStatusLabel = !summary
     ? t('statusInProgress')
@@ -76,6 +83,7 @@ export function GameHistoryPageClient({
       </section>
       <GameHistoryDock
         roomId={roomId}
+        matchId={matchId}
         gameStarted={false}
         players={[]}
         teamNames={summary?.teamNames}

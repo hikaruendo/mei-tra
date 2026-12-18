@@ -43,6 +43,7 @@ export class SupabaseGameHistoryRepository implements IGameHistoryRepository {
       .map((row) => this.mapRow(row))
       .filter(
         (e) =>
+          (!query?.matchId || e.gameStateId === query.matchId) &&
           (!query?.actionType || e.actionType === query.actionType) &&
           (!query?.actorSeatId || e.actorSeatId === query.actorSeatId) &&
           (!query?.since || e.timestamp >= query.since) &&

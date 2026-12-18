@@ -386,9 +386,11 @@ frontend の auth 状態更新を socket connection 側に反映します。
 
 プロフィール画面の「最近の対局」一覧に使う read-side です。
 
-- `IRoomRepository.findRecentFinishedByUserId(userId, limit)` で完了済み room を引く
-- room ごとに `GameEventLogService.summarizeByRoomId(room.id)` を呼ぶ
-- `roomId`, `roomName`, `completedAt`, `roundCount`, `totalEntries`, `winningTeam`, `lastActionType` の一覧向け shape に整える
+- `IRoomRepository.findRecentCompletedMatchesByUserId(userId, limit)` で、本人が参加して終わった対局を引く。部屋の状態は見ないので、同じ部屋で再戦が続いていても終わった対局は出る
+- 対局ごとに `GameEventLogService.summarizeByRoomId(roomId, { matchId })` を呼び、その対局のログだけを要約する
+- `matchId`, `roomId`, `roomName`, `completedAt`, `roundCount`, `totalEntries`, `winningTeam`, `lastActionType` の一覧向け shape に整える
+
+詳細ページは `/game-history/[roomId]?matchId=...` で開き、`GameHistoryController` の summary / replay / list は `matchId` があればその対局のログと、その対局の期間の入退室だけを返す。本人が参加していない対局の `matchId` は 403。`matchId` が無ければ部屋全体を読む（前の版のアプリと対局中のドック）。
 
 詳細 replay を返すのではなく、profile 画面に必要な軽量 list item を返すのが役割です。
 

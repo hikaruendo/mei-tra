@@ -60,6 +60,7 @@ export interface GameHistoryQuery {
   limit?: number;
   since?: Date;
   until?: Date;
+  matchId?: string;
 }
 
 export interface GameHistorySummary {
@@ -78,6 +79,7 @@ export interface GameHistorySummary {
 }
 
 export interface RecentGameHistoryItem {
+  matchId: string;
   roomId: string;
   roomName: string;
   completedAt: Date;
@@ -340,5 +342,25 @@ export interface CreateGameHistoryEntry {
 /** 対局ログに含まれる手札の公開範囲を決める読取結果。 */
 export interface GameHistoryMatchAccess {
   matchId: string;
-  status: 'active' | 'completed' | 'aborted';
+  status: 'in_progress' | 'completed' | 'abandoned';
+  /** この対局で本人が座った席。COMだけの行しかなければnull。 */
+  seatIndex: number | null;
+}
+
+/** 本人が参加して終わった対局。履歴の一覧は対局ごとに並ぶ。 */
+export interface RecentCompletedMatch {
+  matchId: string;
+  roomId: string;
+  roomName: string;
+  teamNames?: TeamNames;
+  completedAt: Date;
+  winningTeam: number | null;
+}
+
+/** 部屋の対局の期間。部屋の入退室ログを対局ごとに切り分けるのに使う。 */
+export interface RoomMatchPeriod {
+  matchId: string;
+  status: GameHistoryMatchAccess['status'];
+  startedAt: Date;
+  completedAt: Date | null;
 }
