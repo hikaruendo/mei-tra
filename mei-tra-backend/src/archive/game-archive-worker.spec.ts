@@ -74,6 +74,22 @@ const queueJobs = (
   repository.claim.mockResolvedValue(null);
 };
 describe('archive worker', () => {
+  it('prunes in batches until nothing is left', async () => {
+    const { repository, worker } = setup();
+    repository.prune
+      .mockResolvedValueOnce(3)
+      .mockResolvedValueOnce(3)
+      .mockResolvedValueOnce(1)
+      .mockResolvedValue(0);
+    await expect(worker.run()).resolves.toMatchObject({ pruned: 7 });
+    expect(repository.prune).toHaveBeenCalledTimes(4);
+  });
+  it('prunes once and stops when the deadline has passed', async () => {
+    const { repository, worker } = setup();
+    repository.prune.mockResolvedValue(3);
+    await expect(worker.run(0, 0)).resolves.toMatchObject({ pruned: 3 });
+    expect(repository.prune).toHaveBeenCalledTimes(1);
+  });
   it('keeps claiming past ten jobs while time remains', async () => {
     const { worker, repository, payload } = setup();
     queueJobs(repository, purgeJobs(payload, 12));
