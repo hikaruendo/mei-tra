@@ -9,6 +9,7 @@ import {
   buildArchiveChunk,
   learningEligible,
 } from '../domain/game-archive';
+import { archiveErrorCode } from './archive-error-code';
 
 const MAX_CONSECUTIVE_FAILURES = 3;
 
@@ -139,8 +140,9 @@ export class GameArchiveWorker {
             .catch(() => console.error('archive_alert_failed'));
         processed++;
         consecutiveFailures = 0;
-      } catch {
+      } catch (error) {
         // Never log raw payloads, credentials or provider exceptions.
+        console.error('archive_job_failed', archiveErrorCode(error));
         if (written && !(await this.repository.valid(job)))
           await this.storage.remove(written).catch(() => undefined);
         await this.repository.fail(job);
@@ -152,6 +154,14 @@ export class GameArchiveWorker {
         consecutiveFailures++;
       }
     }
-    return { processed, failed, pruned: await this.repository.prune() };
+    // Each call deletes a few matches so it stays under the database's
+    // statement timeout; repeat until nothing is left or time runs out.
+    let pruned = 0;
+    for (;;) {
+      const removed = await this.repository.prune();
+      pruned += removed;
+      if (removed === 0 || Date.now() >= until) break;
+    }
+    return { processed, failed, pruned };
   }
 }

@@ -5,6 +5,7 @@ import { GameArchiveWorker } from '../src/archive/game-archive-worker';
 import { SupabaseGameArchiveRepository } from '../src/archive/supabase-game-archive.repository';
 import { S3GameArchiveStorage } from '../src/archive/s3-game-archive.storage';
 import { ResendGameArchiveAlerts } from '../src/archive/resend-game-archive.alerts';
+import { archiveErrorCode } from '../src/archive/archive-error-code';
 
 function required(name: string): string {
   const value = process.env[name];
@@ -38,9 +39,10 @@ async function main() {
   console.log(JSON.stringify(result));
   if (result.failed) process.exitCode = 1;
 }
-void main().catch(() => {
+void main().catch((error) => {
   console.error(
-    'Game log archive failed. Inspect configuration and the local validation results; payloads and provider errors are intentionally not logged.',
+    'Game log archive failed. Payloads and provider messages are intentionally not logged.',
+    archiveErrorCode(error),
   );
   process.exitCode = 1;
 });

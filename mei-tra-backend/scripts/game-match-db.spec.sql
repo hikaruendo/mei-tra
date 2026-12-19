@@ -169,7 +169,8 @@ do $$declare mids uuid[]:='{}'; mid uuid; n integer;begin
  update public.game_matches set started_at=now()-interval '40 days',completed_at=now()-interval '40 days' where id=mids[1];
  -- An old unsaved record must stay; its watermark has never been verified.
  update public.game_matches set archived_through_seq=0 where id=mids[12];
- perform public.prune_archived_game_details();
+ -- Each call removes a small batch; the worker repeats until none are left.
+ while public.prune_archived_game_details()>0 loop end loop;
  assert not exists(select 1 from public.game_states where match_id=mids[1]),'30-day limit not enforced';
  assert not exists(select 1 from public.game_states where match_id=mids[11]),'count limit not enforced';
  assert exists(select 1 from public.game_states where match_id=mids[12]),'unverified details deleted';
