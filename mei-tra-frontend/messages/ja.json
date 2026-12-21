@@ -758,7 +758,7 @@
   },
   "playerHand": {
     "cards": "枚",
-    "bid": "アゲ:",
+    "bid": "宣言:",
     "selectNegri": "ネグリを選択してください",
     "selectNegriWithAgari": "このカードがアガリです。ネグリを選択してください",
     "agari": "アガリ",
