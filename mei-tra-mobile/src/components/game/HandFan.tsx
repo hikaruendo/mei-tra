@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 
 import { useScreenTapProtection } from '@/components/ui/ScreenTapBoundary';
+import { useTutorialAnchor } from '@/components/tutorial/TutorialAnchors';
 import { DealtCard } from '@/components/game/DealtCard';
 import { PlayingCard } from '@/components/game/PlayingCard';
 import { draggableCardStyle } from '@/lib/draggable-card-style';
@@ -332,6 +333,7 @@ function HandFanCard({
   showsNegriLabel,
 }: HandFanCardProps) {
   const protectSelectedCard = useScreenTapProtection();
+  const anchorRef = useTutorialAnchor(`card:${card}`);
   const suppressPressRef = useRef(false);
   const pan = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
   // PanResponder is built once and keeps the callbacks it was given, so they
@@ -418,6 +420,8 @@ function HandFanCard({
         target.setPointerCapture?.(event.nativeEvent.pointerId);
       } : undefined}
       {...(selected ? protectSelectedCard : {})}
+      collapsable={false}
+      ref={anchorRef}
       style={[
         styles.fanCard,
         canReorder && draggableCardStyle,

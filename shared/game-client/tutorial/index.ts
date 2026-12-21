@@ -24,6 +24,7 @@ import {
 } from './script';
 
 export * from './script';
+export * from './coach';
 
 export const TUTORIAL_SELF_SEAT: TutorialSeat = 'you';
 

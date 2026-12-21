@@ -319,7 +319,9 @@
     "watch": "Watch",
     "noMatch": "No rooms match your search",
     "noneAvailable": "No rooms are available right now",
-    "invalidVictoryPoints": "Enter a whole number from 1 to 999 for victory points."
+    "invalidVictoryPoints": "Enter a whole number from 1 to 999 for victory points.",
+    "tutorialHint": "New to Meitra? Play one guided round in the tutorial.",
+    "tutorialLink": "Start the tutorial"
   },
   "scoreboard": {
     "firstTo": "First to {points}",
@@ -551,7 +553,9 @@
     "fontSize_xlarge": "Extra large",
     "defaultVictoryPoints": "Default victory points",
     "defaultVictoryPointsHint": "Used for new rooms. Choose a whole number from 1 to 999.",
-    "invalidVictoryPoints": "Enter a whole number from 1 to 999 for victory points."
+    "invalidVictoryPoints": "Enter a whole number from 1 to 999 for victory points.",
+    "tutorial": "Tutorial",
+    "tutorialHint": "Learn the rules by playing one round with COMs"
   },
   "connection": {
     "connected": "Connected",

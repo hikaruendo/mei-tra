@@ -2,17 +2,15 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
+  tutorialBubblePosition,
   tutorialSeatId,
+  unionRect,
+  type TutorialRect,
   type TutorialTarget,
 } from '@meitra/game-client/tutorial';
 import styles from './index.module.scss';
 
-interface Rect {
-  top: number;
-  left: number;
-  width: number;
-  height: number;
-}
+type Rect = TutorialRect;
 
 interface TutorialCoachProps {
   title: string;
@@ -66,15 +64,11 @@ const selectorFor = (target: TutorialTarget): string => {
 /** The box around every element the target names, in viewport pixels. */
 const measure = (target: TutorialTarget | undefined): Rect | null => {
   if (!target) return null;
-  const rects = Array.from(document.querySelectorAll(selectorFor(target)))
-    .map((element) => element.getBoundingClientRect())
-    .filter((rect) => rect.width > 0 && rect.height > 0);
-  if (rects.length === 0) return null;
-  const top = Math.min(...rects.map((rect) => rect.top));
-  const left = Math.min(...rects.map((rect) => rect.left));
-  const bottom = Math.max(...rects.map((rect) => rect.bottom));
-  const right = Math.max(...rects.map((rect) => rect.right));
-  return { top, left, width: right - left, height: bottom - top };
+  return unionRect(
+    Array.from(document.querySelectorAll(selectorFor(target)))
+      .map((element) => element.getBoundingClientRect())
+      .filter((rect) => rect.width > 0 && rect.height > 0),
+  );
 };
 
 const sameRect = (a: Rect | null, b: Rect | null) =>
@@ -109,45 +103,21 @@ function useTargetRect(target: TutorialTarget | undefined): Rect | null {
   return rect;
 }
 
-const overlapArea = (a: Rect, b: Rect) =>
-  Math.max(0, Math.min(a.left + a.width, b.left + b.width) - Math.max(a.left, b.left)) *
-  Math.max(0, Math.min(a.top + a.height, b.top + b.height) - Math.max(a.top, b.top));
-
-/**
- * Tries the bubble above and below the target, centred on it or against either
- * edge, and keeps the spot that covers the least of the target and then of the
- * field, under the site header.
- */
 const bubblePlacement = (
   rect: Rect | null,
   field: Rect | null,
   height: number,
   gap: number,
-): React.CSSProperties => {
-  const viewportWidth = window.innerWidth;
-  const viewportHeight = window.innerHeight;
-  const width = Math.min(BUBBLE_MAX_WIDTH, viewportWidth - EDGE * 2);
-  const clampTop = (top: number) =>
-    Math.min(Math.max(top, HEADER_HEIGHT), viewportHeight - height - EDGE);
-  const clampLeft = (left: number) =>
-    Math.min(Math.max(left, EDGE), viewportWidth - width - EDGE);
-  if (!rect) {
-    return {
-      top: clampTop((viewportHeight - height) / 2),
-      left: clampLeft((viewportWidth - width) / 2),
-    };
-  }
-  const tops = [rect.top + rect.height + gap, rect.top - gap - height].map(clampTop);
-  const lefts = [rect.left + rect.width / 2 - width / 2, EDGE, viewportWidth].map(clampLeft);
-  const candidates = tops.flatMap((top) =>
-    lefts.map((left) => ({ top, left, width, height })),
-  );
-  const cost = (bubble: Rect) =>
-    overlapArea(bubble, rect) * viewportWidth * viewportHeight +
-    (field ? overlapArea(bubble, field) : 0);
-  const best = candidates.reduce((a, b) => (cost(b) < cost(a) ? b : a));
-  return { top: best.top, left: best.left };
-};
+): React.CSSProperties =>
+  tutorialBubblePosition({
+    target: rect,
+    field,
+    viewport: { width: window.innerWidth, height: window.innerHeight },
+    bubble: { width: Math.min(BUBBLE_MAX_WIDTH, window.innerWidth - EDGE * 2), height },
+    gap,
+    topInset: HEADER_HEIGHT,
+    edge: EDGE,
+  });
 
 export function TutorialCoach({
   title,

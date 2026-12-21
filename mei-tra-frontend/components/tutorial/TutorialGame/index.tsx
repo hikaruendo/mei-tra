@@ -6,10 +6,11 @@ import {
   TUTORIAL_POINTS_TO_WIN,
   TUTORIAL_START,
   TUTORIAL_STEPS,
-  autoplayLength,
   buildTutorialTable,
+  fillTutorialText,
   isAutoplayDone,
   isExpectedAction,
+  tutorialAutoplayDelay,
   tutorialSeatId,
   type TutorialAction,
   type TutorialProgress,
@@ -24,16 +25,6 @@ import { TutorialCoach } from '../TutorialCoach';
 import styles from './index.module.scss';
 
 const BANNER_MS = 3200;
-const PLAY_DELAY_MS = 650;
-const FAST_PLAY_DELAY_MS = 380;
-const COLLECT_DELAY_MS = 900;
-const FAST_AUTOPLAY_MIN_EVENTS = 5;
-
-const fill = (template: string, values: Record<string, string | number>) =>
-  Object.entries(values).reduce(
-    (text, [key, value]) => text.replace(`{${key}}`, String(value)),
-    template,
-  );
 
 export function TutorialGame() {
   const locale = useLocale();
@@ -64,14 +55,7 @@ export function TutorialGame() {
 
   useEffect(() => {
     if (!autoplaying || finished) return;
-    const event = step.autoplay?.[progress.autoplayed];
-    const isFast = autoplayLength(progress.stepIndex) > FAST_AUTOPLAY_MIN_EVENTS;
-    const delay =
-      event?.type === 'collect'
-        ? COLLECT_DELAY_MS
-        : isFast
-          ? FAST_PLAY_DELAY_MS
-          : PLAY_DELAY_MS;
+    const delay = tutorialAutoplayDelay(progress.stepIndex, progress.autoplayed);
     const timer = setTimeout(() => {
       setProgress((current) =>
         current.stepIndex === progress.stepIndex
@@ -80,7 +64,7 @@ export function TutorialGame() {
       );
     }, delay);
     return () => clearTimeout(timer);
-  }, [autoplaying, finished, progress, step]);
+  }, [autoplaying, finished, progress]);
 
   const goToStep = useCallback((stepIndex: number) => {
     setProgress({ stepIndex, autoplayed: 0 });
@@ -158,7 +142,7 @@ export function TutorialGame() {
     1: { deal: 0, blow: 0, ...table.teamScores[1] },
   };
   const selfSeatId = tutorialSeatId('you');
-  const stepLabel = fill(copy.ui.stepCounter, {
+  const stepLabel = fillTutorialText(copy.ui.stepCounter, {
     current: progress.stepIndex + 1,
     total: TUTORIAL_STEPS.length,
   });

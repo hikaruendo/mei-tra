@@ -5,7 +5,10 @@ import {
   autoplayLength,
   buildTutorialTable,
   eventForAction,
+  fillTutorialText,
   isExpectedAction,
+  tutorialAutoplayDelay,
+  tutorialBubblePosition,
   tutorialSeatId,
   type TutorialEvent,
   type TutorialProgress,
@@ -121,5 +124,52 @@ describe('tutorial script', () => {
       expect(Object.keys(copy.steps).sort()).toEqual([...ids].sort());
       expect(Object.keys(copy.ui).sort()).toEqual(Object.keys(ja.ui).sort());
     }
+  });
+});
+
+describe('tutorial coach layout', () => {
+  const viewport = { width: 400, height: 800 };
+  const bubble = { width: 300, height: 120 };
+  const layout = { viewport, bubble, gap: 10, topInset: 60, edge: 10 };
+
+  it('puts the bubble above a target at the bottom of the screen', () => {
+    const target = { top: 650, left: 100, width: 200, height: 100 };
+    const position = tutorialBubblePosition({ ...layout, target, field: null });
+    expect(position.top + bubble.height).toBeLessThanOrEqual(target.top);
+  });
+
+  it('keeps the bubble under the top inset and inside the screen', () => {
+    const target = { top: 0, left: 0, width: 400, height: 790 };
+    const position = tutorialBubblePosition({ ...layout, target, field: null });
+    expect(position.top).toBeGreaterThanOrEqual(60);
+    expect(position.top + bubble.height).toBeLessThanOrEqual(viewport.height - 10);
+    expect(position.left).toBeGreaterThanOrEqual(10);
+    expect(position.left + bubble.width).toBeLessThanOrEqual(viewport.width - 10);
+  });
+
+  it('moves the bubble off the field when the target leaves room on either side', () => {
+    const target = { top: 300, left: 150, width: 100, height: 60 };
+    const field = { top: 370, left: 0, width: 400, height: 200 };
+    const position = tutorialBubblePosition({ ...layout, target, field });
+    expect(position.top + bubble.height).toBeLessThanOrEqual(target.top);
+  });
+
+  it('centres the bubble when the step points at nothing', () => {
+    const position = tutorialBubblePosition({ ...layout, target: null, field: null });
+    expect(position).toEqual({ top: 340, left: 50 });
+  });
+
+  it('waits longer for a collect than for a play, and less in the long autoplay', () => {
+    const fast = TUTORIAL_STEPS.findIndex((step) => (step.autoplay?.length ?? 0) > 5);
+    const short = TUTORIAL_STEPS.findIndex(
+      (step) => (step.autoplay?.length ?? 0) > 0 && (step.autoplay?.length ?? 0) <= 5,
+    );
+    expect(tutorialAutoplayDelay(fast, 0)).toBeLessThan(tutorialAutoplayDelay(short, 0));
+    const collectAt = TUTORIAL_STEPS[fast].autoplay!.findIndex((event) => event.type === 'collect');
+    expect(tutorialAutoplayDelay(fast, collectAt)).toBeGreaterThan(tutorialAutoplayDelay(short, 0));
+  });
+
+  it('fills every placeholder in a template', () => {
+    expect(fillTutorialText('{a} / {b} / {a}', { a: 1, b: 2 })).toBe('1 / 2 / 1');
   });
 });

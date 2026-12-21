@@ -43,6 +43,7 @@ import { computeFieldCardWidth, useFieldMatSize } from '@/hooks/useFieldMatSize'
 import { useHandFanMetrics } from '@/hooks/useHandFanMetrics';
 import { ScoreBoard } from '@/components/game/ScoreBoard';
 import { ChatPanel } from '@/components/social/ChatPanel';
+import { useTutorialAnchorRefs } from '@/components/tutorial/TutorialAnchors';
 import { useScreenTapDismiss, useScreenTapProtection } from '@/components/ui/ScreenTapBoundary';
 import { Button } from '@/components/ui/Button';
 import { LiquidGlassSurface } from '@/components/ui/LiquidGlassSurface';
@@ -159,6 +160,7 @@ export function GameBoard({
   );
   // The player's own seat info, where a card is let go to become the Negri.
   const selfInfoRef = useRef<ViewInstance>(null);
+  const anchorRef = useTutorialAnchorRefs();
   const [boardHeight, setBoardHeight] = useState(0);
   const [fieldAreaHeight, setFieldAreaHeight] = useState<number | null>(null);
   const [handAreaWidth, setHandAreaWidth] = useState(0);
@@ -531,7 +533,10 @@ export function GameBoard({
     <View
       // Androidでもネグリのドロップ先を実測できるようにする。
       collapsable={false}
-      ref={selfInfoRef}
+      ref={(node) => {
+        selfInfoRef.current = node;
+        anchorRef(`seat:${self.seatId}`)?.(node);
+      }}
       testID="self-player-info"
       style={[
         styles.selfCard,
@@ -591,7 +596,7 @@ export function GameBoard({
         </View>
 
         {game.gamePhase === 'round-end' && !game.roundSettlement?.scorePending ? (
-          <View style={styles.roundEndPanel}>
+          <View collapsable={false} ref={anchorRef('settlement')} style={styles.roundEndPanel}>
             {game.roundSettlement ? (
               <RoundSettlementPanel
                 settlement={game.roundSettlement}
@@ -685,6 +690,8 @@ export function GameBoard({
             return (
               <View
                 key={player.seatId}
+                collapsable={false}
+                ref={anchorRef(`seat:${player.seatId}`)}
                 style={[styles.opponentSeatSlot, posStyle]}
                 testID={`opponent-seat-${player.seatId}`}
               >
@@ -718,6 +725,8 @@ export function GameBoard({
             >
               {/* 座布団と親の枠を同じ大きさに揃える。 */}
               <View
+                collapsable={false}
+                ref={anchorRef('field')}
                 style={[styles.fieldCenter, { width: fieldMatSize, height: fieldMatSize }]}
                 testID="field-center"
               >
@@ -789,6 +798,7 @@ export function GameBoard({
         ) : null}
 
         {game.gamePhase === 'blow' ? (
+          <View collapsable={false} ref={anchorRef('blow')}>
           <BlowControls
             compact
             actionHistory={game.blowState.actionHistory}
@@ -800,6 +810,7 @@ export function GameBoard({
             onPass={onPass}
             players={game.players}
           />
+          </View>
         ) : null}
 
       </BoardContent>
