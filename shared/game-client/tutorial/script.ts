@@ -20,9 +20,9 @@ export const TUTORIAL_TEAMS: Record<TutorialSeat, 0 | 1> = {
 };
 
 export const TUTORIAL_HANDS: Record<TutorialSeat, readonly string[]> = {
-  you: ['JOKER', 'J♠', 'J♣', 'A♠', 'K♠', '10♠', 'A♥', '5♥', '7♦', '6♣'],
+  you: ['JOKER', 'J♠', 'J♣', 'A♠', 'K♠', '10♠', 'K♥', '5♥', '7♦', '6♣'],
   right: ['5♠', '9♠', '9♥', 'J♥', '8♣', '9♣', 'Q♣', '9♦', '10♦', 'K♦'],
-  partner: ['7♠', 'K♥', 'Q♥', '10♥', '6♦', 'J♦', '8♦', '5♣', '7♣', 'K♣'],
+  partner: ['7♠', 'A♥', 'Q♥', '10♥', '6♦', 'J♦', '8♦', '5♣', '7♣', 'K♣'],
   left: ['6♠', '8♠', '6♥', '7♥', '8♥', 'Q♦', 'A♦', '5♦', 'A♣', '10♣'],
 };
 
@@ -146,7 +146,7 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
   },
   {
     id: 'partnerTakes',
-    autoplay: [play('right', '9♥'), play('partner', 'K♥'), play('left', '6♥')],
+    autoplay: [play('right', '9♥'), play('partner', 'A♥'), play('left', '6♥')],
     target: { kind: 'field' },
   },
   {
@@ -196,7 +196,7 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
       play('partner', '8♦'),
       play('left', '8♠'),
       collect('you'),
-      play('you', 'A♥'),
+      play('you', 'K♥'),
       play('right', 'J♥'),
       play('partner', '10♥'),
       play('left', '7♥'),
