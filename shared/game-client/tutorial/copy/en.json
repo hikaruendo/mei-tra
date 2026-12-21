@@ -28,7 +28,7 @@
     "again": "Play the tutorial again"
   },
   "steps": {
-    "welcome": "Welcome to Meitra (Meisen Trump), a card game handed down by students of Meiji College of Technology, now Kyushu Institute of Technology.\nIn this tutorial you learn the rules by playing one round at a real table.",
+    "welcome": "Welcome to Meitra (Meisen Trump).\nIn this tutorial you learn the rules by playing one round at a real table.",
     "teams": "Four players form two teams. Ken, sitting across from you, is your partner.",
     "opponents": "Mio on your left and Sakura on your right are the other team.",
     "goal": "In each field, all four players play one card, and whoever plays the strongest card takes the field. Over 10 fields, teams compete for how many sets they take.",
