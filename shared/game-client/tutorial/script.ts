@@ -31,6 +31,8 @@ export const TUTORIAL_BLOW_FIRST_SEAT: TutorialSeat = 'right';
 export const TUTORIAL_POINTS_TO_WIN = 10;
 
 export type TutorialEvent =
+  /** Shows the blow panel. Until then the table has no turn, so the panel does not cover the seats. */
+  | { type: 'startBlow' }
   | { type: 'pass'; seat: TutorialSeat }
   | { type: 'declare'; seat: TutorialSeat; trump: TutorialTrump; pairs: number }
   /** Ends the blow: the highest declarer takes the agari and leads. */
@@ -81,7 +83,11 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
   { id: 'goal', target: { kind: 'field' } },
   { id: 'hand', target: { kind: 'hand' } },
   { id: 'strength', target: { kind: 'card', card: 'JOKER' } },
-  { id: 'blowIntro', target: { kind: 'blow' } },
+  {
+    id: 'blowIntro',
+    enter: [{ type: 'startBlow' }],
+    target: { kind: 'blow' },
+  },
   { id: 'blowRule', target: { kind: 'blow' } },
   { id: 'trumpOrder', target: { kind: 'blow' } },
   {

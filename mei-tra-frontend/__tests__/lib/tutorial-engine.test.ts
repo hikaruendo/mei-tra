@@ -53,6 +53,21 @@ describe('tutorial script', () => {
     expect(last.teamScores[0]).toEqual({ play: 3, total: 3 });
   });
 
+  it('keeps the blow panel closed until the blow is introduced', () => {
+    const blowIntro = TUTORIAL_STEPS.findIndex((step) => step.id === 'blowIntro');
+    for (let stepIndex = 0; stepIndex < blowIntro; stepIndex += 1) {
+      const table = buildTutorialTable({ stepIndex, autoplayed: 0 }, names);
+      expect({ stepIndex, phase: table.phase, whoseTurn: table.whoseTurn }).toEqual({
+        stepIndex,
+        phase: 'deal',
+        whoseTurn: null,
+      });
+    }
+    const opened = buildTutorialTable({ stepIndex: blowIntro, autoplayed: 0 }, names);
+    expect(opened.phase).toBe('blow');
+    expect(opened.whoseTurn).toBe(tutorialSeatId('right'));
+  });
+
   it('only plays cards the shared legality check allows', () => {
     for (const progress of allProgress()) {
       const event = nextEvent(progress);
