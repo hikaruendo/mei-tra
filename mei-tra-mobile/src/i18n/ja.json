@@ -685,6 +685,7 @@
     "showEventTimeline": "宣言とプレイの経過を表示"
   },
   "board": {
+    "phaseDeal": "配布",
     "phaseBlow": "吹き",
     "phasePlay": "プレイ",
     "phaseRoundEnd": "ラウンド終了",

@@ -339,7 +339,9 @@ export function GameBoard({
       : undefined;
   const hasChomboSheet = canReportChombo || Boolean(setupChomboScenario);
   const phaseLabel = chomboPending ? t('chomboReport.menuLabel') :
-    game.gamePhase === 'blow'
+    game.gamePhase === 'deal'
+      ? t('board.phaseDeal')
+      : game.gamePhase === 'blow'
       ? t('board.phaseBlow')
       : game.gamePhase === 'play'
         ? t('board.phasePlay')
@@ -529,7 +531,10 @@ export function GameBoard({
     </View>
   ) : null;
 
-  const selfPlayerInfo = self && (game.gamePhase === 'blow' || game.gamePhase === 'play') ? (
+  // The dealt hand is shown from the deal on, as on the web.
+  const showsOwnHand =
+    game.gamePhase === 'deal' || game.gamePhase === 'blow' || game.gamePhase === 'play';
+  const selfPlayerInfo = self && showsOwnHand ? (
     <View
       // Androidでもネグリのドロップ先を実測できるようにする。
       collapsable={false}
@@ -814,7 +819,7 @@ export function GameBoard({
         ) : null}
 
       </BoardContent>
-      {(game.gamePhase === 'blow' || game.gamePhase === 'play') && self ? (
+      {showsOwnHand && self ? (
         <View
           style={styles.handSection}
           testID="game-hand-dock"
@@ -825,7 +830,7 @@ export function GameBoard({
             onLayout={(event) => setHandAreaWidth(event.nativeEvent.layout.width)}
           >
             <View style={[styles.handInstructionRow, !isProMode && game.gamePhase === 'play' && styles.compactInstructionRow]}>
-              {game.gamePhase === 'blow' ? selfPlayerInfo : null}
+              {game.gamePhase === 'play' ? null : selfPlayerInfo}
               {game.gamePhase === 'play' && (game.isSpectator || mustSelectNegri || !isMyTurn) && !(!isProMode && selectedCard) ? (
                 <Text style={styles.instruction} numberOfLines={2}>
                   {game.isSpectator

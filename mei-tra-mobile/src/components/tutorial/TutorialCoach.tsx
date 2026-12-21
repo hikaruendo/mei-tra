@@ -26,12 +26,15 @@ interface TutorialCoachProps {
   autoplaying: boolean;
   minimized: boolean;
   labels: {
+    back: string;
     next: string;
     actionHint: string;
     minimize: string;
     expand: string;
   };
   onNext: () => void;
+  /** Absent on the first step. */
+  onBack?: () => void;
   onMinimize: () => void;
   onExpand: () => void;
 }
@@ -131,6 +134,7 @@ export function TutorialCoach({
   minimized,
   labels,
   onNext,
+  onBack,
   onMinimize,
   onExpand,
 }: TutorialCoachProps) {
@@ -227,15 +231,27 @@ export function TutorialCoach({
             </Pressable>
           </View>
           <Text style={styles.text}>{text}</Text>
-          {autoplaying ? null : isAction ? (
-            <Text style={styles.hint}>{labels.actionHint}</Text>
-          ) : (
+          {onBack || !autoplaying ? (
             <View style={styles.footer}>
-              <Button onPress={onNext} style={styles.nextButton} testID="tutorial-next">
-                {labels.next}
-              </Button>
+              {onBack ? (
+                <Button
+                  onPress={onBack}
+                  variant="secondary"
+                  style={styles.backButton}
+                  testID="tutorial-back"
+                >
+                  {labels.back}
+                </Button>
+              ) : null}
+              {autoplaying ? null : isAction ? (
+                <Text style={styles.hint}>{labels.actionHint}</Text>
+              ) : (
+                <Button onPress={onNext} style={styles.nextButton} testID="tutorial-next">
+                  {labels.next}
+                </Button>
+              )}
             </View>
-          )}
+          ) : null}
         </View>
       ) : null}
     </View>
@@ -317,12 +333,19 @@ const styles = StyleSheet.create({
     lineHeight: 22,
   },
   hint: {
+    flexShrink: 1,
     color: colors.gold,
     fontSize: 12,
     textAlign: 'right',
   },
   footer: {
-    alignItems: 'flex-end',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: 8,
+  },
+  backButton: {
+    marginRight: 'auto',
   },
   nextButton: {
     minWidth: 96,

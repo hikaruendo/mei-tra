@@ -685,6 +685,7 @@
     "showEventTimeline": "Show bids and plays"
   },
   "board": {
+    "phaseDeal": "Deal",
     "phaseBlow": "Bid",
     "phasePlay": "Play",
     "phaseRoundEnd": "Round complete",

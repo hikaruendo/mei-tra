@@ -9,7 +9,13 @@ import TutorialScreen from '../tutorial';
 type BoardProps = Record<string, (...args: unknown[]) => void> & {
   game: { gamePhase: string; currentTurnSeatId: string | null; ownHand: string[] };
 };
-type CoachProps = { onNext: () => void; text: string; stepLabel: string; autoplaying: boolean };
+type CoachProps = {
+  onNext: () => void;
+  onBack?: () => void;
+  text: string;
+  stepLabel: string;
+  autoplaying: boolean;
+};
 
 let board: BoardProps;
 let coach: CoachProps | null;
@@ -62,6 +68,16 @@ describe('TutorialScreen', () => {
     await act(async () => board.onPass());
     expect(texts(renderer)).toContain(en.ui.wrongAction);
     expect(coach?.stepLabel).toBe(`1 / ${TUTORIAL_STEPS.length}`);
+  });
+
+  it('goes back one step, and offers no Back on the first step', async () => {
+    await render();
+    expect(coach?.onBack).toBeUndefined();
+    await act(async () => coach?.onNext());
+    await act(async () => coach?.onNext());
+    expect(coach?.stepLabel).toBe(`3 / ${TUTORIAL_STEPS.length}`);
+    await act(async () => coach?.onBack?.());
+    expect(coach?.stepLabel).toBe(`2 / ${TUTORIAL_STEPS.length}`);
   });
 
   it('plays through every step with the expected actions and shows the end', async () => {

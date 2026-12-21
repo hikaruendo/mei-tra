@@ -8,6 +8,7 @@ import {
   tutorialAct,
   tutorialAutoplayDelay,
   tutorialAutoplayTick,
+  tutorialBack,
   tutorialNext,
   tutorialSeatId,
   type TutorialAction,
@@ -72,6 +73,13 @@ export default function TutorialScreen() {
     setRun(next);
     setMinimized(false);
   }, []);
+
+  const previous = tutorialBack(run);
+  const goBack = useCallback(() => {
+    if (!previous) return;
+    setBanner(null);
+    moveTo(previous);
+  }, [moveTo, previous]);
 
   const goNext = useCallback(() => {
     const next = tutorialNext(run);
@@ -177,6 +185,7 @@ export default function TutorialScreen() {
                 autoplaying={autoplaying}
                 isAction={Boolean(step.expect)}
                 labels={{
+                  back: copy.ui.back,
                   next: copy.ui.next,
                   actionHint: copy.ui.actionHint,
                   minimize: copy.ui.minimize,
@@ -186,6 +195,7 @@ export default function TutorialScreen() {
                 onExpand={() => setMinimized(false)}
                 onMinimize={() => setMinimized(true)}
                 onNext={goNext}
+                onBack={previous ? goBack : undefined}
                 stepLabel={fillTutorialText(copy.ui.stepCounter, {
                   current: progress.stepIndex + 1,
                   total: TUTORIAL_STEPS.length,
