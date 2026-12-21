@@ -10,6 +10,7 @@ import {
   buildTutorialTable,
   isAutoplayDone,
   isExpectedAction,
+  previousTutorialProgress,
   tutorialSeatId,
   type TutorialAction,
   type TutorialProgress,
@@ -82,12 +83,24 @@ export function TutorialGame() {
     return () => clearTimeout(timer);
   }, [autoplaying, finished, progress, step]);
 
-  const goToStep = useCallback((stepIndex: number) => {
-    setProgress({ stepIndex, autoplayed: 0 });
+  const moveTo = useCallback((next: TutorialProgress) => {
+    setProgress(next);
     setSelectedTrump(null);
     setNumberOfPairs(0);
     setMinimized(false);
   }, []);
+
+  const goToStep = useCallback(
+    (stepIndex: number) => moveTo({ stepIndex, autoplayed: 0 }),
+    [moveTo],
+  );
+
+  const previous = previousTutorialProgress(progress);
+  const goBack = useCallback(() => {
+    if (!previous) return;
+    setBanner(null);
+    moveTo(previous);
+  }, [moveTo, previous]);
 
   const goNext = useCallback(() => {
     if (step.expect || autoplaying) return;
@@ -220,12 +233,14 @@ export function TutorialGame() {
           autoplaying={autoplaying}
           minimized={minimized}
           labels={{
+            back: copy.ui.back,
             next: copy.ui.next,
             actionHint: copy.ui.actionHint,
             minimize: copy.ui.minimize,
             expand: copy.ui.expand,
           }}
           onNext={goNext}
+          onBack={previous ? goBack : undefined}
           onMinimize={() => setMinimized(true)}
           onExpand={() => setMinimized(false)}
         />

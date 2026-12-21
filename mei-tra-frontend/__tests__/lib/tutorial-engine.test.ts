@@ -6,6 +6,7 @@ import {
   buildTutorialTable,
   eventForAction,
   isExpectedAction,
+  previousTutorialProgress,
   tutorialSeatId,
   type TutorialEvent,
   type TutorialProgress,
@@ -66,6 +67,14 @@ describe('tutorial script', () => {
     const opened = buildTutorialTable({ stepIndex: blowIntro, autoplayed: 0 }, names);
     expect(opened.phase).toBe('blow');
     expect(opened.whoseTurn).toBe(tutorialSeatId('right'));
+  });
+
+  it('goes back to the previous step with its COM moves played', () => {
+    expect(previousTutorialProgress({ stepIndex: 0, autoplayed: 0 })).toBeNull();
+    const withAutoplay = TUTORIAL_STEPS.findIndex((step) => step.autoplay?.length);
+    expect(
+      previousTutorialProgress({ stepIndex: withAutoplay + 1, autoplayed: 0 }),
+    ).toEqual({ stepIndex: withAutoplay, autoplayed: autoplayLength(withAutoplay) });
   });
 
   it('only plays cards the shared legality check allows', () => {

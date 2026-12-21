@@ -294,6 +294,15 @@ export const autoplayLength = (stepIndex: number): number =>
 export const isAutoplayDone = (progress: TutorialProgress): boolean =>
   progress.autoplayed >= autoplayLength(progress.stepIndex);
 
+/** The step before, with its COM moves already played. Null on the first step. */
+export function previousTutorialProgress(
+  progress: TutorialProgress,
+): TutorialProgress | null {
+  if (progress.stepIndex === 0) return null;
+  const stepIndex = progress.stepIndex - 1;
+  return { stepIndex, autoplayed: autoplayLength(stepIndex) };
+}
+
 /**
  * Builds the table for a point in the script. Every step before the current
  * one is replayed in full, including the action it waited for, so the table

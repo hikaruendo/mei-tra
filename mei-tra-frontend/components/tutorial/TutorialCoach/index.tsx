@@ -23,12 +23,15 @@ interface TutorialCoachProps {
   autoplaying: boolean;
   minimized: boolean;
   labels: {
+    back: string;
     next: string;
     actionHint: string;
     minimize: string;
     expand: string;
   };
   onNext: () => void;
+  /** Absent on the first step. */
+  onBack?: () => void;
   onMinimize: () => void;
   onExpand: () => void;
 }
@@ -159,6 +162,7 @@ export function TutorialCoach({
   minimized,
   labels,
   onNext,
+  onBack,
   onMinimize,
   onExpand,
 }: TutorialCoachProps) {
@@ -254,6 +258,11 @@ export function TutorialCoach({
         </header>
         <p className={styles.text}>{text}</p>
         <footer className={styles.footer}>
+          {onBack && (
+            <button type="button" className={styles.backButton} onClick={onBack}>
+              {labels.back}
+            </button>
+          )}
           {autoplaying ? null : isAction ? (
             <span className={styles.hint}>{labels.actionHint}</span>
           ) : (
