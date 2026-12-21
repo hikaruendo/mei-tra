@@ -65,6 +65,8 @@ interface GameTableProps {
   isSpectator?: boolean;
   onStart?: () => void;
   onLeave?: () => void;
+  /** Replaces the leave button above the table. */
+  infoActions?: React.ReactNode;
   onReplaceWithCOM?: (seatId: string) => void;
   firstTurnReveal?: FirstTurnReveal | null;
   onFirstTurnRevealDone?: () => void;
@@ -120,6 +122,7 @@ export const GameTable: React.FC<GameTableProps> = ({
   isSpectator = false,
   onStart,
   onLeave,
+  infoActions,
   onReplaceWithCOM,
   firstTurnReveal = null,
   onFirstTurnRevealDone,
@@ -272,6 +275,7 @@ export const GameTable: React.FC<GameTableProps> = ({
               />
             ) : undefined
           }
+          actions={infoActions}
           onLeave={onLeave}
         />
       )}
@@ -391,7 +395,7 @@ export const GameTable: React.FC<GameTableProps> = ({
         })}
 
         {gamePhase === 'round-end' ? roundSettlement?.scorePending ? null : (
-          <div className={`${styles.waitingCenter} ${styles.resultsCenter}`}>
+          <div className={`${styles.waitingCenter} ${styles.resultsCenter}`} data-game-area="round-result">
             {roundSettlement ? (
               <RoundSettlementPanel
                 settlement={roundSettlement}

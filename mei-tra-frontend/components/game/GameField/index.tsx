@@ -41,7 +41,7 @@ export const GameField: React.FC<GameFieldProps> = ({
   const playedCards = shownField.cards;
 
   return (
-    <div className={styles.fieldContainer}>
+    <div className={styles.fieldContainer} data-game-area="field">
       <div className={styles.fieldContainerOuter}>
         {/* The cushion is set on the table for the whole hand, so it stays put
             between tricks — the cards land on it rather than it appearing with

@@ -1,0 +1,188 @@
+@use '../../../styles/base/typography';
+
+.layer {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  pointer-events: none;
+}
+
+.outline {
+  position: fixed;
+  border: 2px dashed var(--mt-text-primary);
+  border-radius: calc(var(--mt-radius) + 4px);
+  opacity: 0.75;
+  transition: top 0.2s ease, left 0.2s ease, width 0.2s ease, height 0.2s ease;
+}
+
+.actionOutline {
+  border-color: var(--mt-accent-strong);
+  opacity: 1;
+  animation: outlinePulse 1.4s ease-in-out infinite;
+}
+
+@keyframes outlinePulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 var(--mt-accent-subtle);
+  }
+  50% {
+    box-shadow: 0 0 0 8px var(--mt-accent-subtle);
+  }
+}
+
+.pointer {
+  position: fixed;
+  width: 24px;
+  color: var(--mt-accent-strong);
+  font-size: 22px;
+  line-height: 1;
+  text-align: center;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
+  animation: pointerBounce 0.9s ease-in-out infinite;
+}
+
+@keyframes pointerBounce {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+.bubble {
+  position: fixed;
+  width: min(360px, calc(100vw - 24px));
+  padding: 0.875rem 1rem 0.75rem;
+  color: var(--mt-text-primary);
+  background: var(--mt-surface-raised);
+  border: 1px solid var(--mt-accent);
+  border-radius: calc(var(--mt-radius) + 4px);
+  box-shadow: var(--mt-shadow-panel);
+  pointer-events: auto;
+}
+
+.actionBubble {
+  border-width: 2px;
+  border-color: var(--mt-accent-strong);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  color: var(--mt-btn-primary-text);
+  background: var(--mt-btn-primary-bg);
+  border-radius: 50%;
+  font-size: typography.scale(0.95rem);
+}
+
+.title {
+  font-weight: 700;
+  font-size: typography.scale(0.875rem);
+  color: var(--mt-accent-strong);
+}
+
+.stepLabel {
+  margin-left: auto;
+  font-size: typography.scale(0.75rem);
+  color: var(--mt-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.minimizeButton {
+  width: 1.75rem;
+  height: 1.75rem;
+  color: var(--mt-text-secondary);
+  background: transparent;
+  border: 1px solid var(--mt-border-hairline);
+  border-radius: var(--mt-radius);
+  cursor: pointer;
+  line-height: 1;
+
+  &:hover,
+  &:focus-visible {
+    color: var(--mt-text-primary);
+    border-color: var(--mt-accent);
+  }
+}
+
+.text {
+  margin: 0;
+  font-size: typography.scale(0.95rem);
+  line-height: 1.7;
+  white-space: pre-line;
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.75rem;
+}
+
+.hint {
+  font-size: typography.scale(0.8rem);
+  color: var(--mt-accent-strong);
+}
+
+.nextButton {
+  min-width: 6rem;
+  min-height: 2.25rem;
+  padding: 0.4rem 1.1rem;
+  color: var(--mt-btn-primary-text);
+  font-weight: 700;
+  font-size: typography.scale(0.9rem);
+  background: var(--mt-btn-primary-bg);
+  border: none;
+  border-radius: var(--mt-radius);
+  box-shadow: var(--mt-shadow-btn);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--mt-btn-primary-bg-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mt-focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+.expandButton {
+  position: fixed;
+  top: 5.25rem;
+  left: 1rem;
+  width: 2.75rem;
+  height: 2.75rem;
+  color: var(--mt-btn-primary-text);
+  font-size: 1.25rem;
+  background: var(--mt-btn-primary-bg);
+  border: 2px solid var(--mt-accent-strong);
+  border-radius: 50%;
+  box-shadow: var(--mt-shadow-panel);
+  cursor: pointer;
+  pointer-events: auto;
+
+  &:focus-visible {
+    outline: 2px solid var(--mt-focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .actionOutline,
+  .pointer {
+    animation: none;
+  }
+}

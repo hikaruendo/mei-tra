@@ -1,6 +1,7 @@
 import { defaultPointsToWin, parsePointsToWinInput } from '@meitra/game-client/room-preferences';
 import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { useTranslations } from 'next-intl';
+import { Link } from '@/i18n/routing';
 import { useRoom } from '@/hooks/useRoom';
 import { useBackendStatus } from '@/hooks/useBackendStatus';
 import { useAuth } from '@/hooks/useAuth';
@@ -138,6 +139,10 @@ export const RoomList: React.FC<RoomListProps> = ({
       <GameLogNotice />
       <section className={`${styles.panel} ${styles.createPanel}`} aria-labelledby="room-create-title">
         <h2 id="room-create-title" className={styles.sectionTitle}>{t('room.create')}</h2>
+        <p className={styles.tutorialHint}>
+          {t('room.tutorialHint')}{' '}
+          <Link href="/tutorial" className={styles.tutorialLink}>{t('room.tutorialLink')}</Link>
+        </p>
         <form noValidate onSubmit={(event) => { event.preventDefault(); void handleCreateRoom('normal'); }} className={styles.createForm}>
           <div className={`${styles.formFields} ${canChooseStrength ? styles.withStrength : ''}`}>
             <label className={styles.field}>

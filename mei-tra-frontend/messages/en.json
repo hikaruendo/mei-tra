@@ -42,7 +42,8 @@
     "unavailableDuringGame": "This action is unavailable during a game",
     "languageLabel": "Language",
     "languageJapanese": "Japanese",
-    "languageEnglish": "English"
+    "languageEnglish": "English",
+    "learn": "Tutorial"
   },
   "landing": {
     "hero": {
@@ -83,7 +84,8 @@
           "description": "If the other team bids seven, you only need four tricks to stop them. Spend your trump now, or leave it to your partner?"
         }
       ],
-      "rules": "Read the rules"
+      "rules": "Read the rules",
+      "tutorial": "Try the tutorial"
     },
     "faq": {
       "title": "Common questions",
@@ -288,7 +290,9 @@
     "teamRedName": "Red",
     "teamBlackName": "Black",
     "saveTeamNames": "Save",
-    "invalidVictoryPoints": "Enter a whole number from 1 to 999 for victory points."
+    "invalidVictoryPoints": "Enter a whole number from 1 to 999 for victory points.",
+    "tutorialHint": "New to Meitra? Play one guided round in the tutorial.",
+    "tutorialLink": "Start the tutorial"
   },
   "game": {
     "initializing": "Initializing game...",

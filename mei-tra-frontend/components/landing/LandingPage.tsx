@@ -98,6 +98,7 @@ export function LandingPage(props: LandingPageProps) {
               <li key={title}><h3>{title}</h3><p>{description}</p></li>
             ))}
           </ol>
+          <Link href="/tutorial">{t('play.tutorial')} <span aria-hidden="true">→</span></Link>
           <Link href="/docs">{t('play.rules')} <span aria-hidden="true">→</span></Link>
         </div>
         <Image

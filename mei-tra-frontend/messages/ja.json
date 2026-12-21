@@ -42,7 +42,8 @@
     "unavailableDuringGame": "対局中はこの操作を行えません",
     "languageLabel": "言語",
     "languageJapanese": "日本語",
-    "languageEnglish": "English"
+    "languageEnglish": "English",
+    "learn": "チュートリアル"
   },
   "landing": {
     "hero": {
@@ -83,7 +84,8 @@
           "description": "7組の宣言なら、相手は4回勝てば阻止できます。味方に任せて切り札を残すか、ここで使うか。"
         }
       ],
-      "rules": "詳しいルールを見る"
+      "rules": "詳しいルールを見る",
+      "tutorial": "チュートリアルで遊んでみる"
     },
     "faq": {
       "title": "よくある質問",
@@ -288,7 +290,9 @@
     "teamRedName": "赤",
     "teamBlackName": "黒",
     "saveTeamNames": "保存",
-    "invalidVictoryPoints": "勝利点数は1〜999の整数で入力してください。"
+    "invalidVictoryPoints": "勝利点数は1〜999の整数で入力してください。",
+    "tutorialHint": "はじめて遊ぶ方は、チュートリアルで1ラウンドの流れを体験できます。",
+    "tutorialLink": "チュートリアルを始める"
   },
   "game": {
     "initializing": "ゲームを初期化中...",

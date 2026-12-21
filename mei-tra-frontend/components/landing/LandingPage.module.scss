@@ -275,6 +275,7 @@
   }
   li p { color: var(--mt-text-secondary); }
   a { font-weight: 650; color: var(--ink); }
+  a + a { margin-left: 1.5rem; }
   a:hover { text-decoration: underline; }
 }
 

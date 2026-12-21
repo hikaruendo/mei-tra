@@ -879,6 +879,7 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
               onClick={() => onSpectatorPerspectiveChange?.(player.seatId)}
               aria-pressed={isSpectatorPerspective}
               aria-label={`Switch spectator perspective to ${player.name}`}
+              data-seat-id={player.seatId}
             >
               {playerInfoContent}
             </button>
@@ -886,6 +887,7 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
             <div
               ref={negriTargetRef}
               className={`${styles.playerInfoContainer} ${isCurrentTurn ? styles.currentTurn : ''}`}
+              data-seat-id={player.seatId}
             >
               {playerInfoContent}
               {/* Shown only while the held card is over the seat info, so

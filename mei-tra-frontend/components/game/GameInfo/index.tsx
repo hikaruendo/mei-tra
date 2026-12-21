@@ -12,6 +12,8 @@ interface GameInfoProps {
   pointsToWin: number;
   teamNames?: TeamNames;
   actionSlot?: (onLeaveRequest: () => void) => React.ReactNode;
+  /** Replaces the room actions and the leave button. */
+  actions?: React.ReactNode;
   onLeave?: () => void;
 }
 
@@ -20,6 +22,7 @@ export const GameInfo: React.FC<GameInfoProps> = ({
   pointsToWin,
   teamNames,
   actionSlot,
+  actions,
   onLeave,
 }) => {
   const t = useTranslations();
@@ -101,7 +104,7 @@ export const GameInfo: React.FC<GameInfoProps> = ({
       </div>
       <div className={styles.gameInfoContainer}>
         <div className={styles.gameInfoContent}>
-          <div className={styles.gameInfoScores}>
+          <div className={styles.gameInfoScores} data-game-area="scores">
             {scoreTeams.map(({ teamNumber, teamName, teamColor, score, progress, status, statusLabel }) => {
               const hasScoreEmphasis = status === 'reach' || status === 'win';
 
@@ -143,10 +146,14 @@ export const GameInfo: React.FC<GameInfoProps> = ({
           </div>
         </div>
         <div className={styles.gameInfoActions}>
-          {actionSlot?.(handleLeaveClick)}
-          <button onClick={handleLeaveClick} className={styles.leaveButton}>
-            {t('common.leave')}
-          </button>
+          {actions ?? (
+            <>
+              {actionSlot?.(handleLeaveClick)}
+              <button onClick={handleLeaveClick} className={styles.leaveButton}>
+                {t('common.leave')}
+              </button>
+            </>
+          )}
         </div>
       </div>
 

@@ -217,7 +217,7 @@ export function BlowControls({
   );
 
   return (
-    <div className={styles.blowControlsContainer}>
+    <div className={styles.blowControlsContainer} data-game-area="blow-controls">
       <div className={styles.content}>
         <div className={styles.title}>
           <div
