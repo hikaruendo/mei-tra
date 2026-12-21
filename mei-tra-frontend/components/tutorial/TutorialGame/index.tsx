@@ -12,6 +12,7 @@ import {
   tutorialAct,
   tutorialAutoplayDelay,
   tutorialAutoplayTick,
+  tutorialBack,
   tutorialNext,
   tutorialSeatId,
   type TutorialAction,
@@ -71,6 +72,13 @@ export function TutorialGame() {
     setNumberOfPairs(0);
     setMinimized(false);
   }, []);
+
+  const previous = tutorialBack(run);
+  const goBack = useCallback(() => {
+    if (!previous) return;
+    setBanner(null);
+    moveTo(previous);
+  }, [moveTo, previous]);
 
   const goNext = useCallback(() => {
     const next = tutorialNext(run);
@@ -197,12 +205,14 @@ export function TutorialGame() {
           autoplaying={autoplaying}
           minimized={minimized}
           labels={{
+            back: copy.ui.back,
             next: copy.ui.next,
             actionHint: copy.ui.actionHint,
             minimize: copy.ui.minimize,
             expand: copy.ui.expand,
           }}
           onNext={goNext}
+          onBack={previous ? goBack : undefined}
           onMinimize={() => setMinimized(true)}
           onExpand={() => setMinimized(false)}
         />

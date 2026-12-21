@@ -35,7 +35,7 @@ export const tutorialSeatOf = (seatId: string): TutorialSeat | null =>
   TUTORIAL_SEATS.find((seat) => tutorialSeatId(seat) === seatId) ?? null;
 
 export interface TutorialTableState {
-  phase: 'blow' | 'play' | 'round-end';
+  phase: 'deal' | 'blow' | 'play' | 'round-end';
   whoseTurn: SeatId | null;
   trump: TrumpType | null;
   players: PlayerContract[];
@@ -85,8 +85,8 @@ const highestOf = (
 ): BlowDeclarationContract | null => declarations[declarations.length - 1] ?? null;
 
 const initialWorking = (): Working => ({
-  phase: 'blow',
-  turn: TUTORIAL_BLOW_FIRST_SEAT,
+  phase: 'deal',
+  turn: null,
   trump: null,
   hands: {
     you: [...TUTORIAL_HANDS.you],
@@ -117,6 +117,10 @@ const removeCard = (hand: string[], card: string, seat: TutorialSeat) => {
 function applyEvent(state: Working, event: TutorialEvent): void {
   state.clock += 1;
   switch (event.type) {
+    case 'startBlow':
+      state.phase = 'blow';
+      state.turn = TUTORIAL_BLOW_FIRST_SEAT;
+      return;
     case 'pass':
       state.passers.add(event.seat);
       state.blowActions.push({
@@ -339,6 +343,14 @@ export function tutorialAct(run: TutorialRun, action: TutorialAction): TutorialR
   if (!isExpectedAction(TUTORIAL_STEPS[stepIndex], action)) return null;
   if (stepIndex === TUTORIAL_STEPS.length - 1) return { ...run, finished: true };
   return toStep(stepIndex + 1);
+}
+
+/** The Back button: the step before, with its COM moves already played. Null on the first step. */
+export function tutorialBack(run: TutorialRun): TutorialRun | null {
+  const { stepIndex } = run.progress;
+  if (run.finished || stepIndex === 0) return null;
+  const previous = stepIndex - 1;
+  return { progress: { stepIndex: previous, autoplayed: autoplayLength(previous) }, finished: false };
 }
 
 /**
