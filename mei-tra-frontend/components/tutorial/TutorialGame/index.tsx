@@ -4,16 +4,18 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocale } from 'next-intl';
 import {
   TUTORIAL_POINTS_TO_WIN,
-  TUTORIAL_START,
+  TUTORIAL_RUN_START,
   TUTORIAL_STEPS,
   buildTutorialTable,
   fillTutorialText,
-  isAutoplayDone,
-  isExpectedAction,
+  isTutorialAutoplaying,
+  tutorialAct,
   tutorialAutoplayDelay,
+  tutorialAutoplayTick,
+  tutorialNext,
   tutorialSeatId,
   type TutorialAction,
-  type TutorialProgress,
+  type TutorialRun,
 } from '@meitra/game-client/tutorial';
 import ja from '@meitra/game-client/tutorial/copy/ja.json';
 import en from '@meitra/game-client/tutorial/copy/en.json';
@@ -31,17 +33,17 @@ export function TutorialGame() {
   const router = useRouter();
   const copy = locale === 'ja' ? ja : en;
 
-  const [progress, setProgress] = useState<TutorialProgress>(TUTORIAL_START);
+  const [run, setRun] = useState<TutorialRun>(TUTORIAL_RUN_START);
   const [selectedTrump, setSelectedTrump] = useState<TrumpType | null>(null);
   const [numberOfPairs, setNumberOfPairs] = useState(0);
   const [banner, setBanner] = useState<{ text: string; key: number } | null>(null);
   const [minimized, setMinimized] = useState(false);
   const [confirmRestart, setConfirmRestart] = useState(false);
-  const [finished, setFinished] = useState(false);
 
+  const { progress, finished } = run;
   const step = TUTORIAL_STEPS[progress.stepIndex];
   const table = useMemo(() => buildTutorialTable(progress, copy.names), [progress, copy.names]);
-  const autoplaying = !isAutoplayDone(progress);
+  const autoplaying = isTutorialAutoplaying(run);
 
   const showBanner = useCallback((text: string) => {
     setBanner({ text, key: Date.now() });
@@ -54,54 +56,45 @@ export function TutorialGame() {
   }, [banner]);
 
   useEffect(() => {
-    if (!autoplaying || finished) return;
-    const delay = tutorialAutoplayDelay(progress.stepIndex, progress.autoplayed);
-    const timer = setTimeout(() => {
-      setProgress((current) =>
-        current.stepIndex === progress.stepIndex
-          ? { ...current, autoplayed: current.autoplayed + 1 }
-          : current,
-      );
-    }, delay);
+    if (!autoplaying) return;
+    const { stepIndex } = progress;
+    const timer = setTimeout(
+      () => setRun((current) => tutorialAutoplayTick(current, stepIndex)),
+      tutorialAutoplayDelay(stepIndex, progress.autoplayed),
+    );
     return () => clearTimeout(timer);
-  }, [autoplaying, finished, progress]);
+  }, [autoplaying, progress]);
 
-  const goToStep = useCallback((stepIndex: number) => {
-    setProgress({ stepIndex, autoplayed: 0 });
+  const moveTo = useCallback((next: TutorialRun) => {
+    setRun(next);
     setSelectedTrump(null);
     setNumberOfPairs(0);
     setMinimized(false);
   }, []);
 
   const goNext = useCallback(() => {
-    if (step.expect || autoplaying) return;
-    if (progress.stepIndex < TUTORIAL_STEPS.length - 1) {
-      goToStep(progress.stepIndex + 1);
-    }
-  }, [autoplaying, goToStep, progress.stepIndex, step.expect]);
+    const next = tutorialNext(run);
+    if (next) moveTo(next);
+  }, [moveTo, run]);
 
   const handleAction = useCallback(
     (action: TutorialAction) => {
-      if (autoplaying || !isExpectedAction(step, action)) {
+      const next = tutorialAct(run, action);
+      if (!next) {
         showBanner(copy.ui.wrongAction);
         return;
       }
       setBanner(null);
-      if (progress.stepIndex === TUTORIAL_STEPS.length - 1) {
-        setFinished(true);
-        return;
-      }
-      goToStep(progress.stepIndex + 1);
+      moveTo(next);
     },
-    [autoplaying, copy.ui.wrongAction, goToStep, progress.stepIndex, showBanner, step],
+    [copy.ui.wrongAction, moveTo, run, showBanner],
   );
 
   const restart = useCallback(() => {
     setConfirmRestart(false);
-    setFinished(false);
     setBanner(null);
-    goToStep(0);
-  }, [goToStep]);
+    moveTo(TUTORIAL_RUN_START);
+  }, [moveTo]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {

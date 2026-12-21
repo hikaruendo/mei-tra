@@ -291,6 +291,56 @@ export const autoplayLength = (stepIndex: number): number =>
 export const isAutoplayDone = (progress: TutorialProgress): boolean =>
   progress.autoplayed >= autoplayLength(progress.stepIndex);
 
+/** Where the player is in the tutorial, and whether they have finished it. */
+export interface TutorialRun {
+  progress: TutorialProgress;
+  finished: boolean;
+}
+
+export const TUTORIAL_RUN_START: TutorialRun = { progress: TUTORIAL_START, finished: false };
+
+export const isTutorialAutoplaying = (run: TutorialRun): boolean =>
+  !run.finished && !isAutoplayDone(run.progress);
+
+const toStep = (stepIndex: number): TutorialRun => ({
+  progress: { stepIndex, autoplayed: 0 },
+  finished: false,
+});
+
+/**
+ * Applies the next autoplay event of `stepIndex`. Returns `run` unchanged when
+ * the player has already left that step, so a timer started on an earlier
+ * step does nothing.
+ */
+export function tutorialAutoplayTick(run: TutorialRun, stepIndex: number): TutorialRun {
+  if (run.progress.stepIndex !== stepIndex || !isTutorialAutoplaying(run)) return run;
+  return { ...run, progress: { ...run.progress, autoplayed: run.progress.autoplayed + 1 } };
+}
+
+/**
+ * The Next button. Returns null while the step waits for an action or its cards
+ * are still being played, and on the last step.
+ */
+export function tutorialNext(run: TutorialRun): TutorialRun | null {
+  const { stepIndex } = run.progress;
+  if (run.finished || TUTORIAL_STEPS[stepIndex]?.expect || isTutorialAutoplaying(run)) return null;
+  if (stepIndex >= TUTORIAL_STEPS.length - 1) return null;
+  return toStep(stepIndex + 1);
+}
+
+/**
+ * The player's action on the table. Returns null when the step does not ask
+ * for it, so the screen can tell the player to follow the guide. The action on
+ * the last step finishes the tutorial.
+ */
+export function tutorialAct(run: TutorialRun, action: TutorialAction): TutorialRun | null {
+  const { stepIndex } = run.progress;
+  if (run.finished || isTutorialAutoplaying(run)) return null;
+  if (!isExpectedAction(TUTORIAL_STEPS[stepIndex], action)) return null;
+  if (stepIndex === TUTORIAL_STEPS.length - 1) return { ...run, finished: true };
+  return toStep(stepIndex + 1);
+}
+
 /**
  * Builds the table for a point in the script. Every step before the current
  * one is replayed in full, including the action it waited for, so the table

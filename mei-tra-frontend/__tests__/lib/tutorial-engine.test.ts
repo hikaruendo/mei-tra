@@ -1,17 +1,23 @@
 import { validateCardPlay } from '@meitra/game-client/card-legality';
 import { isBlowDeclarationValid } from '@meitra/game-client/blow';
 import {
+  TUTORIAL_RUN_START,
   TUTORIAL_STEPS,
   autoplayLength,
   buildTutorialTable,
   eventForAction,
   fillTutorialText,
   isExpectedAction,
+  isTutorialAutoplaying,
+  tutorialAct,
   tutorialAutoplayDelay,
+  tutorialAutoplayTick,
+  tutorialNext,
   tutorialBubblePosition,
   tutorialSeatId,
   type TutorialEvent,
   type TutorialProgress,
+  type TutorialRun,
 } from '@meitra/game-client/tutorial';
 import ja from '@meitra/game-client/tutorial/copy/ja.json';
 import en from '@meitra/game-client/tutorial/copy/en.json';
@@ -171,5 +177,59 @@ describe('tutorial coach layout', () => {
 
   it('fills every placeholder in a template', () => {
     expect(fillTutorialText('{a} / {b} / {a}', { a: 1, b: 2 })).toBe('1 / 2 / 1');
+  });
+});
+
+describe('tutorial run', () => {
+  const finishAutoplay = (run: TutorialRun): TutorialRun => {
+    let current = run;
+    while (isTutorialAutoplaying(current)) {
+      current = tutorialAutoplayTick(current, current.progress.stepIndex);
+    }
+    return current;
+  };
+
+  it('reaches the end with Next on info steps and the expected action on the others', () => {
+    let run = TUTORIAL_RUN_START;
+    for (const step of TUTORIAL_STEPS) {
+      run = finishAutoplay(run);
+      const next = step.expect ? tutorialAct(run, step.expect) : tutorialNext(run);
+      if (!next) break;
+      run = next;
+    }
+    expect(run.finished).toBe(true);
+    expect(run.progress.stepIndex).toBe(TUTORIAL_STEPS.length - 1);
+  });
+
+  it('refuses an action the step does not ask for, and Next on an action step', () => {
+    const actionIndex = TUTORIAL_STEPS.findIndex((step) => step.expect?.type === 'play');
+    const run = finishAutoplay({ progress: { stepIndex: actionIndex, autoplayed: 0 }, finished: false });
+    expect(tutorialAct(run, { type: 'pass' })).toBeNull();
+    expect(tutorialAct(run, { type: 'play', card: 'not-a-card' })).toBeNull();
+    expect(tutorialNext(run)).toBeNull();
+  });
+
+  it('refuses Next and actions while cards are still being played', () => {
+    const stepIndex = TUTORIAL_STEPS.findIndex((step) => (step.autoplay?.length ?? 0) > 0);
+    const run: TutorialRun = { progress: { stepIndex, autoplayed: 0 }, finished: false };
+    const step = TUTORIAL_STEPS[stepIndex];
+    expect(tutorialNext(run)).toBeNull();
+    if (step.expect) expect(tutorialAct(run, step.expect)).toBeNull();
+  });
+
+  it('ignores an autoplay timer started on a step the player has left', () => {
+    const stepIndex = TUTORIAL_STEPS.findIndex((step) => (step.autoplay?.length ?? 0) > 0);
+    const run: TutorialRun = { progress: { stepIndex, autoplayed: 0 }, finished: false };
+    expect(tutorialAutoplayTick(run, stepIndex - 1)).toBe(run);
+    expect(tutorialAutoplayTick(run, stepIndex).progress.autoplayed).toBe(1);
+  });
+
+  it('does nothing once the tutorial is finished', () => {
+    const run: TutorialRun = {
+      progress: { stepIndex: TUTORIAL_STEPS.length - 1, autoplayed: 0 },
+      finished: true,
+    };
+    expect(tutorialNext(run)).toBeNull();
+    expect(tutorialAct(run, { type: 'confirmRound' })).toBeNull();
   });
 });
