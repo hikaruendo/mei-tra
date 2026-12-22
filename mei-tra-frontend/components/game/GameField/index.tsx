@@ -41,7 +41,7 @@ export const GameField: React.FC<GameFieldProps> = ({
   const playedCards = shownField.cards;
 
   return (
-    <div className={styles.fieldContainer}>
+    <div className={styles.fieldContainer} data-game-area="field">
       <div className={styles.fieldContainerOuter}>
         {/* The cushion is set on the table for the whole hand, so it stays put
             between tricks — the cards land on it rather than it appearing with
@@ -68,7 +68,7 @@ export const GameField: React.FC<GameFieldProps> = ({
         </div>
 
         {needsBaseSuitSelection ? (
-          <div className={styles.baseSuitSelection}>
+          <div className={styles.baseSuitSelection} data-game-area="base-suit">
             <h3>{t('selectBaseSuit')}</h3>
             <div className={styles.suitButtons}>
               <button className={styles.blackSuit} onClick={() => onBaseSuitSelect('♠')}>♠</button>

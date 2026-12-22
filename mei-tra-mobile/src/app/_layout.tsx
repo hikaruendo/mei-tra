@@ -47,6 +47,10 @@ export default function RootLayout() {
                   name="room/[roomId]"
                   options={{ gestureEnabled: false }}
                 />
+                <Stack.Screen
+                  name="tutorial"
+                  options={{ gestureEnabled: false }}
+                />
               </Stack>
             </GatedAppProviders>
           </LaunchGate>

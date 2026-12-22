@@ -1,10 +1,14 @@
-import { redirect } from 'next/navigation';
+import { Navigation } from '@/components/layout/Navigation';
+import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
+import { TutorialGame } from '@/components/tutorial/TutorialGame';
 
-export default async function TutorialRedirectPage({
-  params,
-}: {
-  params: Promise<{ locale: string }>;
-}) {
-  const { locale } = await params;
-  redirect(`/${locale}/docs`);
+export default function TutorialPage() {
+  return (
+    <ProtectedRoute requireAuth={false}>
+      <Navigation />
+      <main>
+        <TutorialGame />
+      </main>
+    </ProtectedRoute>
+  );
 }

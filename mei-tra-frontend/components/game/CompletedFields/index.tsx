@@ -16,6 +16,10 @@ const SUIT_SYMBOLS: Record<string, string> = {
   C: '♣',
 };
 
+// The joker artwork is mostly blank margin at this size, so it gets a mark of
+// its own like every other card.
+const JOKER_MARK = { rank: 'JK', suit: '★', isRed: false };
+
 function getCardMark(card: string) {
   const prefixedCard = card.match(/^([SHDC])-(.+)$/);
   if (prefixedCard) {
@@ -44,18 +48,7 @@ export const TakenCardPreview: React.FC<TakenCardPreviewProps> = ({
   card,
   className = '',
 }) => {
-  if (card === 'JOKER') {
-    return (
-      <span
-        className={`${styles.cardCorner} ${styles.jokerCardCorner} ${className}`}
-        aria-label={card}
-      >
-        <CardFace card={card} className={styles.jokerCardFace} />
-      </span>
-    );
-  }
-
-  const mark = getCardMark(card);
+  const mark = card === 'JOKER' ? JOKER_MARK : getCardMark(card);
 
   return (
     <span

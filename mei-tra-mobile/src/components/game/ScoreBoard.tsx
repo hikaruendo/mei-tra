@@ -5,6 +5,7 @@ import type {
 } from '@meitra/contracts/game';
 import { StyleSheet, View } from 'react-native';
 
+import { useTutorialAnchor } from '@/components/tutorial/TutorialAnchors';
 import { t } from '@/i18n';
 import { getTeamDisplayName } from '@/lib/team-labels';
 import { colors, teamColors } from '@/theme/colors';
@@ -20,6 +21,7 @@ export function ScoreBoard({
   pointsToWin,
   teamNames,
 }: ScoreBoardProps) {
+  const anchorRef = useTutorialAnchor('score');
   const target = Math.max(pointsToWin, 1);
   const renderTeam = (team: 0 | 1) => {
     const name = getTeamDisplayName(team, teamNames);
@@ -74,6 +76,8 @@ export function ScoreBoard({
         target,
       })}
       accessible
+      collapsable={false}
+      ref={anchorRef}
       style={styles.container}
       testID="scoreboard"
     >

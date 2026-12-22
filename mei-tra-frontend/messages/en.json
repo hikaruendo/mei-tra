@@ -49,7 +49,7 @@
       "label": "Four players · Two teams · Trick-taking",
       "title": "The ultimate battle of wits.",
       "highlight": "Anytime.",
-      "description": "You can’t see your partner’s hand. How many of the ten tricks can you win together?",
+      "tutorial": "Try the tutorial",
       "guest": "Play as a guest",
       "login": "Log in",
       "signup": "Create a free account",
@@ -135,6 +135,7 @@
     }
   },
   "auth": {
+    "backToTop": "Back to the top page",
     "browserLoginHint": "Sign in to this browser with the same account you use in the app.",
     "login": "Login",
     "signup": "Sign Up",
@@ -288,7 +289,9 @@
     "teamRedName": "Red",
     "teamBlackName": "Black",
     "saveTeamNames": "Save",
-    "invalidVictoryPoints": "Enter a whole number from 1 to 999 for victory points."
+    "invalidVictoryPoints": "Enter a whole number from 1 to 999 for victory points.",
+    "tutorialHint": "New to Meitra? Play one guided round in the tutorial.",
+    "tutorialLink": "Start the tutorial"
   },
   "game": {
     "initializing": "Initializing game...",

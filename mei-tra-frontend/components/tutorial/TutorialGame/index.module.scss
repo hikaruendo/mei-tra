@@ -1,0 +1,152 @@
+@use '../../../styles/base/typography';
+
+.tutorial {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: calc(100dvh - 4.5rem);
+  min-height: 0;
+  overflow: hidden;
+  background-color: var(--mt-surface-felt);
+
+  @media (max-width: 768px) {
+    height: calc(100dvh - 4rem);
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+}
+
+.tutorialActions {
+  display: flex;
+  align-items: stretch;
+  gap: 0.5rem;
+}
+
+.tutorialButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.25rem;
+  padding: 0.4rem 0.85rem;
+  color: var(--mt-text-primary);
+  font-size: typography.scale(0.8rem);
+  text-decoration: none;
+  white-space: nowrap;
+  background-color: var(--mt-surface-raised);
+  border: 1px solid var(--mt-border-hairline);
+  border-radius: var(--mt-radius);
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--mt-accent);
+  }
+}
+
+.banner {
+  position: fixed;
+  top: 4.75rem;
+  left: 50%;
+  z-index: 950;
+  max-width: calc(100vw - 2rem);
+  padding: 0.6rem 1.25rem;
+  color: var(--mt-on-danger);
+  font-weight: 700;
+  font-size: typography.scale(0.9rem);
+  text-align: center;
+  background: var(--mt-danger);
+  border-radius: var(--mt-radius);
+  box-shadow: var(--mt-shadow-panel);
+  transform: translateX(-50%);
+  animation: bannerIn 0.18s ease-out;
+}
+
+@keyframes bannerIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -6px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+.doneOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 960;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: var(--mt-overlay-scrim);
+}
+
+.donePanel {
+  width: min(440px, 100%);
+  padding: 2rem 1.75rem 1.5rem;
+  color: var(--mt-text-primary);
+  text-align: center;
+  background: var(--mt-surface-raised);
+  border: 1px solid var(--mt-accent);
+  border-radius: calc(var(--mt-radius) + 6px);
+  box-shadow: var(--mt-shadow-panel);
+}
+
+.doneTitle {
+  margin: 0 0 0.75rem;
+  color: var(--mt-accent-strong);
+  font-size: typography.scale(1.5rem);
+}
+
+.doneBody {
+  margin: 0 0 1.5rem;
+  line-height: 1.7;
+}
+
+.doneCta {
+  width: 100%;
+  min-height: 3rem;
+  color: var(--mt-btn-primary-text);
+  font-weight: 700;
+  font-size: typography.scale(1.05rem);
+  background: var(--mt-btn-primary-bg);
+  border: none;
+  border-radius: var(--mt-radius);
+  box-shadow: var(--mt-shadow-btn);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--mt-btn-primary-bg-hover);
+  }
+}
+
+.doneLinks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 1.25rem;
+  margin-top: 1rem;
+}
+
+.doneLink {
+  padding: 0.25rem;
+  color: var(--mt-text-secondary);
+  font-size: typography.scale(0.875rem);
+  text-decoration: underline;
+  background: none;
+  border: none;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--mt-text-primary);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .banner {
+    animation: none;
+  }
+}

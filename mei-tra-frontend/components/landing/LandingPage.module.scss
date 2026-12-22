@@ -112,6 +112,13 @@
   text-wrap: balance;
 }
 
+.tutorialLink {
+  color: var(--mt-accent-strong);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
 .actions {
   display: flex;
   align-items: center;
@@ -275,6 +282,7 @@
   }
   li p { color: var(--mt-text-secondary); }
   a { font-weight: 650; color: var(--ink); }
+  a + a { margin-left: 1.5rem; }
   a:hover { text-decoration: underline; }
 }
 

@@ -9,6 +9,16 @@
   flex-shrink: 0;
 }
 
+.withCenter {
+  grid-template-columns: minmax(0, 1fr) minmax(12rem, 26rem) auto;
+}
+
+.gameInfoCenter {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
 .gameInfoContent {
   display: flex;
   align-items: flex-start;
@@ -220,6 +230,15 @@
     padding: 6px 12px;
     align-items: flex-start;
     gap: 0.5rem;
+  }
+
+  .withCenter {
+    flex-wrap: wrap;
+  }
+
+  .gameInfoCenter {
+    order: 3;
+    flex-basis: 100%;
   }
 
   .gameInfoContent {

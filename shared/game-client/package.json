@@ -83,6 +83,11 @@
     "./room-preferences": {
       "types": "./room-preferences.ts",
       "default": "./room-preferences.ts"
-    }
+    },
+    "./tutorial": {
+      "types": "./tutorial/index.ts",
+      "default": "./tutorial/index.ts"
+    },
+    "./tutorial/copy/*": "./tutorial/copy/*"
   }
 }

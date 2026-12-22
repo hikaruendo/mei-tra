@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useAuth } from '@/hooks/useAuth';
 import { AuthModal } from '@/components/auth/AuthModal';
 import { useState, useEffect } from 'react';
+import { Link } from '@/i18n/routing';
 import styles from './ProtectedRoute.module.scss';
 
 interface ProtectedRouteProps {
@@ -59,6 +60,9 @@ export function ProtectedRoute({
             >
               {t('login')}
             </button>
+            <Link href="/" className={styles.backLink}>
+              {t('backToTop')}
+            </Link>
           </div>
           <AuthModal
             isOpen={showAuthModal}

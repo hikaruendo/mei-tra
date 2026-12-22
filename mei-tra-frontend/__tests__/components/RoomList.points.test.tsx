@@ -9,6 +9,7 @@ jest.mock('@/hooks/useBackendStatus', () => ({ useBackendStatus: () => ({ backen
 jest.mock('@/components/profile/GameLogNotice', () => ({ GameLogNotice: () => null }));
 jest.mock('@/components/support/SupportWidget', () => ({ SupportWidget: () => null }));
 jest.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }));
+jest.mock('@/i18n/routing', () => ({ Link: ({ children }: { children: React.ReactNode }) => children }));
 const points = () => screen.getByRole('spinbutton', { name: 'room.pointsToWin' });
 beforeEach(() => { jest.clearAllMocks(); mockCreate.mockResolvedValue(true); mockUser.id = 'viewer'; mockUser.profile.id = 'viewer'; mockUser.isAnonymous = false; mockUser.profile.preferences.defaultPointsToWin = undefined; });
 

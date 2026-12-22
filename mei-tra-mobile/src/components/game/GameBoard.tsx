@@ -43,6 +43,7 @@ import { computeFieldCardWidth, useFieldMatSize } from '@/hooks/useFieldMatSize'
 import { useHandFanMetrics } from '@/hooks/useHandFanMetrics';
 import { ScoreBoard } from '@/components/game/ScoreBoard';
 import { ChatPanel } from '@/components/social/ChatPanel';
+import { useTutorialAnchorRefs } from '@/components/tutorial/TutorialAnchors';
 import { useScreenTapDismiss, useScreenTapProtection } from '@/components/ui/ScreenTapBoundary';
 import { Button } from '@/components/ui/Button';
 import { LiquidGlassSurface } from '@/components/ui/LiquidGlassSurface';
@@ -159,6 +160,7 @@ export function GameBoard({
   );
   // The player's own seat info, where a card is let go to become the Negri.
   const selfInfoRef = useRef<ViewInstance>(null);
+  const anchorRef = useTutorialAnchorRefs();
   const [boardHeight, setBoardHeight] = useState(0);
   const [fieldAreaHeight, setFieldAreaHeight] = useState<number | null>(null);
   const [handAreaWidth, setHandAreaWidth] = useState(0);
@@ -337,7 +339,9 @@ export function GameBoard({
       : undefined;
   const hasChomboSheet = canReportChombo || Boolean(setupChomboScenario);
   const phaseLabel = chomboPending ? t('chomboReport.menuLabel') :
-    game.gamePhase === 'blow'
+    game.gamePhase === 'deal'
+      ? t('board.phaseDeal')
+      : game.gamePhase === 'blow'
       ? t('board.phaseBlow')
       : game.gamePhase === 'play'
         ? t('board.phasePlay')
@@ -527,11 +531,17 @@ export function GameBoard({
     </View>
   ) : null;
 
-  const selfPlayerInfo = self && (game.gamePhase === 'blow' || game.gamePhase === 'play') ? (
+  // The dealt hand is shown from the deal on, as on the web.
+  const showsOwnHand =
+    game.gamePhase === 'deal' || game.gamePhase === 'blow' || game.gamePhase === 'play';
+  const selfPlayerInfo = self && showsOwnHand ? (
     <View
       // Androidでもネグリのドロップ先を実測できるようにする。
       collapsable={false}
-      ref={selfInfoRef}
+      ref={(node) => {
+        selfInfoRef.current = node;
+        anchorRef(`seat:${self.seatId}`)?.(node);
+      }}
       testID="self-player-info"
       style={[
         styles.selfCard,
@@ -591,7 +601,7 @@ export function GameBoard({
         </View>
 
         {game.gamePhase === 'round-end' && !game.roundSettlement?.scorePending ? (
-          <View style={styles.roundEndPanel}>
+          <View collapsable={false} ref={anchorRef('settlement')} style={styles.roundEndPanel}>
             {game.roundSettlement ? (
               <RoundSettlementPanel
                 settlement={game.roundSettlement}
@@ -685,6 +695,8 @@ export function GameBoard({
             return (
               <View
                 key={player.seatId}
+                collapsable={false}
+                ref={anchorRef(`seat:${player.seatId}`)}
                 style={[styles.opponentSeatSlot, posStyle]}
                 testID={`opponent-seat-${player.seatId}`}
               >
@@ -718,6 +730,8 @@ export function GameBoard({
             >
               {/* 座布団と親の枠を同じ大きさに揃える。 */}
               <View
+                collapsable={false}
+                ref={anchorRef('field')}
                 style={[styles.fieldCenter, { width: fieldMatSize, height: fieldMatSize }]}
                 testID="field-center"
               >
@@ -764,7 +778,7 @@ export function GameBoard({
               </Text>
             ) : null}
             {needsBaseSuit ? (
-              <View style={styles.suitSelector}>
+              <View collapsable={false} ref={anchorRef('baseSuit')} style={styles.suitSelector}>
                 <Text style={styles.sectionLabel}>{t('board.selectBaseSuit')}</Text>
                 <View style={styles.suitButtons}>
                   {['♠', '♥', '♦', '♣'].map((suit) => (
@@ -789,6 +803,7 @@ export function GameBoard({
         ) : null}
 
         {game.gamePhase === 'blow' ? (
+          <View collapsable={false} ref={anchorRef('blow')}>
           <BlowControls
             compact
             actionHistory={game.blowState.actionHistory}
@@ -800,10 +815,11 @@ export function GameBoard({
             onPass={onPass}
             players={game.players}
           />
+          </View>
         ) : null}
 
       </BoardContent>
-      {(game.gamePhase === 'blow' || game.gamePhase === 'play') && self ? (
+      {showsOwnHand && self ? (
         <View
           style={styles.handSection}
           testID="game-hand-dock"
@@ -814,7 +830,7 @@ export function GameBoard({
             onLayout={(event) => setHandAreaWidth(event.nativeEvent.layout.width)}
           >
             <View style={[styles.handInstructionRow, !isProMode && game.gamePhase === 'play' && styles.compactInstructionRow]}>
-              {game.gamePhase === 'blow' ? selfPlayerInfo : null}
+              {game.gamePhase === 'play' ? null : selfPlayerInfo}
               {game.gamePhase === 'play' && (game.isSpectator || mustSelectNegri || !isMyTurn) && !(!isProMode && selectedCard) ? (
                 <Text style={styles.instruction} numberOfLines={2}>
                   {game.isSpectator
@@ -1380,7 +1396,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.panel,
   },
   selfCardTurn: {
-    borderColor: colors.gold,
+    borderColor: colors.turnRing,
     borderWidth: 2,
   },
   selfSpecialRow: {

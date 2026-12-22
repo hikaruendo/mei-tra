@@ -49,7 +49,7 @@
       "label": "4人2チームのトリックテイキング",
       "title": "史上最高の頭脳戦を、",
       "highlight": "いつでも。",
-      "description": "味方の手札は見えない。10回の勝負、ふたりで何回勝てる？",
+      "tutorial": "チュートリアルをやってみる",
       "guest": "登録せずに遊ぶ",
       "login": "ログイン",
       "signup": "無料でアカウント登録",
@@ -135,6 +135,7 @@
     }
   },
   "auth": {
+    "backToTop": "トップに戻る",
     "browserLoginHint": "このブラウザでログインしてください。アプリと同じアカウントを使います。",
     "login": "ログイン",
     "signup": "新規登録",
@@ -288,7 +289,9 @@
     "teamRedName": "赤",
     "teamBlackName": "黒",
     "saveTeamNames": "保存",
-    "invalidVictoryPoints": "勝利点数は1〜999の整数で入力してください。"
+    "invalidVictoryPoints": "勝利点数は1〜999の整数で入力してください。",
+    "tutorialHint": "はじめて遊ぶ方は、チュートリアルで1ラウンドの流れを体験できます。",
+    "tutorialLink": "チュートリアルを始める"
   },
   "game": {
     "initializing": "ゲームを初期化中...",
@@ -754,7 +757,7 @@
   },
   "playerHand": {
     "cards": "枚",
-    "bid": "アゲ:",
+    "bid": "宣言:",
     "selectNegri": "ネグリを選択してください",
     "selectNegriWithAgari": "このカードがアガリです。ネグリを選択してください",
     "agari": "アガリ",

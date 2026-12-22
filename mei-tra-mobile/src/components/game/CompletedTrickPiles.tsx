@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { Animated, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { MiniCard } from '@/components/game/MiniCard';
 import { colors } from '@/theme/colors';
@@ -119,7 +119,9 @@ export function CompletedTrickPiles({
       return next;
     });
 
-  if (fields.length === 0) return null;
+  // Holds the row's height before the first won trick, so the board does not
+  // move up when it arrives.
+  if (fields.length === 0) return <View style={styles.scroll} testID="trick-piles-placeholder" />;
 
   return (
     <ScrollView horizontal style={styles.scroll} contentContainerStyle={styles.wrap}
