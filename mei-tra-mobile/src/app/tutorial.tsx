@@ -5,6 +5,7 @@ import {
   buildTutorialTable,
   fillTutorialText,
   isTutorialAutoplaying,
+  tutorialCoachTarget,
   tutorialAct,
   tutorialAutoplayDelay,
   tutorialAutoplayTick,
@@ -174,7 +175,7 @@ export default function TutorialScreen() {
               onSelectNegri={(card) => handleAction({ type: 'negri', card })}
               onPlayCard={(card) => handleAction({ type: 'play', card })}
               onConfirmRoundResults={() => handleAction({ type: 'confirmRound' })}
-              onSelectBaseSuit={refuse}
+              onSelectBaseSuit={(suit) => handleAction({ type: 'baseSuit', suit })}
               onReplaceWithCOM={refuse}
               onDeclareOpen={refuse}
               onRevealBrokenHand={refuse}
@@ -200,7 +201,7 @@ export default function TutorialScreen() {
                   current: progress.stepIndex + 1,
                   total: TUTORIAL_STEPS.length,
                 })}
-                target={step.target}
+                target={tutorialCoachTarget(run)}
                 text={
                   autoplaying
                     ? copy.ui.autoplayHint

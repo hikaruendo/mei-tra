@@ -12,6 +12,8 @@ export interface TutorialBubbleLayout {
   target: TutorialRect | null;
   /** The table's field, which the bubble avoids covering when it can. */
   field: TutorialRect | null;
+  /** Kept clear ahead of the field, such as the hand while cards are played for the player. */
+  avoid?: TutorialRect | null;
   viewport: { width: number; height: number };
   bubble: { width: number; height: number };
   /** Space between the target and the bubble. */
@@ -37,12 +39,13 @@ const overlapArea = (a: TutorialRect, b: TutorialRect) =>
 
 /**
  * Tries the bubble above and below the target, centred on it or against either
- * edge, and keeps the spot that covers the least of the target and then of the
- * field.
+ * edge, and with `avoid` also beside it. Keeps the spot that covers the least of
+ * the target, then of `avoid`, then of the field.
  */
 export function tutorialBubblePosition({
   target,
   field,
+  avoid = null,
   viewport,
   bubble,
   gap,
@@ -65,11 +68,15 @@ export function tutorialBubblePosition({
     edge,
     viewport.width,
   ].map(clampLeft);
-  const candidates = tops.flatMap((top) =>
-    lefts.map((left) => ({ top, left, width: bubble.width, height: bubble.height })),
-  );
+  const besideTop = clampTop(target.top + target.height / 2 - bubble.height / 2);
+  const candidates = [
+    ...tops.flatMap((top) => lefts.map((left) => ({ top, left }))),
+    ...(avoid ? [lefts[1], lefts[2]].map((left) => ({ top: besideTop, left })) : []),
+  ].map((spot) => ({ ...spot, width: bubble.width, height: bubble.height }));
+  const area = viewport.width * viewport.height;
   const cost = (spot: TutorialRect) =>
-    overlapArea(spot, target) * viewport.width * viewport.height +
+    overlapArea(spot, target) * area * area +
+    (avoid ? overlapArea(spot, avoid) * area : 0) +
     (field ? overlapArea(spot, field) : 0);
   const best = candidates.reduce((a, b) => (cost(b) < cost(a) ? b : a));
   return { top: best.top, left: best.left };

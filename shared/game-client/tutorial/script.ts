@@ -20,15 +20,15 @@ export const TUTORIAL_TEAMS: Record<TutorialSeat, 0 | 1> = {
 };
 
 export const TUTORIAL_HANDS: Record<TutorialSeat, readonly string[]> = {
-  you: ['JOKER', 'J♠', 'J♣', 'A♠', 'K♠', '10♠', 'K♥', '5♥', '7♦', '6♣'],
-  right: ['5♠', '9♠', '9♥', 'J♥', '8♣', '9♣', 'Q♣', '9♦', '10♦', 'K♦'],
-  partner: ['7♠', 'A♥', 'Q♥', '10♥', '6♦', 'J♦', '8♦', '5♣', '7♣', 'K♣'],
-  left: ['6♠', '8♠', '6♥', '7♥', '8♥', 'Q♦', 'A♦', '5♦', 'A♣', '10♣'],
+  you: ['JOKER', 'J♠', 'A♠', 'K♠', '6♠', 'K♥', '5♥', '7♦', '6♣', '7♣'],
+  right: ['9♠', '10♠', 'J♥', 'Q♥', 'J♦', 'Q♦', 'K♦', '9♣', '10♣', 'Q♣'],
+  partner: ['5♠', 'J♣', 'A♥', '6♥', '7♥', '6♦', '8♦', '10♦', '8♣', '5♣'],
+  left: ['7♠', '8♠', '8♥', '9♥', '10♥', 'A♦', '5♦', '9♦', 'A♣', 'K♣'],
 };
 
 export const TUTORIAL_AGARI = 'Q♠';
 export const TUTORIAL_BLOW_FIRST_SEAT: TutorialSeat = 'right';
-export const TUTORIAL_POINTS_TO_WIN = 10;
+export const TUTORIAL_POINTS_TO_WIN = 17;
 
 export type TutorialEvent =
   /** Shows the blow panel. Until then the table has no turn, so the panel does not cover the seats. */
@@ -38,8 +38,9 @@ export type TutorialEvent =
   /** Ends the blow: the highest declarer takes the agari and leads. */
   | { type: 'startPlay' }
   | { type: 'negri'; card: string }
-  /** baseSuit is chosen by whoever leads the JOKER. */
-  | { type: 'play'; seat: TutorialSeat; card: string; baseSuit?: string }
+  | { type: 'play'; seat: TutorialSeat; card: string }
+  /** Whoever leads the JOKER then names the field's base suit. */
+  | { type: 'baseSuit'; suit: string }
   /** The winner is written out here; the backend spec checks it. */
   | { type: 'collect'; winner: TutorialSeat }
   | { type: 'roundEnd'; points: number };
@@ -49,6 +50,7 @@ export type TutorialAction =
   | { type: 'pass' }
   | { type: 'negri'; card: string }
   | { type: 'play'; card: string }
+  | { type: 'baseSuit'; suit: string }
   | { type: 'confirmRound' };
 
 export type TutorialTarget =
@@ -72,8 +74,7 @@ export interface TutorialStep {
   target?: TutorialTarget;
 }
 
-const play = (seat: TutorialSeat, card: string, baseSuit?: string): TutorialEvent =>
-  baseSuit ? { type: 'play', seat, card, baseSuit } : { type: 'play', seat, card };
+const play = (seat: TutorialSeat, card: string): TutorialEvent => ({ type: 'play', seat, card });
 const collect = (winner: TutorialSeat): TutorialEvent => ({ type: 'collect', winner });
 
 export const TUTORIAL_STEPS: readonly TutorialStep[] = [
@@ -119,8 +120,8 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
   { id: 'negriIntro', target: { kind: 'hand' } },
   {
     id: 'negri',
-    expect: { type: 'negri', card: '6♣' },
-    target: { kind: 'card', card: '6♣' },
+    expect: { type: 'negri', card: '7♦' },
+    target: { kind: 'card', card: '7♦' },
   },
   { id: 'leadIntro', target: { kind: 'field' } },
   { id: 'followRule', target: { kind: 'field' } },
@@ -131,7 +132,7 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
   },
   {
     id: 'field1Result',
-    autoplay: [play('right', '5♠'), play('partner', '7♠'), play('left', '6♠')],
+    autoplay: [play('right', '9♠'), play('partner', '5♠'), play('left', '8♠')],
     target: { kind: 'field' },
   },
   {
@@ -140,13 +141,13 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     target: { kind: 'seat', seat: 'you' },
   },
   {
-    id: 'playLowHeart',
-    expect: { type: 'play', card: '5♥' },
-    target: { kind: 'card', card: '5♥' },
+    id: 'playLowSpade',
+    expect: { type: 'play', card: '6♠' },
+    target: { kind: 'card', card: '6♠' },
   },
   {
-    id: 'partnerTakes',
-    autoplay: [play('right', '9♥'), play('partner', 'A♥'), play('left', '6♥')],
+    id: 'subJack',
+    autoplay: [play('right', '10♠'), play('partner', 'J♣'), play('left', '7♠')],
     target: { kind: 'field' },
   },
   {
@@ -156,77 +157,70 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     target: { kind: 'field' },
   },
   {
-    id: 'followDiamond',
-    expect: { type: 'play', card: '7♦' },
-    target: { kind: 'card', card: '7♦' },
-  },
-  {
-    id: 'opponentTakes',
-    autoplay: [play('right', '9♦')],
-    target: { kind: 'field' },
-  },
-  {
-    id: 'clubLed',
-    enter: [collect('left')],
-    autoplay: [play('left', 'A♣')],
-    target: { kind: 'field' },
-  },
-  { id: 'subJack', target: { kind: 'card', card: 'J♣' } },
-  {
     id: 'ruff',
-    expect: { type: 'play', card: '10♠' },
-    target: { kind: 'card', card: '10♠' },
+    expect: { type: 'play', card: 'Q♠' },
+    target: { kind: 'card', card: 'Q♠' },
   },
   {
     id: 'ruffResult',
-    autoplay: [play('right', '8♣'), play('partner', '5♣')],
+    autoplay: [play('right', 'J♦')],
     target: { kind: 'field' },
   },
   {
-    id: 'progress',
+    id: 'jokerRule',
     enter: [collect('you')],
-    target: { kind: 'seat', seat: 'you' },
+    expect: { type: 'play', card: 'JOKER' },
+    target: { kind: 'card', card: 'JOKER' },
   },
-  { id: 'fastForward' },
   {
-    id: 'remainingFields',
-    autoplay: [
-      play('you', 'A♠'),
-      play('right', '9♠'),
-      play('partner', '8♦'),
-      play('left', '8♠'),
-      collect('you'),
-      play('you', 'K♥'),
-      play('right', 'J♥'),
-      play('partner', '10♥'),
-      play('left', '7♥'),
-      collect('you'),
-      play('you', 'K♠'),
-      play('right', '9♣'),
-      play('partner', '7♣'),
-      play('left', '5♦'),
-      collect('you'),
-      play('you', 'Q♠'),
-      play('right', '10♦'),
-      play('partner', 'J♦'),
-      play('left', '8♥'),
-      collect('you'),
-      play('you', 'JOKER', '♥'),
-      play('right', 'K♦'),
-      play('partner', 'Q♥'),
-      play('left', 'Q♦'),
-      collect('you'),
-      play('you', 'J♣'),
-      play('right', 'Q♣'),
-      play('partner', 'K♣'),
-      play('left', '10♣'),
-      collect('you'),
-    ],
+    id: 'jokerBaseSuit',
+    expect: { type: 'baseSuit', suit: '♥' },
     target: { kind: 'field' },
+  },
+  {
+    id: 'jokerResult',
+    autoplay: [play('right', 'J♥'), play('partner', '6♥'), play('left', '8♥')],
+    target: { kind: 'field' },
+  },
+  {
+    id: 'fastForward',
+    enter: [collect('you')],
   },
   {
     id: 'roundEnd',
-    enter: [{ type: 'roundEnd', points: 3 }],
+    autoplay: [
+      play('you', '5♥'),
+      play('right', 'Q♥'),
+      play('partner', 'A♥'),
+      play('left', '9♥'),
+      collect('partner'),
+      play('partner', '7♥'),
+      play('left', '10♥'),
+      play('you', 'K♥'),
+      play('right', 'Q♦'),
+      collect('you'),
+      play('you', '6♣'),
+      play('right', '9♣'),
+      play('partner', '8♣'),
+      play('left', 'A♣'),
+      collect('left'),
+      play('left', '9♦'),
+      play('you', 'K♠'),
+      play('right', 'K♦'),
+      play('partner', '8♦'),
+      collect('you'),
+      play('you', '7♣'),
+      play('right', '10♣'),
+      play('partner', '5♣'),
+      play('left', 'K♣'),
+      collect('left'),
+      play('left', '5♦'),
+      play('you', 'A♠'),
+      play('right', 'Q♣'),
+      play('partner', '10♦'),
+      collect('you'),
+      { type: 'roundEnd', points: 2.5 },
+    ],
     target: { kind: 'settlement' },
   },
   { id: 'scoringRule', target: { kind: 'settlement' } },

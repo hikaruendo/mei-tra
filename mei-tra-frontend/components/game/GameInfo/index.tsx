@@ -125,10 +125,10 @@ export const GameInfo: React.FC<GameInfoProps> = ({
                   style={{ '--team-score-progress': `${progress}%` } as React.CSSProperties}
                 >
                   <div className={styles.gameInfoScoreContent}>
-                    <span className={styles.gameInfoScoreTeam} title={teamName}>
+                    <span className={styles.gameInfoScoreTeam} title={teamName} data-score-part>
                       {teamName}
                     </span>
-                    <div className={styles.gameInfoMeterAndValue}>
+                    <div className={styles.gameInfoMeterAndValue} data-score-part>
                       <div className={styles.gameInfoMeter}>
                         <div className={styles.gameInfoScoreFill} aria-hidden="true" />
                         {statusLabel && (

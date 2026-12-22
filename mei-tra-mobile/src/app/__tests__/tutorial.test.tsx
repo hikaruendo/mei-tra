@@ -7,7 +7,12 @@ import en from '@meitra/game-client/tutorial/copy/en.json';
 import TutorialScreen from '../tutorial';
 
 type BoardProps = Record<string, (...args: unknown[]) => void> & {
-  game: { gamePhase: string; currentTurnSeatId: string | null; ownHand: string[] };
+  game: {
+    gamePhase: string;
+    currentTurnSeatId: string | null;
+    ownHand: string[];
+    currentField: { baseCard: string } | null;
+  };
 };
 type CoachProps = {
   onNext: () => void;
@@ -97,6 +102,9 @@ describe('TutorialScreen', () => {
           expect(board.game.currentTurnSeatId).toBe(tutorialSeatId('you'));
           expect(board.game.ownHand).toContain(expect_.card);
           board.onPlayCard(expect_.card);
+        } else if (expect_.type === 'baseSuit') {
+          expect(board.game.currentField?.baseCard).toBe('JOKER');
+          board.onSelectBaseSuit(expect_.suit);
         } else if (expect_.type === 'confirmRound') board.onConfirmRoundResults();
         else board.onPass();
       });

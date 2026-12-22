@@ -47,6 +47,7 @@ const TOP_INSET = 8;
 const BUBBLE_MAX_WIDTH = 340;
 const MEASURE_INTERVAL_MS = 200;
 const FIELD_TARGET: TutorialTarget = { kind: 'field' };
+const HAND_TARGET: TutorialTarget = { kind: 'hand' };
 
 const anchorIds = (target: TutorialTarget, anchors: TutorialAnchors): string[] => {
   switch (target.kind) {
@@ -92,27 +93,47 @@ const sameRect = (a: TutorialRect | null, b: TutorialRect | null) =>
 
 // Cards move and panels open after the step changes, so the target is measured
 // again on a short interval instead of once. Rects are relative to `layer`.
+// Returns `undefined` until the target has been measured once for the current
+// step, so a new step never draws the bubble against a box from the previous
+// one: the target changes with the step, and the field can vanish while its
+// target stays the same.
 function useLayerRect(
   target: TutorialTarget | undefined,
   layer: React.RefObject<ViewInstance | null>,
-): TutorialRect | null {
+  step: string,
+): TutorialRect | null | undefined {
   const anchors = useTutorialAnchors();
-  const [rect, setRect] = useState<TutorialRect | null>(null);
+  const [measured, setMeasured] = useState<{
+    target: TutorialTarget | undefined;
+    step: string;
+    rect: TutorialRect | null;
+  } | null>(null);
   useEffect(() => {
     let cancelled = false;
     const update = async () => {
       const node = layer.current;
       if (!node) return;
-      const [origin, measured] = await Promise.all([
+      const [origin, found] = await Promise.all([
         measureNode(node),
         measureTarget(target, anchors),
       ]);
       if (cancelled) return;
       const next =
-        origin && measured
-          ? { ...measured, top: measured.top - origin.top, left: measured.left - origin.left }
+        origin && found
+          ? {
+              ...found,
+              top: found.top - origin.top,
+              left: found.left - origin.left,
+            }
           : null;
-      setRect((current) => (sameRect(current, next) ? current : next));
+      setMeasured((current) =>
+        current !== null &&
+        current.target === target &&
+        current.step === step &&
+        sameRect(current.rect, next)
+          ? current
+          : { target, step, rect: next },
+      );
     };
     void update();
     const timer = setInterval(() => void update(), MEASURE_INTERVAL_MS);
@@ -120,8 +141,27 @@ function useLayerRect(
       cancelled = true;
       clearInterval(timer);
     };
-  }, [anchors, layer, target]);
-  return rect;
+  }, [anchors, layer, step, target]);
+  return measured !== null && measured.target === target && measured.step === step
+    ? measured.rect
+    : undefined;
+}
+
+/**
+ * Returns the value from when `pin` turned on, and follows `value` again once it
+ * turns off. A new `key` takes the current value.
+ */
+function usePinned<T>(pin: boolean, value: T, key: unknown): T {
+  const [held, setHeld] = useState<{ value: T; key: unknown } | null>(null);
+  if (!pin) {
+    if (held) setHeld(null);
+    return value;
+  }
+  if (!held || held.key !== key) {
+    setHeld({ value, key });
+    return value;
+  }
+  return held.value;
 }
 
 export function TutorialCoach({
@@ -139,22 +179,35 @@ export function TutorialCoach({
   onExpand,
 }: TutorialCoachProps) {
   const layerRef = useRef<ViewInstance>(null);
-  const rect = useLayerRect(target, layerRef);
-  const fieldRect = useLayerRect(FIELD_TARGET, layerRef);
+  const targetRect = useLayerRect(target, layerRef, stepLabel);
+  const measuredField = useLayerRect(FIELD_TARGET, layerRef, stepLabel);
+  const measuredHand = useLayerRect(HAND_TARGET, layerRef, stepLabel);
+  const measuring =
+    targetRect === undefined || measuredField === undefined || measuredHand === undefined;
+  const rect = targetRect ?? null;
+  const fieldRect = measuredField ?? null;
+  const handRect = measuredHand ?? null;
   const [layer, setLayer] = useState({ width: 0, height: 0 });
   const [bubbleHeight, setBubbleHeight] = useState(0);
 
   const pointsAtCard = Boolean(rect && isAction && target?.kind === 'card');
   const bubbleWidth = Math.min(BUBBLE_MAX_WIDTH, layer.width - EDGE * 2);
-  const bubblePosition = tutorialBubblePosition({
-    target: rect,
-    field: target?.kind === 'field' ? null : fieldRect,
-    viewport: layer,
-    bubble: { width: bubbleWidth, height: bubbleHeight },
-    gap: pointsAtCard ? POINTER_GAP : BUBBLE_GAP,
-    topInset: TOP_INSET,
-    edge: EDGE,
-  });
+  // Cards land on the field while the table plays, so the bubble stays where it
+  // started instead of following the field as it grows.
+  const bubblePosition = usePinned(
+    autoplaying && !measuring,
+    tutorialBubblePosition({
+      target: rect,
+      field: target?.kind === 'field' ? null : fieldRect,
+      avoid: autoplaying ? handRect : null,
+      viewport: layer,
+      bubble: { width: bubbleWidth, height: bubbleHeight },
+      gap: pointsAtCard ? POINTER_GAP : BUBBLE_GAP,
+      topInset: TOP_INSET,
+      edge: EDGE,
+    }),
+    `${stepLabel}:${bubbleHeight}:${layer.width}x${layer.height}`,
+  );
 
   return (
     <View
@@ -211,7 +264,12 @@ export function TutorialCoach({
           style={[
             styles.bubble,
             isAction && styles.actionBubble,
-            { width: bubbleWidth, top: bubblePosition.top, left: bubblePosition.left },
+            {
+              width: bubbleWidth,
+              top: bubblePosition.top,
+              left: bubblePosition.left,
+            },
+            measuring && styles.measuring,
           ]}
           testID="tutorial-bubble"
         >
@@ -259,6 +317,9 @@ export function TutorialCoach({
 }
 
 const styles = StyleSheet.create({
+  measuring: {
+    opacity: 0,
+  },
   outline: {
     position: 'absolute',
     borderWidth: 2,

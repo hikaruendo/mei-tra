@@ -19,6 +19,7 @@ import {
   type TutorialEvent,
   type TutorialProgress,
   type TutorialRun,
+  tutorialCoachTarget,
 } from '@meitra/game-client/tutorial';
 import ja from '@meitra/game-client/tutorial/copy/ja.json';
 import en from '@meitra/game-client/tutorial/copy/en.json';
@@ -56,11 +57,11 @@ describe('tutorial script', () => {
     expect(last.completedFields).toHaveLength(10);
     expect(last.settlement).toMatchObject({
       declaredPairs: 7,
-      wonFields: 9,
-      pointsAwarded: 3,
+      wonFields: 8,
+      pointsAwarded: 2.5,
       awardedTeam: 0,
     });
-    expect(last.teamScores[0]).toEqual({ play: 3, total: 3 });
+    expect(last.teamScores[0]).toEqual({ play: 2.5, total: 2.5 });
   });
 
   it('keeps the blow panel closed until the blow is introduced', () => {
@@ -161,6 +162,16 @@ describe('tutorial script', () => {
       expect(Object.keys(copy.ui).sort()).toEqual(Object.keys(ja.ui).sort());
     }
   });
+
+  it('points the coach at the field while cards are played, then at the step target', () => {
+    TUTORIAL_STEPS.forEach((step, stepIndex) => {
+      if (!step.autoplay?.length) return;
+      const playing = { progress: { stepIndex, autoplayed: 0 }, finished: false };
+      expect(tutorialCoachTarget(playing)).toEqual({ kind: 'field' });
+      const done = { progress: { stepIndex, autoplayed: step.autoplay.length }, finished: false };
+      expect(tutorialCoachTarget(done)).toBe(step.target);
+    });
+  });
 });
 
 describe('tutorial coach layout', () => {
@@ -172,6 +183,17 @@ describe('tutorial coach layout', () => {
     const target = { top: 650, left: 100, width: 200, height: 100 };
     const position = tutorialBubblePosition({ ...layout, target, field: null });
     expect(position.top + bubble.height).toBeLessThanOrEqual(target.top);
+  });
+
+  it('moves the bubble beside the target to keep clear of the box to avoid', () => {
+    const wide = { ...layout, viewport: { width: 1000, height: 700 }, bubble: { width: 300, height: 150 } };
+    const target = { top: 80, left: 350, width: 300, height: 300 };
+    const hand = { top: 480, left: 200, width: 600, height: 200 };
+    const below = tutorialBubblePosition({ ...wide, target, field: null });
+    expect(below.top).toBe(390);
+    const beside = tutorialBubblePosition({ ...wide, target, field: null, avoid: hand });
+    expect(beside.top + 150).toBeLessThanOrEqual(hand.top);
+    expect(beside.left + 300 <= target.left || beside.left >= target.left + target.width).toBe(true);
   });
 
   it('keeps the bubble under the top inset and inside the screen', () => {

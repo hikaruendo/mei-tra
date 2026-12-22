@@ -39,6 +39,8 @@ describe('tutorial script', () => {
         events.push({ type: 'negri', card: action.card });
       } else if (action?.type === 'play') {
         events.push({ type: 'play', seat: 'you', card: action.card });
+      } else if (action?.type === 'baseSuit') {
+        events.push({ type: 'baseSuit', suit: action.suit });
       }
       return events;
     });
@@ -90,7 +92,6 @@ describe('tutorial script', () => {
             cards: [],
             playedBySeatIds: [],
             baseCard: event.card,
-            baseSuit: event.baseSuit,
             dealerSeatId: asSeatId(event.seat),
             isComplete: false,
           };
@@ -98,6 +99,9 @@ describe('tutorial script', () => {
           field.playedBySeatIds.push(asSeatId(event.seat));
           break;
         }
+        case 'baseSuit':
+          field!.baseSuit = event.suit;
+          break;
         case 'collect': {
           const winner = playService.determineFieldWinner(
             field!,

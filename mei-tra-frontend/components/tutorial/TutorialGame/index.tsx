@@ -9,6 +9,7 @@ import {
   buildTutorialTable,
   fillTutorialText,
   isTutorialAutoplaying,
+  tutorialCoachTarget,
   tutorialAct,
   tutorialAutoplayDelay,
   tutorialAutoplayTick,
@@ -133,7 +134,7 @@ export function TutorialGame() {
       confirmRoundResults: () => handleAction({ type: 'confirmRound' }),
       reportChombo: refuse,
       declareOpen: refuse,
-      selectBaseSuit: refuse,
+      selectBaseSuit: (suit) => handleAction({ type: 'baseSuit', suit }),
       revealBrokenHand: refuse,
     };
   }, [copy.ui.wrongAction, handleAction, numberOfPairs, selectedTrump, showBanner]);
@@ -200,7 +201,7 @@ export function TutorialGame() {
           title={copy.ui.title}
           text={autoplaying ? copy.ui.autoplayHint : stepText}
           stepLabel={stepLabel}
-          target={step.target}
+          target={tutorialCoachTarget(run)}
           isAction={Boolean(step.expect)}
           autoplaying={autoplaying}
           minimized={minimized}

@@ -21,6 +21,7 @@ import {
   type TutorialEvent,
   type TutorialSeat,
   type TutorialStep,
+  type TutorialTarget,
 } from './script';
 
 export * from './script';
@@ -177,11 +178,23 @@ function applyEvent(state: Working, event: TutorialEvent): void {
         cards,
         playedBySeatIds: [...field.playedBySeatIds, tutorialSeatId(event.seat)],
         baseCard: isLead ? event.card : field.baseCard,
-        ...(isLead && event.baseSuit ? { baseSuit: event.baseSuit } : {}),
         dealerSeatId: isLead ? tutorialSeatId(event.seat) : field.dealerSeatId,
         isComplete: cards.length === TUTORIAL_SEATS.length,
       };
-      state.turn = state.field.isComplete ? null : nextSeat(event.seat);
+      const waitsForBaseSuit = isLead && event.card === 'JOKER';
+      state.turn = state.field.isComplete
+        ? null
+        : waitsForBaseSuit
+          ? event.seat
+          : nextSeat(event.seat);
+      return;
+    }
+    case 'baseSuit': {
+      if (!state.field || !state.turn) {
+        throw new Error('Tutorial script: base suit named without a JOKER lead');
+      }
+      state.field = { ...state.field, baseSuit: event.suit };
+      state.turn = nextSeat(state.turn);
       return;
     }
     case 'collect': {
@@ -254,6 +267,8 @@ export function eventForAction(action: TutorialAction): TutorialEvent | null {
       return { type: 'negri', card: action.card };
     case 'play':
       return { type: 'play', seat: TUTORIAL_SELF_SEAT, card: action.card };
+    case 'baseSuit':
+      return { type: 'baseSuit', suit: action.suit };
     case 'confirmRound':
       return null;
   }
@@ -275,6 +290,8 @@ export function isExpectedAction(
     case 'negri':
     case 'play':
       return 'card' in action && action.card === expected.card;
+    case 'baseSuit':
+      return action.type === 'baseSuit' && action.suit === expected.suit;
     case 'pass':
     case 'confirmRound':
       return true;
@@ -305,6 +322,16 @@ export const TUTORIAL_RUN_START: TutorialRun = { progress: TUTORIAL_START, finis
 
 export const isTutorialAutoplaying = (run: TutorialRun): boolean =>
   !run.finished && !isAutoplayDone(run.progress);
+
+const FIELD_TARGET: TutorialTarget = { kind: 'field' };
+
+/**
+ * What the coach points at. While cards are being played it is the field,
+ * whatever the step points at once they are down, so the bubble never sits on
+ * the cards.
+ */
+export const tutorialCoachTarget = (run: TutorialRun): TutorialTarget | undefined =>
+  isTutorialAutoplaying(run) ? FIELD_TARGET : TUTORIAL_STEPS[run.progress.stepIndex]?.target;
 
 const toStep = (stepIndex: number): TutorialRun => ({
   progress: { stepIndex, autoplayed: 0 },
