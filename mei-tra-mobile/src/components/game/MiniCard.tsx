@@ -13,8 +13,8 @@ import { MINI_CARD_DIMENSIONS } from '@/theme/cards';
  *
  * Won tricks are read one card at a time only once their pile is turned over,
  * so web deliberately drops the artwork for ordinary cards and prints the rank
- * and suit instead. JOKER and the card back are its two exceptions — neither
- * has a rank/suit pair to print — and this follows it; see below.
+ * and suit instead. JOKER prints a mark of its own, since its artwork is mostly
+ * blank margin at this size. Only the card back shows artwork.
  */
 export function MiniCard({
   card,
@@ -27,7 +27,8 @@ export function MiniCard({
 }) {
   const dimensions = MINI_CARD_DIMENSIONS[size];
   const chipStyle = [styles.chip, dimensions];
-  const { rank, suit, isRed } = parseCard(card);
+  const { rank, suit, isRed } =
+    card === 'JOKER' ? { rank: 'JK', suit: '★', isRed: false } : parseCard(card);
   const ink = isRed ? palette.card.red : palette.card.ink;
 
   if (faceDown) {
@@ -43,25 +44,8 @@ export function MiniCard({
     );
   }
 
-  // JOKER has no rank/suit pair to print, so web drops the text treatment and
-  // stretches the artwork across the chip instead (TakenCardPreview ->
-  // .jokerCardFace, an <img> at 100%/100%, i.e. object-fit: fill).
-  // preserveAspectRatio="none" is what reproduces that fill on the SVG side.
-  if (card === 'JOKER') {
-    return (
-      <View accessibilityLabel={t('a11y.joker')} style={chipStyle}>
-        {/* The clip lives on an inner view, as in PlayingCard: `overflow:
-            hidden` on the chip itself would set masksToBounds and swallow the
-            iOS layer shadow, which is painted outside the layer bounds. */}
-        <View style={styles.artClip}>
-          <CardArtwork card={card} fill width={dimensions.width} />
-        </View>
-      </View>
-    );
-  }
-
   return (
-    <View accessibilityLabel={card} style={chipStyle}>
+    <View accessibilityLabel={card === 'JOKER' ? t('a11y.joker') : card} style={chipStyle}>
       <Text style={[styles.rank, size === 'large' && styles.largeRank, { color: ink }]}>{rank}</Text>
       <Text style={[styles.suit, size === 'large' && styles.largeSuit, { color: ink }]}>{suit}</Text>
     </View>
@@ -93,8 +77,8 @@ const styles = StyleSheet.create({
   },
   artClip: {
     ...StyleSheet.absoluteFill,
-    // Web's .cardCorner clips with overflow: hidden so the joker artwork takes
-    // the chip's rounded corners instead of squaring them off.
+    // Web's .cardCorner clips with overflow: hidden so the card back takes the
+    // chip's rounded corners instead of squaring them off.
     overflow: 'hidden',
     borderRadius: radius.sm,
   },
