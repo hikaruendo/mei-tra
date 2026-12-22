@@ -1396,7 +1396,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.panel,
   },
   selfCardTurn: {
-    borderColor: colors.gold,
+    borderColor: colors.turnRing,
     borderWidth: 2,
   },
   selfSpecialRow: {
