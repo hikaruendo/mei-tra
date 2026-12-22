@@ -224,7 +224,7 @@ export function TutorialCoach({
       }}
       pointerEvents="box-none"
       ref={layerRef}
-      style={StyleSheet.absoluteFill}
+      style={[StyleSheet.absoluteFill, styles.layer]}
       testID="tutorial-coach"
     >
       {rect ? (
@@ -315,6 +315,11 @@ export function TutorialCoach({
 }
 
 const styles = StyleSheet.create({
+  // iOS flattens GameBoard's layout-only views, so the hand cards' zIndex
+  // (up to 80 in HandFan) competes with this layer directly.
+  layer: {
+    zIndex: 100,
+  },
   measuring: {
     opacity: 0,
   },
