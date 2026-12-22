@@ -12,12 +12,14 @@ import type {
 import { asSeatId, type SeatId } from '@meitra/contracts/ids';
 import {
   TUTORIAL_AGARI,
+  TUTORIAL_CHAPTERS,
   TUTORIAL_BLOW_FIRST_SEAT,
   TUTORIAL_HANDS,
   TUTORIAL_SEATS,
   TUTORIAL_STEPS,
   TUTORIAL_TEAMS,
   type TutorialAction,
+  type TutorialChapterId,
   type TutorialEvent,
   type TutorialSeat,
   type TutorialStep,
@@ -372,12 +374,37 @@ export function tutorialAct(run: TutorialRun, action: TutorialAction): TutorialR
   return toStep(stepIndex + 1);
 }
 
+export interface TutorialChapterSpan {
+  id: TutorialChapterId;
+  /** Index of the chapter's first step. */
+  start: number;
+  /** Index one past the chapter's last step. */
+  end: number;
+}
+
+/** Where each chapter starts and ends in the step list. */
+export const TUTORIAL_CHAPTER_SPANS: readonly TutorialChapterSpan[] = TUTORIAL_CHAPTERS.map(
+  (chapter, index) => {
+    const start = TUTORIAL_STEPS.findIndex((step) => step.id === chapter.firstStep);
+    const next = TUTORIAL_CHAPTERS[index + 1];
+    const end = next
+      ? TUTORIAL_STEPS.findIndex((step) => step.id === next.firstStep)
+      : TUTORIAL_STEPS.length;
+    return { id: chapter.id, start, end };
+  },
+);
+
+/** Opens `stepIndex` with its COM moves already played. Used by the seek bar. */
+export function tutorialJump(stepIndex: number): TutorialRun {
+  const index = Math.min(Math.max(Math.round(stepIndex), 0), TUTORIAL_STEPS.length - 1);
+  return { progress: { stepIndex: index, autoplayed: autoplayLength(index) }, finished: false };
+}
+
 /** The Back button: the step before, with its COM moves already played. Null on the first step. */
 export function tutorialBack(run: TutorialRun): TutorialRun | null {
   const { stepIndex } = run.progress;
   if (run.finished || stepIndex === 0) return null;
-  const previous = stepIndex - 1;
-  return { progress: { stepIndex: previous, autoplayed: autoplayLength(previous) }, finished: false };
+  return tutorialJump(stepIndex - 1);
 }
 
 /**

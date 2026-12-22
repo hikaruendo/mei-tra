@@ -1,0 +1,186 @@
+@use '../../../styles/base/typography';
+
+$knob: 1.75rem;
+$segment: 0.45rem;
+
+// A framed control, so the bar reads as something to grab rather than as part
+// of the score display next to it.
+.seek {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.3rem 1rem 0.4rem;
+  background: var(--mt-surface-raised);
+  border: 1px solid var(--mt-accent);
+  border-radius: 999px;
+  box-shadow: var(--mt-shadow-btn);
+}
+
+.expandButton {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  color: var(--mt-btn-primary-text);
+  font-size: 1rem;
+  background: var(--mt-btn-primary-bg);
+  border: 2px solid var(--mt-accent-strong);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.expandButton:focus-visible {
+  outline: 2px solid var(--mt-focus-ring);
+  outline-offset: 2px;
+}
+
+.body {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.chapters {
+  display: flex;
+  gap: 3px;
+}
+
+.chapter {
+  display: flex;
+  flex-basis: 0;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+  padding: calc(($knob - $segment) / 2) 0 0;
+  color: var(--mt-text-secondary);
+  font: inherit;
+  text-align: left;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.segment {
+  display: block;
+  height: $segment;
+  overflow: hidden;
+  background: var(--mt-border-hairline);
+  border-radius: 999px;
+}
+
+.segmentFill {
+  display: block;
+  height: 100%;
+  background: var(--mt-accent);
+}
+
+.chapterName {
+  margin-top: calc(($knob - $segment) / 2 + 0.1rem);
+  overflow: hidden;
+  font-size: typography.scale(0.66rem);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.activeChapter .chapterName {
+  color: var(--mt-text-primary);
+  font-weight: 700;
+}
+
+.doneChapter .chapterName {
+  color: var(--mt-accent-strong);
+}
+
+// The range lies over the segments. Its own thumb stays invisible but keeps the
+// knob's size, so the knob drawn below moves exactly with it.
+.range {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: $knob;
+  margin: 0;
+  background: transparent;
+  cursor: grab;
+  appearance: none;
+
+  &:active {
+    cursor: grabbing;
+  }
+
+  &::-webkit-slider-runnable-track {
+    height: $knob;
+    background: transparent;
+  }
+
+  &::-moz-range-track {
+    background: transparent;
+  }
+
+  &::-webkit-slider-thumb {
+    width: $knob;
+    height: $knob;
+    opacity: 0;
+    appearance: none;
+  }
+
+  &::-moz-range-thumb {
+    width: $knob;
+    height: $knob;
+    opacity: 0;
+  }
+}
+
+.knob {
+  position: absolute;
+  top: 0;
+  left: calc(var(--seek-position) * (100% - #{$knob}));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: $knob;
+  height: $knob;
+  color: var(--mt-btn-primary-text);
+  font-size: typography.scale(0.7rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: var(--mt-btn-primary-bg);
+  border: 2px solid var(--mt-accent-strong);
+  border-radius: 50%;
+  box-shadow: var(--mt-shadow-panel);
+  pointer-events: none;
+  transition: transform 120ms ease;
+}
+
+.body:hover .knob {
+  transform: scale(1.12);
+}
+
+.range:focus-visible + .knob {
+  outline: 2px solid var(--mt-focus-ring);
+  outline-offset: 2px;
+}
+
+.hint {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  color: var(--mt-accent-strong);
+  font-size: typography.scale(0.66rem);
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.hintArrows {
+  font-size: typography.scale(0.9rem);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .knob {
+    transition: none;
+  }
+}

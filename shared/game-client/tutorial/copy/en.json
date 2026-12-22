@@ -14,19 +14,22 @@
     "wrongAction": "Please follow the tutorial's instructions",
     "needAction": "To continue, do what the guide asks",
     "exit": "Exit tutorial",
-    "restart": "Start over",
-    "restartConfirmTitle": "Start the tutorial over?",
-    "restartConfirmMessage": "You will go back to the first step.",
-    "restartConfirm": "Start over",
-    "cancel": "Cancel",
     "minimize": "Minimize the guide",
     "expand": "Open the guide",
     "stepCounter": "{current} / {total}",
+    "seek": "Jump to a step",
+    "seekHint": "Drag to jump",
     "doneTitle": "Tutorial complete!",
     "doneBody": "That is a whole round. Next, create a room and play against COM players.",
     "playCta": "Create a room and play COM",
     "rulesLink": "Read the full rules",
     "again": "Play the tutorial again"
+  },
+  "chapters": {
+    "basics": "Basics",
+    "blow": "Bid & Negri",
+    "play": "Play",
+    "scoring": "Scoring"
   },
   "steps": {
     "welcome": "Welcome to Meitra (Meisen Trump).\nIn this tutorial you learn the rules by playing one round at a real table.",

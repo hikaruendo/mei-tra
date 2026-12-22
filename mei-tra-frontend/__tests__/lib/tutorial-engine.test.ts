@@ -20,6 +20,8 @@ import {
   type TutorialProgress,
   type TutorialRun,
   tutorialCoachTarget,
+  tutorialJump,
+  TUTORIAL_CHAPTER_SPANS,
 } from '@meitra/game-client/tutorial';
 import ja from '@meitra/game-client/tutorial/copy/ja.json';
 import en from '@meitra/game-client/tutorial/copy/en.json';
@@ -93,6 +95,14 @@ describe('tutorial script', () => {
     });
   });
 
+  it('jumps to any step with its COM moves played, and keeps the index on the script', () => {
+    const last = TUTORIAL_STEPS.length - 1;
+    expect(tutorialJump(last).progress).toEqual({ stepIndex: last, autoplayed: autoplayLength(last) });
+    expect(tutorialJump(last + 5).progress.stepIndex).toBe(last);
+    expect(tutorialJump(-1).progress.stepIndex).toBe(0);
+    expect(isTutorialAutoplaying(tutorialJump(TUTORIAL_STEPS.length - 7))).toBe(false);
+  });
+
   it('only plays cards the shared legality check allows', () => {
     for (const progress of allProgress()) {
       const event = nextEvent(progress);
@@ -160,6 +170,19 @@ describe('tutorial script', () => {
     for (const copy of [ja, en]) {
       expect(Object.keys(copy.steps).sort()).toEqual([...ids].sort());
       expect(Object.keys(copy.ui).sort()).toEqual(Object.keys(ja.ui).sort());
+    }
+  });
+
+  it('splits every step into named chapters, in order and without gaps', () => {
+    expect(TUTORIAL_CHAPTER_SPANS[0].start).toBe(0);
+    TUTORIAL_CHAPTER_SPANS.forEach((span, index) => {
+      expect(span.end).toBeGreaterThan(span.start);
+      expect(span.end).toBe(TUTORIAL_CHAPTER_SPANS[index + 1]?.start ?? TUTORIAL_STEPS.length);
+    });
+    for (const copy of [ja, en]) {
+      expect(Object.keys(copy.chapters).sort()).toEqual(
+        TUTORIAL_CHAPTER_SPANS.map((span) => span.id).sort(),
+      );
     }
   });
 

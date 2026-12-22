@@ -10,6 +10,7 @@ import {
   tutorialAutoplayDelay,
   tutorialAutoplayTick,
   tutorialBack,
+  tutorialJump,
   tutorialNext,
   tutorialSeatId,
   type TutorialAction,
@@ -24,12 +25,12 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { GameBoard } from '@/components/game/GameBoard';
 import { TutorialAnchorProvider } from '@/components/tutorial/TutorialAnchors';
 import { TutorialCoach } from '@/components/tutorial/TutorialCoach';
+import { TutorialSeekBar } from '@/components/tutorial/TutorialSeekBar';
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
 import { ScreenTapBoundary } from '@/components/ui/ScreenTapBoundary';
 import { Text } from '@/components/ui/Text';
 import { useLocale } from '@/context/LocaleContext';
-import { confirmAction } from '@/lib/confirm-action';
 import { colors } from '@/theme/colors';
 import type { MobileGameSnapshot } from '@/types/game';
 
@@ -82,6 +83,14 @@ export default function TutorialScreen() {
     moveTo(previous);
   }, [moveTo, previous]);
 
+  const jumpTo = useCallback(
+    (stepIndex: number) => {
+      setBanner(null);
+      moveTo(tutorialJump(stepIndex));
+    },
+    [moveTo],
+  );
+
   const goNext = useCallback(() => {
     const next = tutorialNext(run);
     if (next) moveTo(next);
@@ -106,14 +115,6 @@ export default function TutorialScreen() {
     setBanner(null);
     moveTo(TUTORIAL_RUN_START);
   }, [moveTo]);
-
-  const confirmRestart = () =>
-    confirmAction({
-      title: copy.ui.restartConfirmTitle,
-      message: copy.ui.restartConfirmMessage,
-      confirmLabel: copy.ui.restartConfirm,
-      onConfirm: restart,
-    });
 
   const exit = () => {
     if (router.canGoBack()) router.back();
@@ -153,18 +154,34 @@ export default function TutorialScreen() {
     idleSeatIds: [],
   };
 
+  const stepLabel = fillTutorialText(copy.ui.stepCounter, {
+    current: progress.stepIndex + 1,
+    total: TUTORIAL_STEPS.length,
+  });
+
   return (
     <ScreenTapBoundary>
       <Screen>
         <View style={styles.toolbar}>
           <Text style={styles.toolbarTitle}>{copy.ui.title}</Text>
-          <Button onPress={confirmRestart} style={styles.toolbarButton} variant="ghost" testID="tutorial-restart">
-            {copy.ui.restart}
-          </Button>
           <Button onPress={exit} style={styles.toolbarButton} variant="secondary" testID="tutorial-exit">
             {copy.ui.exit}
           </Button>
         </View>
+        {!finished ? (
+          <TutorialSeekBar
+            current={progress.stepIndex}
+            hint={copy.ui.seekHint}
+            label={copy.ui.seek}
+            chapterNames={copy.chapters}
+            expand={
+              minimized ? { label: copy.ui.expand, onPress: () => setMinimized(false) } : undefined
+            }
+            onSeek={jumpTo}
+            stepLabel={stepLabel}
+            total={TUTORIAL_STEPS.length}
+          />
+        ) : null}
         <TutorialAnchorProvider>
           <View style={styles.board}>
             <GameBoard
@@ -190,17 +207,12 @@ export default function TutorialScreen() {
                   next: copy.ui.next,
                   actionHint: copy.ui.actionHint,
                   minimize: copy.ui.minimize,
-                  expand: copy.ui.expand,
                 }}
                 minimized={minimized}
-                onExpand={() => setMinimized(false)}
                 onMinimize={() => setMinimized(true)}
                 onNext={goNext}
                 onBack={previous ? goBack : undefined}
-                stepLabel={fillTutorialText(copy.ui.stepCounter, {
-                  current: progress.stepIndex + 1,
-                  total: TUTORIAL_STEPS.length,
-                })}
+                stepLabel={stepLabel}
                 target={tutorialCoachTarget(run)}
                 text={
                   autoplaying

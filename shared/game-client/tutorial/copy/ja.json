@@ -14,19 +14,22 @@
     "wrongAction": "チュートリアルの指示どおりに操作してください",
     "needAction": "次へ進むには、指示された操作をしてください",
     "exit": "チュートリアルを終える",
-    "restart": "最初からやり直す",
-    "restartConfirmTitle": "最初からやり直しますか？",
-    "restartConfirmMessage": "ここまで進めたところから、最初のステップに戻ります。",
-    "restartConfirm": "やり直す",
-    "cancel": "キャンセル",
     "minimize": "説明を小さくする",
     "expand": "説明を開く",
     "stepCounter": "{current} / {total}",
+    "seek": "場面を選ぶ",
+    "seekHint": "ドラッグで場面を移動",
     "doneTitle": "チュートリアル完了！",
     "doneBody": "1ラウンドの流れはこれで全部です。次はルームを作って、COMと対戦してみましょう。",
     "playCta": "ルームを作ってCOMと遊ぶ",
     "rulesLink": "ルールをくわしく読む",
     "again": "もう一度やる"
+  },
+  "chapters": {
+    "basics": "ルール",
+    "blow": "宣言・ネグリ",
+    "play": "プレイ",
+    "scoring": "得点"
   },
   "steps": {
     "welcome": "明専トランプ（メイトラ）へようこそ。\nこのチュートリアルでは、実際の卓で1ラウンドを遊びながらルールを覚えます。",

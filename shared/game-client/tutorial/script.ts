@@ -74,6 +74,16 @@ export interface TutorialStep {
   target?: TutorialTarget;
 }
 
+/** Sections of the tutorial shown on the seek bar, each named by the step it starts at. */
+export const TUTORIAL_CHAPTERS = [
+  { id: 'basics', firstStep: 'welcome' },
+  { id: 'blow', firstStep: 'blowIntro' },
+  { id: 'play', firstStep: 'leadIntro' },
+  { id: 'scoring', firstStep: 'roundEnd' },
+] as const;
+
+export type TutorialChapterId = (typeof TUTORIAL_CHAPTERS)[number]['id'];
+
 const play = (seat: TutorialSeat, card: string): TutorialEvent => ({ type: 'play', seat, card });
 const collect = (winner: TutorialSeat): TutorialEvent => ({ type: 'collect', winner });
 

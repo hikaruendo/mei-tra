@@ -10,6 +10,7 @@ import {
   fillTutorialText,
   isTutorialAutoplaying,
   tutorialCoachTarget,
+  tutorialJump,
   tutorialAct,
   tutorialAutoplayDelay,
   tutorialAutoplayTick,
@@ -22,10 +23,10 @@ import {
 import ja from '@meitra/game-client/tutorial/copy/ja.json';
 import en from '@meitra/game-client/tutorial/copy/en.json';
 import { GameTable } from '@/components/game/GameTable';
-import { ConfirmModal } from '@/components/shared/ConfirmModal';
 import { Link, useRouter } from '@/i18n/routing';
 import type { GameActions, TeamScores, TrumpType } from '@/types/game.types';
 import { TutorialCoach } from '../TutorialCoach';
+import { TutorialSeekBar } from '../TutorialSeekBar';
 import styles from './index.module.scss';
 
 const BANNER_MS = 3200;
@@ -40,7 +41,6 @@ export function TutorialGame() {
   const [numberOfPairs, setNumberOfPairs] = useState(0);
   const [banner, setBanner] = useState<{ text: string; key: number } | null>(null);
   const [minimized, setMinimized] = useState(false);
-  const [confirmRestart, setConfirmRestart] = useState(false);
 
   const { progress, finished } = run;
   const step = TUTORIAL_STEPS[progress.stepIndex];
@@ -81,6 +81,14 @@ export function TutorialGame() {
     moveTo(previous);
   }, [moveTo, previous]);
 
+  const jumpTo = useCallback(
+    (stepIndex: number) => {
+      setBanner(null);
+      moveTo(tutorialJump(stepIndex));
+    },
+    [moveTo],
+  );
+
   const goNext = useCallback(() => {
     const next = tutorialNext(run);
     if (next) moveTo(next);
@@ -100,14 +108,13 @@ export function TutorialGame() {
   );
 
   const restart = useCallback(() => {
-    setConfirmRestart(false);
     setBanner(null);
     moveTo(TUTORIAL_RUN_START);
   }, [moveTo]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.code !== 'Space' || finished || confirmRestart) return;
+      if (event.code !== 'Space' || finished) return;
       const element = event.target as HTMLElement | null;
       if (element?.closest('input, textarea, select, button, [contenteditable="true"]')) return;
       event.preventDefault();
@@ -119,7 +126,7 @@ export function TutorialGame() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [confirmRestart, copy.ui.needAction, finished, goNext, showBanner, step.expect]);
+  }, [copy.ui.needAction, finished, goNext, showBanner, step.expect]);
 
   const gameActions: GameActions = useMemo(() => {
     const refuse = () => showBanner(copy.ui.wrongAction);
@@ -152,13 +159,6 @@ export function TutorialGame() {
 
   const infoActions = (
     <div className={styles.tutorialActions}>
-      <button
-        type="button"
-        className={styles.tutorialButton}
-        onClick={() => setConfirmRestart(true)}
-      >
-        {copy.ui.restart}
-      </button>
       <Link href="/" className={styles.tutorialButton}>
         {copy.ui.exit}
       </Link>
@@ -194,6 +194,22 @@ export function TutorialGame() {
         gameMode="normal"
         ownHand={table.hand}
         infoActions={infoActions}
+        infoCenter={
+          finished ? null : (
+            <TutorialSeekBar
+              current={progress.stepIndex}
+              total={TUTORIAL_STEPS.length}
+              label={copy.ui.seek}
+              hint={copy.ui.seekHint}
+              stepLabel={stepLabel}
+              chapterNames={copy.chapters}
+              onSeek={jumpTo}
+              expand={
+                minimized ? { label: copy.ui.expand, onPress: () => setMinimized(false) } : undefined
+              }
+            />
+          )
+        }
       />
 
       {!finished && (
@@ -210,12 +226,10 @@ export function TutorialGame() {
             next: copy.ui.next,
             actionHint: copy.ui.actionHint,
             minimize: copy.ui.minimize,
-            expand: copy.ui.expand,
           }}
           onNext={goNext}
           onBack={previous ? goBack : undefined}
           onMinimize={() => setMinimized(true)}
-          onExpand={() => setMinimized(false)}
         />
       )}
 
@@ -250,16 +264,6 @@ export function TutorialGame() {
           </section>
         </div>
       )}
-
-      <ConfirmModal
-        isOpen={confirmRestart}
-        title={copy.ui.restartConfirmTitle}
-        message={copy.ui.restartConfirmMessage}
-        confirmText={copy.ui.restartConfirm}
-        cancelText={copy.ui.cancel}
-        onConfirm={restart}
-        onCancel={() => setConfirmRestart(false)}
-      />
     </div>
   );
 }

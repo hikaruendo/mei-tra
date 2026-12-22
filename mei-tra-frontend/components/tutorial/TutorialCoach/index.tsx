@@ -25,13 +25,11 @@ interface TutorialCoachProps {
     next: string;
     actionHint: string;
     minimize: string;
-    expand: string;
   };
   onNext: () => void;
   /** Absent on the first step. */
   onBack?: () => void;
   onMinimize: () => void;
-  onExpand: () => void;
 }
 
 const BUBBLE_GAP = 14;
@@ -169,7 +167,6 @@ export function TutorialCoach({
   onNext,
   onBack,
   onMinimize,
-  onExpand,
 }: TutorialCoachProps) {
   const { rect, measured } = useTargetRect(target);
   const { rect: fieldRect } = useTargetRect(FIELD_TARGET);
@@ -240,15 +237,6 @@ export function TutorialCoach({
       <div className={styles.layer}>
         {outline}
         {pointer}
-        <button
-          type="button"
-          className={styles.expandButton}
-          onClick={onExpand}
-          aria-label={labels.expand}
-          title={labels.expand}
-        >
-          ♠
-        </button>
       </div>
     );
   }

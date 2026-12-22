@@ -178,27 +178,6 @@
   }
 }
 
-.expandButton {
-  position: fixed;
-  top: 5.25rem;
-  left: 1rem;
-  width: 2.75rem;
-  height: 2.75rem;
-  color: var(--mt-btn-primary-text);
-  font-size: 1.25rem;
-  background: var(--mt-btn-primary-bg);
-  border: 2px solid var(--mt-accent-strong);
-  border-radius: 50%;
-  box-shadow: var(--mt-shadow-panel);
-  cursor: pointer;
-  pointer-events: auto;
-
-  &:focus-visible {
-    outline: 2px solid var(--mt-focus-ring);
-    outline-offset: 2px;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .actionOutline,
   .pointer {

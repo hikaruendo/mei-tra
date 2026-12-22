@@ -30,13 +30,11 @@ interface TutorialCoachProps {
     next: string;
     actionHint: string;
     minimize: string;
-    expand: string;
   };
   onNext: () => void;
   /** Absent on the first step. */
   onBack?: () => void;
   onMinimize: () => void;
-  onExpand: () => void;
 }
 
 const BUBBLE_GAP = 10;
@@ -176,7 +174,6 @@ export function TutorialCoach({
   onNext,
   onBack,
   onMinimize,
-  onExpand,
 }: TutorialCoachProps) {
   const layerRef = useRef<ViewInstance>(null);
   const targetRect = useLayerRect(target, layerRef, stepLabel);
@@ -245,18 +242,7 @@ export function TutorialCoach({
         </Text>
       ) : null}
 
-      {minimized ? (
-        <Pressable
-          accessibilityLabel={labels.expand}
-          accessibilityRole="button"
-          hitSlop={8}
-          onPress={onExpand}
-          style={styles.expandButton}
-          testID="tutorial-expand"
-        >
-          <Text style={styles.expandText}>♠</Text>
-        </Pressable>
-      ) : layer.width > 0 ? (
+      {!minimized && layer.width > 0 ? (
         <View
           accessibilityLabel={title}
           accessibilityLiveRegion="polite"
@@ -410,20 +396,5 @@ const styles = StyleSheet.create({
   },
   nextButton: {
     minWidth: 96,
-  },
-  expandButton: {
-    position: 'absolute',
-    top: TOP_INSET + 36,
-    left: EDGE,
-    width: 40,
-    height: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 20,
-    backgroundColor: colors.gold,
-  },
-  expandText: {
-    color: colors.onAccent,
-    fontSize: 20,
   },
 });
