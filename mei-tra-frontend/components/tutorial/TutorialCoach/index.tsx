@@ -132,6 +132,7 @@ const bubblePlacement = (
   rect: Rect | null,
   field: Rect | null,
   avoid: Rect | null,
+  hand: Rect | null,
   height: number,
   gap: number,
 ): React.CSSProperties =>
@@ -139,6 +140,7 @@ const bubblePlacement = (
     target: rect,
     field,
     avoid,
+    obstacles: [...measureAll('[data-seat-id]'), ...(hand ? [hand] : [])],
     viewport: { width: window.innerWidth, height: window.innerHeight },
     bubble: { width: Math.min(BUBBLE_MAX_WIDTH, window.innerWidth - EDGE * 2), height },
     gap,
@@ -210,6 +212,7 @@ export function TutorialCoach({
           rect,
           target?.kind === 'field' ? null : fieldRect,
           autoplaying ? handRect : null,
+          handRect,
           bubbleHeight,
           pointsAtCard ? POINTER_GAP : BUBBLE_GAP,
         ),
