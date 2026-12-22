@@ -214,7 +214,7 @@ export function TutorialCoach({
       target: rect,
       field: target?.kind === 'field' ? null : fieldRect,
       avoid: autoplaying ? handRect : null,
-      obstacles: handRect ? [...seats, handRect] : seats,
+      obstacles: seats,
       viewport: layer,
       bubble: { width: bubbleWidth, height: bubbleHeight },
       gap: pointsAtCard ? POINTER_GAP : BUBBLE_GAP,
