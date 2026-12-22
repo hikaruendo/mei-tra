@@ -4,7 +4,10 @@ Applies to every change. Claude Code loads this file at the start of each sessio
 
 ## Before opening a pull request
 
-1. Run the change and show the result: tests and build, and the app or a script for behavior changes. State plainly what was not checked.
+1. Run the change and show the result: tests and build, and the app or a script for behavior changes. Do this right after implementing, before reporting the work as done. For a Web or mobile change, open the screen; unit tests alone do not count.
+   - List what uses the code you changed, including screens you left unchanged, and check them under the condition the change is about, such as a rematch, a reconnect, or spectating. "Behavior unchanged" is not a check.
+   - Add a test for that condition.
+   - Record it in the table in the PR's Validation section. `.github/scripts/check-pr-validation.mjs` compares the table with the diff: a Claude Code hook runs it before `gh pr create`, and CI runs it on the PR. If something cannot be run, ask the user. Only write `未確認（利用者が了承: 理由）` after they agree.
 2. Run `/code-review` on the branch. Do not use `/code-review ultra`; it is billed separately. For high-risk changes, also run `/security-review`.
 3. Answer every finding: fix it, or give the reason it stays in the PR's Validation section.
 4. Stop after three review rounds on one PR and reconsider the approach. From the second round, review only the new diff, and do not raise a finding that was already answered.
