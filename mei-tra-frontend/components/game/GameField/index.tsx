@@ -68,7 +68,7 @@ export const GameField: React.FC<GameFieldProps> = ({
         </div>
 
         {needsBaseSuitSelection ? (
-          <div className={styles.baseSuitSelection}>
+          <div className={styles.baseSuitSelection} data-game-area="base-suit">
             <h3>{t('selectBaseSuit')}</h3>
             <div className={styles.suitButtons}>
               <button className={styles.blackSuit} onClick={() => onBaseSuitSelect('♠')}>♠</button>

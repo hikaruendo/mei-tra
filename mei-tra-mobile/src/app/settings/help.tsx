@@ -59,6 +59,11 @@ export default function HelpSettingsScreen() {
         title={t('settings.legal')}
       >
         <SettingsLinkRow
+          description={t('settings.tutorialHint')}
+          label={t('settings.tutorial')}
+          onPress={() => router.push('/tutorial')}
+        />
+        <SettingsLinkRow
           description={t('settings.rulesHint')}
           label={t('settings.rules')}
           onPress={() => router.push('/settings/docs')}

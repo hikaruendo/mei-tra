@@ -1,18 +1,17 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
+  tutorialBubblePosition,
   tutorialSeatId,
+  unionRect,
+  pointAtHandCard,
+  type TutorialRect,
   type TutorialTarget,
 } from '@meitra/game-client/tutorial';
 import styles from './index.module.scss';
 
-interface Rect {
-  top: number;
-  left: number;
-  width: number;
-  height: number;
-}
+type Rect = TutorialRect;
 
 interface TutorialCoachProps {
   title: string;
@@ -27,13 +26,11 @@ interface TutorialCoachProps {
     next: string;
     actionHint: string;
     minimize: string;
-    expand: string;
   };
   onNext: () => void;
   /** Absent on the first step. */
   onBack?: () => void;
   onMinimize: () => void;
-  onExpand: () => void;
 }
 
 const BUBBLE_GAP = 14;
@@ -44,6 +41,7 @@ const EDGE = 12;
 const HEADER_HEIGHT = 76;
 const MEASURE_INTERVAL_MS = 200;
 const FIELD_TARGET: TutorialTarget = { kind: 'field' };
+const HAND_TARGET: TutorialTarget = { kind: 'hand' };
 /** Matches the bubble's width in the stylesheet. */
 const BUBBLE_MAX_WIDTH = 360;
 
@@ -59,25 +57,28 @@ const selectorFor = (target: TutorialTarget): string => {
       return '[data-game-area="blow-controls"]';
     case 'field':
       return '[data-game-area="field"]';
+    case 'baseSuit':
+      return '[data-game-area="base-suit"]';
     case 'score':
-      return '[data-game-area="scores"]';
+      // The scores box stretches across the header, so outline only what is drawn in it.
+      return '[data-game-area="scores"] [data-score-part]';
     case 'settlement':
       return '[data-game-area="round-result"]';
   }
 };
 
 /** The box around every element the target names, in viewport pixels. */
-const measure = (target: TutorialTarget | undefined): Rect | null => {
-  if (!target) return null;
-  const rects = Array.from(document.querySelectorAll(selectorFor(target)))
+const measureAll = (selector: string): Rect[] =>
+  Array.from(document.querySelectorAll(selector))
     .map((element) => element.getBoundingClientRect())
     .filter((rect) => rect.width > 0 && rect.height > 0);
-  if (rects.length === 0) return null;
-  const top = Math.min(...rects.map((rect) => rect.top));
-  const left = Math.min(...rects.map((rect) => rect.left));
-  const bottom = Math.max(...rects.map((rect) => rect.bottom));
-  const right = Math.max(...rects.map((rect) => rect.right));
-  return { top, left, width: right - left, height: bottom - top };
+
+const measure = (target: TutorialTarget | undefined): Rect | null => {
+  if (!target) return null;
+  const rect = unionRect(measureAll(selectorFor(target)));
+  return rect && target.kind === 'card'
+    ? pointAtHandCard(rect, measureAll(selectorFor({ kind: 'hand' })))
+    : rect;
 };
 
 const sameRect = (a: Rect | null, b: Rect | null) =>
@@ -87,19 +88,34 @@ const sameRect = (a: Rect | null, b: Rect | null) =>
     Math.round(a.top) === Math.round(b.top) &&
     Math.round(a.left) === Math.round(b.left) &&
     Math.round(a.width) === Math.round(b.width) &&
-    Math.round(a.height) === Math.round(b.height));
+    Math.round(a.height) === Math.round(b.height) &&
+    Math.round(a.pointerX ?? 0) === Math.round(b.pointerX ?? 0));
 
-// Cards slide in and panels open after the step changes, so the target is
-// measured again on a short interval instead of once.
-function useTargetRect(target: TutorialTarget | undefined): Rect | null {
-  const [rect, setRect] = useState<Rect | null>(null);
-  useEffect(() => {
-    const update = () =>
-      setRect((current) => {
+// Measured before every paint, so the bubble never uses a box from the
+// previous step: the target changes with the step, and the field can vanish
+// while its target stays the same. Cards slide in and panels open after the
+// step changes, so the target is measured again on a short interval as well.
+function useTargetRect(target: TutorialTarget | undefined): {
+  rect: Rect | null;
+  /** False on the first render for a new target, before it has been measured. */
+  measured: boolean;
+} {
+  const [state, setState] = useState<{ target: TutorialTarget | undefined; rect: Rect | null }>({
+    target: undefined,
+    rect: null,
+  });
+  const update = useCallback(
+    () =>
+      setState((current) => {
         const next = measure(target);
-        return sameRect(current, next) ? current : next;
-      });
-    update();
+        return current.target === target && sameRect(current.rect, next)
+          ? current
+          : { target, rect: next };
+      }),
+    [target],
+  );
+  useLayoutEffect(update);
+  useEffect(() => {
     const timer = setInterval(update, MEASURE_INTERVAL_MS);
     window.addEventListener('resize', update);
     window.addEventListener('scroll', update, true);
@@ -108,49 +124,44 @@ function useTargetRect(target: TutorialTarget | undefined): Rect | null {
       window.removeEventListener('resize', update);
       window.removeEventListener('scroll', update, true);
     };
-  }, [target]);
-  return rect;
+  }, [update]);
+  return { rect: state.rect, measured: state.target === target };
 }
 
-const overlapArea = (a: Rect, b: Rect) =>
-  Math.max(0, Math.min(a.left + a.width, b.left + b.width) - Math.max(a.left, b.left)) *
-  Math.max(0, Math.min(a.top + a.height, b.top + b.height) - Math.max(a.top, b.top));
-
-/**
- * Tries the bubble above and below the target, centred on it or against either
- * edge, and keeps the spot that covers the least of the target and then of the
- * field, under the site header.
- */
 const bubblePlacement = (
   rect: Rect | null,
   field: Rect | null,
+  avoid: Rect | null,
   height: number,
   gap: number,
-): React.CSSProperties => {
-  const viewportWidth = window.innerWidth;
-  const viewportHeight = window.innerHeight;
-  const width = Math.min(BUBBLE_MAX_WIDTH, viewportWidth - EDGE * 2);
-  const clampTop = (top: number) =>
-    Math.min(Math.max(top, HEADER_HEIGHT), viewportHeight - height - EDGE);
-  const clampLeft = (left: number) =>
-    Math.min(Math.max(left, EDGE), viewportWidth - width - EDGE);
-  if (!rect) {
-    return {
-      top: clampTop((viewportHeight - height) / 2),
-      left: clampLeft((viewportWidth - width) / 2),
-    };
+): React.CSSProperties =>
+  tutorialBubblePosition({
+    target: rect,
+    field,
+    avoid,
+    viewport: { width: window.innerWidth, height: window.innerHeight },
+    bubble: { width: Math.min(BUBBLE_MAX_WIDTH, window.innerWidth - EDGE * 2), height },
+    gap,
+    topInset: HEADER_HEIGHT,
+    edge: EDGE,
+  });
+
+/**
+ * Returns the value from when `pin` turned on, and follows `value` again once it
+ * turns off. A new `key` takes the current value.
+ */
+function usePinned<T>(pin: boolean, value: T, key: unknown): T {
+  const [held, setHeld] = useState<{ value: T; key: unknown } | null>(null);
+  if (!pin) {
+    if (held) setHeld(null);
+    return value;
   }
-  const tops = [rect.top + rect.height + gap, rect.top - gap - height].map(clampTop);
-  const lefts = [rect.left + rect.width / 2 - width / 2, EDGE, viewportWidth].map(clampLeft);
-  const candidates = tops.flatMap((top) =>
-    lefts.map((left) => ({ top, left, width, height })),
-  );
-  const cost = (bubble: Rect) =>
-    overlapArea(bubble, rect) * viewportWidth * viewportHeight +
-    (field ? overlapArea(bubble, field) : 0);
-  const best = candidates.reduce((a, b) => (cost(b) < cost(a) ? b : a));
-  return { top: best.top, left: best.left };
-};
+  if (!held || held.key !== key) {
+    setHeld({ value, key });
+    return value;
+  }
+  return held.value;
+}
 
 export function TutorialCoach({
   title,
@@ -164,10 +175,10 @@ export function TutorialCoach({
   onNext,
   onBack,
   onMinimize,
-  onExpand,
 }: TutorialCoachProps) {
-  const rect = useTargetRect(target);
-  const fieldRect = useTargetRect(FIELD_TARGET);
+  const { rect, measured } = useTargetRect(target);
+  const { rect: fieldRect } = useTargetRect(FIELD_TARGET);
+  const { rect: handRect } = useTargetRect(HAND_TARGET);
   const bubbleRef = useRef<HTMLElement>(null);
   const [bubbleHeight, setBubbleHeight] = useState(0);
 
@@ -180,6 +191,30 @@ export function TutorialCoach({
     observer.observe(bubble);
     return () => observer.disconnect();
   }, [minimized]);
+
+  // The observer reports a new step's text after paint, which places the bubble
+  // with the previous step's height for one frame.
+  useLayoutEffect(() => {
+    const bubble = bubbleRef.current;
+    if (bubble) setBubbleHeight(bubble.offsetHeight);
+  }, [title, text, stepLabel, isAction, autoplaying, onBack]);
+
+  const pointsAtCard = Boolean(rect && isAction && target?.kind === 'card');
+  // Cards land on the field while the table plays, so the bubble stays where it
+  // started instead of following the field as it grows.
+  const placement = usePinned(
+    autoplaying && measured,
+    typeof window === 'undefined'
+      ? undefined
+      : bubblePlacement(
+          rect,
+          target?.kind === 'field' ? null : fieldRect,
+          autoplaying ? handRect : null,
+          bubbleHeight,
+          pointsAtCard ? POINTER_GAP : BUBBLE_GAP,
+        ),
+    `${stepLabel}:${bubbleHeight}`,
+  );
 
   const outline = rect ? (
     <div
@@ -194,12 +229,11 @@ export function TutorialCoach({
     />
   ) : null;
 
-  const pointsAtCard = Boolean(rect && isAction && target?.kind === 'card');
   const pointer =
     rect && pointsAtCard ? (
       <div
         className={styles.pointer}
-        style={{ top: rect.top - 34, left: rect.left + rect.width / 2 - 12 }}
+        style={{ top: rect.top - 34, left: (rect.pointerX ?? rect.left + rect.width / 2) - 12 }}
         aria-hidden="true"
       >
         ▼
@@ -211,15 +245,6 @@ export function TutorialCoach({
       <div className={styles.layer}>
         {outline}
         {pointer}
-        <button
-          type="button"
-          className={styles.expandButton}
-          onClick={onExpand}
-          aria-label={labels.expand}
-          title={labels.expand}
-        >
-          ♠
-        </button>
       </div>
     );
   }
@@ -231,12 +256,7 @@ export function TutorialCoach({
       <section
         ref={bubbleRef}
         className={`${styles.bubble} ${isAction ? styles.actionBubble : ''}`}
-        style={typeof window === 'undefined' ? undefined : bubblePlacement(
-                rect,
-                target?.kind === 'field' ? null : fieldRect,
-                bubbleHeight,
-                pointsAtCard ? POINTER_GAP : BUBBLE_GAP,
-              )}
+        style={placement}
         aria-live="polite"
         aria-label={title}
       >

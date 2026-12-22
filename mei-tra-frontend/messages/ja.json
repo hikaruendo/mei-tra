@@ -42,15 +42,14 @@
     "unavailableDuringGame": "対局中はこの操作を行えません",
     "languageLabel": "言語",
     "languageJapanese": "日本語",
-    "languageEnglish": "English",
-    "learn": "チュートリアル"
+    "languageEnglish": "English"
   },
   "landing": {
     "hero": {
       "label": "4人2チームのトリックテイキング",
       "title": "史上最高の頭脳戦を、",
       "highlight": "いつでも。",
-      "description": "味方の手札は見えない。10回の勝負、ふたりで何回勝てる？",
+      "tutorial": "チュートリアルをやってみる",
       "guest": "登録せずに遊ぶ",
       "login": "ログイン",
       "signup": "無料でアカウント登録",
@@ -84,8 +83,7 @@
           "description": "7組の宣言なら、相手は4回勝てば阻止できます。味方に任せて切り札を残すか、ここで使うか。"
         }
       ],
-      "rules": "詳しいルールを見る",
-      "tutorial": "チュートリアルで遊んでみる"
+      "rules": "詳しいルールを見る"
     },
     "faq": {
       "title": "よくある質問",
@@ -137,6 +135,7 @@
     }
   },
   "auth": {
+    "backToTop": "トップに戻る",
     "browserLoginHint": "このブラウザでログインしてください。アプリと同じアカウントを使います。",
     "login": "ログイン",
     "signup": "新規登録",

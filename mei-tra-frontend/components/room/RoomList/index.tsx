@@ -139,10 +139,10 @@ export const RoomList: React.FC<RoomListProps> = ({
       <GameLogNotice />
       <section className={`${styles.panel} ${styles.createPanel}`} aria-labelledby="room-create-title">
         <h2 id="room-create-title" className={styles.sectionTitle}>{t('room.create')}</h2>
-        <p className={styles.tutorialHint}>
-          {t('room.tutorialHint')}{' '}
-          <Link href="/tutorial" className={styles.tutorialLink}>{t('room.tutorialLink')}</Link>
-        </p>
+        <div className={styles.tutorialHint}>
+          <p className={styles.tutorialHintText}>{t('room.tutorialHint')}</p>
+          <Link href="/tutorial" className={styles.tutorialButton}>{t('room.tutorialLink')}</Link>
+        </div>
         <form noValidate onSubmit={(event) => { event.preventDefault(); void handleCreateRoom('normal'); }} className={styles.createForm}>
           <div className={`${styles.formFields} ${canChooseStrength ? styles.withStrength : ''}`}>
             <label className={styles.field}>

@@ -4,54 +4,48 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocale } from 'next-intl';
 import {
   TUTORIAL_POINTS_TO_WIN,
-  TUTORIAL_START,
+  TUTORIAL_RUN_START,
   TUTORIAL_STEPS,
-  autoplayLength,
   buildTutorialTable,
-  isAutoplayDone,
-  isExpectedAction,
-  previousTutorialProgress,
+  fillTutorialText,
+  isTutorialAutoplaying,
+  tutorialCoachTarget,
+  tutorialJump,
+  tutorialAct,
+  tutorialAutoplayDelay,
+  tutorialAutoplayTick,
+  tutorialBack,
+  tutorialNext,
   tutorialSeatId,
   type TutorialAction,
-  type TutorialProgress,
+  type TutorialRun,
 } from '@meitra/game-client/tutorial';
 import ja from '@meitra/game-client/tutorial/copy/ja.json';
 import en from '@meitra/game-client/tutorial/copy/en.json';
 import { GameTable } from '@/components/game/GameTable';
-import { ConfirmModal } from '@/components/shared/ConfirmModal';
 import { Link, useRouter } from '@/i18n/routing';
 import type { GameActions, TeamScores, TrumpType } from '@/types/game.types';
 import { TutorialCoach } from '../TutorialCoach';
+import { TutorialSeekBar } from '../TutorialSeekBar';
 import styles from './index.module.scss';
 
 const BANNER_MS = 3200;
-const PLAY_DELAY_MS = 650;
-const FAST_PLAY_DELAY_MS = 380;
-const COLLECT_DELAY_MS = 900;
-const FAST_AUTOPLAY_MIN_EVENTS = 5;
-
-const fill = (template: string, values: Record<string, string | number>) =>
-  Object.entries(values).reduce(
-    (text, [key, value]) => text.replace(`{${key}}`, String(value)),
-    template,
-  );
 
 export function TutorialGame() {
   const locale = useLocale();
   const router = useRouter();
   const copy = locale === 'ja' ? ja : en;
 
-  const [progress, setProgress] = useState<TutorialProgress>(TUTORIAL_START);
+  const [run, setRun] = useState<TutorialRun>(TUTORIAL_RUN_START);
   const [selectedTrump, setSelectedTrump] = useState<TrumpType | null>(null);
   const [numberOfPairs, setNumberOfPairs] = useState(0);
   const [banner, setBanner] = useState<{ text: string; key: number } | null>(null);
   const [minimized, setMinimized] = useState(false);
-  const [confirmRestart, setConfirmRestart] = useState(false);
-  const [finished, setFinished] = useState(false);
 
+  const { progress, finished } = run;
   const step = TUTORIAL_STEPS[progress.stepIndex];
   const table = useMemo(() => buildTutorialTable(progress, copy.names), [progress, copy.names]);
-  const autoplaying = !isAutoplayDone(progress);
+  const autoplaying = isTutorialAutoplaying(run);
 
   const showBanner = useCallback((text: string) => {
     setBanner({ text, key: Date.now() });
@@ -64,77 +58,63 @@ export function TutorialGame() {
   }, [banner]);
 
   useEffect(() => {
-    if (!autoplaying || finished) return;
-    const event = step.autoplay?.[progress.autoplayed];
-    const isFast = autoplayLength(progress.stepIndex) > FAST_AUTOPLAY_MIN_EVENTS;
-    const delay =
-      event?.type === 'collect'
-        ? COLLECT_DELAY_MS
-        : isFast
-          ? FAST_PLAY_DELAY_MS
-          : PLAY_DELAY_MS;
-    const timer = setTimeout(() => {
-      setProgress((current) =>
-        current.stepIndex === progress.stepIndex
-          ? { ...current, autoplayed: current.autoplayed + 1 }
-          : current,
-      );
-    }, delay);
+    if (!autoplaying) return;
+    const { stepIndex } = progress;
+    const timer = setTimeout(
+      () => setRun((current) => tutorialAutoplayTick(current, stepIndex)),
+      tutorialAutoplayDelay(stepIndex, progress.autoplayed),
+    );
     return () => clearTimeout(timer);
-  }, [autoplaying, finished, progress, step]);
+  }, [autoplaying, progress]);
 
-  const moveTo = useCallback((next: TutorialProgress) => {
-    setProgress(next);
+  const moveTo = useCallback((next: TutorialRun) => {
+    setRun(next);
     setSelectedTrump(null);
     setNumberOfPairs(0);
     setMinimized(false);
   }, []);
 
-  const goToStep = useCallback(
-    (stepIndex: number) => moveTo({ stepIndex, autoplayed: 0 }),
-    [moveTo],
-  );
-
-  const previous = previousTutorialProgress(progress);
+  const previous = tutorialBack(run);
   const goBack = useCallback(() => {
     if (!previous) return;
     setBanner(null);
     moveTo(previous);
   }, [moveTo, previous]);
 
+  const jumpTo = useCallback(
+    (stepIndex: number) => {
+      setBanner(null);
+      moveTo(tutorialJump(stepIndex));
+    },
+    [moveTo],
+  );
+
   const goNext = useCallback(() => {
-    if (step.expect || autoplaying) return;
-    if (progress.stepIndex < TUTORIAL_STEPS.length - 1) {
-      goToStep(progress.stepIndex + 1);
-    }
-  }, [autoplaying, goToStep, progress.stepIndex, step.expect]);
+    const next = tutorialNext(run);
+    if (next) moveTo(next);
+  }, [moveTo, run]);
 
   const handleAction = useCallback(
     (action: TutorialAction) => {
-      if (autoplaying || !isExpectedAction(step, action)) {
+      const next = tutorialAct(run, action);
+      if (!next) {
         showBanner(copy.ui.wrongAction);
         return;
       }
       setBanner(null);
-      if (progress.stepIndex === TUTORIAL_STEPS.length - 1) {
-        setFinished(true);
-        return;
-      }
-      goToStep(progress.stepIndex + 1);
+      moveTo(next);
     },
-    [autoplaying, copy.ui.wrongAction, goToStep, progress.stepIndex, showBanner, step],
+    [copy.ui.wrongAction, moveTo, run, showBanner],
   );
 
   const restart = useCallback(() => {
-    setConfirmRestart(false);
-    setFinished(false);
     setBanner(null);
-    goToStep(0);
-  }, [goToStep]);
+    moveTo(TUTORIAL_RUN_START);
+  }, [moveTo]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.code !== 'Space' || finished || confirmRestart) return;
+      if (event.code !== 'Space' || finished) return;
       const element = event.target as HTMLElement | null;
       if (element?.closest('input, textarea, select, button, [contenteditable="true"]')) return;
       event.preventDefault();
@@ -146,7 +126,7 @@ export function TutorialGame() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [confirmRestart, copy.ui.needAction, finished, goNext, showBanner, step.expect]);
+  }, [copy.ui.needAction, finished, goNext, showBanner, step.expect]);
 
   const gameActions: GameActions = useMemo(() => {
     const refuse = () => showBanner(copy.ui.wrongAction);
@@ -161,7 +141,7 @@ export function TutorialGame() {
       confirmRoundResults: () => handleAction({ type: 'confirmRound' }),
       reportChombo: refuse,
       declareOpen: refuse,
-      selectBaseSuit: refuse,
+      selectBaseSuit: (suit) => handleAction({ type: 'baseSuit', suit }),
       revealBrokenHand: refuse,
     };
   }, [copy.ui.wrongAction, handleAction, numberOfPairs, selectedTrump, showBanner]);
@@ -171,7 +151,7 @@ export function TutorialGame() {
     1: { deal: 0, blow: 0, ...table.teamScores[1] },
   };
   const selfSeatId = tutorialSeatId('you');
-  const stepLabel = fill(copy.ui.stepCounter, {
+  const stepLabel = fillTutorialText(copy.ui.stepCounter, {
     current: progress.stepIndex + 1,
     total: TUTORIAL_STEPS.length,
   });
@@ -179,13 +159,6 @@ export function TutorialGame() {
 
   const infoActions = (
     <div className={styles.tutorialActions}>
-      <button
-        type="button"
-        className={styles.tutorialButton}
-        onClick={() => setConfirmRestart(true)}
-      >
-        {copy.ui.restart}
-      </button>
       <Link href="/" className={styles.tutorialButton}>
         {copy.ui.exit}
       </Link>
@@ -221,6 +194,22 @@ export function TutorialGame() {
         gameMode="normal"
         ownHand={table.hand}
         infoActions={infoActions}
+        infoCenter={
+          finished ? null : (
+            <TutorialSeekBar
+              current={progress.stepIndex}
+              total={TUTORIAL_STEPS.length}
+              label={copy.ui.seek}
+              hint={copy.ui.seekHint}
+              stepLabel={stepLabel}
+              chapterNames={copy.chapters}
+              onSeek={jumpTo}
+              expand={
+                minimized ? { label: copy.ui.expand, onPress: () => setMinimized(false) } : undefined
+              }
+            />
+          )
+        }
       />
 
       {!finished && (
@@ -228,7 +217,7 @@ export function TutorialGame() {
           title={copy.ui.title}
           text={autoplaying ? copy.ui.autoplayHint : stepText}
           stepLabel={stepLabel}
-          target={step.target}
+          target={tutorialCoachTarget(run)}
           isAction={Boolean(step.expect)}
           autoplaying={autoplaying}
           minimized={minimized}
@@ -237,12 +226,10 @@ export function TutorialGame() {
             next: copy.ui.next,
             actionHint: copy.ui.actionHint,
             minimize: copy.ui.minimize,
-            expand: copy.ui.expand,
           }}
           onNext={goNext}
           onBack={previous ? goBack : undefined}
           onMinimize={() => setMinimized(true)}
-          onExpand={() => setMinimized(false)}
         />
       )}
 
@@ -277,16 +264,6 @@ export function TutorialGame() {
           </section>
         </div>
       )}
-
-      <ConfirmModal
-        isOpen={confirmRestart}
-        title={copy.ui.restartConfirmTitle}
-        message={copy.ui.restartConfirmMessage}
-        confirmText={copy.ui.restartConfirm}
-        cancelText={copy.ui.cancel}
-        onConfirm={restart}
-        onCancel={() => setConfirmRestart(false)}
-      />
     </div>
   );
 }

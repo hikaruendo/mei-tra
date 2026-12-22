@@ -12,18 +12,22 @@ import type {
 import { asSeatId, type SeatId } from '@meitra/contracts/ids';
 import {
   TUTORIAL_AGARI,
+  TUTORIAL_CHAPTERS,
   TUTORIAL_BLOW_FIRST_SEAT,
   TUTORIAL_HANDS,
   TUTORIAL_SEATS,
   TUTORIAL_STEPS,
   TUTORIAL_TEAMS,
   type TutorialAction,
+  type TutorialChapterId,
   type TutorialEvent,
   type TutorialSeat,
   type TutorialStep,
+  type TutorialTarget,
 } from './script';
 
 export * from './script';
+export * from './coach';
 
 export const TUTORIAL_SELF_SEAT: TutorialSeat = 'you';
 
@@ -176,11 +180,23 @@ function applyEvent(state: Working, event: TutorialEvent): void {
         cards,
         playedBySeatIds: [...field.playedBySeatIds, tutorialSeatId(event.seat)],
         baseCard: isLead ? event.card : field.baseCard,
-        ...(isLead && event.baseSuit ? { baseSuit: event.baseSuit } : {}),
         dealerSeatId: isLead ? tutorialSeatId(event.seat) : field.dealerSeatId,
         isComplete: cards.length === TUTORIAL_SEATS.length,
       };
-      state.turn = state.field.isComplete ? null : nextSeat(event.seat);
+      const waitsForBaseSuit = isLead && event.card === 'JOKER';
+      state.turn = state.field.isComplete
+        ? null
+        : waitsForBaseSuit
+          ? event.seat
+          : nextSeat(event.seat);
+      return;
+    }
+    case 'baseSuit': {
+      if (!state.field || !state.turn) {
+        throw new Error('Tutorial script: base suit named without a JOKER lead');
+      }
+      state.field = { ...state.field, baseSuit: event.suit };
+      state.turn = nextSeat(state.turn);
       return;
     }
     case 'collect': {
@@ -253,6 +269,8 @@ export function eventForAction(action: TutorialAction): TutorialEvent | null {
       return { type: 'negri', card: action.card };
     case 'play':
       return { type: 'play', seat: TUTORIAL_SELF_SEAT, card: action.card };
+    case 'baseSuit':
+      return { type: 'baseSuit', suit: action.suit };
     case 'confirmRound':
       return null;
   }
@@ -274,6 +292,8 @@ export function isExpectedAction(
     case 'negri':
     case 'play':
       return 'card' in action && action.card === expected.card;
+    case 'baseSuit':
+      return action.type === 'baseSuit' && action.suit === expected.suit;
     case 'pass':
     case 'confirmRound':
       return true;
@@ -294,13 +314,97 @@ export const autoplayLength = (stepIndex: number): number =>
 export const isAutoplayDone = (progress: TutorialProgress): boolean =>
   progress.autoplayed >= autoplayLength(progress.stepIndex);
 
-/** The step before, with its COM moves already played. Null on the first step. */
-export function previousTutorialProgress(
-  progress: TutorialProgress,
-): TutorialProgress | null {
-  if (progress.stepIndex === 0) return null;
-  const stepIndex = progress.stepIndex - 1;
-  return { stepIndex, autoplayed: autoplayLength(stepIndex) };
+/** Where the player is in the tutorial, and whether they have finished it. */
+export interface TutorialRun {
+  progress: TutorialProgress;
+  finished: boolean;
+}
+
+export const TUTORIAL_RUN_START: TutorialRun = { progress: TUTORIAL_START, finished: false };
+
+export const isTutorialAutoplaying = (run: TutorialRun): boolean =>
+  !run.finished && !isAutoplayDone(run.progress);
+
+const FIELD_TARGET: TutorialTarget = { kind: 'field' };
+
+/**
+ * What the coach points at. While cards are being played it is the field,
+ * whatever the step points at once they are down, so the bubble never sits on
+ * the cards.
+ */
+export const tutorialCoachTarget = (run: TutorialRun): TutorialTarget | undefined =>
+  isTutorialAutoplaying(run) ? FIELD_TARGET : TUTORIAL_STEPS[run.progress.stepIndex]?.target;
+
+const toStep = (stepIndex: number): TutorialRun => ({
+  progress: { stepIndex, autoplayed: 0 },
+  finished: false,
+});
+
+/**
+ * Applies the next autoplay event of `stepIndex`. Returns `run` unchanged when
+ * the player has already left that step, so a timer started on an earlier
+ * step does nothing.
+ */
+export function tutorialAutoplayTick(run: TutorialRun, stepIndex: number): TutorialRun {
+  if (run.progress.stepIndex !== stepIndex || !isTutorialAutoplaying(run)) return run;
+  return { ...run, progress: { ...run.progress, autoplayed: run.progress.autoplayed + 1 } };
+}
+
+/**
+ * The Next button. Returns null while the step waits for an action or its cards
+ * are still being played, and on the last step.
+ */
+export function tutorialNext(run: TutorialRun): TutorialRun | null {
+  const { stepIndex } = run.progress;
+  if (run.finished || TUTORIAL_STEPS[stepIndex]?.expect || isTutorialAutoplaying(run)) return null;
+  if (stepIndex >= TUTORIAL_STEPS.length - 1) return null;
+  return toStep(stepIndex + 1);
+}
+
+/**
+ * The player's action on the table. Returns null when the step does not ask
+ * for it, so the screen can tell the player to follow the guide. The action on
+ * the last step finishes the tutorial.
+ */
+export function tutorialAct(run: TutorialRun, action: TutorialAction): TutorialRun | null {
+  const { stepIndex } = run.progress;
+  if (run.finished || isTutorialAutoplaying(run)) return null;
+  if (!isExpectedAction(TUTORIAL_STEPS[stepIndex], action)) return null;
+  if (stepIndex === TUTORIAL_STEPS.length - 1) return { ...run, finished: true };
+  return toStep(stepIndex + 1);
+}
+
+export interface TutorialChapterSpan {
+  id: TutorialChapterId;
+  /** Index of the chapter's first step. */
+  start: number;
+  /** Index one past the chapter's last step. */
+  end: number;
+}
+
+/** Where each chapter starts and ends in the step list. */
+export const TUTORIAL_CHAPTER_SPANS: readonly TutorialChapterSpan[] = TUTORIAL_CHAPTERS.map(
+  (chapter, index) => {
+    const start = TUTORIAL_STEPS.findIndex((step) => step.id === chapter.firstStep);
+    const next = TUTORIAL_CHAPTERS[index + 1];
+    const end = next
+      ? TUTORIAL_STEPS.findIndex((step) => step.id === next.firstStep)
+      : TUTORIAL_STEPS.length;
+    return { id: chapter.id, start, end };
+  },
+);
+
+/** Opens `stepIndex` with its COM moves already played. Used by the seek bar. */
+export function tutorialJump(stepIndex: number): TutorialRun {
+  const index = Math.min(Math.max(Math.round(stepIndex), 0), TUTORIAL_STEPS.length - 1);
+  return { progress: { stepIndex: index, autoplayed: autoplayLength(index) }, finished: false };
+}
+
+/** The Back button: the step before, with its COM moves already played. Null on the first step. */
+export function tutorialBack(run: TutorialRun): TutorialRun | null {
+  const { stepIndex } = run.progress;
+  if (run.finished || stepIndex === 0) return null;
+  return tutorialJump(stepIndex - 1);
 }
 
 /**

@@ -67,6 +67,8 @@ interface GameTableProps {
   onLeave?: () => void;
   /** Replaces the leave button above the table. */
   infoActions?: React.ReactNode;
+  /** Drawn in the middle of the score bar. */
+  infoCenter?: React.ReactNode;
   onReplaceWithCOM?: (seatId: string) => void;
   firstTurnReveal?: FirstTurnReveal | null;
   onFirstTurnRevealDone?: () => void;
@@ -123,6 +125,7 @@ export const GameTable: React.FC<GameTableProps> = ({
   onStart,
   onLeave,
   infoActions,
+  infoCenter,
   onReplaceWithCOM,
   firstTurnReveal = null,
   onFirstTurnRevealDone,
@@ -276,6 +279,7 @@ export const GameTable: React.FC<GameTableProps> = ({
             ) : undefined
           }
           actions={infoActions}
+          center={infoCenter}
           onLeave={onLeave}
         />
       )}

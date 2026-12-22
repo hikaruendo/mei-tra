@@ -14,6 +14,8 @@ interface GameInfoProps {
   actionSlot?: (onLeaveRequest: () => void) => React.ReactNode;
   /** Replaces the room actions and the leave button. */
   actions?: React.ReactNode;
+  /** Drawn between the scores and the actions. */
+  center?: React.ReactNode;
   onLeave?: () => void;
 }
 
@@ -23,6 +25,7 @@ export const GameInfo: React.FC<GameInfoProps> = ({
   teamNames,
   actionSlot,
   actions,
+  center,
   onLeave,
 }) => {
   const t = useTranslations();
@@ -102,7 +105,7 @@ export const GameInfo: React.FC<GameInfoProps> = ({
       <div className={styles.scoreAnnouncement} aria-atomic="true" aria-live="polite">
         {scoreAnnouncement}
       </div>
-      <div className={styles.gameInfoContainer}>
+      <div className={`${styles.gameInfoContainer} ${center ? styles.withCenter : ''}`}>
         <div className={styles.gameInfoContent}>
           <div className={styles.gameInfoScores} data-game-area="scores">
             {scoreTeams.map(({ teamNumber, teamName, teamColor, score, progress, status, statusLabel }) => {
@@ -125,10 +128,10 @@ export const GameInfo: React.FC<GameInfoProps> = ({
                   style={{ '--team-score-progress': `${progress}%` } as React.CSSProperties}
                 >
                   <div className={styles.gameInfoScoreContent}>
-                    <span className={styles.gameInfoScoreTeam} title={teamName}>
+                    <span className={styles.gameInfoScoreTeam} title={teamName} data-score-part>
                       {teamName}
                     </span>
-                    <div className={styles.gameInfoMeterAndValue}>
+                    <div className={styles.gameInfoMeterAndValue} data-score-part>
                       <div className={styles.gameInfoMeter}>
                         <div className={styles.gameInfoScoreFill} aria-hidden="true" />
                         {statusLabel && (
@@ -145,6 +148,7 @@ export const GameInfo: React.FC<GameInfoProps> = ({
             })}
           </div>
         </div>
+        {center ? <div className={styles.gameInfoCenter}>{center}</div> : null}
         <div className={styles.gameInfoActions}>
           {actions ?? (
             <>
