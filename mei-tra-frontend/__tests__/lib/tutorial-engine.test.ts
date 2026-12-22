@@ -227,6 +227,28 @@ describe('tutorial coach layout', () => {
     expect(beside.left + 300 <= target.left || beside.left >= target.left + target.width).toBe(true);
   });
 
+  it('keeps the bubble next to the target on a wide screen', () => {
+    const wide = { ...layout, viewport: { width: 2000, height: 730 } };
+    const target = { top: 117, left: 966, width: 70, height: 75 };
+    const field = { top: 290, left: 870, width: 270, height: 245 };
+    const position = tutorialBubblePosition({ ...wide, target, field });
+    expect(position.left).toBeGreaterThanOrEqual(target.left - 10 - bubble.width);
+    expect(position.left).toBeLessThanOrEqual(target.left + target.width + 10);
+  });
+
+  it('keeps the bubble off a seat when another spot beside the target is free', () => {
+    const wide = { ...layout, viewport: { width: 2000, height: 730 } };
+    const target = { top: 600, left: 760, width: 400, height: 110 };
+    const seat = { top: 620, left: 620, width: 90, height: 100 };
+    const position = tutorialBubblePosition({ ...wide, target, field: null, obstacles: [seat] });
+    const covers =
+      position.left < seat.left + seat.width &&
+      position.left + bubble.width > seat.left &&
+      position.top < seat.top + seat.height &&
+      position.top + bubble.height > seat.top;
+    expect(covers).toBe(false);
+  });
+
   it('keeps the bubble under the top inset and inside the screen', () => {
     const target = { top: 0, left: 0, width: 400, height: 790 };
     const position = tutorialBubblePosition({ ...layout, target, field: null });
