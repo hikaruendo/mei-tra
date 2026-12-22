@@ -747,14 +747,14 @@
 .playerPosition.left {
   grid-area: left;
   align-self: start;
-  justify-self: end;
+  justify-self: stretch;
   margin-top: -0.7rem;
 }
 
 .playerPosition.right {
   grid-area: right;
   align-self: start;
-  justify-self: start;
+  justify-self: stretch;
   margin-top: -0.7rem;
 }
 
@@ -965,6 +965,36 @@
   justify-self: center;
   min-width: 0;
   width: min(100%, 42rem);
+  // Held open from the start of play, so the first won trick does not push the
+  // table up.
+  min-height: calc(2.7rem * var(--mt-card-scale));
+}
+
+// Wide screens: won tricks sit beside the hand, two to a row, and grow upward
+// out of the row's flow, so the field keeps its size for the whole round.
+@media (min-width: 1024px) {
+  :global(html:not([data-font-size='xlarge'])) .playerPosition.bottom .playerInfo {
+    grid-template-areas:
+      "status status status"
+      "profile hand fields";
+    grid-template-columns: auto minmax(0, 1fr) 11.5rem;
+    width: min(100%, 62rem);
+  }
+
+  :global(html:not([data-font-size='xlarge'])) .playerPosition.bottom .completedFields {
+    --completed-fields-columns: 2;
+    position: relative;
+    align-self: stretch;
+    width: 100%;
+    min-height: 0;
+
+    > * {
+      position: absolute;
+      right: 0;
+      bottom: 2.6rem;
+      left: 0;
+    }
+  }
 }
 
 @media (min-width: 769px) and (max-height: 760px) {

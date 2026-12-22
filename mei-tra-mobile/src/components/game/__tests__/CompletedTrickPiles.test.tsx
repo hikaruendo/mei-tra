@@ -1,7 +1,7 @@
 import type { CompletedFieldContract } from '@meitra/contracts/game';
 import { asSeatId } from '@meitra/contracts/ids';
 import React from 'react';
-import { Animated, ScrollView, StyleSheet } from 'react-native';
+import { Animated, ScrollView, StyleSheet, type ViewStyle } from 'react-native';
 import TestRenderer, { act } from 'react-test-renderer';
 
 import { CompletedTrickPiles } from '@/components/game/CompletedTrickPiles';
@@ -110,6 +110,18 @@ describe('CompletedTrickPiles', () => {
 
     expect(expanded(piles(renderer)[0])).toBe(false);
     expect(expanded(piles(renderer)[1])).toBe(true);
+  });
+
+  it('keeps the row as tall before the first trick as after it', () => {
+    const renderer = render([]);
+    const heightOf = (predicate: (node: TestNode) => boolean) =>
+      StyleSheet.flatten(renderer.root.findAll(predicate)[0]?.props.style as ViewStyle)?.height;
+    const before = heightOf((node) => node.props.testID === 'trick-piles-placeholder');
+    act(() => {
+      renderer.update(<CompletedTrickPiles fields={[first]} reducedMotion />);
+    });
+    expect(before).toBeGreaterThan(0);
+    expect(before).toBe(heightOf((node) => node.type === ScrollView));
   });
 
   it('drops the open pile when the round deals a new set of tricks', () => {
