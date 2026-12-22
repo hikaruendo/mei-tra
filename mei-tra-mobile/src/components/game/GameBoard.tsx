@@ -1359,6 +1359,8 @@ const styles = StyleSheet.create({
   },
   suitButton: {
     flex: 1,
+    // The row is as wide as the label above it, which is short in Japanese.
+    minWidth: 56,
     minHeight: 44,
     paddingHorizontal: 8,
   },
