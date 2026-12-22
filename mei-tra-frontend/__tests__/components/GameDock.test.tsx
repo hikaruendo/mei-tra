@@ -52,6 +52,28 @@ describe('GameDock', () => {
     });
   };
 
+  it('reads only the current match in the in-game history dock', () => {
+    mockMatchMedia(false);
+
+    const dock = (matchId: string) => (
+      <GameDock
+        roomId="room-1"
+        matchId={matchId}
+        gameStarted
+        currentTrump={null}
+        gameMode="normal"
+        gamePhase="play"
+      />
+    );
+    const { rerender } = render(dock('match-1'));
+    fireEvent.click(screen.getByRole('button', { name: 'title' }));
+    rerender(dock('match-2'));
+
+    expect(mockGameHistoryDock).toHaveBeenLastCalledWith(
+      expect.objectContaining({ roomId: 'room-1', matchId: 'match-2' }),
+    );
+  });
+
   it('opens the in-game history dock from the top bar', () => {
     mockMatchMedia(false);
 

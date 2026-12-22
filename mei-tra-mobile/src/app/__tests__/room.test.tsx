@@ -22,7 +22,10 @@ jest.mock('@/context/AuthContext', () => ({
 jest.mock('@/context/GameContext', () => ({ useGame: () => mockGame }));
 jest.mock('@/context/LocaleContext', () => ({ useLocale: jest.fn() }));
 jest.mock('@/hooks/useGameKeepAwake', () => ({ useGameKeepAwake: jest.fn() }));
-jest.mock('@/hooks/useGameHistory', () => ({ useGameHistory: () => null }));
+const mockUseGameHistory = jest.fn((..._args: unknown[]) => null);
+jest.mock('@/hooks/useGameHistory', () => ({
+  useGameHistory: (...args: unknown[]) => mockUseGameHistory(...args),
+}));
 jest.mock('@/i18n', () => ({ t: (key: string) => key }));
 jest.mock('@/components/game/GameBoard', () => ({ GameBoard: () => {
   const { Text } = jest.requireActual('react-native');
@@ -73,6 +76,21 @@ describe('RoomScreen after a finished spectator game', () => {
       notice: null,
       recoveryNotice: null,
     };
+  });
+
+  it('reads the history of the current match only, including after a rematch', async () => {
+    const game = { roomId: 'room-1', gamePhase: 'play', matchId: 'match-1' };
+    mockGame = { ...mockGame, game };
+    let renderer!: Renderer;
+    await act(async () => {
+      renderer = TestRenderer.create(<RoomScreen />) as unknown as Renderer;
+    });
+    mockGame = { ...mockGame, game: { ...game, matchId: 'match-2' } };
+    await act(async () => {
+      renderer.update(<RoomScreen />);
+    });
+
+    expect(mockUseGameHistory).toHaveBeenLastCalledWith('room-1', true, 'match-2');
   });
 
   it('returns to rooms after back-to-lobby clears the watched game', async () => {

@@ -237,7 +237,8 @@ export class GameHistoryController {
   }
 
   /**
-   * matchIdがあれば、その対局に本人が参加したことを確かめ、席と入退室ログの期間をその対局に合わせる。
+   * matchIdがあれば、本人の席と入退室ログの期間をその対局に合わせる。
+   * 本人が参加した対局に加えて、部屋で進行中の対局は観戦者にも返す。観戦者には手札を返さない。
    * matchIdが無ければ、部屋全体を読む。
    */
   private async resolveMatchScope(
@@ -264,19 +265,25 @@ export class GameHistoryController {
     }
 
     const access = matchAccess.find((match) => match.matchId === query.matchId);
-    if (!access) {
-      throw new ForbiddenException('Cannot access another user game history');
-    }
     const [periods, matchSeatId] = await Promise.all([
       this.roomRepository.findMatchPeriodsByRoomId(roomId),
-      this.roomRepository.findHistoryViewerSeatId(query.matchId, userId),
+      access
+        ? this.roomRepository.findHistoryViewerSeatId(query.matchId, userId)
+        : null,
     ]);
+    const isCurrentMatch = periods.some(
+      (period) =>
+        period.matchId === query.matchId && period.status === 'in_progress',
+    );
+    if (!access && !isCurrentMatch) {
+      throw new ForbiddenException('Cannot access another user game history');
+    }
     const window = matchHistoryWindow(periods, query.matchId);
     if (!window) {
       throw new NotFoundException('Match not found');
     }
     return {
-      matchAccess: [access],
+      matchAccess: access ? [access] : [],
       viewerSeatId: matchSeatId ?? context.participant?.seatId ?? null,
       membershipQuery: withinMatchWindow(query, window),
     };

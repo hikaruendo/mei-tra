@@ -20,7 +20,7 @@ import styles from './GameHistoryDock.module.scss';
 
 interface GameHistoryDockProps {
   roomId: string;
-  /** 履歴ページで1対局だけを見るとき。対局中のドックは部屋全体を読む。 */
+  /** 指定すると対局ログはこの対局だけを出す。無ければ部屋で行われた全対局を1つにまとめて出す。 */
   matchId?: string;
   gameStarted: boolean;
   players?: Player[];
@@ -163,14 +163,14 @@ export function GameHistoryDock({
   ) => t(`detailLabels.${key}` as never, values as never);
   const [isMinimized, setIsMinimized] = useState(!defaultOpen);
   const historyEnabled = variant === 'page' || !isMinimized;
-  const replayQuery = useMemo(() => (matchId ? { matchId } : {}), [matchId]);
+  const historyQuery = useMemo(() => (matchId ? { matchId } : {}), [matchId]);
   const { replay, summary, isLoading, error, refresh } = useGameHistory(
     roomId,
     historyEnabled,
     {
       includeSummary: includeSummaryFetch,
-      replayQuery,
-      summaryQuery: undefined,
+      replayQuery: historyQuery,
+      summaryQuery: historyQuery,
     },
   );
   const resolvedSummary = summaryOverride ?? summary;
