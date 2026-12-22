@@ -13,6 +13,7 @@ import styles from './GameDock.module.scss';
 
 interface GameDockProps {
   roomId: string;
+  matchId?: string;
   gameStarted: boolean;
   currentTrump: TrumpType | null;
   gameMode: GameMode;
@@ -28,6 +29,7 @@ interface GameDockProps {
 
 export function GameDock({
   roomId,
+  matchId,
   gameStarted,
   currentTrump,
   gameMode,
@@ -190,6 +192,7 @@ export function GameDock({
         <div className={styles.historyPanel}>
           <GameHistoryDock
             roomId={roomId}
+            matchId={matchId}
             gameStarted={gameStarted}
             players={players}
             teamNames={teamNames}

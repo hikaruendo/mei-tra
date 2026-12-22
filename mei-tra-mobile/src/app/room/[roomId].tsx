@@ -78,7 +78,11 @@ export default function RoomScreen() {
     game && game.gamePhase && game.gamePhase !== "waiting",
   );
   const historyRoomId = game?.roomId ?? currentRoom?.id ?? null;
-  const history = useGameHistory(historyRoomId, gameStarted);
+  const history = useGameHistory(
+    historyRoomId,
+    gameStarted,
+    game?.matchId,
+  );
   const resolvedRoomId =
     roomId === "current" ? (currentRoom?.id ?? game?.roomId) : roomId;
   const roomMatches = Boolean(resolvedRoomId && currentRoom?.id === resolvedRoomId);

@@ -390,7 +390,7 @@ frontend の auth 状態更新を socket connection 側に反映します。
 - 対局ごとに `GameEventLogService.summarizeByRoomId(roomId, { matchId })` を呼び、その対局のログだけを要約する
 - `matchId`, `roomId`, `roomName`, `completedAt`, `roundCount`, `totalEntries`, `winningTeam`, `lastActionType` の一覧向け shape に整える
 
-詳細ページは `/game-history/[roomId]?matchId=...` で開き、`GameHistoryController` の summary / replay / list は `matchId` があればその対局のログと、その対局の期間の入退室だけを返す。本人が参加していない対局の `matchId` は 403。`matchId` が無ければ部屋全体を読む（前の版のアプリと対局中のドック）。
+詳細ページは `/game-history/[roomId]?matchId=...` で開き、`GameHistoryController` の summary / replay / list は `matchId` があればその対局のログと、その対局の期間の入退室だけを返す。対局中の対局ログも今の対局の `matchId` を渡す。読めるのは本人が参加した対局と、その部屋で進行中の対局で、それ以外の `matchId` は 403。観戦者のように参加していない人が進行中の対局を読むときは、手札を返さない。`matchId` が無ければ部屋全体を読む（前の版のアプリ）。
 
 詳細 replay を返すのではなく、profile 画面に必要な軽量 list item を返すのが役割です。
 

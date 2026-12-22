@@ -256,6 +256,7 @@ export const GameTable: React.FC<GameTableProps> = ({
             currentRoomId ? (onLeaveRequest) => (
               <GameDock
                 roomId={currentRoomId}
+                matchId={currentMatchId ?? undefined}
                 gameStarted={!isWaiting}
                 currentTrump={currentTrump}
                 gamePhase={gamePhase}
