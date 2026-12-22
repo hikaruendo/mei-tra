@@ -22,6 +22,7 @@ import {
   tutorialCoachTarget,
   tutorialJump,
   TUTORIAL_CHAPTER_SPANS,
+  pointAtHandCard,
 } from '@meitra/game-client/tutorial';
 import ja from '@meitra/game-client/tutorial/copy/ja.json';
 import en from '@meitra/game-client/tutorial/copy/en.json';
@@ -171,6 +172,13 @@ describe('tutorial script', () => {
       expect(Object.keys(copy.steps).sort()).toEqual([...ids].sort());
       expect(Object.keys(copy.ui).sort()).toEqual(Object.keys(ja.ui).sort());
     }
+  });
+
+  it('points at the strip of a hand card that the next card leaves showing', () => {
+    const at = (left: number) => ({ top: 500, left, width: 80, height: 120 });
+    const hand = [at(100), at(125), at(150)];
+    expect(pointAtHandCard(hand[1], hand)).toEqual({ ...hand[1], pointerX: 137.5 });
+    expect(pointAtHandCard(hand[2], hand)).toEqual({ ...hand[2], pointerX: 190 });
   });
 
   it('splits every step into named chapters, in order and without gaps', () => {

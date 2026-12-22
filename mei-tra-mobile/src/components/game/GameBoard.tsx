@@ -778,7 +778,7 @@ export function GameBoard({
               </Text>
             ) : null}
             {needsBaseSuit ? (
-              <View style={styles.suitSelector}>
+              <View collapsable={false} ref={anchorRef('baseSuit')} style={styles.suitSelector}>
                 <Text style={styles.sectionLabel}>{t('board.selectBaseSuit')}</Text>
                 <View style={styles.suitButtons}>
                   {['♠', '♥', '♦', '♣'].map((suit) => (

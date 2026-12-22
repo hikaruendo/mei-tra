@@ -59,6 +59,8 @@ export type TutorialTarget =
   | { kind: 'seat'; seat: TutorialSeat }
   | { kind: 'blow' }
   | { kind: 'field' }
+  /** The buttons that name the base suit after a leading JOKER. */
+  | { kind: 'baseSuit' }
   | { kind: 'score' }
   | { kind: 'settlement' };
 
@@ -185,7 +187,7 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
   {
     id: 'jokerBaseSuit',
     expect: { type: 'baseSuit', suit: '♥' },
-    target: { kind: 'field' },
+    target: { kind: 'baseSuit' },
   },
   {
     id: 'jokerResult',

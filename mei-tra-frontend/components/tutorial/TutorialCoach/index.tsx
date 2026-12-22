@@ -5,6 +5,7 @@ import {
   tutorialBubblePosition,
   tutorialSeatId,
   unionRect,
+  pointAtHandCard,
   type TutorialRect,
   type TutorialTarget,
 } from '@meitra/game-client/tutorial';
@@ -56,6 +57,8 @@ const selectorFor = (target: TutorialTarget): string => {
       return '[data-game-area="blow-controls"]';
     case 'field':
       return '[data-game-area="field"]';
+    case 'baseSuit':
+      return '[data-game-area="base-suit"]';
     case 'score':
       // The scores box stretches across the header, so outline only what is drawn in it.
       return '[data-game-area="scores"] [data-score-part]';
@@ -65,13 +68,17 @@ const selectorFor = (target: TutorialTarget): string => {
 };
 
 /** The box around every element the target names, in viewport pixels. */
+const measureAll = (selector: string): Rect[] =>
+  Array.from(document.querySelectorAll(selector))
+    .map((element) => element.getBoundingClientRect())
+    .filter((rect) => rect.width > 0 && rect.height > 0);
+
 const measure = (target: TutorialTarget | undefined): Rect | null => {
   if (!target) return null;
-  return unionRect(
-    Array.from(document.querySelectorAll(selectorFor(target)))
-      .map((element) => element.getBoundingClientRect())
-      .filter((rect) => rect.width > 0 && rect.height > 0),
-  );
+  const rect = unionRect(measureAll(selectorFor(target)));
+  return rect && target.kind === 'card'
+    ? pointAtHandCard(rect, measureAll(selectorFor({ kind: 'hand' })))
+    : rect;
 };
 
 const sameRect = (a: Rect | null, b: Rect | null) =>
@@ -81,7 +88,8 @@ const sameRect = (a: Rect | null, b: Rect | null) =>
     Math.round(a.top) === Math.round(b.top) &&
     Math.round(a.left) === Math.round(b.left) &&
     Math.round(a.width) === Math.round(b.width) &&
-    Math.round(a.height) === Math.round(b.height));
+    Math.round(a.height) === Math.round(b.height) &&
+    Math.round(a.pointerX ?? 0) === Math.round(b.pointerX ?? 0));
 
 // Measured before every paint, so the bubble never uses a box from the
 // previous step: the target changes with the step, and the field can vanish
@@ -225,7 +233,7 @@ export function TutorialCoach({
     rect && pointsAtCard ? (
       <div
         className={styles.pointer}
-        style={{ top: rect.top - 34, left: rect.left + rect.width / 2 - 12 }}
+        style={{ top: rect.top - 34, left: (rect.pointerX ?? rect.left + rect.width / 2) - 12 }}
         aria-hidden="true"
       >
         ▼

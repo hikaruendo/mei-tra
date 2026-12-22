@@ -2,6 +2,7 @@ import {
   tutorialBubblePosition,
   tutorialSeatId,
   unionRect,
+  pointAtHandCard,
   type TutorialRect,
   type TutorialTarget,
 } from '@meitra/game-client/tutorial';
@@ -73,11 +74,17 @@ async function measureTarget(
   anchors: TutorialAnchors | null,
 ): Promise<TutorialRect | null> {
   if (!target || !anchors) return null;
-  const nodes = anchorIds(target, anchors)
-    .map((id) => anchors.get(id))
-    .filter((node): node is TutorialAnchorNode => Boolean(node));
-  const rects = await Promise.all(nodes.map(measureNode));
-  return unionRect(rects.filter((rect): rect is TutorialRect => rect !== null));
+  const measureAll = async (named: TutorialTarget) => {
+    const nodes = anchorIds(named, anchors)
+      .map((id) => anchors.get(id))
+      .filter((node): node is TutorialAnchorNode => Boolean(node));
+    const rects = await Promise.all(nodes.map(measureNode));
+    return rects.filter((rect): rect is TutorialRect => rect !== null);
+  };
+  const rect = unionRect(await measureAll(target));
+  return rect && target.kind === 'card'
+    ? pointAtHandCard(rect, await measureAll(HAND_TARGET))
+    : rect;
 }
 
 const sameRect = (a: TutorialRect | null, b: TutorialRect | null) =>
@@ -87,7 +94,8 @@ const sameRect = (a: TutorialRect | null, b: TutorialRect | null) =>
     Math.round(a.top) === Math.round(b.top) &&
     Math.round(a.left) === Math.round(b.left) &&
     Math.round(a.width) === Math.round(b.width) &&
-    Math.round(a.height) === Math.round(b.height));
+    Math.round(a.height) === Math.round(b.height) &&
+    Math.round(a.pointerX ?? 0) === Math.round(b.pointerX ?? 0));
 
 // Cards move and panels open after the step changes, so the target is measured
 // again on a short interval instead of once. Rects are relative to `layer`.
@@ -122,6 +130,7 @@ function useLayerRect(
               ...found,
               top: found.top - origin.top,
               left: found.left - origin.left,
+              pointerX: found.pointerX === undefined ? undefined : found.pointerX - origin.left,
             }
           : null;
       setMeasured((current) =>
@@ -236,7 +245,10 @@ export function TutorialCoach({
       {rect && pointsAtCard ? (
         <Text
           pointerEvents="none"
-          style={[styles.pointer, { top: rect.top - 28, left: rect.left + rect.width / 2 - 9 }]}
+          style={[
+            styles.pointer,
+            { top: rect.top - 28, left: (rect.pointerX ?? rect.left + rect.width / 2) - 9 },
+          ]}
         >
           ▼
         </Text>

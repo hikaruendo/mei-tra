@@ -5,6 +5,8 @@ export interface TutorialRect {
   left: number;
   width: number;
   height: number;
+  /** Where the pointer above a card goes, when it differs from the box's centre. */
+  pointerX?: number;
 }
 
 export interface TutorialBubbleLayout {
@@ -31,6 +33,19 @@ export function unionRect(rects: TutorialRect[]): TutorialRect | null {
   const bottom = Math.max(...rects.map((rect) => rect.top + rect.height));
   const right = Math.max(...rects.map((rect) => rect.left + rect.width));
   return { top, left, width: right - left, height: bottom - top };
+}
+
+/**
+ * Puts the pointer over the part of a hand card that shows. Each card in the
+ * fan lies under the card to its right, so the centre of the whole card can be
+ * on its neighbour; the strip up to the next card's left edge is always its own.
+ */
+export function pointAtHandCard(card: TutorialRect, hand: TutorialRect[]): TutorialRect {
+  const nextLeft = Math.min(
+    ...hand.map((other) => other.left).filter((left) => left > card.left + 1),
+  );
+  const right = Math.min(nextLeft, card.left + card.width);
+  return { ...card, pointerX: (card.left + right) / 2 };
 }
 
 const overlapArea = (a: TutorialRect, b: TutorialRect) =>
