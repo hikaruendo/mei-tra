@@ -3,6 +3,7 @@ import {
   tutorialSeatId,
   unionRect,
   pointAtHandCard,
+  TUTORIAL_SEATS,
   type TutorialRect,
   type TutorialTarget,
 } from '@meitra/game-client/tutorial';
@@ -47,6 +48,7 @@ const BUBBLE_MAX_WIDTH = 340;
 const MEASURE_INTERVAL_MS = 200;
 const FIELD_TARGET: TutorialTarget = { kind: 'field' };
 const HAND_TARGET: TutorialTarget = { kind: 'hand' };
+const SEAT_TARGETS: TutorialTarget[] = TUTORIAL_SEATS.map((seat) => ({ kind: 'seat', seat }));
 
 const anchorIds = (target: TutorialTarget, anchors: TutorialAnchors): string[] => {
   switch (target.kind) {
@@ -188,6 +190,12 @@ export function TutorialCoach({
   const targetRect = useLayerRect(target, layerRef, stepLabel);
   const measuredField = useLayerRect(FIELD_TARGET, layerRef, stepLabel);
   const measuredHand = useLayerRect(HAND_TARGET, layerRef, stepLabel);
+  const seats = [
+    useLayerRect(SEAT_TARGETS[0], layerRef, stepLabel),
+    useLayerRect(SEAT_TARGETS[1], layerRef, stepLabel),
+    useLayerRect(SEAT_TARGETS[2], layerRef, stepLabel),
+    useLayerRect(SEAT_TARGETS[3], layerRef, stepLabel),
+  ].filter((seat): seat is TutorialRect => Boolean(seat));
   const measuring =
     targetRect === undefined || measuredField === undefined || measuredHand === undefined;
   const rect = targetRect ?? null;
@@ -206,6 +214,7 @@ export function TutorialCoach({
       target: rect,
       field: target?.kind === 'field' ? null : fieldRect,
       avoid: autoplaying ? handRect : null,
+      obstacles: handRect ? [...seats, handRect] : seats,
       viewport: layer,
       bubble: { width: bubbleWidth, height: bubbleHeight },
       gap: pointsAtCard ? POINTER_GAP : BUBBLE_GAP,

@@ -16,6 +16,8 @@ export interface TutorialBubbleLayout {
   field: TutorialRect | null;
   /** Kept clear ahead of the field, such as the hand while cards are played for the player. */
   avoid?: TutorialRect | null;
+  /** Kept clear like the field, such as the players' seats. */
+  obstacles?: TutorialRect[];
   viewport: { width: number; height: number };
   bubble: { width: number; height: number };
   /** Space between the target and the bubble. */
@@ -53,14 +55,16 @@ const overlapArea = (a: TutorialRect, b: TutorialRect) =>
   Math.max(0, Math.min(a.top + a.height, b.top + b.height) - Math.max(a.top, b.top));
 
 /**
- * Tries the bubble above and below the target, centred on it or against either
- * edge, and with `avoid` also beside it. Keeps the spot that covers the least of
- * the target, then of `avoid`, then of the field.
+ * Tries the bubble above, below and beside the target, lined up with it or just
+ * past one of the `obstacles`. Keeps the spot that covers the least of the
+ * target, then of `avoid`, then of the field and `obstacles`, and among equal
+ * spots the one nearest the target.
  */
 export function tutorialBubblePosition({
   target,
   field,
   avoid = null,
+  obstacles = [],
   viewport,
   bubble,
   gap,
@@ -77,24 +81,42 @@ export function tutorialBubblePosition({
       left: clampLeft((viewport.width - bubble.width) / 2),
     };
   }
-  const tops = [target.top + target.height + gap, target.top - gap - bubble.height].map(clampTop);
+  const right = target.left + target.width;
+  const tops = [
+    target.top + target.height + gap,
+    target.top - gap - bubble.height,
+    target.top + target.height / 2 - bubble.height / 2,
+  ].map(clampTop);
   const lefts = [
     target.left + target.width / 2 - bubble.width / 2,
-    edge,
-    viewport.width,
+    target.left,
+    right - bubble.width,
+    target.left - gap - bubble.width,
+    right + gap,
+    ...obstacles.flatMap((obstacle) => [
+      obstacle.left - gap - bubble.width,
+      obstacle.left + obstacle.width + gap,
+    ]),
   ].map(clampLeft);
-  const besideTop = clampTop(target.top + target.height / 2 - bubble.height / 2);
-  const candidates = [
-    ...tops.flatMap((top) => lefts.map((left) => ({ top, left }))),
-    ...(avoid ? [lefts[1], lefts[2]].map((left) => ({ top: besideTop, left })) : []),
-  ].map((spot) => ({ ...spot, width: bubble.width, height: bubble.height }));
+  const candidates = tops
+    .flatMap((top) => lefts.map((left) => ({ top, left })))
+    .map((spot) => ({ ...spot, width: bubble.width, height: bubble.height }));
   const area = viewport.width * viewport.height;
   const cost = (spot: TutorialRect) =>
     overlapArea(spot, target) * area * area +
     (avoid ? overlapArea(spot, avoid) * area : 0) +
-    (field ? overlapArea(spot, field) : 0);
-  const best = candidates.reduce((a, b) => (cost(b) < cost(a) ? b : a));
-  return { top: best.top, left: best.left };
+    (field ? overlapArea(spot, field) : 0) +
+    obstacles.reduce((sum, obstacle) => sum + overlapArea(spot, obstacle), 0);
+  const centreX = target.left + target.width / 2;
+  const centreY = target.top + target.height / 2;
+  const distance = (spot: TutorialRect) =>
+    Math.hypot(spot.left + spot.width / 2 - centreX, spot.top + spot.height / 2 - centreY);
+  const best = candidates
+    .map((spot) => ({ spot, cost: cost(spot), distance: distance(spot) }))
+    .reduce((a, b) =>
+      b.cost < a.cost || (b.cost === a.cost && b.distance < a.distance) ? b : a,
+    );
+  return { top: best.spot.top, left: best.spot.left };
 }
 
 const PLAY_DELAY_MS = 650;
