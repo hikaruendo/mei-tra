@@ -5,7 +5,7 @@ import { GameHistoryDock } from '@/components/game/GameHistoryDock';
 const mockUseGameHistory = jest.fn();
 
 jest.mock('@/hooks/useGameHistory', () => ({
-  useGameHistory: () => mockUseGameHistory(),
+  useGameHistory: (...args: unknown[]) => mockUseGameHistory(...args),
 }));
 
 jest.mock('@/i18n/routing', () => ({
@@ -92,6 +92,19 @@ describe('GameHistoryDock', () => {
       error: null,
       refresh: jest.fn(),
     });
+  });
+
+  it('reads the replay and the summary of the given match only', () => {
+    render(<GameHistoryDock {...baseProps} matchId="match-2" gameStarted defaultOpen />);
+
+    expect(mockUseGameHistory).toHaveBeenLastCalledWith(
+      'room-123',
+      true,
+      expect.objectContaining({
+        replayQuery: { matchId: 'match-2' },
+        summaryQuery: { matchId: 'match-2' },
+      }),
+    );
   });
 
   it('allows full-history page navigation while a game is in progress', () => {
