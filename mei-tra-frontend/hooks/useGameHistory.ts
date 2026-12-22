@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   fetchGameHistoryReplay,
   fetchGameHistorySummary,
@@ -27,12 +27,16 @@ export function useGameHistory(
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { getAccessToken } = useAuth();
+  const latestRequestRef = useRef(0);
 
   const loadHistory = useCallback(async () => {
+    const request = ++latestRequestRef.current;
+    const isLatest = () => request === latestRequestRef.current;
     if (!roomId) {
       setReplay(null);
       setSummary(null);
       setError(null);
+      setIsLoading(false);
       return;
     }
 
@@ -55,16 +59,18 @@ export function useGameHistory(
           ? fetchGameHistorySummary(roomId, accessToken, options?.summaryQuery)
           : Promise.resolve(null),
       ]);
+      if (!isLatest()) return;
       setReplay(nextReplay);
       setSummary(nextSummary);
     } catch (fetchError) {
+      if (!isLatest()) return;
       setError(
         fetchError instanceof Error
           ? fetchError.message
           : 'Failed to fetch game history',
       );
     } finally {
-      setIsLoading(false);
+      if (isLatest()) setIsLoading(false);
     }
   }, [
     options?.includeReplay,

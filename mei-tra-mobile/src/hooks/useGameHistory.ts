@@ -2,7 +2,7 @@ import type {
   GameHistoryReplayViewContract,
   GameHistorySummaryContract,
 } from '@meitra/contracts/game-history';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useAuth } from '@/context/AuthContext';
 import {
@@ -32,8 +32,15 @@ export function useGameHistory(
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const latestRequestRef = useRef(0);
+
   const load = useCallback(async () => {
-    if (!roomId || !enabled) return;
+    const request = ++latestRequestRef.current;
+    const isLatest = () => request === latestRequestRef.current;
+    if (!roomId || !enabled) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
@@ -43,14 +50,16 @@ export function useGameHistory(
         fetchGameHistoryReplay(roomId, token, query),
         fetchGameHistorySummary(roomId, token, query),
       ]);
+      if (!isLatest()) return;
       setReplay(replayData);
       setSummary(summaryData);
     } catch (err) {
+      if (!isLatest()) return;
       setError(
         err instanceof Error ? err.message : t('history.fetchFailed'),
       );
     } finally {
-      setLoading(false);
+      if (isLatest()) setLoading(false);
     }
   }, [roomId, enabled, matchId, getAccessToken]);
 
