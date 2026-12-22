@@ -18,7 +18,7 @@
     "expand": "説明を開く",
     "stepCounter": "{current} / {total}",
     "seek": "場面を選ぶ",
-    "seekHint": "ドラッグで場面を移動",
+    "seekHint": "スライドで場面を移動",
     "doneTitle": "チュートリアル完了！",
     "doneBody": "1ラウンドの流れはこれで全部です。次はルームを作って、COMと対戦してみましょう。",
     "playCta": "ルームを作ってCOMと遊ぶ",

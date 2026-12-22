@@ -18,7 +18,7 @@
     "expand": "Open the guide",
     "stepCounter": "{current} / {total}",
     "seek": "Jump to a step",
-    "seekHint": "Drag to jump",
+    "seekHint": "Slide to jump",
     "doneTitle": "Tutorial complete!",
     "doneBody": "That is a whole round. Next, create a room and play against COM players.",
     "playCta": "Create a room and play COM",
