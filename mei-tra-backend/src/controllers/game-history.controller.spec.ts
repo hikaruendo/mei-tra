@@ -1027,6 +1027,101 @@ describe('GameHistoryController', () => {
       ).rejects.toThrow('Cannot access another user game history');
     });
 
+    describe('without having played the match', () => {
+      const deal = {
+        id: 'deal',
+        roomId: 'room-1',
+        gameStateId: rematchId,
+        actionType: 'game_started' as const,
+        actorSeatId: null,
+        actionData: {
+          startingHandsBySeatId: { [room.players[0].seatId]: ['A♠'] },
+        },
+        timestamp: new Date('2026-12-17T13:44:00.000Z'),
+      };
+      const replayUseCase = () => ({
+        execute: jest.fn(),
+        summarize: jest.fn(),
+        replay: jest.fn().mockResolvedValue({
+          roomId: 'room-1',
+          totalEntries: 1,
+          rounds: [
+            {
+              roundNumber: 1,
+              startedAt: deal.timestamp,
+              endedAt: null,
+              actionTypes: ['game_started'],
+              actorSeatIds: [],
+              entries: [deal],
+              events: [deal],
+            },
+          ],
+        }),
+      });
+      const spectatedRoom: Room = {
+        ...room,
+        status: RoomStatus.PLAYING,
+        settings: { ...room.settings, allowSpectators: true },
+        players: [{ ...room.players[0], userId: 'other-user' }],
+      };
+      const repositoryFor = (
+        nextRoom: Room,
+        participants: GameParticipant[],
+      ) => {
+        const repository = createRoomRepository(nextRoom, participants);
+        repository.findHistoryMatchAccessByUser.mockResolvedValue([]);
+        repository.findMatchPeriodsByRoomId.mockResolvedValue(periods);
+        return repository;
+      };
+
+      it.each([
+        ['a spectator', spectatedRoom, []],
+        [
+          'a player seated mid-match',
+          { ...room, status: RoomStatus.PLAYING },
+          defaultParticipants,
+        ],
+      ] as [string, Room, GameParticipant[]][])(
+        'lets %s read the current match without any hands',
+        async (_label, nextRoom, participants) => {
+          const useCase = replayUseCase();
+          const controller = createController(
+            useCase,
+            repositoryFor(nextRoom, participants),
+          );
+
+          const replay = await controller.replayByRoomId(
+            'room-1',
+            { matchId: rematchId },
+            currentUser,
+          );
+
+          expect(useCase.replay).toHaveBeenCalledWith(
+            'room-1',
+            expect.objectContaining({ matchId: rematchId }),
+            expect.any(Object),
+          );
+          expect(replay.rounds[0].viewerStartingHand).toEqual([]);
+          expect(JSON.stringify(replay)).not.toContain('A♠');
+        },
+      );
+
+      it('rejects a spectator reading an earlier match in the room', async () => {
+        const controller = createController(
+          replayUseCase(),
+          repositoryFor(spectatedRoom, []),
+        );
+
+        await expect(
+          controller.replayByRoomId(
+            'room-1',
+            { matchId: firstMatchId },
+            currentUser,
+          ),
+        ).rejects.toThrow('Cannot access another user game history');
+      });
+    });
+
     it('ignores a matchId that is not a uuid', async () => {
       const useCase: IGetGameHistoryUseCase = {
         execute: jest.fn().mockResolvedValue([]),
