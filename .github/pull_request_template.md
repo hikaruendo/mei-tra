@@ -46,4 +46,13 @@ undo, such as an applied migration or a published mobile build.
 <!--
 List tests, lint, build, and relevant manual checks, the /code-review result
 and how each finding was handled, and anything that was not checked.
+
+When product code changes, keep the table: one row per changed app (Web,
+モバイル, backend), plus one row for each unchanged file that uses the changed
+code. CI (check-pr-validation.mjs) prints the rows it needs. Delete the table
+for docs, CI, or test-only changes.
 -->
+
+| 対象 | 条件 | 動かして見た結果 | テスト |
+| :--- | :--- | :--- | :--- |
+|  |  |  |  |
