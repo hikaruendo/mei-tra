@@ -191,17 +191,15 @@ export default function RoomsScreen() {
 
         <View style={styles.createCard}>
           <Text style={styles.sectionTitle}>{t('rooms.createRoom')}</Text>
-          <Text style={styles.tutorialHint}>
-            {t('rooms.tutorialHint')}{' '}
-            <Text
-              accessibilityRole="link"
-              onPress={() => router.push('/tutorial')}
-              style={styles.tutorialLink}
-              testID="rooms-tutorial-link"
-            >
-              {t('rooms.tutorialLink')}
-            </Text>
-          </Text>
+          <Text style={styles.tutorialHint}>{t('rooms.tutorialHint')}</Text>
+          <Button
+            onPress={() => router.push('/tutorial')}
+            style={styles.tutorialButton}
+            testID="rooms-tutorial-link"
+            variant="secondary"
+          >
+            {t('rooms.tutorialLink')}
+          </Button>
           <Text style={styles.fieldLabel}>{t('rooms.roomName')}</Text>
           <TextInput
             accessibilityLabel={t('rooms.roomName')}
@@ -419,10 +417,8 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
   },
-  tutorialLink: {
-    color: colors.gold,
-    fontWeight: '700',
-    textDecorationLine: 'underline',
+  tutorialButton: {
+    alignSelf: 'flex-start',
   },
   pointsError: { color: colors.dangerText, fontSize: 14 },
   content: {

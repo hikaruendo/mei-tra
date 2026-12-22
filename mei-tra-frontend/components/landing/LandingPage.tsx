@@ -81,7 +81,11 @@ export function LandingPage(props: LandingPageProps) {
           <div className={styles.intro}>
             <p className={styles.label}>{t('hero.label')}</p>
             <h1>{t('hero.title')}{locale === 'en' && ' '}<span>{t('hero.highlight')}</span></h1>
-            <p className={styles.description}>{t('hero.description')}</p>
+            <p className={styles.description}>
+              <Link href="/tutorial" className={styles.tutorialLink}>
+                {t('hero.tutorial')} <span aria-hidden="true">→</span>
+              </Link>
+            </p>
             <PlayLinks {...props} />
             <p className={styles.note}>{t('hero.note')}</p>
           </div>
@@ -98,7 +102,6 @@ export function LandingPage(props: LandingPageProps) {
               <li key={title}><h3>{title}</h3><p>{description}</p></li>
             ))}
           </ol>
-          <Link href="/tutorial">{t('play.tutorial')} <span aria-hidden="true">→</span></Link>
           <Link href="/docs">{t('play.rules')} <span aria-hidden="true">→</span></Link>
         </div>
         <Image

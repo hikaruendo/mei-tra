@@ -112,6 +112,13 @@
   text-wrap: balance;
 }
 
+.tutorialLink {
+  color: var(--mt-accent-strong);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
 .actions {
   display: flex;
   align-items: center;

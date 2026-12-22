@@ -27,15 +27,45 @@
 }
 
 .tutorialHint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
   margin: -0.5rem 0 1.25rem;
+}
+
+.tutorialHintText {
+  flex: 1 1 16rem;
+  margin: 0;
   color: var(--mt-text-secondary);
   font-size: typography.scale(0.875rem);
   line-height: 1.6;
 }
 
-.tutorialLink {
-  color: var(--mt-accent-strong);
+.tutorialButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.55rem 1.1rem;
+  color: var(--mt-text-primary);
+  font-size: typography.scale(0.95rem);
   font-weight: 700;
+  text-decoration: none;
+  background: transparent;
+  border: 1px solid var(--mt-accent);
+  border-radius: var(--mt-radius);
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.tutorialButton:hover {
+  background: var(--mt-accent-subtle);
+  border-color: var(--mt-accent-strong);
+}
+
+.tutorialButton:focus-visible {
+  outline: 2px solid var(--mt-focus-ring);
+  outline-offset: 2px;
 }
 
 .createForm {

@@ -42,15 +42,14 @@
     "unavailableDuringGame": "This action is unavailable during a game",
     "languageLabel": "Language",
     "languageJapanese": "Japanese",
-    "languageEnglish": "English",
-    "learn": "Tutorial"
+    "languageEnglish": "English"
   },
   "landing": {
     "hero": {
       "label": "Four players · Two teams · Trick-taking",
       "title": "The ultimate battle of wits.",
       "highlight": "Anytime.",
-      "description": "You can’t see your partner’s hand. How many of the ten tricks can you win together?",
+      "tutorial": "Try the tutorial",
       "guest": "Play as a guest",
       "login": "Log in",
       "signup": "Create a free account",
@@ -84,8 +83,7 @@
           "description": "If the other team bids seven, you only need four tricks to stop them. Spend your trump now, or leave it to your partner?"
         }
       ],
-      "rules": "Read the rules",
-      "tutorial": "Try the tutorial"
+      "rules": "Read the rules"
     },
     "faq": {
       "title": "Common questions",
@@ -137,6 +135,7 @@
     }
   },
   "auth": {
+    "backToTop": "Back to the top page",
     "browserLoginHint": "Sign in to this browser with the same account you use in the app.",
     "login": "Login",
     "signup": "Sign Up",
