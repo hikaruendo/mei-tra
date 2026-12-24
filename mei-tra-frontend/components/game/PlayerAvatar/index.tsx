@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { Player } from '@/types/game.types';
 import { getPlayerProfile, getDefaultAvatarUrl, PlayerProfile } from '@/lib/utils/profileUtils';
+import { useAuth } from '@/hooks/useAuth';
 import { PlayerIdentityChip } from '@/components/game/PlayerIdentityChip';
 import styles from './index.module.scss';
 
@@ -18,6 +19,7 @@ export const PlayerAvatar: React.FC<PlayerAvatarProps> = ({
   showName = true,
   className = '',
 }) => {
+  const { getAccessToken } = useAuth();
   const [profile, setProfile] = useState<PlayerProfile | null>(null);
   const [imageError, setImageError] = useState(false);
   const {
@@ -32,7 +34,7 @@ export const PlayerAvatar: React.FC<PlayerAvatarProps> = ({
   useEffect(() => {
     let cancelled = false;
 
-    getPlayerProfile({ name, userId, isAuthenticated }).then((nextProfile) => {
+    getPlayerProfile({ name, userId, isAuthenticated }, getAccessToken).then((nextProfile) => {
       if (cancelled) {
         return;
       }
@@ -61,6 +63,7 @@ export const PlayerAvatar: React.FC<PlayerAvatarProps> = ({
     isCOM,
     name,
     profileRevision,
+    getAccessToken,
   ]);
 
   useEffect(() => {

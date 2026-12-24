@@ -3,6 +3,7 @@ import TestRenderer, { act } from 'react-test-renderer';
 import { TextInput } from 'react-native';
 import type { Session, User } from '@supabase/supabase-js';
 import type { UserProfileDto } from '@meitra/contracts/profile';
+import type { AppLifecycleSnapshot } from '@/lib/app-lifecycle';
 import { AuthProvider, useAuth } from '../AuthContext';
 import { DefaultVictoryPointsSettings } from '@/components/settings/DefaultVictoryPointsSettings';
 
@@ -11,6 +12,7 @@ const mockUpdate = jest.fn();
 const mockGetSession = jest.fn();
 const mockGetUser = jest.fn();
 let mockAuthChange: (event: string, session: Session | null) => void;
+let mockLifecycle: (snapshot: AppLifecycleSnapshot, previous: AppLifecycleSnapshot) => void;
 
 jest.mock('expo-auth-session', () => ({ makeRedirectUri: jest.fn() }));
 jest.mock('expo-web-browser', () => ({ maybeCompleteAuthSession: jest.fn() }));
@@ -34,7 +36,12 @@ jest.mock('@/lib/profile-api', () => ({
   fetchPlayerProfileWithRetry: (...args: unknown[]) => mockFetch(...args),
   updateProfile: (...args: unknown[]) => mockUpdate(...args),
 }));
-jest.mock('@/lib/app-lifecycle', () => ({ subscribeAppLifecycle: () => jest.fn() }));
+jest.mock('@/lib/app-lifecycle', () => ({
+  subscribeAppLifecycle: (listener: typeof mockLifecycle) => {
+    mockLifecycle = listener;
+    return jest.fn();
+  },
+}));
 jest.mock('@/lib/notifications', () => ({ clearLocalNotificationRegistration: jest.fn(), unregisterPushToken: jest.fn() }));
 jest.mock('@/lib/room-storage', () => ({ roomStorage: {} }));
 jest.mock('@/lib/session-cleanup', () => ({ cleanupAfterAccountDeletion: jest.fn(), cleanupBeforeLocalSignOut: jest.fn() }));
@@ -42,7 +49,7 @@ jest.mock('@/lib/account-api', () => ({ deleteAccountRequest: jest.fn() }));
 jest.mock('@/lib/apple-sign-in', () => ({ signInWithAppleIdToken: jest.fn() }));
 
 const authUser = (id: string) => ({ id, email: `${id}@example.test`, is_anonymous: false }) as User;
-const session = (id: string) => ({ user: authUser(id) }) as Session;
+const session = (id: string) => ({ user: authUser(id), access_token: `${id}-token` }) as Session;
 const profile = (id: string, points: number): UserProfileDto => ({
   id, username: id, displayName: id, createdAt: '', updatedAt: '', lastSeenAt: '',
   gamesPlayed: 0, gamesWon: 0, totalScore: 0,
@@ -106,5 +113,25 @@ it('別アカウントへ切り替えた後に届いた保存レスポンスは�
   await act(async () => { resolve(profile('next-viewer', 25)); });
   expect(auth.user?.id).toBe('next-viewer');
   expect(auth.user?.profile?.defaultPointsToWin).toBe(25);
+  act(() => tree.unmount());
+});
+
+it('起動時とアカウント切り替え時は、そのセッションのトークンで本人のプロフィールを読む', async () => {
+  const tree = await render();
+  expect(mockFetch).toHaveBeenLastCalledWith('viewer', 'viewer-token');
+  await act(async () => { mockAuthChange('SIGNED_IN', session('next-viewer')); });
+  expect(mockFetch).toHaveBeenLastCalledWith('next-viewer', 'next-viewer-token');
+  act(() => tree.unmount());
+});
+
+it('アプリに戻ったときは、取り直したトークンで未取得のプロフィールを読む', async () => {
+  mockFetch.mockRejectedValueOnce(new Error('offline'));
+  const tree = await render();
+  expect(auth.user?.profile).toBeNull();
+  await act(async () => {
+    mockLifecycle({ appState: 'active', isOnline: true }, { appState: 'background', isOnline: true });
+  });
+  expect(mockFetch).toHaveBeenLastCalledWith('viewer', 'token');
+  expect(auth.user?.profile?.defaultPointsToWin).toBe(17);
   act(() => tree.unmount());
 });

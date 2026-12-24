@@ -93,10 +93,11 @@ export async function fetchProfileGameHistory(
 
 export async function fetchUserProfileViaApi(
   userId: string,
+  accessToken: string,
   signal?: AbortSignal,
 ): Promise<UserProfile> {
   return mapUserProfileResponse(
-    await profileApi.fetchProfile(userId, { signal }),
+    await profileApi.fetchProfile(userId, accessToken, { signal }),
   );
 }
 

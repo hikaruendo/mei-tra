@@ -63,7 +63,7 @@ describe('fetchProfileGameHistory', () => {
 });
 
 describe('fetchPlayerProfile', () => {
-  it('loads a public player profile with an encoded user id', async () => {
+  it('loads the profile of the signed-in player with an encoded user id', async () => {
     const profile = {
       id: 'user/1',
       username: 'player',
@@ -75,12 +75,15 @@ describe('fetchPlayerProfile', () => {
       json: jest.fn().mockResolvedValue(profile),
     });
 
-    await expect(fetchPlayerProfile('user/1', fetchImpl)).resolves.toEqual(
+    await expect(fetchPlayerProfile('user/1', 'access-token', fetchImpl)).resolves.toEqual(
       profile,
     );
     expect(fetchImpl).toHaveBeenCalledWith(
       'https://backend.example.com/api/user-profile/user%2F1',
-      { signal: undefined },
+      {
+        headers: { Authorization: 'Bearer access-token' },
+        signal: undefined,
+      },
     );
   });
 
@@ -100,7 +103,7 @@ describe('fetchPlayerProfile', () => {
     const wait = jest.fn().mockResolvedValue(undefined);
 
     await expect(
-      fetchPlayerProfileWithRetry('user-1', { fetchImpl, wait }),
+      fetchPlayerProfileWithRetry('user-1', 'access-token', { fetchImpl, wait }),
     ).resolves.toEqual(profile);
 
     expect(fetchImpl).toHaveBeenCalledTimes(2);
@@ -115,7 +118,7 @@ describe('fetchPlayerProfile', () => {
     });
     const wait = jest.fn().mockResolvedValue(undefined);
 
-    const error = await fetchPlayerProfileWithRetry('missing', {
+    const error = await fetchPlayerProfileWithRetry('missing', 'access-token', {
       fetchImpl,
       wait,
     }).catch((caught: unknown) => caught);

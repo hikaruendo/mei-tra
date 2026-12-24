@@ -34,6 +34,7 @@ export interface ProfileRetryOptions extends ProfileRequestOptions {
 export interface ProfileApiClient {
   fetchProfile(
     userId: string,
+    token: string,
     options?: ProfileRequestOptions,
   ): Promise<UserProfileDto>;
   fetchGameHistory(
@@ -121,10 +122,13 @@ export function createProfileApiClient({
   };
 
   return {
-    fetchProfile: (userId, options = {}) =>
+    fetchProfile: (userId, token, options = {}) =>
       requestJson<UserProfileDto>(
         userPath(userId),
-        { signal: options.signal },
+        {
+          headers: { Authorization: `Bearer ${token}` },
+          signal: options.signal,
+        },
         'Failed to load profile',
       ),
     fetchGameHistory: (userId, token, options = {}) =>
@@ -168,6 +172,7 @@ export function createProfileApiClient({
 export async function fetchProfileWithRetry(
   client: ProfileApiClient,
   userId: string,
+  token: string,
   {
     maxAttempts = 3,
     wait = (delayMs) =>
@@ -177,7 +182,7 @@ export async function fetchProfileWithRetry(
 ): Promise<UserProfileDto> {
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
     try {
-      return await client.fetchProfile(userId, { signal });
+      return await client.fetchProfile(userId, token, { signal });
     } catch (error) {
       if (!isRetryableProfileError(error) || attempt === maxAttempts) {
         throw error;

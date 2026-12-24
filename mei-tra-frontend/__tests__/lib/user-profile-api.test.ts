@@ -42,7 +42,7 @@ describe('fetchUserProfileViaApi', () => {
     } as unknown as Response);
     global.fetch = fetchMock;
 
-    await expect(fetchUserProfileViaApi('user/1', signal)).resolves.toEqual(
+    await expect(fetchUserProfileViaApi('user/1', 'access-token', signal)).resolves.toEqual(
       expect.objectContaining({
         id: 'user/1',
         displayName: 'User',
@@ -51,6 +51,7 @@ describe('fetchUserProfileViaApi', () => {
       }),
     );
     expect(fetchMock).toHaveBeenCalledWith('/api/user-profile/user%2F1', {
+      headers: { Authorization: 'Bearer access-token' },
       signal,
     });
   });
@@ -71,7 +72,7 @@ describe('fetchUserProfileViaApi', () => {
       json: jest.fn().mockResolvedValue({ message: 'Profile not found' }),
     } as unknown as Response);
 
-    await expect(fetchUserProfileViaApi('missing')).rejects.toThrow(
+    await expect(fetchUserProfileViaApi('missing', 'access-token')).rejects.toThrow(
       'Profile not found',
     );
   });
@@ -84,7 +85,7 @@ describe('fetchUserProfileViaApi', () => {
       json: jest.fn().mockResolvedValue({ message: 'Temporarily unavailable' }),
     } as unknown as Response);
 
-    const error = await fetchUserProfileViaApi('user-1').catch(
+    const error = await fetchUserProfileViaApi('user-1', 'access-token').catch(
       (caught: unknown) => caught,
     );
 

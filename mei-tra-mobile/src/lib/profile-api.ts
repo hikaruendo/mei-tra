@@ -21,9 +21,10 @@ const profileApi = createClient();
 
 export async function fetchPlayerProfile(
   userId: string,
+  token: string,
   fetchImpl?: typeof fetch,
 ): Promise<UserProfileDto> {
-  return createClient(fetchImpl).fetchProfile(userId);
+  return createClient(fetchImpl).fetchProfile(userId, token);
 }
 
 interface ProfileRetryOptions extends SharedProfileRetryOptions {
@@ -32,11 +33,13 @@ interface ProfileRetryOptions extends SharedProfileRetryOptions {
 
 export async function fetchPlayerProfileWithRetry(
   userId: string,
+  token: string,
   { fetchImpl, ...retryOptions }: ProfileRetryOptions = {},
 ): Promise<UserProfileDto> {
   return fetchProfileWithRetry(
     createClient(fetchImpl),
     userId,
+    token,
     retryOptions,
   );
 }

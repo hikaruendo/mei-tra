@@ -13,7 +13,32 @@ describe('app/api/user-profile/[id]/route', () => {
     jest.resetAllMocks();
   });
 
-  it('proxies profile reads to the backend', async () => {
+  it('forwards the authorization header on profile reads', async () => {
+    (global.fetch as jest.Mock).mockResolvedValue(
+      new Response(JSON.stringify({ id: 'user-1' }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      }),
+    );
+
+    await GET(
+      new NextRequest('http://localhost/api/user-profile/user-1', {
+        headers: { authorization: 'Bearer token' },
+      }),
+      { params: Promise.resolve({ id: 'user-1' }) },
+    );
+
+    expect(global.fetch).toHaveBeenCalledWith(
+      'http://backend.test/api/user-profile/user-1',
+      {
+        method: 'GET',
+        headers: { Authorization: 'Bearer token' },
+        cache: 'no-store',
+      },
+    );
+  });
+
+  it('proxies profile reads from pages that do not send a token yet', async () => {
     (global.fetch as jest.Mock).mockResolvedValue(
       new Response(JSON.stringify({ id: 'user-1' }), {
         status: 200,
@@ -28,7 +53,7 @@ describe('app/api/user-profile/[id]/route', () => {
 
     expect(global.fetch).toHaveBeenCalledWith(
       'http://backend.test/api/user-profile/user-1',
-      { method: 'GET', cache: 'no-store' },
+      { method: 'GET', headers: undefined, cache: 'no-store' },
     );
     await expect(response.json()).resolves.toEqual({ id: 'user-1' });
   });
