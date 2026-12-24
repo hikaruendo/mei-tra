@@ -26,7 +26,7 @@ const CUSHION_RATIO = 960 / 868;
 /** How much of the picture's width the cloth itself takes; the rest is tassels and shadow. */
 const CLOTH_SHARE = 0.877;
 /** Everything on the home except the cushion and the notices, at the standard text size. */
-const REST_HEIGHT = 300;
+const REST_HEIGHT = 306;
 
 export default function HomeScreen() {
   return <MenuGate>{(user) => <Home user={user} />}</MenuGate>;
@@ -136,5 +136,5 @@ const styles = StyleSheet.create({
     aspectRatio: CUSHION_RATIO,
   },
   column: { maxWidth: '100%', alignSelf: 'center' },
-  wordmark: { width: '68%' },
+  wordmark: { width: '58%' },
 });

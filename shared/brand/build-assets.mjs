@@ -21,14 +21,17 @@ const lettering = hash(Buffer.concat([...Object.values(names), onlineInk, online
 const recipe = await readFile(fileURLToPath(import.meta.url));
 const crop = { left: 348, top: 524, width: 456, height: 534 };
 const header = { width: 1080, height: 244, transparent: true };
-// The home screen's logo: the card on the left, the name over a heavy "ONLINE" on the right.
-const stacked = { width: 692, height: 252, transparent: true };
+// The home screen's logo: the name over a heavy "ONLINE".
+const stacked = { width: 532, height: 296, transparent: true };
+// The framed ace alone, at twice the header's size and cut to its edge.
+const cardEdge = { left: 64, top: 16, width: 352, height: 456 };
 const outputs = [
   { path: 'shared/brand/meitra-spade.png', width: crop.width, height: crop.height, transparent: true, asset: 'master' },
   { path: 'mei-tra-mobile/assets/images/meitra-icon.png', width: 1024, height: 1024, ink: 800, transparent: false },
   // The whole drawing fits within the central 66/108 safe circle, including wing tips.
   { path: 'mei-tra-mobile/assets/images/meitra-adaptive-foreground.png', width: 1024, height: 1024, ink: 600, transparent: true },
   { path: 'mei-tra-mobile/assets/images/meitra-splash.png', width: 1024, height: 1024, ink: 800, transparent: true },
+  { path: 'mei-tra-mobile/assets/images/meitra-card.png', width: cardEdge.width, height: cardEdge.height, transparent: true, asset: 'card' },
   ...Object.keys(names).flatMap(locale => {
     const prefix = locale === 'ja' ? 'meitra-header' : `meitra-header-${locale}`;
     return [
@@ -95,13 +98,16 @@ if (process.argv.includes('--check')) {
     if (!transparent) result = result.removeAlpha();
     return result.png().toBuffer();
   };
-  const frame = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="240" height="${header.height}" viewBox="0 0 120 122">
+  const frame = (scale) => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${240 * scale}" height="${header.height * scale}" viewBox="0 0 120 122">
     <rect x="16" y="4" width="88" height="114" rx="8" fill="#fff"/>
     <rect x="20" y="8" width="80" height="106" rx="5" fill="none" stroke="#bb903d" stroke-width="2"/>
     <path fill="#bb903d" d="M26 22L30 15L34 22L30 29ZM86 100L90 93L94 100L90 107Z"/>
   </svg>`);
-  const spade = await sharp(master).resize({ width: 144, height: 168, fit: 'inside' }).png().toBuffer();
-  const framedCard = await sharp(frame).composite([{ input: spade }]).png().toBuffer();
+  const framed = async (scale) => {
+    const spade = await sharp(master).resize({ width: 144 * scale, height: 168 * scale, fit: 'inside' }).png().toBuffer();
+    return sharp(frame(scale)).composite([{ input: spade }]).png().toBuffer();
+  };
+  const framedCard = await framed(1);
   // 墨の濃淡をアルファ値として使い、配色だけをテーマごとに切り替える。
   const ink = async (mask, background) => {
     const { width, height } = await sharp(mask).metadata();
@@ -119,14 +125,14 @@ if (process.argv.includes('--check')) {
     const layer = (input) => sharp({ create: { width: stacked.width, height: stacked.height, channels: 4, background: 'transparent' } })
       .composite(input).png().toBuffer();
     const text = await layer([
-      { input: await sharp(await ink(name, main)).resize({ height: 152 }).toBuffer(), left: 240, top: 4 },
-      { input: await ink(onlineBoldInk, accent), left: 246, top: 158 },
+      { input: await ink(name, main), left: 16, top: 8 },
+      { input: await ink(onlineBoldInk, accent), left: 26, top: 190 },
     ]);
     // A dark edge lifts the letters off the woven cloth.
-    const edge = await sharp(text).extractChannel('alpha').blur(4).linear(10, -60).toColourspace('b-w').png().toBuffer();
-    return layer([{ input: framedCard, left: 0, top: 4 }, { input: await ink(edge, '#1c0c08') }, { input: text }]);
+    const edge = await sharp(text).extractChannel('alpha').blur(5).linear(10, -60).toColourspace('b-w').png().toBuffer();
+    return layer([{ input: await ink(edge, '#1c0c08') }, { input: text }]);
   };
-  const assets = { master };
+  const assets = { master, card: await sharp(await framed(2)).extract(cardEdge).png().toBuffer() };
   for (const [locale, name] of Object.entries(names)) {
     assets[`${locale}-dark`] = await wordmark(name, '#f7f1de', '#dfc58b');
     assets[`${locale}-stacked-dark`] = await stackedMark(name, '#f7f1de', '#dfc58b');

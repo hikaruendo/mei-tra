@@ -20,6 +20,8 @@ interface ButtonProps
   loading?: boolean;
   style?: ViewStyle;
   labelStyle?: TextStyle;
+  /** A second, quieter line under the label. */
+  description?: string;
 }
 
 export function Button({
@@ -29,6 +31,7 @@ export function Button({
   disabled,
   style,
   labelStyle,
+  description,
   ...props
 }: ButtonProps) {
   const textScale = useTextScale();
@@ -58,6 +61,7 @@ export function Button({
           {children}
         </Text>
       )}
+      {description ? <Text style={styles.description}>{description}</Text> : null}
     </Pressable>
   );
 }
@@ -100,6 +104,12 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontSize: 17,
     fontWeight: '700',
+    textAlign: 'center',
+  },
+  description: {
+    color: colors.textMuted,
+    fontSize: 13,
+    lineHeight: 19,
     textAlign: 'center',
   },
   primaryLabel: {

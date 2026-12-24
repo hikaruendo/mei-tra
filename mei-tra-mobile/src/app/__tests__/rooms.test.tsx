@@ -10,7 +10,7 @@ import { palette } from '@/theme/palette';
 jest.mock('@react-native-async-storage/async-storage', () => ({ getItem: jest.fn().mockResolvedValue(null), setItem: jest.fn().mockResolvedValue(undefined) }));
 
 const mockPush = jest.fn();
-const mockButtons: { label: string; onPress: () => unknown; disabled?: boolean; variant?: string; style?: ViewStyle }[] = [];
+const mockButtons: { label: string; onPress: () => unknown; disabled?: boolean; variant?: string; style?: ViewStyle; description?: string }[] = [];
 let mockGame: Record<string, unknown>;
 const mockAuthUser = { id: 'user-1', email: 'player@example.com', isAnonymous: false, profile: { defaultPointsToWin: undefined as number | undefined } };
 type RoomsRenderer = {
@@ -77,14 +77,16 @@ jest.mock('@/components/ui/Button', () => ({
     disabled,
     variant,
     style,
+    description,
   }: {
     children: string;
     onPress: () => unknown;
     disabled?: boolean;
     variant?: string;
     style?: ViewStyle;
+    description?: string;
   }) => {
-    mockButtons.push({ label: children, onPress, disabled, variant, style });
+    mockButtons.push({ label: children, onPress, disabled, variant, style, description });
     return null;
   },
 }));
@@ -222,7 +224,7 @@ describe('RoomsScreen', () => {
   });
 
   it.each([
-    ['rooms.createNormal', 'normal', undefined],
+    ['rooms.createNormal', 'normal', 'ghost'],
     ['rooms.createPro', 'pro', 'ghost'],
   ])('creates the selected room type via %s', async (label, mode, variant) => {
     const renderer = await render();
@@ -286,21 +288,18 @@ describe('RoomsScreen', () => {
     expect(badges).toHaveLength(1);
   });
 
-  it('sets the pro button apart as a green plate and shows descriptions only when tapped', async () => {
-    const renderer = await render();
+  it('gives both modes the same plate, each with its description on the button', async () => {
+    await render();
 
     const normal = mockButtons.find((button) => button.label === 'rooms.createNormal');
     const pro = mockButtons.find((button) => button.label === 'rooms.createPro');
-    expect(normal?.style).not.toHaveProperty('backgroundColor'); // The primary button's own brass.
-    expect(pro?.style).toMatchObject({
+    expect(normal?.style).toMatchObject({
       backgroundColor: palette.surface.raised2,
       borderColor: palette.accent.base,
     });
-    expect(renderer.root.findAllByProps({ children: 'rooms.createNormalDescription' })).toHaveLength(0);
-    const info = renderer.root.findAllByProps({ accessibilityLabel: 'rooms.createNormal rooms.modeInfo' })[0] as { props: { onPress: () => void } };
-    act(() => info.props.onPress());
-    expect(renderer.root.findAllByProps({ children: 'rooms.createNormalDescription' }).length).toBeGreaterThan(0);
-    expect(renderer.root.findAllByProps({ children: 'rooms.createProDescription' })).toHaveLength(0);
+    expect([pro?.style, pro?.variant]).toEqual([normal?.style, normal?.variant]);
+    expect(normal?.description).toBe('rooms.createNormalDescription');
+    expect(pro?.description).toBe('rooms.createProDescription');
   });
 
   it('disables both create actions while a room is being created', async () => {

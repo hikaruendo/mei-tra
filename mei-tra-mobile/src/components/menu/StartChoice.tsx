@@ -47,8 +47,8 @@ export function StartChoice({ visible, onPlay, onTutorial, onClose }: StartChoic
                   {({ pressed }) => (
                     <>
                       <View style={[styles.card, pressed && styles.lifted]}>
-                        <CardBackFrame />
                         <ChoiceArt kind={key} />
+                        <CardBackFrame />
                         <Text style={styles.label}>{t(`menu.${key}`)}</Text>
                       </View>
                       <Text style={styles.description}>{t(`menu.${key}Description`)}</Text>
@@ -87,9 +87,9 @@ const styles = StyleSheet.create({
   card: {
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 12,
-    paddingHorizontal: 8,
-    paddingVertical: 20,
+    gap: 8,
+    padding: 6,
+    paddingBottom: 16,
     borderWidth: 1.5,
     borderColor: palette.accent.base,
     borderRadius: 14,

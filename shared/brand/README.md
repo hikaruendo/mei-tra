@@ -6,7 +6,7 @@
 
 - 金枠の札は、切り出したマークと生成スクリプト内の枠を合成して作ります。
 - 日本語版の [明トラ](meitra-ink.png) と英語版の [Meitra](meitra-en-ink.png) に、共通の [Online](online-ink.png) を添えます。各原稿は白い部分ほど不透明になるグレースケール画像です。
-- モバイルのホームは、札の右に名前と太い「ONLINE」を2段に重ねた画像（`*-stacked-dark.png`）を使います。[ONLINE](online-bold-ink.png) は [Abril Fatface](https://fonts.google.com/specimen/Abril+Fatface)（SIL Open Font License 1.1）で組んだ画像です。
+- モバイルのホームは、名前と太い「ONLINE」を2段に重ねた画像（`*-stacked-dark.png`）を使います。金枠の札は切り抜いて（`meitra-card.png`）、開始ボタンとチュートリアルの絵に使います。[ONLINE](online-bold-ink.png) は [Abril Fatface](https://fonts.google.com/specimen/Abril+Fatface)（SIL Open Font License 1.1）で組んだ画像です。
 - Webは筆跡を保ったままテーマに合わせて文字色を切り替えます。モバイル版はWebのダークテーマと同じ画像を使います。読み上げ名は両言語とも翻訳カタログの `common.appName` を使います。
 
 ## 生成と検証

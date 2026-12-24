@@ -1,13 +1,13 @@
 import { useMemo, useRef, useState } from 'react';
-import { Animated, PanResponder, Pressable, StyleSheet, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import { Animated, Image, PanResponder, Pressable, StyleSheet, View } from 'react-native';
 
-import { ICONS } from './icons';
 import { Text } from '@/components/ui/Text';
 import { t } from '@/i18n';
 import { palette } from '@/theme/palette';
 
-const CARD = { width: 42, height: 56 };
+// The ace from the logo.
+const ACE = require('../../../assets/images/meitra-card.png');
+const CARD = { width: 48, height: 62 };
 const INSET = 8;
 const BORDER = 1.5;
 /** Share of the track the card has to travel to count as a slide. */
@@ -59,9 +59,7 @@ export function StartSlider({ onStart }: { onStart: () => void }) {
         <View style={styles.place} />
         <Text style={styles.label}>{t('menu.start')}</Text>
         <Animated.View style={[styles.card, { transform: [{ translateX: offset }] }]}>
-          <Svg height={32} viewBox="0 0 256 256" width={32}>
-            <Path d={ICONS.spade} fill={palette.card.ink} />
-          </Svg>
+          <Image accessible={false} source={ACE} style={CARD} />
         </Animated.View>
       </Pressable>
     </View>
@@ -100,10 +98,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: INSET,
     ...CARD,
-    alignItems: 'center',
-    justifyContent: 'center',
     borderRadius: 6,
-    backgroundColor: palette.card.face,
     boxShadow: '0 2px 5px rgba(0, 0, 0, 0.35)',
   },
 });
