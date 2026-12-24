@@ -13,7 +13,6 @@ import {
 import { MenuScaffold } from '@/components/menu/MenuScaffold';
 import { CardBackFrame } from '@/components/menu/Motifs';
 import { SettingsCard } from '@/components/settings/SettingsScaffold';
-import { SupportWidget } from '@/components/support/SupportWidget';
 import { Button } from '@/components/ui/Button';
 import { ConnectionBanner } from '@/components/ui/ConnectionBanner';
 import { FeedbackBanner } from '@/components/ui/FeedbackBanner';
@@ -65,7 +64,6 @@ export default function RoomsScreen() {
   const [search, setSearch] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [supportOpen, setSupportOpen] = useState(false);
 
   useEffect(() => {
     if (!refreshing) return;
@@ -150,11 +148,7 @@ export default function RoomsScreen() {
           ) : null}
         </>
       }
-      hidden={supportOpen}
       onBack={() => router.dismissTo('/home')}
-      overlay={
-        !activeRoomId && <SupportWidget launcherStyle={styles.support} onOpenChange={setSupportOpen} />
-      }
       scrollProps={{
         refreshControl: (
           <RefreshControl
@@ -340,15 +334,11 @@ export default function RoomsScreen() {
           </View>
         ) : null}
       </SettingsCard>
-      <View style={styles.supportSpace} />
     </MenuScaffold>
   );
 }
 
 const styles = StyleSheet.create({
-  // Above the Back button; the last card can scroll clear of it.
-  support: { bottom: 78 },
-  supportSpace: { height: 40 },
   pointsError: { color: colors.dangerText, fontSize: 14 },
   loadingState: {
     alignItems: 'center',

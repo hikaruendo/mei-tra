@@ -48,9 +48,9 @@ it('goes back from the rules to the screen that opened them', async () => {
   expect(mockReplace).not.toHaveBeenCalled();
 });
 
-it('falls back to help when the rules were opened directly', async () => {
+it('falls back to the rules menu when the rules were opened directly', async () => {
   mockCanGoBack = false;
   await render(<DocsScreen />);
   view.root.findByType(SettingsScaffold).props.onBack();
-  expect(mockReplace).toHaveBeenCalledWith('/settings/help');
+  expect(mockReplace).toHaveBeenCalledWith('/rules');
 });

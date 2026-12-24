@@ -29,7 +29,7 @@ export default function DocsScreen() {
 
   return (
     <SettingsScaffold
-      onBack={() => router.canGoBack() ? router.back() : router.replace('/settings/help')}
+      onBack={() => router.canGoBack() ? router.back() : router.replace('/rules')}
       title={t('rules.title')}
     >
       <SettingsCard description={t('rules.intro')} title={t('rules.title')} />

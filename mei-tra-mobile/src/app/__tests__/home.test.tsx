@@ -25,12 +25,8 @@ jest.mock('@/context/AuthContext', () => ({ useAuth: () => ({ user: mockUser, lo
 jest.mock('@/context/GameContext', () => ({ useGame: () => mockGame }));
 jest.mock('@/context/LocaleContext', () => ({ useLocale: jest.fn() }));
 jest.mock('@/components/settings/GameLogNotice', () => ({ GameLogNotice: () => null }));
-jest.mock('@/components/support/SupportWidget', () => ({
-  SupportWidget: ({ launcherStyle }: { launcherStyle: object }) => {
-    const { View } = jest.requireActual('react-native');
-    return <View style={launcherStyle} testID="support" />;
-  },
-}));
+let mockHasUpdates = false;
+jest.mock('@/hooks/useSupportUpdates', () => ({ useSupportUpdates: () => ({ available: true, hasUpdates: mockHasUpdates }) }));
 
 type Node = { type: unknown; props: Record<string, never> & { onPress: () => void; onLayout: (event: unknown) => void; style: object } };
 let view: { root: { findAllByProps: (props: Record<string, unknown>) => Node[]; findAll: (test: (node: Node) => boolean) => Node[] }; unmount: () => void };
@@ -44,6 +40,7 @@ const press = (props: Record<string, unknown>) => {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockHasUpdates = false;
   mockUser = { id: 'viewer', email: 'viewer@example.com', profile: { displayName: 'Player' } };
   mockGame = { currentRoom: null, game: null, connectionStatus: 'connected', refreshRooms: jest.fn(), clearFeedback: jest.fn() };
 });
@@ -126,16 +123,17 @@ it.each([
   Object.assign(mockGame, state);
   await render();
   expect(mockPush).toHaveBeenCalledWith('/room/current');
-  expect(view.root.findAllByProps({ testID: 'support' })).toHaveLength(0);
 });
 
-it('keeps the support button above the menu bar', async () => {
+it('marks the options when the contact chat has news', async () => {
   await render();
-  const bar = view.root.findAll((node) => typeof node.props.onLayout === 'function'
-    && node.props.testID === 'menu-bar')[0];
-  act(() => bar.props.onLayout({ nativeEvent: { layout: { height: 130 } } }));
-  const support = view.root.findAllByProps({ testID: 'support' })[0];
-  expect(StyleSheet.flatten(support.props.style)).toMatchObject({ bottom: 140 });
+  expect(view.root.findAllByProps({ testID: 'support-update-dot' })).toHaveLength(0);
+  await act(async () => view.unmount());
+  mockHasUpdates = true;
+  await render();
+  expect(view.root.findAllByProps({ testID: 'support-update-dot' }).length).toBeGreaterThan(0);
+  press({ accessibilityLabel: `${t('menu.items.options')}: ${t('support.statusUpdated')}` });
+  expect(mockPush).toHaveBeenLastCalledWith('/settings');
 });
 
 it('sends a signed-out visitor to sign in', async () => {
@@ -155,7 +153,7 @@ it('gives the start track and the name plate the width of the cushion cloth', as
     }
     return null;
   };
-  const cloth = widthAround({ accessibilityLabel: t('common.appName') });
+  const cloth = widthAround({ accessibilityLabel: t('common.homeLogo') });
   expect(cloth).not.toBeNull();
   expect(widthAround({ testID: 'home-start' })).toBeCloseTo(cloth!);
   expect(widthAround({ children: 'Player' })).toBeCloseTo(cloth!);

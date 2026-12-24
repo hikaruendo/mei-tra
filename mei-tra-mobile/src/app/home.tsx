@@ -9,7 +9,6 @@ import { PlayerPlate } from '@/components/menu/PlayerPlate';
 import { StartChoice } from '@/components/menu/StartChoice';
 import { StartSlider } from '@/components/menu/StartSlider';
 import { GameLogNotice } from '@/components/settings/GameLogNotice';
-import { SupportWidget } from '@/components/support/SupportWidget';
 import { BrandHeader } from '@/components/ui/BrandHeader';
 import { ConnectionBanner } from '@/components/ui/ConnectionBanner';
 import { FeedbackBanner } from '@/components/ui/FeedbackBanner';
@@ -26,7 +25,7 @@ const CUSHION_RATIO = 960 / 868;
 /** How much of the picture's width the cloth itself takes; the rest is tassels and shadow. */
 const CLOTH_SHARE = 0.877;
 /** Everything on the home except the cushion and the notices, at the standard text size. */
-const REST_HEIGHT = 306;
+const REST_HEIGHT = 258;
 
 export default function HomeScreen() {
   return <MenuGate>{(user) => <Home user={user} />}</MenuGate>;
@@ -36,8 +35,6 @@ function Home({ user }: { user: MobileAuthUser }) {
   const router = useRouter();
   const { connectionStatus, error, notice, recoveryNotice, refreshRooms, clearFeedback } = useGame();
   const activeRoomId = useOpenActiveRoom();
-  const [supportOpen, setSupportOpen] = useState(false);
-  const [barHeight, setBarHeight] = useState(0);
   const { height: windowHeight } = useWindowDimensions();
   const [pageHeight, setPageHeight] = useState(0);
   const [noticeHeight, setNoticeHeight] = useState(0);
@@ -56,12 +53,7 @@ function Home({ user }: { user: MobileAuthUser }) {
 
   return (
     <Screen>
-      <View
-        accessibilityElementsHidden={supportOpen}
-        aria-hidden={supportOpen}
-        importantForAccessibility={supportOpen ? 'no-hide-descendants' : 'auto'}
-        style={styles.page}
-      >
+      <View style={styles.page}>
         <FeedbackBanner
           error={recoveryNotice ? null : error}
           notice={recoveryNotice ?? notice}
@@ -100,7 +92,7 @@ function Home({ user }: { user: MobileAuthUser }) {
             <PlayerPlate name={displayNameOf(user)} uri={user.profile?.avatarUrl} />
           </View>
         </ScrollView>
-        <MenuBar onLayout={({ nativeEvent }) => setBarHeight(nativeEvent.layout.height)} />
+        <MenuBar />
       </View>
       <StartChoice
         onClose={() => setChoosing(false)}
@@ -108,9 +100,6 @@ function Home({ user }: { user: MobileAuthUser }) {
         onTutorial={() => open('/tutorial')}
         visible={choosing}
       />
-      {!activeRoomId && (
-        <SupportWidget launcherStyle={{ bottom: barHeight + 10 }} onOpenChange={setSupportOpen} />
-      )}
     </Screen>
   );
 }
@@ -124,8 +113,6 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     gap: 18,
     padding: 16,
-    // The support button floats here.
-    paddingBottom: 76,
   },
   notices: { gap: 18 },
   hero: { flexGrow: 1, justifyContent: 'center', gap: 12 },
@@ -136,5 +123,5 @@ const styles = StyleSheet.create({
     aspectRatio: CUSHION_RATIO,
   },
   column: { maxWidth: '100%', alignSelf: 'center' },
-  wordmark: { width: '58%' },
+  wordmark: { width: '60%' },
 });

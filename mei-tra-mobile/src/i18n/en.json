@@ -1,6 +1,7 @@
 {
   "common": {
     "appName": "Meitra Online",
+    "homeLogo": "Meitra",
     "cancel": "Cancel",
     "unknown": "Unknown",
     "player": "Player"
@@ -469,7 +470,6 @@
     "avatarUploadFailed": "Could not upload your avatar",
     "privacyPolicy": "Privacy policy",
     "terms": "Terms of service",
-    "support": "Contact (operating company)",
     "rules": "Rules",
     "rulesHint": "Read how to play and the rules in the app",
     "recentGamesHint": "Completed games, newest first.",
@@ -508,10 +508,8 @@
     "soundEffects": "Sound effects",
     "connection": "Connection",
     "resyncHint": "During a game, bringing the app to the front resyncs the latest state.",
-    "legal": "Legal and support",
-    "help": "Help and legal",
-    "helpHint": "Rules, terms, privacy, and contact information",
-    "legalHint": "Read the rules, privacy policy, and terms in the app. Contact support through the website.",
+    "legal": "Terms and privacy",
+    "contactHint": "Feedback, bug reports, and rules questions",
     "openInBrowser": "Opens in a web browser",
     "openLabel": "Open {label}",
     "openingLabel": "Opening {label}…",
@@ -546,9 +544,7 @@
     "fontSize_xlarge": "Extra large",
     "defaultVictoryPoints": "Default victory points",
     "defaultVictoryPointsHint": "Used for new rooms. Choose a whole number from 1 to 999.",
-    "invalidVictoryPoints": "Enter a whole number from 1 to 999 for victory points.",
-    "tutorial": "Tutorial",
-    "tutorialHint": "Learn the rules by playing one round with COMs"
+    "invalidVictoryPoints": "Enter a whole number from 1 to 999 for victory points."
   },
   "connection": {
     "connected": "Connected",

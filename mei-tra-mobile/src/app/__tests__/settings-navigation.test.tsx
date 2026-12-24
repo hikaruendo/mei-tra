@@ -1,6 +1,6 @@
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
-import { View as MockView } from 'react-native';
+import { Linking, View as MockView } from 'react-native';
 
 import RecordsScreen from '../records';
 import SettingsScreen from '../settings';
@@ -39,6 +39,9 @@ jest.mock('@/hooks/usePublicPlayerProfile', () => ({
 }));
 jest.mock('@/lib/profile-api', () => ({ updateProfile: (...args: unknown[]) => mockUpdate(...args) }));
 jest.mock('@/components/support/SupportAdminLink', () => ({ SupportAdminLink: () => null }));
+const mockSupportAccess = jest.fn();
+jest.mock('@/lib/config', () => ({ config: { supportUrl: 'https://support.example' } }));
+jest.mock('@/hooks/useSupportUpdates', () => ({ useSupportUpdates: () => mockSupportAccess() }));
 jest.mock('@/components/settings/SettingsScaffold', () => ({
   SettingsScaffold: ({ children }: React.PropsWithChildren) => children,
   SettingsCard: ({ children }: React.PropsWithChildren) => children,
@@ -65,6 +68,7 @@ let renderer: {
 };
 beforeEach(() => {
   jest.clearAllMocks();
+  mockSupportAccess.mockReturnValue({ available: true, hasUpdates: false });
   mockUser = { id: 'viewer', email: 'viewer@example.com', profile: { displayName: 'Player', sound: true, startPlayerAnimation: true } };
 });
 afterEach(async () => { await act(async () => renderer?.unmount()); });
@@ -72,16 +76,16 @@ const render = async (element: React.ReactElement) => {
   await act(async () => { renderer = TestRenderer.create(element) as unknown as typeof renderer; });
 };
 
-it('separates records from the three settings entries', async () => {
+it('separates records from the settings entries', async () => {
   await render(<SettingsScreen />);
   const cards = renderer.root.findAllByType(SettingsCard);
   const settings = cards.find((node) => node.props.title === t('settings.settingsAndSupport'))!;
   const settingsLinks = settings.findAllByType(SettingsLinkRow);
   expect(settingsLinks.map((node) => node.props.label)).toEqual([
-    t('settings.preferences'), t('settings.help'), t('settings.accountManagement'),
+    t('settings.preferences'), t('settings.legal'), t('support.launcher'), t('settings.accountManagement'),
   ]);
   expect(cards.some((node) => node.props.title === t('settings.cumulativeTitle'))).toBe(false);
-  const routes = ['/settings/preferences', '/settings/help', '/settings/account'];
+  const routes = ['/settings/preferences', '/settings/help', '/settings/support', '/settings/account'];
   for (const [index, link] of settingsLinks.entries()) {
     act(() => link.props.onPress());
     expect(mockPush).toHaveBeenLastCalledWith(routes[index]);
@@ -94,6 +98,18 @@ it('separates records from the three settings entries', async () => {
   expect(recordLinks.map((node) => node.props.label)).toEqual([t('settings.gameHistory')]);
   act(() => recordLinks[0].props.onPress());
   expect(mockPush).toHaveBeenLastCalledWith('/game-history');
+});
+
+it('keeps the contact entry when the chat is off by opening the website', async () => {
+  mockSupportAccess.mockReturnValue({ available: false, hasUpdates: false });
+  const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+  await render(<SettingsScreen />);
+  const link = renderer.root.findAllByType(SettingsLinkRow)
+    .find((node) => node.props.label === t('support.launcher'))!;
+  await act(async () => link.props.onPress());
+  expect(openURL).toHaveBeenCalledWith('https://support.example');
+  expect(mockPush).not.toHaveBeenCalled();
+  openURL.mockRestore();
 });
 
 it('redirects the language route to the game settings', async () => {

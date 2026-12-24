@@ -28,6 +28,8 @@ interface SettingsLinkRowProps {
   label: string;
   description?: string;
   onPress: () => void;
+  accessibilityLabel?: string;
+  badge?: ReactNode;
 }
 
 export function SettingsScaffold({
@@ -76,9 +78,12 @@ export function SettingsLinkRow({
   label,
   description,
   onPress,
+  accessibilityLabel,
+  badge,
 }: SettingsLinkRowProps) {
   return (
     <Pressable
+      accessibilityLabel={accessibilityLabel}
       accessibilityRole="button"
       onPress={onPress}
       style={({ pressed }) => [styles.linkRow, pressed && styles.pressed]}
@@ -89,6 +94,7 @@ export function SettingsLinkRow({
           <Text style={styles.linkDescription}>{description}</Text>
         ) : null}
       </View>
+      {badge}
       <Text
         accessibilityElementsHidden
         aria-hidden

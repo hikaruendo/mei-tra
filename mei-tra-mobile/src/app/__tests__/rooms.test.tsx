@@ -52,7 +52,6 @@ jest.mock('@/i18n', () => ({
   t: (key: string) => key,
 }));
 
-jest.mock('@/components/support/SupportWidget', () => ({ SupportWidget: () => { const { View } = jest.requireActual('react-native'); return <View testID="lobby-support-entry" />; } }));
 
 jest.mock('@/components/ui/BrandHeader', () => ({
   BrandHeader: () => null,
@@ -162,17 +161,6 @@ describe('RoomsScreen', () => {
       watchRoom: jest.fn().mockResolvedValue(true),
       clearFeedback: jest.fn(),
     };
-  });
-
-  it('restores the chatbot entry after the current room and game are cleared', async () => {
-    mockGame.currentRoom = playingRoom('room-1');
-    mockGame.game = { roomId: 'room-1' };
-    const renderer = await render();
-    expect(renderer.root.findAllByProps({ testID: 'lobby-support-entry' })).toHaveLength(0);
-    mockGame.currentRoom = null;
-    mockGame.game = null;
-    await act(async () => renderer.update(<RoomsScreen />));
-    expect(renderer.root.findAllByProps({ testID: 'lobby-support-entry' }).length).toBeGreaterThan(0);
   });
 
   it('offers join and watch for every playing room when the player is in none', async () => {

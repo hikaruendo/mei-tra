@@ -1,6 +1,7 @@
 {
   "common": {
     "appName": "明トラ Online",
+    "homeLogo": "明専トランプ",
     "cancel": "キャンセル",
     "unknown": "不明",
     "player": "プレイヤー"
@@ -469,7 +470,6 @@
     "avatarUploadFailed": "アバターのアップロードに失敗しました",
     "privacyPolicy": "プライバシーポリシー",
     "terms": "利用規約",
-    "support": "お問い合わせ（運営会社）",
     "rules": "ルール解説",
     "rulesHint": "遊び方とルールをアプリ内で確認",
     "recentGamesHint": "完了した対局を新しい順に表示します。",
@@ -508,10 +508,8 @@
     "soundEffects": "効果音",
     "connection": "接続",
     "resyncHint": "対局中はアプリを前面に戻すと、最新のゲーム状態へ再同期します。",
-    "legal": "法的情報・サポート",
-    "help": "ヘルプ・規約",
-    "helpHint": "ルール解説、利用規約、プライバシー、お問い合わせ",
-    "legalHint": "ルール解説、プライバシーポリシー、利用規約はアプリ内で確認できます。お問い合わせはWebサイトで受け付けています。",
+    "legal": "利用規約・プライバシー",
+    "contactHint": "ご意見、不具合の報告、ルールの質問",
     "openInBrowser": "Webブラウザで開きます",
     "openLabel": "{label}を開く",
     "openingLabel": "{label}を開いています…",
@@ -546,9 +544,7 @@
     "fontSize_xlarge": "特大",
     "defaultVictoryPoints": "部屋作成時の勝利点数",
     "defaultVictoryPointsHint": "新しく作る部屋の初期値です。1〜999点で設定できます。",
-    "invalidVictoryPoints": "勝利点数は1〜999の整数で入力してください。",
-    "tutorial": "チュートリアル",
-    "tutorialHint": "COMと1ラウンド遊びながらルールを覚えます"
+    "invalidVictoryPoints": "勝利点数は1〜999の整数で入力してください。"
   },
   "connection": {
     "connected": "サーバー接続済み",

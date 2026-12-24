@@ -1,5 +1,6 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback } from 'react';
+import { StyleSheet } from 'react-native';
 
 import { MenuGate } from '@/components/menu/MenuGate';
 import { PlayerPlate } from '@/components/menu/PlayerPlate';
@@ -10,10 +11,13 @@ import {
   SettingsScaffold,
 } from '@/components/settings/SettingsScaffold';
 import { SupportAdminLink } from '@/components/support/SupportAdminLink';
+import { SupportLink } from '@/components/support/SupportLink';
 import { Button } from '@/components/ui/Button';
+import { Text } from '@/components/ui/Text';
 import { useAuth } from '@/context/AuthContext';
 import { t } from '@/i18n';
 import { displayNameOf } from '@/lib/display-name';
+import { colors } from '@/theme/colors';
 import type { MobileAuthUser } from '@/types/auth';
 
 export default function SettingsScreen() {
@@ -39,9 +43,12 @@ function Options({ user, goHome }: { user: MobileAuthUser; goHome: () => void })
           {t('settings.editProfile')}
         </Button>
         {user.isAnonymous ? (
-          <Button onPress={() => router.push('/upgrade-account')}>
-            {t('settings.upgradeCta')}
-          </Button>
+          <>
+            <Button onPress={() => router.push('/upgrade-account')}>
+              {t('settings.upgradeCta')}
+            </Button>
+            <Text style={styles.hint}>{t('settings.upgradeHint')}</Text>
+          </>
         ) : null}
       </SettingsCard>
 
@@ -54,10 +61,10 @@ function Options({ user, goHome }: { user: MobileAuthUser; goHome: () => void })
           onPress={() => router.push('/settings/preferences')}
         />
         <SettingsLinkRow
-          description={t('settings.helpHint')}
-          label={t('settings.help')}
+          label={t('settings.legal')}
           onPress={() => router.push('/settings/help')}
         />
+        <SupportLink />
         <SettingsLinkRow
           description={t('settings.accountManagementHint')}
           label={t('settings.accountManagement')}
@@ -68,3 +75,7 @@ function Options({ user, goHome }: { user: MobileAuthUser; goHome: () => void })
     </SettingsScaffold>
   );
 }
+
+const styles = StyleSheet.create({
+  hint: { color: colors.textMuted, fontSize: 14, lineHeight: 21 },
+});

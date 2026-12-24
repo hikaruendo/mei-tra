@@ -53,7 +53,7 @@ export function LegalDocumentScreen({ kind }: { kind: DocumentKind }) {
 
   return (
     <SettingsScaffold
-      onBack={() => router.replace('/settings/help')}
+      onBack={() => router.canGoBack() ? router.back() : router.replace('/settings/help')}
       title={t(`${kind}.title`)}
     >
       <SettingsCard

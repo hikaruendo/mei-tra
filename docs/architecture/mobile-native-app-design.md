@@ -117,7 +117,7 @@ mei-tra-mobile/src/app/
 ├── settings/account.tsx      # アカウント・退会
 ├── settings/preferences.tsx  # 表示・通知設定
 ├── settings/profile.tsx      # プロフィール
-└── settings/help.tsx         # ヘルプ・規約
+└── settings/help.tsx         # 利用規約・プライバシー
 ```
 
 `room/[roomId]`はサーバ状態を見て`WaitingRoom`と`GameBoard`を切り替える。`room/current`は作成直後や復帰導線で解決するための論理的な入口であり、固定のサーバルームIDではない。

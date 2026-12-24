@@ -108,11 +108,6 @@ export default function AccountSettingsScreen() {
               ? t('settings.guestAccount')
               : user.email ?? t('settings.noEmail')}
           </Text>
-          {user.isAnonymous ? (
-            <Button onPress={() => router.push('/upgrade-account')}>
-              {t('settings.upgradeCta')}
-            </Button>
-          ) : null}
           <Button
             loading={signingOut}
             onPress={() => void handleSignOut()}

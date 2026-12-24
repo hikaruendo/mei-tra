@@ -13,10 +13,6 @@ interface MenuScaffoldProps extends PropsWithChildren {
   onBack: () => void;
   /** Between the title and the framed panel; it does not scroll. */
   header?: ReactNode;
-  /** Above everything, outside the panel (toasts, chat overlay). */
-  overlay?: ReactNode;
-  /** Hides the page from screen readers while an overlay covers it. */
-  hidden?: boolean;
   scrollProps?: ScrollViewProps;
   scrollRef?: Ref<ScrollViewInstance>;
 }
@@ -27,19 +23,12 @@ export function MenuScaffold({
   title,
   onBack,
   header,
-  overlay,
-  hidden = false,
   scrollProps,
   scrollRef,
 }: MenuScaffoldProps) {
   return (
     <Screen>
-      <View
-        accessibilityElementsHidden={hidden}
-        aria-hidden={hidden}
-        importantForAccessibility={hidden ? 'no-hide-descendants' : 'auto'}
-        style={styles.page}
-      >
+      <View style={styles.page}>
         <View style={styles.titlePlate}>
           <Text accessibilityRole="header" numberOfLines={2} style={styles.title}>
             {title}
@@ -66,7 +55,6 @@ export function MenuScaffold({
           </View>
         </View>
       </View>
-      {overlay}
     </Screen>
   );
 }
