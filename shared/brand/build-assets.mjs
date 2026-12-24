@@ -23,6 +23,8 @@ const crop = { left: 348, top: 524, width: 456, height: 534 };
 const header = { width: 1080, height: 244, transparent: true };
 // The home screen's logo: the name over a heavy "ONLINE".
 const stacked = { width: 532, height: 296, transparent: true };
+// The "A" over its small spade, printed in the corner of the scanned ace.
+const cornerIndex = { left: 214, top: 244, width: 96, height: 266 };
 // The framed ace alone, at twice the header's size and cut to its edge.
 const cardEdge = { left: 64, top: 16, width: 352, height: 456 };
 const outputs = [
@@ -32,6 +34,7 @@ const outputs = [
   { path: 'mei-tra-mobile/assets/images/meitra-adaptive-foreground.png', width: 1024, height: 1024, ink: 600, transparent: true },
   { path: 'mei-tra-mobile/assets/images/meitra-splash.png', width: 1024, height: 1024, ink: 800, transparent: true },
   { path: 'mei-tra-mobile/assets/images/meitra-card.png', width: cardEdge.width, height: cardEdge.height, transparent: true, asset: 'card' },
+  { path: 'mei-tra-mobile/assets/images/meitra-ace.png', width: cardEdge.width, height: cardEdge.height, transparent: true, asset: 'ace' },
   ...Object.keys(names).flatMap(locale => {
     const prefix = locale === 'ja' ? 'meitra-header' : `meitra-header-${locale}`;
     return [
@@ -103,11 +106,27 @@ if (process.argv.includes('--check')) {
     <rect x="20" y="8" width="80" height="106" rx="5" fill="none" stroke="#bb903d" stroke-width="2"/>
     <path fill="#bb903d" d="M26 22L30 15L34 22L30 29ZM86 100L90 93L94 100L90 107Z"/>
   </svg>`);
+  const plainFrame = Buffer.from(frame(2).toString().replace(/<path[^>]*>/, ''));
   const framed = async (scale) => {
     const spade = await sharp(master).resize({ width: 144 * scale, height: 168 * scale, fit: 'inside' }).png().toBuffer();
     return sharp(frame(scale)).composite([{ input: spade }]).png().toBuffer();
   };
   const framedCard = await framed(1);
+  // The same card with the ace's own index in two corners instead of the diamonds.
+  const indexedAce = async () => {
+    const mark = await sharp(source).extract(cornerIndex).greyscale().raw().toBuffer();
+    // The grey lettering beside the small spade is lighter than any of the ink.
+    const alpha = Buffer.from(mark.map((value) => Math.max(0, Math.min(255, (150 - value) * 2.4))));
+    const index = await sharp(await sharp({ create: { width: cornerIndex.width, height: cornerIndex.height, channels: 3, background: '#231f20' } })
+      .joinChannel(alpha, { raw: { width: cornerIndex.width, height: cornerIndex.height, channels: 1 } }).png().toBuffer())
+      .resize({ width: 46 }).png().toBuffer();
+    const spade = await sharp(master).resize({ width: 226 }).png().toBuffer();
+    return sharp(plainFrame).composite([
+      { input: spade },
+      { input: index, left: 90, top: 46 },
+      { input: await sharp(index).rotate(180).toBuffer(), left: 480 - 90 - 46, top: 488 - 46 - 127 },
+    ]).png().toBuffer();
+  };
   // 墨の濃淡をアルファ値として使い、配色だけをテーマごとに切り替える。
   const ink = async (mask, background) => {
     const { width, height } = await sharp(mask).metadata();
@@ -133,6 +152,7 @@ if (process.argv.includes('--check')) {
     return layer([{ input: await ink(edge, '#1c0c08') }, { input: text }]);
   };
   const assets = { master, card: await sharp(await framed(2)).extract(cardEdge).png().toBuffer() };
+  assets.ace = await sharp(await indexedAce()).extract(cardEdge).png().toBuffer();
   for (const [locale, name] of Object.entries(names)) {
     assets[`${locale}-dark`] = await wordmark(name, '#f7f1de', '#dfc58b');
     assets[`${locale}-stacked-dark`] = await stackedMark(name, '#f7f1de', '#dfc58b');

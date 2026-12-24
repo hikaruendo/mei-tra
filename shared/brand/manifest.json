@@ -1,13 +1,14 @@
 {
   "source": "d52470cba860bd6c0b56925fe320cb7d3dab93b3ee1efea3e2f80ead68fa3d75",
   "lettering": "180cd9c92182cc217adf0ae654d18479f59aa9d2962a1d46ae4a89e91c52e939",
-  "recipe": "32df13306607d3dd3ca36d605977ae224ed1e62c6b7cf6149fdee94ba9f2f085",
+  "recipe": "3b6d5d6b2095143138e522dbba63e2b5b058ed2d19135c3968ed66df1cca7c65",
   "outputs": {
     "shared/brand/meitra-spade.png": "ff0f223c01531e2aaa12a3e2d0e06933cc0d5bd78cc540746713347d57d73071",
     "mei-tra-mobile/assets/images/meitra-icon.png": "548fbbb224d9dcba971d9f410f1a2b2880f95dac4ef18097a8abdcc2eb88424c",
     "mei-tra-mobile/assets/images/meitra-adaptive-foreground.png": "4a0e346121f0bf4e934d0fd6a4c02bff736a9f4f76d06b75c600ec3a98db7311",
     "mei-tra-mobile/assets/images/meitra-splash.png": "b0246855697a96b67e64a6838c324900503b40cf6ea8ee7461746023f7ea280b",
     "mei-tra-mobile/assets/images/meitra-card.png": "5e506586c2b33eee843886e018da0cb6212ed714b9f4b9374f21214c76a9eb00",
+    "mei-tra-mobile/assets/images/meitra-ace.png": "59725aeb10613be83e419883658d64e0fdb81a129b81485075308e9efc7e7e1a",
     "mei-tra-mobile/assets/images/meitra-header-dark.png": "a0522ef80e6f500340a5c3825b2a42c8958f1895d51849d6c6b6893ab30f4925",
     "mei-tra-mobile/assets/images/meitra-header-stacked-dark.png": "58e6b76024119c500009294b60ad9a57f15ba0c67ca2ef8892f6ab4a8c982965",
     "mei-tra-frontend/public/brand/meitra-header-dark.png": "a0522ef80e6f500340a5c3825b2a42c8958f1895d51849d6c6b6893ab30f4925",
