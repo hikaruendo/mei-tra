@@ -24,7 +24,7 @@ import type { MobileAuthUser } from '@/types/auth';
 const CUSHION = require('../../assets/images/home-cushion.webp');
 const CUSHION_RATIO = 960 / 868;
 /** Everything on the home except the cushion and the notices, at the standard text size. */
-const REST_HEIGHT = 318;
+const REST_HEIGHT = 348;
 
 export default function HomeScreen() {
   return <MenuGate>{(user) => <Home user={user} />}</MenuGate>;
@@ -43,6 +43,8 @@ function Home({ user }: { user: MobileAuthUser }) {
   const room = (pageHeight || windowHeight - 180) - noticeHeight - REST_HEIGHT;
   const cushionWidth = Math.max(180, Math.min(320, room * CUSHION_RATIO));
   const [choosing, setChoosing] = useState(false);
+  // The home stays mounted under the room; an open choice would come back over it.
+  if (choosing && activeRoomId) setChoosing(false);
   const start = useCallback(() => setChoosing(true), []);
   const open = (href: '/rooms' | '/tutorial') => {
     setChoosing(false);
@@ -97,7 +99,7 @@ function Home({ user }: { user: MobileAuthUser }) {
         onClose={() => setChoosing(false)}
         onPlay={() => open('/rooms')}
         onTutorial={() => open('/tutorial')}
-        visible={choosing && !activeRoomId}
+        visible={choosing}
       />
       {!activeRoomId && (
         <SupportWidget launcherStyle={{ bottom: barHeight + 10 }} onOpenChange={setSupportOpen} />

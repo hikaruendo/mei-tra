@@ -73,7 +73,12 @@ it('closes the choice without leaving, and when a room comes back', async () => 
   expect(mockPush).not.toHaveBeenCalled();
   press({ testID: 'home-start' });
   Object.assign(mockGame, { currentRoom: { id: 'room-1' } });
-  await act(async () => (view as unknown as { update: (node: React.ReactNode) => void }).update(<HomeScreen />));
+  const refresh = () => act(async () => (view as unknown as { update: (node: React.ReactNode) => void }).update(<HomeScreen />));
+  await refresh();
+  expect(choiceVisible()).toBe(false);
+  // Leaving the room must not bring the choice back.
+  mockGame.currentRoom = null;
+  await refresh();
   expect(choiceVisible()).toBe(false);
 });
 
