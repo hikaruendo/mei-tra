@@ -288,7 +288,6 @@
   "rooms": {
     "loadingAccount": "Loading your account",
     "defaultRoomName": "{name}'s room",
-    "greeting": "Ready for a game, {name}?",
     "createRoom": "Create a room",
     "roomName": "Room name",
     "pointsToWin": "Points to win",
@@ -316,8 +315,7 @@
     "watch": "Watch",
     "noMatch": "No rooms match your search",
     "noneAvailable": "No rooms are available right now",
-    "invalidVictoryPoints": "Enter a whole number from 1 to 999 for victory points.",
-    "tutorialLink": "Start the tutorial"
+    "invalidVictoryPoints": "Enter a whole number from 1 to 999 for victory points."
   },
   "scoreboard": {
     "firstTo": "First to {points}",
@@ -850,8 +848,10 @@
     "dismiss": "Dismiss"
   },
   "menu": {
-    "start": "Start playing",
-    "startHint": "Opens room creation and the room list",
+    "start": "Start",
+    "startHint": "Choose a match or the tutorial",
+    "startChoice": "What would you like to start?",
+    "tutorial": "Tutorial",
     "play": "Play",
     "items": {
       "ranking": "Ranking",
@@ -871,6 +871,9 @@
     "rulePerRoom": "You can also choose settings such as the mode and points when you create a room.",
     "options": "Options",
     "showMore": "Show more",
-    "viewRecord": "Record"
+    "viewRecord": "Record",
+    "playDescription": "Create or join a room and play",
+    "tutorialDescription": "Learn the rules over one round",
+    "close": "Close"
   }
 }

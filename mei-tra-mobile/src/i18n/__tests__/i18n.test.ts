@@ -56,12 +56,12 @@ describe('t()', () => {
 
   it('interpolates the web-style {name} placeholder', () => {
     setLocale('ja');
-    expect(t('rooms.greeting', { name: 'ゲスト1' })).toBe(
-      'ゲスト1さん、対局を始めましょう',
+    expect(t('publicProfile.open', { name: 'ゲスト1' })).toBe(
+      'ゲスト1のプロフィールを見る',
     );
     setLocale('en');
-    expect(t('rooms.greeting', { name: 'Guest 1' })).toBe(
-      'Ready for a game, Guest 1?',
+    expect(t('publicProfile.open', { name: 'Guest 1' })).toBe(
+      "View Guest 1\u2019s profile",
     );
   });
 

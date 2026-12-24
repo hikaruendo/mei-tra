@@ -1,6 +1,6 @@
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
-import { StyleSheet } from 'react-native';
+import { Modal, StyleSheet } from 'react-native';
 
 import HomeScreen from '../home';
 import { t } from '@/i18n';
@@ -49,11 +49,32 @@ beforeEach(() => {
 });
 afterEach(async () => { await act(async () => view?.unmount()); });
 
-it('goes to the play screen from START', async () => {
+const choiceVisible = () => view.root.findAll((node) => node.type === Modal)[0].props.visible as unknown as boolean;
+
+it.each([
+  ['start-play', '/rooms'],
+  ['start-tutorial', '/tutorial'],
+])('offers a match and the tutorial after Start (%s)', async (testID, route) => {
   await render();
+  expect(choiceVisible()).toBe(false);
+  press({ testID: 'home-start' });
+  expect(choiceVisible()).toBe(true);
+  expect(mockPush).not.toHaveBeenCalled();
+  press({ testID });
+  expect(mockPush).toHaveBeenCalledWith(route);
+  expect(choiceVisible()).toBe(false);
+});
+
+it('closes the choice without leaving, and when a room comes back', async () => {
+  await render();
+  press({ testID: 'home-start' });
+  press({ testID: 'start-close' });
+  expect(choiceVisible()).toBe(false);
   expect(mockPush).not.toHaveBeenCalled();
   press({ testID: 'home-start' });
-  expect(mockPush).toHaveBeenCalledWith('/rooms');
+  Object.assign(mockGame, { currentRoom: { id: 'room-1' } });
+  await act(async () => (view as unknown as { update: (node: React.ReactNode) => void }).update(<HomeScreen />));
+  expect(choiceVisible()).toBe(false);
 });
 
 it('still starts from a screen reader after START was slid', async () => {
@@ -69,11 +90,11 @@ it('still starts from a screen reader after START was slid', async () => {
     act(() => { handlers.onResponderGrant(event); handlers.onResponderRelease(event); });
     // The click a browser sends right after the drag is not a press.
     press({ testID: 'home-start' });
-    expect(mockPush).not.toHaveBeenCalled();
+    expect(choiceVisible()).toBe(false);
     // A screen reader calls onPress alone, with no press-in before it.
     act(() => { jest.runOnlyPendingTimers(); });
     press({ testID: 'home-start' });
-    expect(mockPush).toHaveBeenCalledWith('/rooms');
+    expect(choiceVisible()).toBe(true);
   } finally {
     jest.useRealTimers();
   }

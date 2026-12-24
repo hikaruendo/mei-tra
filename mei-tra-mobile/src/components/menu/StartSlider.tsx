@@ -9,12 +9,12 @@ import { palette } from '@/theme/palette';
 const CARD = { width: 42, height: 56 };
 const INSET = 8;
 const BORDER = 1.5;
-const SPADE =
+export const SPADE =
   'M12 1 C15.5 6.5 22 10 22 15.5 C22 20 16.5 21 14 18 C14 21 15 22.5 16.5 24 L7.5 24 C9 22.5 10 21 10 18 C7.5 21 2 20 2 15.5 C2 10 8.5 6.5 12 1 Z';
 /** Share of the track the card has to travel to count as a slide. */
 const COMMIT_RATIO = 0.6;
 
-/** Play the card into the place on the right, or just tap, to go and play. */
+/** Play the card into the place on the right, or just tap, to start. */
 export function StartSlider({ onStart }: { onStart: () => void }) {
   const [trackWidth, setTrackWidth] = useState(0);
   const travel = Math.max(0, trackWidth - CARD.width - (INSET + BORDER) * 2);

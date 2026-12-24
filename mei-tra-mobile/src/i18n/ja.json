@@ -288,7 +288,6 @@
   "rooms": {
     "loadingAccount": "アカウント情報を読み込んでいます",
     "defaultRoomName": "{name}の部屋",
-    "greeting": "{name}さん、対局を始めましょう",
     "createRoom": "ルーム作成",
     "roomName": "部屋名",
     "pointsToWin": "勝利点数",
@@ -316,8 +315,7 @@
     "watch": "観戦",
     "noMatch": "条件に合う部屋はありません",
     "noneAvailable": "現在参加できる部屋はありません",
-    "invalidVictoryPoints": "勝利点数は1〜999の整数で入力してください。",
-    "tutorialLink": "チュートリアルを始める"
+    "invalidVictoryPoints": "勝利点数は1〜999の整数で入力してください。"
   },
   "scoreboard": {
     "firstTo": "{points}点先取",
@@ -551,7 +549,7 @@
     "defaultVictoryPointsHint": "新しく作る部屋の初期値です。1〜999点で設定できます。",
     "invalidVictoryPoints": "勝利点数は1〜999の整数で入力してください。",
     "tutorial": "チュートリアル",
-    "tutorialHint": "COMと1ラウンド遊びながらルールを覚えます"
+    "tutorialHint": "COMと1ラウンド遊びながら\nルールを覚えます"
   },
   "connection": {
     "connected": "サーバー接続済み",
@@ -850,8 +848,10 @@
     "dismiss": "閉じる"
   },
   "menu": {
-    "start": "対局を始める",
-    "startHint": "部屋の作成と一覧を開きます",
+    "start": "Start",
+    "startHint": "対局かチュートリアルを選びます",
+    "startChoice": "どちらを始めますか？",
+    "tutorial": "チュートリアル",
     "play": "対局",
     "items": {
       "ranking": "ランキング",
@@ -871,6 +871,9 @@
     "rulePerRoom": "モードや勝利点数などは、部屋を作るときにも選べます。",
     "options": "オプション",
     "showMore": "更に表示する",
-    "viewRecord": "戦績"
+    "viewRecord": "戦績",
+    "playDescription": "部屋を作るか参加して\n対戦します",
+    "tutorialDescription": "1ラウンド遊びながら\nルールを覚えます",
+    "close": "閉じる"
   }
 }

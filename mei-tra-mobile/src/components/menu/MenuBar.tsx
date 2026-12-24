@@ -37,11 +37,7 @@ const ITEMS: MenuItem[] = [
   },
 ];
 
-// Four cards held as a hand: each leans away from the middle and sits a little lower.
-const LEAN = [-7, -2.5, 2.5, 7];
-const DROP = [5, 0, 0, 5];
-
-/** Entrances to every screen outside a match, held along the bottom of the home. */
+/** Entrances to every screen outside a match, laid out as cards along the bottom of the home. */
 export function MenuBar({ onLayout }: Pick<ViewProps, 'onLayout'>) {
   const router = useRouter();
 
@@ -60,15 +56,7 @@ export function MenuBar({ onLayout }: Pick<ViewProps, 'onLayout'>) {
             {({ pressed }) => (
               <>
                 <View
-                  style={[
-                    styles.card,
-                    {
-                      transform: [
-                        { translateY: pressed ? DROP[index] - 6 : DROP[index] },
-                        { rotate: `${LEAN[index]}deg` },
-                      ],
-                    },
-                  ]}
+                  style={[styles.card, pressed && styles.lifted]}
                 >
                   <Svg height={28} viewBox="0 0 24 24" width={28}>
                     <Path
@@ -109,5 +97,6 @@ const styles = StyleSheet.create({
     backgroundColor: palette.card.face,
     boxShadow: '0 2px 5px rgba(0, 0, 0, 0.35)',
   },
+  lifted: { transform: [{ translateY: -6 }] },
   label: { color: palette.text.primary, fontSize: 12, fontWeight: '700', textAlign: 'center' },
 });

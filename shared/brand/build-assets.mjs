@@ -20,6 +20,8 @@ const lettering = hash(Buffer.concat([...Object.values(names), onlineInk]));
 const recipe = await readFile(fileURLToPath(import.meta.url));
 const crop = { left: 348, top: 524, width: 456, height: 534 };
 const header = { width: 1080, height: 244, transparent: true };
+// The home screen's logo: the card on the left, the name over "Online" on the right.
+const stacked = { width: 692, height: 244, transparent: true };
 const outputs = [
   { path: 'shared/brand/meitra-spade.png', width: crop.width, height: crop.height, transparent: true, asset: 'master' },
   { path: 'mei-tra-mobile/assets/images/meitra-icon.png', width: 1024, height: 1024, ink: 800, transparent: false },
@@ -30,6 +32,7 @@ const outputs = [
     const prefix = locale === 'ja' ? 'meitra-header' : `meitra-header-${locale}`;
     return [
       { path: `mei-tra-mobile/assets/images/${prefix}-dark.png`, ...header, asset: `${locale}-dark` },
+      { path: `mei-tra-mobile/assets/images/${prefix}-stacked-dark.png`, ...stacked, asset: `${locale}-stacked-dark` },
       { path: `mei-tra-frontend/public/brand/${prefix}-dark.png`, ...header, asset: `${locale}-dark` },
       { path: `mei-tra-frontend/public/brand/${prefix}-light.png`, ...header, asset: `${locale}-light` },
     ];
@@ -111,9 +114,17 @@ if (process.argv.includes('--check')) {
         { input: await ink(name, main), left: 248, top: 34 },
         { input: await ink(onlineInk, accent), left: 762, top: 70 },
       ]).png().toBuffer();
+  const stackedMark = async (name, main, accent) =>
+    sharp({ create: { width: stacked.width, height: stacked.height, channels: 4, background: 'transparent' } })
+      .composite([
+        { input: framedCard, left: 0, top: 0 },
+        { input: await sharp(await ink(name, main)).resize({ height: 152 }).toBuffer(), left: 236, top: 2 },
+        { input: await ink(onlineInk, accent), left: 306, top: 122 },
+      ]).png().toBuffer();
   const assets = { master };
   for (const [locale, name] of Object.entries(names)) {
     assets[`${locale}-dark`] = await wordmark(name, '#f7f1de', '#dfc58b');
+    assets[`${locale}-stacked-dark`] = await stackedMark(name, '#f7f1de', '#dfc58b');
     assets[`${locale}-light`] = await wordmark(name, '#172c21', '#73572f');
   }
   const manifest = { source: hash(source), lettering, recipe: hash(recipe), outputs: {} };

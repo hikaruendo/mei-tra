@@ -6,25 +6,25 @@ import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { MenuBar } from '@/components/menu/MenuBar';
 import { MenuGate } from '@/components/menu/MenuGate';
 import { PlayerPlate } from '@/components/menu/PlayerPlate';
+import { StartChoice } from '@/components/menu/StartChoice';
 import { StartSlider } from '@/components/menu/StartSlider';
 import { GameLogNotice } from '@/components/settings/GameLogNotice';
 import { SupportWidget } from '@/components/support/SupportWidget';
 import { BrandHeader } from '@/components/ui/BrandHeader';
-import { Button } from '@/components/ui/Button';
 import { ConnectionBanner } from '@/components/ui/ConnectionBanner';
 import { FeedbackBanner } from '@/components/ui/FeedbackBanner';
 import { Screen } from '@/components/ui/Screen';
 import { useGame } from '@/context/GameContext';
 import { useOpenActiveRoom } from '@/hooks/useOpenActiveRoom';
-import { t } from '@/i18n';
 import { displayNameOf } from '@/lib/display-name';
 import type { MobileAuthUser } from '@/types/auth';
 
-// The table's cushion with a whole shadow; the table art is cropped through its own.
+// The table's cushion without its middle button, which would touch the logo, and with
+// a whole shadow: the table art is cropped through its own.
 const CUSHION = require('../../assets/images/home-cushion.webp');
 const CUSHION_RATIO = 960 / 868;
 /** Everything on the home except the cushion and the notices, at the standard text size. */
-const REST_HEIGHT = 390;
+const REST_HEIGHT = 318;
 
 export default function HomeScreen() {
   return <MenuGate>{(user) => <Home user={user} />}</MenuGate>;
@@ -42,8 +42,12 @@ function Home({ user }: { user: MobileAuthUser }) {
   // The cushion gives way first, so the name plate clears the menu bar.
   const room = (pageHeight || windowHeight - 180) - noticeHeight - REST_HEIGHT;
   const cushionWidth = Math.max(180, Math.min(320, room * CUSHION_RATIO));
-  const start = useCallback(() => router.push('/rooms'), [router]);
-  const name = displayNameOf(user);
+  const [choosing, setChoosing] = useState(false);
+  const start = useCallback(() => setChoosing(true), []);
+  const open = (href: '/rooms' | '/tutorial') => {
+    setChoosing(false);
+    router.push(href);
+  };
 
   return (
     <Screen>
@@ -84,22 +88,17 @@ function Home({ user }: { user: MobileAuthUser }) {
               </View>
             </View>
             <StartSlider onStart={start} />
-            <Button
-              onPress={() => router.push('/tutorial')}
-              testID="rooms-tutorial-link"
-              variant="secondary"
-            >
-              {t('rooms.tutorialLink')}
-            </Button>
           </View>
-          <PlayerPlate
-            name={name}
-            note={t('rooms.greeting', { name })}
-            uri={user.profile?.avatarUrl}
-          />
+          <PlayerPlate name={displayNameOf(user)} uri={user.profile?.avatarUrl} />
         </ScrollView>
         <MenuBar onLayout={({ nativeEvent }) => setBarHeight(nativeEvent.layout.height)} />
       </View>
+      <StartChoice
+        onClose={() => setChoosing(false)}
+        onPlay={() => open('/rooms')}
+        onTutorial={() => open('/tutorial')}
+        visible={choosing && !activeRoomId}
+      />
       {!activeRoomId && (
         <SupportWidget launcherStyle={{ bottom: barHeight + 10 }} onOpenChange={setSupportOpen} />
       )}
@@ -124,9 +123,9 @@ const styles = StyleSheet.create({
   cushion: {
     alignSelf: 'center',
     alignItems: 'center',
+    justifyContent: 'center',
     maxWidth: '100%',
     aspectRatio: CUSHION_RATIO,
   },
-  // Below the gold button in the middle of the cushion.
-  wordmark: { position: 'absolute', top: '51%', width: '74%' },
+  wordmark: { width: '70%' },
 });
