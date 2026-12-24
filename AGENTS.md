@@ -20,6 +20,12 @@
 - DB・状態表現・Socket同期の変更では、実装時とレビュー時に[状態変更の検証手順](.agents/skills/review-meitra/references/state-change-validation.md)を適用し、参照先の判定・実DB復元後の操作・通知欠落から復帰した画面の同値性を確認する。
 - Treat stale or duplicated docs as technical debt. Update or delete them when code changes, and avoid adding broad docs that future agents must read by default.
 
+## Product, Design, and Safety Principles
+Read only the one the task needs:
+- `docs/PRODUCT.md` when deciding what a feature does or how to word it.
+- `docs/DESIGN.md` when adding or changing a screen on Web or mobile.
+- `docs/THREAT_MODEL.md` when touching auth, seats, hands, personal data, or logs.
+
 ## Agent-Friendly Architecture Contract
 These assumptions are model-agnostic: coding agents, including GPT- and Grok-based agents, tend to reuse the nearest working pattern, edit already-visible files, choose the shortest locally valid path, and preserve code whose callers are unclear. Do not rely on an agent remembering to be careful; make the correct path the easiest path.
 
