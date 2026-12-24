@@ -1,8 +1,8 @@
+import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { FieldMat } from '@/components/game/FieldMat';
 import { MenuBar } from '@/components/menu/MenuBar';
 import { MenuGate } from '@/components/menu/MenuGate';
 import { PlayerPlate } from '@/components/menu/PlayerPlate';
@@ -20,6 +20,12 @@ import { t } from '@/i18n';
 import { displayNameOf } from '@/lib/display-name';
 import type { MobileAuthUser } from '@/types/auth';
 
+// The table's cushion with a whole shadow; the table art is cropped through its own.
+const CUSHION = require('../../assets/images/home-cushion.webp');
+const CUSHION_RATIO = 960 / 868;
+/** Everything on the home except the cushion and the notices, at the standard text size. */
+const REST_HEIGHT = 390;
+
 export default function HomeScreen() {
   return <MenuGate>{(user) => <Home user={user} />}</MenuGate>;
 }
@@ -30,8 +36,12 @@ function Home({ user }: { user: MobileAuthUser }) {
   const activeRoomId = useOpenActiveRoom();
   const [supportOpen, setSupportOpen] = useState(false);
   const [barHeight, setBarHeight] = useState(0);
-  // Keep the start control in view on a short screen.
-  const cushionWidth = Math.min(300, useWindowDimensions().height * 0.34);
+  const { height: windowHeight } = useWindowDimensions();
+  const [pageHeight, setPageHeight] = useState(0);
+  const [noticeHeight, setNoticeHeight] = useState(0);
+  // The cushion gives way first, so the name plate clears the menu bar.
+  const room = (pageHeight || windowHeight - 180) - noticeHeight - REST_HEIGHT;
+  const cushionWidth = Math.max(180, Math.min(320, room * CUSHION_RATIO));
   const start = useCallback(() => router.push('/rooms'), [router]);
   const name = displayNameOf(user);
 
@@ -48,14 +58,27 @@ function Home({ user }: { user: MobileAuthUser }) {
           notice={recoveryNotice ?? notice}
           onDismiss={clearFeedback}
         />
-        <ScrollView contentContainerStyle={styles.content}>
-          {!activeRoomId && <GameLogNotice />}
-          {connectionStatus !== 'connected' ? (
-            <ConnectionBanner onRetry={refreshRooms} status={connectionStatus} />
-          ) : null}
+        <ScrollView
+          contentContainerStyle={styles.content}
+          onLayout={({ nativeEvent }) => setPageHeight(nativeEvent.layout.height)}
+        >
+          <View
+            onLayout={({ nativeEvent }) => setNoticeHeight(nativeEvent.layout.height)}
+            style={styles.notices}
+          >
+            {!activeRoomId && <GameLogNotice />}
+            {connectionStatus !== 'connected' ? (
+              <ConnectionBanner onRetry={refreshRooms} status={connectionStatus} />
+            ) : null}
+          </View>
           <View style={styles.hero}>
-            <View style={[styles.cushion, { maxWidth: cushionWidth }]}>
-              <FieldMat />
+            <View style={[styles.cushion, { width: cushionWidth }]}>
+              <Image
+                accessible={false}
+                contentFit="contain"
+                source={CUSHION}
+                style={StyleSheet.absoluteFill}
+              />
               <View style={styles.wordmark}>
                 <BrandHeader size="hero" />
               </View>
@@ -96,13 +119,14 @@ const styles = StyleSheet.create({
     // The support button floats here.
     paddingBottom: 76,
   },
+  notices: { gap: 18 },
   hero: { flexGrow: 1, justifyContent: 'center', gap: 24, paddingVertical: 12 },
   cushion: {
     alignSelf: 'center',
     alignItems: 'center',
-    justifyContent: 'center',
-    width: '100%',
-    aspectRatio: 1,
+    maxWidth: '100%',
+    aspectRatio: CUSHION_RATIO,
   },
-  wordmark: { width: '80%' },
+  // Below the gold button in the middle of the cushion.
+  wordmark: { position: 'absolute', top: '51%', width: '74%' },
 });
