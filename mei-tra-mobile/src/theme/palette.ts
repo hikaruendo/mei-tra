@@ -34,12 +34,14 @@ export const palette = {
   },
 
   /**
-   * The Nishijin cloth of the cushion the cards are played on. Only a woven
-   * decoration on the screens outside the table: never a button or a warning.
+   * The Nishijin cloth of the cushion the cards are played on. A woven
+   * decoration on the screens outside the table, and the ground of the plate
+   * that starts a match: never an ordinary button or a warning.
    * Mobile only; the web has the cloth as artwork alone.
    */
   cloth: {
     base: raw.cloth700,
+    lit: raw.cloth500,
     weave: raw.brass500,
   },
 

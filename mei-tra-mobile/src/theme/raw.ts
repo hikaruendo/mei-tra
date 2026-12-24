@@ -39,4 +39,5 @@ export const raw = {
 
   // Ground colour of assets/table/zabuton-nishijin.webp.
   cloth700: '#6b231c',
+  cloth500: '#9c332a',
 } as const;

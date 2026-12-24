@@ -1,6 +1,6 @@
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { ChoiceArt } from './ChoiceArt';
+import { ChoiceArt, ChoiceField } from './ChoiceArt';
 import { CardBackFrame, ClothBand } from './Motifs';
 import { Button } from '@/components/ui/Button';
 import { Text } from '@/components/ui/Text';
@@ -47,6 +47,7 @@ export function StartChoice({ visible, onPlay, onTutorial, onClose }: StartChoic
                   {({ pressed }) => (
                     <>
                       <View style={[styles.card, pressed && styles.lifted]}>
+                        <ChoiceField kind={key} />
                         <ChoiceArt kind={key} />
                         <CardBackFrame />
                         <Text style={styles.label}>{t(`menu.${key}`)}</Text>
@@ -93,6 +94,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: palette.accent.base,
     borderRadius: 14,
+    overflow: 'hidden',
     backgroundColor: palette.surface.raised2,
     boxShadow: '0 2px 5px rgba(0, 0, 0, 0.35)',
   },

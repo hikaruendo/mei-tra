@@ -1,132 +1,113 @@
-import { Image, StyleSheet, View, type ImageSourcePropType } from 'react-native';
-import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+import { StyleSheet } from 'react-native';
+import Svg, { Defs, Ellipse, G, Image, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { palette } from '@/theme/palette';
+import { raw } from '@/theme/raw';
 
-const CARD = { width: 88, height: 132 };
-const ACE = require('../../../assets/images/meitra-ace.png');
-const ACE_OF_HEARTS = require('@meitra/game-client/assets/densho/styled/medium/A_H.webp');
-const ACE_OF_CLUBS = require('@meitra/game-client/assets/densho/styled/medium/A_C.webp');
+const MARK = require('../../../assets/images/meitra-mark.png');
 
-/**
- * For a match, the ace turned up between two face-down cards; for the tutorial,
- * a scholar's cap laid over two cards.
- */
-export function ChoiceArt({ kind }: { kind: 'play' | 'tutorial' }) {
+type Kind = 'play' | 'tutorial';
+
+/** Everything drawn on a plate is brass, lit from the left, with cut-out marks. */
+type Brass = { lit: string; shade: string; edge: string };
+const FRONT: Brass = { lit: raw.brass300, shade: raw.brass500, edge: '#6d5524' };
+const BEHIND: Brass = { lit: raw.brass600, shade: raw.brass700, edge: '#4a3a18' };
+
+const FIELD = {
+  play: { centre: palette.cloth.lit, rim: palette.cloth.base, ink: '#2c0d0a' },
+  tutorial: { centre: '#2c7a57', rim: palette.surface.raised2, ink: '#0b2219' },
+} as const;
+
+const SPADE = 'M0-16C5-8 15-3 15 6C15 13 7 15 2.5 10C3 14 4.5 16 7 18H-7C-4.5 16-3 14-2.5 10C-7 15-15 13-15 6C-15-3-5-8 0-16Z';
+const HEART = 'M0 16C-4 9-15 3-15-6C-15-15-4-16 0-8C4-16 15-15 15-6C15 3 4 9 0 16Z';
+const CLUB = 'M0-17A8 8 0 0 1 7-5A8 8 0 1 1 2.5 8C3 13 5 15 7 17H-7C-5 15-3 13-2.5 8A8 8 0 1 1-7-5A8 8 0 0 1 0-17Z';
+const DIAMOND = 'M0-17L12 0L0 17L-12 0Z';
+
+/** The plate's own colour: the cushion's red for a match, the felt's green for the tutorial. */
+export function ChoiceField({ kind }: { kind: Kind }) {
+  const { centre, rim } = FIELD[kind];
   return (
-    <View style={styles.art}>
+    <Svg height="100%" style={StyleSheet.absoluteFill} width="100%">
+      <Defs>
+        <RadialGradient cx="50%" cy="38%" id={`field-${kind}`} rx="85%" ry="70%">
+          <Stop offset="0" stopColor={centre} />
+          <Stop offset="1" stopColor={rim} />
+        </RadialGradient>
+      </Defs>
+      <Rect fill={`url(#field-${kind})`} height="100%" width="100%" />
+    </Svg>
+  );
+}
+
+/** For a match, a hand led by Meitra's ace; for the tutorial, a scholar's cap over two cards. */
+export function ChoiceArt({ kind }: { kind: Kind }) {
+  const { ink } = FIELD[kind];
+  return (
+    <Svg height={128} style={styles.art} viewBox="0 0 172 128" width="100%">
       {kind === 'play' ? (
         <>
-          <FaceDown x={-46} turn="-16deg" />
-          <FaceDown x={46} turn="16deg" />
-          <Fade />
-          <View style={[styles.card, styles.lit]}>
-            <Image accessible={false} source={ACE} style={styles.ace} />
-          </View>
+          <Card at="translate(46 76) rotate(-28)" ink={ink} suit={HEART} />
+          <Card at="translate(126 76) rotate(28)" ink={ink} suit={DIAMOND} />
+          <Card at="translate(64 67) rotate(-14)" ink={ink} suit={CLUB} />
+          <Card at="translate(108 67) rotate(14)" ink={ink} suit={CLUB} />
+          <Card at="translate(86 64) scale(1.2)" brass={FRONT} ink={ink} />
         </>
       ) : (
         <>
-          <FaceUp source={ACE_OF_CLUBS} x={18} turn="13deg" />
-          <FaceUp source={ACE_OF_HEARTS} x={-18} turn="-9deg" />
-          <Fade />
-          <ScholarsCap />
+          <Card at="translate(56 50) rotate(-15)" ink={ink} suit={HEART} />
+          <Card at="translate(116 50) rotate(15)" ink={ink} suit={SPADE} />
+          <ScholarsCap ink={ink} />
         </>
       )}
-    </View>
-  );
-}
-
-/** The cards behind sink into the plate. */
-function Fade() {
-  return (
-    <Svg height={FADE} style={styles.fade} width="100%">
-      <Defs>
-        <LinearGradient id="card-fade" x1="0" x2="0" y1="0" y2="1">
-          <Stop offset="0" stopColor={palette.surface.raised2} stopOpacity={0} />
-          <Stop offset="1" stopColor={palette.surface.raised2} />
-        </LinearGradient>
-      </Defs>
-      <Rect fill="url(#card-fade)" height="100%" width="100%" />
     </Svg>
   );
 }
 
-function FaceDown({ x, turn }: { x: number; turn: string }) {
+/** Without a suit it is the ace, with Meitra's mask on the spade. */
+function Card({ at, brass = BEHIND, ink, suit }: { at: string; brass?: Brass; ink: string; suit?: string }) {
   return (
-    <View style={[styles.card, styles.back, { transform: [{ translateX: x }, { translateY: 18 }, { rotate: turn }] }]}>
-      <View style={styles.backLine} />
-    </View>
+    <G transform={at}>
+      <Rect fill={brass.edge} height={84} rx={6} width={60} x={-28} y={-40} />
+      <Rect fill={brass.lit} height={84} rx={6} width={60} x={-30} y={-42} />
+      <Path d="M28.2-40.2Q30-38.6 30-36V36Q30 42 24 42H-20Z" fill={brass.shade} />
+      {suit ? (
+        <Path d={suit} fill={ink} transform="translate(-17 -28) scale(0.5)" />
+      ) : (
+        <>
+          <Image height={56} href={MARK} width={56} x={-28} y={-28} />
+          <Corner ink={ink} />
+          <G transform="rotate(180)"><Corner ink={ink} /></G>
+        </>
+      )}
+    </G>
   );
 }
 
-function FaceUp({ source, x, turn }: { source: ImageSourcePropType; x: number; turn: string }) {
+function Corner({ ink }: { ink: string }) {
   return (
-    <View style={[styles.card, { transform: [{ translateX: x }, { rotate: turn }] }]}>
-      <Image accessible={false} source={source} style={styles.face} />
-    </View>
+    <G transform="translate(-22 -32)">
+      <Path d="M-4.5 5.5L0-6L4.5 5.5M-2.7 1.8H2.7" fill="none" stroke={ink} strokeLinejoin="round" strokeWidth={1.8} />
+      <Path d={SPADE} fill={ink} transform="translate(0 12) scale(0.26)" />
+    </G>
   );
 }
 
-/** Black cloth edged in brass, with a brass tassel. */
-function ScholarsCap() {
+function ScholarsCap({ ink }: { ink: string }) {
   return (
-    <Svg height={72} style={styles.cap} viewBox="0 0 148 90" width={118}>
-      <Defs>
-        <LinearGradient id="cap-board" x1="0" x2="1" y1="0" y2="1">
-          <Stop offset="0" stopColor="#3a3d3a" />
-          <Stop offset="1" stopColor="#0e100f" />
-        </LinearGradient>
-        <LinearGradient id="cap-band" x1="0" x2="1" y1="0" y2="0">
-          <Stop offset="0" stopColor="#0b0d0c" />
-          <Stop offset="0.45" stopColor="#2c2f2c" />
-          <Stop offset="1" stopColor="#0b0d0c" />
-        </LinearGradient>
-      </Defs>
-      <Path
-        d="M38 40V70C46 80 102 80 110 70V40Z"
-        fill="url(#cap-band)"
-        stroke={palette.accent.base}
-        strokeLinejoin="round"
-        strokeWidth={1.5}
-      />
-      <Path d="M4 31L74 58L144 31V36L74 63L4 36Z" fill={palette.accent.base} />
-      <Path
-        d="M74 4L144 31L74 58L4 31Z"
-        fill="url(#cap-board)"
-        stroke={palette.accent.strong}
-        strokeLinejoin="round"
-        strokeWidth={1.5}
-      />
-      <Path d="M74 31L22 42V64" fill="none" stroke={palette.accent.strong} strokeLinejoin="round" strokeWidth={2.5} />
-      <Path d="M74 28A6 3 0 1 1 73.9 28Z" fill={palette.accent.strong} />
-      <Path d="M19 62H25L28 84H16Z" fill={palette.accent.strong} />
-      <Path d="M18 67H26" stroke={palette.accent.pressed} strokeWidth={2} />
-    </Svg>
+    <G transform="translate(86 80)">
+      <Path d="M-34 6V30C-26 42 26 42 34 30V6Z" fill={FRONT.shade} />
+      <Path d="M-34 6V30C-28 38-10 40 0 39V6Z" fill={FRONT.lit} />
+      <Path d="M-66-6L0 21L66-6V1L0 28L-66 1Z" fill={FRONT.edge} />
+      <Path d="M0-33L66-6L0 21L-66-6Z" fill={FRONT.lit} />
+      <Path d="M0-33L66-6L0 21Z" fill={FRONT.shade} />
+      <Path d="M0-6L-48 5V28" fill="none" stroke={ink} strokeLinejoin="round" strokeWidth={3} />
+      <Ellipse cx={0} cy={-7} fill={ink} rx={6} ry={3} />
+      <Path d="M-51 26H-45L-41 46H-55Z" fill={ink} />
+    </G>
   );
 }
-
-const FADE = 28;
 
 const styles = StyleSheet.create({
-  art: { alignSelf: 'stretch', height: 128, alignItems: 'center', overflow: 'hidden' },
-  card: {
-    position: 'absolute',
-    top: 12,
-    borderRadius: 7,
-    boxShadow: '0 3px 8px rgba(0, 0, 0, 0.5)',
-  },
-  lit: { top: 6, boxShadow: `0 -3px 14px ${palette.accent.base}` },
-  face: { width: 74, height: 111, borderRadius: 7 },
-  // The framed ace is a little wider than the deck's cards.
-  ace: { width: CARD.width, height: CARD.width * (228 / 176) },
-  back: {
-    ...CARD,
-    padding: 5,
-    borderWidth: 1.5,
-    borderColor: palette.accent.base,
-    backgroundColor: palette.surface.felt,
-  },
-  backLine: { flex: 1, borderWidth: 1, borderColor: palette.accent.pressed, borderRadius: 3 },
-  cap: { position: 'absolute', top: 48 },
-  fade: { position: 'absolute', bottom: 0 },
+  // On the web an SVG without a position is painted under the field.
+  art: { position: 'relative' },
 });
