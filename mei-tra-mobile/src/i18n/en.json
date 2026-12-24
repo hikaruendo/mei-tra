@@ -880,7 +880,7 @@
     "ruleCom": "Computer strength",
     "rulePoints": "Points to win",
     "rulePointsValue": "First to {points}",
-    "rulePerRoom": "You can also choose the mode, computer strength, and points when you create a room.",
+    "rulePerRoom": "You can also choose settings such as the mode and points when you create a room.",
     "ruleSets": "Save rule sets",
     "ruleShare": "Share by rule ID",
     "options": "Options",

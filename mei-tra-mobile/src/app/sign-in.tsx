@@ -45,7 +45,7 @@ export default function SignInScreen() {
   const [error, setError] = useState<string | null>(null);
 
   if (!loading && user) {
-    return <Redirect href="/rooms" />;
+    return <Redirect href="/home" />;
   }
 
   if (loading) {

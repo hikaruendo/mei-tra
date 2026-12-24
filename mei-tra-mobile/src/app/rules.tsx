@@ -12,11 +12,13 @@ import {
   SettingsScaffold,
 } from '@/components/settings/SettingsScaffold';
 import { Text } from '@/components/ui/Text';
+import { useGame } from '@/context/GameContext';
 import { t } from '@/i18n';
 import { palette } from '@/theme/palette';
 
 export default function RuleSettingsScreen() {
   const router = useRouter();
+  const { comStrengths } = useGame();
   return (
     <MenuGate>
       {(user, goHome) => (
@@ -27,10 +29,13 @@ export default function RuleSettingsScreen() {
               label={t('menu.ruleMode')}
               value={`${t('rooms.createNormal')} / ${t('rooms.createPro')}`}
             />
-            <ValueRow
-              label={t('menu.ruleCom')}
-              value={`${t('rooms.comStrengthNormal')} / ${t('rooms.comStrengthStrong')}`}
-            />
+            {/* The room form offers the choice under the same condition. */}
+            {comStrengths.includes('strong') ? (
+              <ValueRow
+                label={t('menu.ruleCom')}
+                value={`${t('rooms.comStrengthNormal')} / ${t('rooms.comStrengthStrong')}`}
+              />
+            ) : null}
             <ValueRow
               label={t('menu.rulePoints')}
               value={t('menu.rulePointsValue', {

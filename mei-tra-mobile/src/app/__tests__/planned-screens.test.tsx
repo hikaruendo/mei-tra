@@ -14,6 +14,8 @@ jest.mock('@/lib/profile-api', () => ({ updateProfile: jest.fn() }));
 jest.mock('@/context/AuthContext', () => ({
   useAuth: () => ({ user: { id: 'viewer', isAnonymous: true, email: null, profile: null }, loading: false }),
 }));
+let mockStrengths = ['normal'];
+jest.mock('@/context/GameContext', () => ({ useGame: () => ({ comStrengths: mockStrengths }) }));
 jest.mock('@/context/LocaleContext', () => ({ useLocale: jest.fn() }));
 
 type Node = { children: (Node | string)[]; props: { onPress?: () => void } };
@@ -54,3 +56,12 @@ it('says where blocked players can be managed until the list is here', async () 
   expect(text()).toContain(t('menu.blockedPlanned'));
   expect(text()).not.toContain(t('menu.friendsPlanned'));
 });
+
+it.each([[['normal'], false], [['normal', 'strong'], true]])(
+  'shows the computer strengths on the rules screen only when the server offers them (%j)',
+  async (strengths, shown) => {
+    mockStrengths = strengths;
+    await render(<RuleSettingsScreen />);
+    expect(text().includes(t('menu.ruleCom'))).toBe(shown);
+  },
+);

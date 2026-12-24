@@ -880,7 +880,7 @@
     "ruleCom": "COMの強さ",
     "rulePoints": "勝利点数",
     "rulePointsValue": "{points}点先取",
-    "rulePerRoom": "モード、COMの強さ、勝利点数は、部屋を作るときにも選べます。",
+    "rulePerRoom": "モードや勝利点数などは、部屋を作るときにも選べます。",
     "ruleSets": "ルールセットの保存",
     "ruleShare": "ルールIDで共有",
     "options": "オプション",
