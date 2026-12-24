@@ -19,13 +19,18 @@ export function StartSlider({ onStart }: { onStart: () => void }) {
   const travel = Math.max(0, trackWidth - CHIP - INSET * 2);
   const offset = useRef(new Animated.Value(0)).current;
 
-  // On the web the browser still sends a click after a drag.
+  // On the web the browser still sends a click right after a drag. The flag has
+  // to clear itself: a screen reader's press arrives without a press-in.
   const dragged = useRef(false);
 
   // The handlers sit on a parent of the Pressable: a drag takes the gesture
   // over from it, and a touch that never moves stays an ordinary press.
   const pan = useMemo(() => {
     const clamp = (dx: number) => Math.min(travel, Math.max(0, dx));
+    const settle = () => {
+      offset.setValue(0);
+      setTimeout(() => { dragged.current = false; }, 0);
+    };
     return PanResponder.create({
       onMoveShouldSetPanResponder: (_, { dx, dy }) =>
         Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy),
@@ -33,10 +38,10 @@ export function StartSlider({ onStart }: { onStart: () => void }) {
       onPanResponderTerminationRequest: () => false,
       onPanResponderMove: (_, { dx }) => offset.setValue(clamp(dx)),
       onPanResponderRelease: (_, { dx }) => {
-        offset.setValue(0);
+        settle();
         if (travel > 0 && clamp(dx) >= travel * COMMIT_RATIO) onStart();
       },
-      onPanResponderTerminate: () => offset.setValue(0),
+      onPanResponderTerminate: settle,
     });
   }, [offset, onStart, travel]);
 
@@ -48,7 +53,6 @@ export function StartSlider({ onStart }: { onStart: () => void }) {
         accessibilityRole="button"
         onLayout={({ nativeEvent }) => setTrackWidth(nativeEvent.layout.width)}
         onPress={() => { if (!dragged.current) onStart(); }}
-        onPressIn={() => { dragged.current = false; }}
         style={({ pressed }) => [styles.track, pressed && styles.pressed]}
         testID="home-start"
       >

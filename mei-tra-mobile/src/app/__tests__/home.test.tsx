@@ -56,6 +56,29 @@ it('goes to the play screen from START', async () => {
   expect(mockPush).toHaveBeenCalledWith('/rooms');
 });
 
+it('still starts from a screen reader after START was slid', async () => {
+  jest.useFakeTimers();
+  try {
+    await render();
+    const slider = view.root.findAll((node) => 'onResponderGrant' in node.props && 'onMoveShouldSetResponder' in node.props)[0];
+    const handlers = slider.props as unknown as Record<string, (event: unknown) => void>;
+    const event = {
+      nativeEvent: { touches: [] },
+      touchHistory: { touchBank: [], numberActiveTouches: 0, indexOfSingleActiveTouch: -1, mostRecentTimeStamp: 0 },
+    };
+    act(() => { handlers.onResponderGrant(event); handlers.onResponderRelease(event); });
+    // The click a browser sends right after the drag is not a press.
+    press({ testID: 'home-start' });
+    expect(mockPush).not.toHaveBeenCalled();
+    // A screen reader calls onPress alone, with no press-in before it.
+    act(() => { jest.runOnlyPendingTimers(); });
+    press({ testID: 'home-start' });
+    expect(mockPush).toHaveBeenCalledWith('/rooms');
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
 it('opens every menu screen and says which ones are not built yet', async () => {
   await render();
   const planned = (key: string) => t('menu.plannedItem', { name: t(`menu.items.${key}`) });
