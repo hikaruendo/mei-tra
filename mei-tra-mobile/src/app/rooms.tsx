@@ -517,7 +517,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1,
     borderColor: palette.border.hairline,
-    backgroundColor: palette.surface.raised2,
+    backgroundColor: palette.surface.felt,
   },
   roomHeading: {
     flexDirection: 'row',

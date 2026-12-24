@@ -89,7 +89,12 @@ export function SettingsLinkRow({
           <Text style={styles.linkDescription}>{description}</Text>
         ) : null}
       </View>
-      <Text accessibilityElementsHidden style={styles.chevron}>
+      <Text
+        accessibilityElementsHidden
+        aria-hidden
+        importantForAccessibility="no"
+        style={styles.chevron}
+      >
         ›
       </Text>
     </Pressable>
