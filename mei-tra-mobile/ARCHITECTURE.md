@@ -54,18 +54,22 @@ SafeAreaProvider
 src/
 ├── app/                          ← Expo Router ページ
 │   ├── _layout.tsx               ← Provider tree + Stack navigation
-│   ├── index.tsx                 ← エントリ: /rooms or /sign-in にリダイレクト
+│   ├── index.tsx                 ← エントリ: /home or /sign-in にリダイレクト
 │   ├── sign-in.tsx               ← サインイン / サインアップ
-│   ├── rooms.tsx                 ← ルーム一覧・作成・参加・観戦
-│   ├── settings/                 ← プロフィールハブと各設定画面
-│   │   ├── index.tsx             ← プロフィール概要・戦績・3項目の設定導線
+│   ├── home.tsx                  ← ホーム: START・プレイヤー情報・下部メニュー
+│   ├── collection.tsx, shop.tsx, friends.tsx ← 今後実装予定の案内
+│   ├── rules.tsx                 ← ルール設定: 基本ルールと部屋作成時の勝利点数
+│   ├── records.tsx               ← 戦績: 累計・モード別・対局履歴への導線
+│   ├── rooms.tsx                 ← 対局: ルーム一覧・作成・参加・観戦
+│   ├── settings/                 ← オプションと各設定画面
+│   │   ├── index.tsx             ← プロフィール概要・演出と効果音・設定導線
 │   │   ├── profile.tsx           ← 表示名・アバター編集
-│   │   ├── preferences.tsx       ← 言語・文字サイズ・カード・手札順・演出・効果音
+│   │   ├── preferences.tsx       ← 言語・文字サイズ・カード・手札順
 │   │   ├── language.tsx          ← ゲーム設定への転送
 │   │   ├── help.tsx              ← 規約・プライバシー・問い合わせ
 │   │   └── account.tsx           ← 学習用データ提供・ログアウト・アカウント削除
 │   ├── game-history/             ← 対局履歴一覧・詳細
-│   ├── leaderboard.tsx           ← 対人戦の勝率ランキング (プロフィールの戦績から開く)
+│   ├── leaderboard.tsx           ← 対人戦の勝率ランキング (ホームの下部メニューから開く)
 │   ├── auth/callback.tsx         ← OAuth コールバック (deep link)
 │   └── room/[roomId].tsx         ← WaitingRoom or GameBoard (動的ルート)
 │
@@ -79,6 +83,7 @@ src/
 │   ├── app/                      ← アプリ全体の枠
 │   │   ├── LaunchGate.tsx         ← 起動時アップデート画面 (確認中 / ダウンロード / ストア誘導)
 │   │   └── AppProviders.tsx       ← Auth / Game / Social / Notification provider
+│   ├── menu/                     ← 対局の外の画面の見た目 (背景・額縁・下部メニュー・START)
 │   ├── game/                     ← ゲーム UI コンポーネント
 │   │   ├── GameBoard.tsx          ← メインゲーム画面
 │   │   ├── WaitingRoom.tsx        ← 待機画面
@@ -314,7 +319,7 @@ App foreground / Socket reconnect / resumeRoom()
                    │               │
                    ▼               ▼
             ┌────────────┐  ┌────────────┐
-            │ /rooms へ   │  │ /sign-in へ │
+            │ /home へ    │  │ /sign-in へ │
             └────────────┘  └──────┬─────┘
                                    │
                         ┌──────────┴──────────┐
@@ -498,8 +503,9 @@ Supabase セッションは SecureStore の 2KB 制限を超えるため、独�
 | `app/_layout.tsx` | `app/layout.tsx` | |
 | `app/room/[roomId].tsx` | `app/[locale]/page.tsx` | Web はルーム別ページなし |
 | `app/rooms.tsx` | `app/[locale]/rooms/page.tsx` | どちらも、入っている部屋（作成・参加・観戦した部屋、サーバーが戻した席）があれば自動でその部屋を開き、その部屋のカードには参加・観戦を出さない |
+| `app/home.tsx` | — | Mobile だけ。部屋に入っていれば、その部屋を開く |
 | `app/settings/*` | `app/[locale]/profile/page.tsx` | Mobile は設定とアカウント管理を分割 |
-| `app/leaderboard.tsx` | `app/[locale]/leaderboard/page.tsx` | Mobile はプロフィールの戦績から、Web は上部ナビから開く |
+| `app/leaderboard.tsx` | `app/[locale]/leaderboard/page.tsx` | Mobile はホームの下部メニューから、Web は上部ナビから開く |
 | `app/sign-in.tsx` | `components/auth/AuthModal.tsx` | Web はモーダル |
 
 ### Game Components

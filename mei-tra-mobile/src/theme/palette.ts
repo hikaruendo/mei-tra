@@ -40,6 +40,32 @@ export const palette = {
     proBorder: raw.ink700,
   },
 
+  /**
+   * Menu screens outside the game table (home, ranking, records, options...).
+   * Mobile only: the web keeps the felt surfaces everywhere. The game table
+   * itself must not use these — see docs/DESIGN.md.
+   *
+   * Text goes on `inset`, `plate`, `tile`, or `cta`, never straight on
+   * `backdrop`: its middle stop is too bright for 4.5:1.
+   */
+  menu: {
+    backdrop: [raw.hall900, raw.hall500, raw.hall700] as const,
+    emberBackdrop: [raw.ember700, raw.ember500, raw.ember700] as const,
+    plate: [raw.hall950, raw.hall900] as const,
+    inset: [raw.baize600, raw.baize700] as const,
+    tile: [raw.jade600, raw.jade700] as const,
+    cta: [raw.ember500, raw.ember700] as const,
+    ctaEdge: raw.ember300,
+    frame: raw.gilt500,
+    frameDim: raw.gilt700,
+    ornament: raw.gilt300,
+    title: raw.gilt300,
+    onTile: raw.cream,
+    onCta: raw.cream,
+    /** A feature that is announced but not built yet. */
+    planned: raw.sage,
+  },
+
   border: {
     hairline: 'rgba(236, 230, 214, 0.12)',
     focus: raw.brass500,

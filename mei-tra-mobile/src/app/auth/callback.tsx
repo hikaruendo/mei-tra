@@ -66,7 +66,7 @@ export default function AuthCallbackScreen() {
           return;
         }
 
-        router.replace('/rooms');
+        router.replace('/home');
       } catch (callbackError) {
         if (!active) return;
 

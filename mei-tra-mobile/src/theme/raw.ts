@@ -36,4 +36,22 @@ export const raw = {
   // Brighter and more saturated than the card reds above. Those are ink for an
   // ivory card face; this is a solid disc that has to catch the eye on felt.
   alert500: '#d93a2b',
+
+  // Menu screens outside the game table (mobile only): a brighter hall green,
+  // gilt frames, and an ember button.
+  hall950: '#03240f',
+  hall900: '#063a16',
+  hall700: '#14600f',
+  hall500: '#3f9410',
+  baize700: '#0b4130',
+  baize600: '#115240',
+  jade700: '#0d5c28',
+  jade600: '#1a7534',
+  gilt300: '#ffe58a',
+  gilt500: '#e2b631',
+  gilt700: '#8f6d12',
+  ember300: '#ffa04d',
+  ember500: '#c9450a',
+  ember700: '#962a03',
+  cream: '#fff6dc',
 } as const;

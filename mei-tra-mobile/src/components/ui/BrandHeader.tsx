@@ -10,15 +10,16 @@ const wordmarks = {
 };
 
 interface BrandHeaderProps {
+  size?: 'header' | 'hero';
   subtitle?: string;
 }
 
-export function BrandHeader({ subtitle }: BrandHeaderProps) {
+export function BrandHeader({ subtitle, size = 'header' }: BrandHeaderProps) {
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, size === 'hero' && styles.heroContainer]}>
       <Image
         source={wordmarks[getLocale()]}
-        style={styles.wordmark}
+        style={size === 'hero' ? styles.hero : styles.wordmark}
         resizeMode="contain"
         accessible
         accessibilityLabel={t('common.appName')}
@@ -39,6 +40,9 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   wordmark: { width: 212, maxWidth: '100%', height: 48 },
+  // A definite width, so the wordmark shrinks inside a narrow frame.
+  heroContainer: { width: '100%', alignItems: 'center' },
+  hero: { width: '100%', maxWidth: 300, height: 68 },
   subtitle: {
     color: colors.textMuted,
     fontSize: 15,

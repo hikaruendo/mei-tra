@@ -5,18 +5,19 @@ import {
   useEffect,
   useRef,
 } from 'react';
-import { Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
+import { Pressable, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 
-import { BrandHeader } from '@/components/ui/BrandHeader';
-import { Button } from '@/components/ui/Button';
-import { Screen } from '@/components/ui/Screen';
-import { t } from '@/i18n';
+import { GradientFill } from '@/components/menu/GradientFill';
+import { MenuScaffold } from '@/components/menu/MenuScaffold';
+import { HeadingRule } from '@/components/menu/Ornaments';
 import { colors } from '@/theme/colors';
+import { palette } from '@/theme/palette';
 
 interface SettingsScaffoldProps extends PropsWithChildren {
   title: string;
   onBack: () => void;
   scrollResetKey?: number;
+  header?: ReactNode;
 }
 
 interface SettingsCardProps extends PropsWithChildren {
@@ -36,6 +37,7 @@ export function SettingsScaffold({
   title,
   onBack,
   scrollResetKey,
+  header,
 }: SettingsScaffoldProps) {
   const scrollRef = useRef<ScrollViewInstance>(null);
 
@@ -44,28 +46,9 @@ export function SettingsScaffold({
   }, [title, scrollResetKey]);
 
   return (
-    <Screen>
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        keyboardShouldPersistTaps="handled"
-        ref={scrollRef}
-      >
-        <View style={styles.content}>
-          <View style={styles.header}>
-            <BrandHeader subtitle={title} />
-            <Button
-              accessibilityLabel={t('settings.back')}
-              onPress={onBack}
-              style={styles.backButton}
-              variant="ghost"
-            >
-              {t('settings.back')}
-            </Button>
-          </View>
-          {children}
-        </View>
-      </ScrollView>
-    </Screen>
+    <MenuScaffold header={header} onBack={onBack} scrollRef={scrollRef} title={title}>
+      {children}
+    </MenuScaffold>
   );
 }
 
@@ -77,17 +60,15 @@ export function SettingsCard({
 }: SettingsCardProps) {
   return (
     <View style={styles.card}>
-      {title || action ? (
-        <View style={styles.cardHeader}>
-          <View style={styles.cardHeading}>
-            {title ? <Text style={styles.cardTitle}>{title}</Text> : null}
-            {description ? (
-              <Text style={styles.cardDescription}>{description}</Text>
-            ) : null}
-          </View>
-          {action}
+      {title ? (
+        <View style={styles.heading}>
+          <HeadingRule />
+          <Text accessibilityRole="header" style={styles.cardTitle}>{title}</Text>
+          <HeadingRule mirrored />
         </View>
       ) : null}
+      {description ? <Text style={styles.cardDescription}>{description}</Text> : null}
+      {action ? <View style={styles.action}>{action}</View> : null}
       {children}
     </View>
   );
@@ -104,99 +85,54 @@ export function SettingsLinkRow({
       onPress={onPress}
       style={({ pressed }) => [styles.linkRow, pressed && styles.pressed]}
     >
-      <View style={styles.linkCopy}>
-        <Text style={styles.linkLabel}>{label}</Text>
-        {description ? (
-          <Text style={styles.linkDescription}>{description}</Text>
-        ) : null}
-      </View>
-      <Text accessibilityElementsHidden style={styles.chevron}>
-        ›
-      </Text>
+      <GradientFill stops={palette.menu.tile} />
+      <Text style={styles.linkLabel}>{label}</Text>
+      {description ? (
+        <Text style={styles.linkDescription}>{description}</Text>
+      ) : null}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  scrollContent: {
-    flexGrow: 1,
-    padding: 18,
-    paddingBottom: 40,
-  },
-  content: {
-    width: '100%',
-    maxWidth: 640,
-    alignSelf: 'center',
-    gap: 18,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
-  backButton: {
-    minHeight: 42,
-    paddingHorizontal: 12,
-  },
-  card: {
-    gap: 12,
-    padding: 16,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.panel,
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
-  cardHeading: {
-    flex: 1,
-    gap: 4,
-  },
+  card: { gap: 12 },
+  heading: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   cardTitle: {
-    color: colors.gold,
-    fontSize: 19,
+    flexShrink: 1,
+    color: palette.menu.title,
+    fontSize: 18,
     fontWeight: '800',
+    textAlign: 'center',
   },
   cardDescription: {
     color: colors.textMuted,
     fontSize: 14,
     lineHeight: 20,
   },
+  action: { alignItems: 'center' },
   linkRow: {
-    minHeight: 64,
-    flexDirection: 'row',
+    minHeight: 56,
     alignItems: 'center',
-    gap: 12,
+    justifyContent: 'center',
+    gap: 3,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 12,
-    backgroundColor: colors.panelStrong,
-  },
-  linkCopy: {
-    flex: 1,
-    gap: 3,
+    borderWidth: 1.5,
+    borderColor: palette.menu.frame,
+    borderRadius: 6,
+    overflow: 'hidden',
   },
   linkLabel: {
-    color: colors.text,
-    fontSize: 16,
-    fontWeight: '700',
+    color: palette.menu.onTile,
+    fontSize: 17,
+    fontWeight: '800',
+    textAlign: 'center',
   },
   linkDescription: {
-    color: colors.textMuted,
-    fontSize: 13,
-    lineHeight: 18,
-  },
-  chevron: {
-    color: colors.gold,
-    fontSize: 28,
-    lineHeight: 28,
+    color: palette.menu.onTile,
+    fontSize: 12,
+    lineHeight: 17,
+    textAlign: 'center',
   },
   pressed: {
     opacity: 0.72,

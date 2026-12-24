@@ -2,6 +2,7 @@ import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { View as MockView } from 'react-native';
 
+import RecordsScreen from '../records';
 import SettingsScreen from '../settings';
 import ProfileSettingsScreen from '../settings/profile';
 import PreferencesSettingsScreen from '../settings/preferences';
@@ -33,6 +34,9 @@ jest.mock('@/context/GameContext', () => ({ useGame: () => ({ connectionStatus: 
 jest.mock('@/context/LocaleContext', () => ({
   useLocale: () => ({ preference: 'ja', setPreference: mockSetLocale }),
 }));
+jest.mock('@/hooks/usePublicPlayerProfile', () => ({
+  usePublicPlayerProfile: () => ({ profile: null, loading: false, error: null }),
+}));
 jest.mock('@/lib/profile-api', () => ({ updateProfile: (...args: unknown[]) => mockUpdate(...args) }));
 jest.mock('@/components/support/SupportAdminLink', () => ({ SupportAdminLink: () => null }));
 jest.mock('@/components/settings/SettingsScaffold', () => ({
@@ -49,7 +53,6 @@ type Node = { type: unknown; findAllByType: (type: unknown) => Node[]; props: {
   title: string;
   label: string;
   onPress: () => void;
-  onValueChange: (value: boolean) => void;
   accessibilityState: { checked: boolean };
 } };
 let renderer: {
@@ -77,15 +80,20 @@ it('separates records from the three settings entries', async () => {
   expect(settingsLinks.map((node) => node.props.label)).toEqual([
     t('settings.preferences'), t('settings.help'), t('settings.accountManagement'),
   ]);
-  const records = cards.find((node) => node.props.title === t('settings.cumulativeTitle'))!;
-  const recordLinks = records.findAllByType(SettingsLinkRow);
-  expect(recordLinks.map((node) => node.props.label)).toEqual([t('settings.gameHistory'), t('leaderboard.title')]);
-  const routes = ['/settings/preferences', '/settings/help', '/settings/account', '/game-history', '/leaderboard'];
-  for (const [index, link] of [...settingsLinks, ...recordLinks].entries()) {
+  expect(cards.some((node) => node.props.title === t('settings.cumulativeTitle'))).toBe(false);
+  const routes = ['/settings/preferences', '/settings/help', '/settings/account'];
+  for (const [index, link] of settingsLinks.entries()) {
     act(() => link.props.onPress());
     expect(mockPush).toHaveBeenLastCalledWith(routes[index]);
   }
   expect(settingsLinks.some((node) => node.props.label === t('settings.language'))).toBe(false);
+
+  await act(async () => renderer.unmount());
+  await render(<RecordsScreen />);
+  const recordLinks = renderer.root.findAllByType(SettingsLinkRow);
+  expect(recordLinks.map((node) => node.props.label)).toEqual([t('settings.gameHistory')]);
+  act(() => recordLinks[0].props.onPress());
+  expect(mockPush).toHaveBeenLastCalledWith('/game-history');
 });
 
 it('redirects the language route to the game settings', async () => {
@@ -101,19 +109,24 @@ it('keeps game and data-sharing controls out of profile editing', async () => {
   expect(renderer.root.findAllByProps({ accessibilityLabel: t('settings.changeAvatar') }).length).toBeGreaterThan(0);
 });
 
-it('groups display and hand settings with effects while preserving the profile write path', async () => {
+it('groups display and hand settings with the language', async () => {
   await render(<PreferencesSettingsScreen />);
   for (const testID of ['font-settings', 'card-settings', 'hand-settings']) {
     expect(renderer.root.findAllByProps({ testID }).length).toBeGreaterThan(0);
   }
-  const switches = ['jankenToggle', 'soundEffects'].map((key) =>
-    renderer.root.findAllByProps({ accessibilityLabel: t(`settings.${key}`) })[0]);
-  await act(async () => switches[0].props.onValueChange(false));
+  expect(renderer.root.findAllByProps({ accessibilityRole: 'radio' }).filter((node) => typeof node.type === 'string')).toHaveLength(3);
+});
+
+it('switches sound and effects on the options screen through the profile', async () => {
+  await render(<SettingsScreen />);
+  const switches = () => ['jankenToggle', 'soundEffects'].map((key) =>
+    renderer.root.findAllByProps({ accessibilityLabel: t(`settings.${key}`) })
+      .find((node) => typeof node.props.onPress === 'function')!);
+  await act(async () => switches()[0].props.onPress());
   expect(mockUpdate).toHaveBeenLastCalledWith('viewer', 'token', { preferences: { startPlayerAnimation: false } });
-  await act(async () => switches[1].props.onValueChange(false));
+  await act(async () => switches()[1].props.onPress());
   expect(mockUpdate).toHaveBeenLastCalledWith('viewer', 'token', { preferences: { sound: false } });
   expect(mockRefresh).toHaveBeenCalledTimes(2);
-  expect(renderer.root.findAllByProps({ accessibilityRole: 'radio' }).filter((node) => typeof node.type === 'string')).toHaveLength(3);
 });
 
 it('changes language through the existing device preference without updating the profile', async () => {

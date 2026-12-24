@@ -9,7 +9,10 @@ import {
   type TextStyle,
 } from 'react-native';
 
+import { GradientFill } from '@/components/menu/GradientFill';
+import { useOnMenuSurface } from '@/components/menu/MenuSurfaceContext';
 import { colors } from '@/theme/colors';
+import { palette } from '@/theme/palette';
 import { useTextScale } from '@/context/FontSizeContext';
 import { t } from '@/i18n';
 
@@ -32,9 +35,13 @@ export function Button({
   ...props
 }: ButtonProps) {
   const textScale = useTextScale();
+  const onMenu = useOnMenuSurface();
+  const menuFill = !onMenu || variant === 'danger' || style?.backgroundColor
+    ? null
+    : variant === 'primary' ? palette.menu.cta : palette.menu.tile;
   const isBusy = Boolean(loading);
   const isDisabled = Boolean(disabled || isBusy);
-  const activityColor = variant === 'primary' ? colors.cardText : colors.text;
+  const activityColor = variant === 'primary' && !menuFill ? colors.cardText : colors.text;
 
   return (
     <Pressable
@@ -45,16 +52,19 @@ export function Button({
         styles.base,
         textScale > 1 && styles.largeTextSpacing,
         styles[variant],
+        menuFill && styles.onMenu,
+        menuFill && variant === 'primary' && styles.menuPrimary,
         pressed && styles.pressed,
         isDisabled && styles.disabled,
         style,
       ]}
       {...props}
     >
+      {menuFill ? <GradientFill stops={menuFill} /> : null}
       {loading ? (
         <ActivityIndicator accessibilityLabel={t('a11y.processing')} color={activityColor} />
       ) : (
-        <Text style={[styles.label, variant === 'primary' && styles.primaryLabel, labelStyle]}>
+        <Text style={[styles.label, variant === 'primary' && styles.primaryLabel, menuFill && styles.menuLabel, labelStyle]}>
           {children}
         </Text>
       )}
@@ -104,5 +114,17 @@ const styles = StyleSheet.create({
   },
   primaryLabel: {
     color: colors.cardText,
+  },
+  onMenu: {
+    borderRadius: 6,
+    borderWidth: 2,
+    borderColor: palette.menu.frame,
+    overflow: 'hidden',
+  },
+  menuPrimary: {
+    borderColor: palette.menu.ctaEdge,
+  },
+  menuLabel: {
+    color: palette.menu.onCta,
   },
 });

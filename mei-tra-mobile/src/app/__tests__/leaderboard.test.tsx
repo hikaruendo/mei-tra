@@ -11,11 +11,11 @@ jest.mock('expo-router', () => ({ Redirect: () => null, useRouter: () => ({ push
 jest.mock('@/context/AuthContext', () => ({ useAuth: () => ({ user: { id: 'viewer', isAnonymous: mockGuest }, loading: false, getAccessToken: jest.fn() }) }));
 jest.mock('@/context/LocaleContext', () => ({ useLocale: jest.fn() }));
 jest.mock('@/hooks/useLeaderboard', () => ({ useLeaderboard: () => ({ leaderboard: mockLeaderboard, isLoading: false, hasError: false }) }));
-jest.mock('@/components/settings/SettingsScaffold', () => ({ SettingsScaffold: ({ children }: React.PropsWithChildren) => children }));
-jest.mock('@/components/ui/Button', () => ({ Button: () => null }));
+jest.mock('@/components/settings/SettingsScaffold', () => ({ SettingsScaffold: ({ children, header }: React.PropsWithChildren<{ header: React.ReactNode }>) => <>{header}{children}</> }));
+jest.mock('@/components/ui/Button', () => ({ Button: ({ children, onPress }: { children: string; onPress: () => void }) => { const { Text } = jest.requireActual('react-native'); return <Text onPress={onPress}>{children}</Text>; } }));
 
-type Node = { children: (Node | string)[] };
-type Renderer = { root: { findAllByType: (type: unknown) => Node[] }; unmount: () => void };
+type Node = { children: (Node | string)[]; props: { onPress?: () => void } };
+type Renderer = { root: { findAllByType: (type: unknown) => Node[]; findAllByProps: (props: Record<string, unknown>) => Node[] }; unmount: () => void };
 const textOf = (n: Node | string): string => typeof n === 'string' ? n : n.children.map(textOf).join('');
 let view: Renderer;
 const render = async () => {
@@ -40,4 +40,25 @@ it('keeps the rank and record for ranked players', async () => {
   mockLeaderboard.me = { userId: 'viewer', rank: 2, gamesPlayed: 4, gamesWon: 3, winRate: 75 };
   const text = await render();
   expect(text).toContain(t('leaderboard.myRank', { rank: 2, wins: 3, games: 4 }));
+});
+it('shows 20 players at a time and the rest on request', async () => {
+  mockLeaderboard.entries = Array.from({ length: 45 }, (_, index) => ({
+    userId: `player-${index}`, displayName: `Player ${index}`, avatarUrl: null, rank: index + 1, gamesPlayed: 4, gamesWon: 3, winRate: 75,
+  }));
+  await render();
+  const rows = () => view.root.findAllByProps({ accessibilityRole: 'link' }).filter((node) => node.props.onPress);
+  const more = () => view.root.findAllByType(Text).find((node) => textOf(node) === t('menu.showMore'));
+  expect(rows()).toHaveLength(20);
+  act(() => more()!.props.onPress!());
+  expect(rows()).toHaveLength(40);
+  act(() => more()!.props.onPress!());
+  expect(rows()).toHaveLength(45);
+  expect(more()).toBeUndefined();
+});
+it('says the ranking among friends is not built yet', async () => {
+  await render();
+  const tab = view.root.findAllByProps({ accessibilityRole: 'tab' }).filter((node) => node.props.onPress)
+    .find((node) => textOf(node) === t('menu.rankFriends'))!;
+  act(() => tab.props.onPress!());
+  expect(view.root.findAllByType(Text).map(textOf)).toContain(t('menu.planned'));
 });

@@ -1,6 +1,6 @@
 import { Text } from '@/components/ui/Text';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Pressable, StyleSheet, View } from 'react-native';
+import { AppState, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { useAuth } from '@/context/AuthContext';
 import { useLocale } from '@/context/LocaleContext';
@@ -11,22 +11,20 @@ import { colors } from '@/theme/colors';
 import { SupportView } from './SupportView';
 import { useChatDismiss } from './useChatDismiss';
 
-export function SupportWidget({
-  onOpenChange,
-}: {
+interface SupportWidgetProps {
   onOpenChange?: (open: boolean) => void;
-}) {
+  /** Moves the button clear of a bar at the bottom of the screen. */
+  launcherStyle?: ViewStyle;
+}
+
+export function SupportWidget({ onOpenChange, launcherStyle }: SupportWidgetProps) {
   const { user } = useAuth();
   const { available } = useSupportAccess();
   return user && available ? (
-    <WidgetSession key={user.id} onOpenChange={onOpenChange} />
+    <WidgetSession key={user.id} launcherStyle={launcherStyle} onOpenChange={onOpenChange} />
   ) : null;
 }
-function WidgetSession({
-  onOpenChange,
-}: {
-  onOpenChange?: (open: boolean) => void;
-}) {
+function WidgetSession({ onOpenChange, launcherStyle }: SupportWidgetProps) {
   useLocale();
   const { getAccessToken } = useAuth();
   const [focused, setFocused] = useState(false);
@@ -77,7 +75,7 @@ function WidgetSession({
             ? `${t('support.launcher')}: ${t('support.statusUpdated')}`
             : t('support.launcher')
         }
-        style={styles.launcher}
+        style={[styles.launcher, launcherStyle]}
         onPress={() => {
           setStarted(true);
           setOpen(true);

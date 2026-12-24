@@ -20,7 +20,7 @@ export default function IndexScreen() {
     );
   }
 
-  return <Redirect href={user ? '/rooms' : '/sign-in'} />;
+  return <Redirect href={user ? '/home' : '/sign-in'} />;
 }
 
 const styles = StyleSheet.create({
