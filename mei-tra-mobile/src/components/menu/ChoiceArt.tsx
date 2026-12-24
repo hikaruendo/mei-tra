@@ -2,7 +2,6 @@ import { StyleSheet } from 'react-native';
 import Svg, { Defs, Ellipse, G, Image, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { palette } from '@/theme/palette';
-import { raw } from '@/theme/raw';
 
 const MARK = require('../../../assets/images/meitra-mark.png');
 
@@ -10,8 +9,8 @@ type Kind = 'play' | 'tutorial';
 
 /** Everything drawn on a plate is brass, lit from the left, with cut-out marks. */
 type Brass = { lit: string; shade: string; edge: string };
-const FRONT: Brass = { lit: raw.brass300, shade: raw.brass500, edge: '#6d5524' };
-const BEHIND: Brass = { lit: raw.brass600, shade: raw.brass700, edge: '#4a3a18' };
+const FRONT: Brass = { lit: palette.accent.strong, shade: palette.accent.base, edge: '#6d5524' };
+const BEHIND: Brass = { lit: palette.accent.pressed, shade: '#8a6c2e', edge: '#4a3a18' };
 
 const FIELD = {
   play: { centre: palette.cloth.lit, rim: palette.cloth.base, ink: '#2c0d0a' },
