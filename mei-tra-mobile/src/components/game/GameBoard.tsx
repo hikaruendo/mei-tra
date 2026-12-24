@@ -49,6 +49,7 @@ import { Button } from '@/components/ui/Button';
 import { LiquidGlassSurface } from '@/components/ui/LiquidGlassSurface';
 import { ModalSheet } from '@/components/ui/ModalSheet';
 import { isCardPlayable } from '@/lib/cards';
+import { isFieldOpenForPlay } from '@meitra/game-client/card-legality';
 import { confirmAction } from '@/lib/confirm-action';
 import {
   getCardSeatPosition,
@@ -310,6 +311,7 @@ export function GameBoard({
     !game.negriCard;
   const isMyTurn =
     !game.isSpectator && game.currentTurnSeatId === game.youSeatId;
+  const canPlayNow = isMyTurn && isFieldOpenForPlay(game.currentField);
   const canPlaceProNegri =
     isProMode &&
     !game.isSpectator &&
@@ -324,7 +326,7 @@ export function GameBoard({
   const proDropActions: CardDropAction[] =
     isProMode && isHandPlayPhase
       ? [
-          ...(isMyTurn ? (['play'] as const) : []),
+          ...(canPlayNow ? (['play'] as const) : []),
           ...(canPlaceProNegri ? (['negri'] as const) : []),
         ]
       : [];
@@ -471,7 +473,7 @@ export function GameBoard({
     if (actionsDisabled || pendingActionRef.current || pendingHandCard ||
         !isHandPlayPhase || !self || !selfHand.includes(card)) return;
     if (action === 'play') {
-      if (!isMyTurn || mustSelectNegri ||
+      if (!canPlayNow || mustSelectNegri ||
           (!isProMode && !isCardPlayable(selfHand, card, game.currentField, currentTrump))) return;
     } else if (!mustSelectNegri && !canPlaceProNegri) {
       return;
@@ -497,7 +499,7 @@ export function GameBoard({
       return;
     }
     if (actionsDisabled || pendingActionRef.current || pendingHandCard ||
-        !isHandPlayPhase || !isMyTurn || !self || !selfHand.includes(card) ||
+        !isHandPlayPhase || !canPlayNow || !self || !selfHand.includes(card) ||
         (!isProMode && !isCardPlayable(selfHand, card, game.currentField, currentTrump))) return;
     if (selectedCard === card) {
       // Negri keeps its explicit confirmation; a repeated tap only deselects it.
@@ -857,7 +859,7 @@ export function GameBoard({
                   Boolean(pendingAction) ||
                   Boolean(pendingHandCard) ||
                   (!isProMode &&
-                    (!isMyTurn ||
+                    (!canPlayNow ||
                       !isCardPlayable(selfHand, card, game.currentField, currentTrump))))
               }
               onReorder={onHandReorder}
