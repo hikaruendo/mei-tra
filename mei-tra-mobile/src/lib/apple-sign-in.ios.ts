@@ -57,7 +57,10 @@ export async function signInWithAppleIdToken(): Promise<{
     }
     if (fullName && data.user && data.session) {
       try {
-        const profile = await fetchPlayerProfileWithRetry(data.user.id);
+        const profile = await fetchPlayerProfileWithRetry(
+          data.user.id,
+          data.session.access_token,
+        );
         if (profile.displayName === 'Player') {
           await updateProfile(data.user.id, data.session.access_token, {
             displayName: fullName.slice(0, 100),

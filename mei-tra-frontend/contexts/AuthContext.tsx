@@ -125,7 +125,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const loadUserProfile = useCallback(async (supabaseUser: User, retryCount = 0) => {
+  const loadUserProfile = useCallback(async (supabaseUser: User, accessToken: string, retryCount = 0) => {
     const maxRetries = 2;
     const PROFILE_TIMEOUT = 5000;
 
@@ -161,7 +161,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             loadingUserRef.current = null;
             setTimeout(() => {
               console.log('[AuthContext] Refreshing profile in background');
-              loadUserProfileRef.current(supabaseUser, -1);
+              loadUserProfileRef.current(supabaseUser, accessToken, -1);
             }, 0);
 
             return;
@@ -188,6 +188,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         const profile = await fetchUserProfileViaApi(
           supabaseUser.id,
+          accessToken,
           controller.signal,
         );
 
@@ -313,7 +314,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setLoading(false);
 
         // Load profile in background (don't await)
-        loadUserProfile(session.user);
+        loadUserProfile(session.user, session.access_token);
       } else {
         setLoading(false);
       }
@@ -346,7 +347,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setLoading(false);
 
         // Load profile in background (don't await)
-        loadUserProfile(session.user);
+        loadUserProfile(session.user, session.access_token);
       } else if (event === 'SIGNED_OUT' || !session) {
         clearClientAuthState();
       }
@@ -488,6 +489,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
+    const accessToken = await getAccessToken();
+    if (!accessToken) return;
+
     console.log('[AuthContext] Refreshing user profile...');
 
     // Clear cache to force fresh data
@@ -496,8 +500,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     // Load fresh profile, skipping cache (retryCount = -1)
-    await loadUserProfile(session.user, -1);
-  }, [session, loadUserProfile]);
+    await loadUserProfile(session.user, accessToken, -1);
+  }, [getAccessToken, session, loadUserProfile]);
 
   const updateLocalUserPreferences = useCallback((partial: Partial<UserPreferences>) => {
     setUser((prev) => {
