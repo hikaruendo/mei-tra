@@ -9,9 +9,10 @@ const wordmarks = {
   en: require('../../../assets/images/meitra-header-en-dark.png'),
 };
 
-const stackedMarks = {
-  ja: require('../../../assets/images/meitra-header-stacked-dark.png'),
-  en: require('../../../assets/images/meitra-header-en-stacked-dark.png'),
+// The home's own logo: "明専トランプ" in two lines, or "Meitra" alone.
+const heroMarks = {
+  ja: { source: require('../../../assets/images/meitra-hero-dark.png'), ratio: 760 / 524 },
+  en: { source: require('../../../assets/images/meitra-hero-en-dark.png'), ratio: 532 / 195 },
 };
 
 interface BrandHeaderProps {
@@ -20,14 +21,15 @@ interface BrandHeaderProps {
 }
 
 export function BrandHeader({ subtitle, size = 'header' }: BrandHeaderProps) {
+  const hero = size === 'hero' ? heroMarks[getLocale()] : null;
   return (
-    <View style={[styles.container, size === 'hero' && styles.heroContainer]}>
+    <View style={[styles.container, hero && styles.heroContainer]}>
       <Image
-        source={(size === 'hero' ? stackedMarks : wordmarks)[getLocale()]}
-        style={size === 'hero' ? styles.hero : styles.wordmark}
+        source={hero ? hero.source : wordmarks[getLocale()]}
+        style={hero ? [styles.hero, { aspectRatio: hero.ratio }] : styles.wordmark}
         resizeMode="contain"
         accessible
-        accessibilityLabel={t('common.appName')}
+        accessibilityLabel={t(hero ? 'common.homeLogo' : 'common.appName')}
       />
       {subtitle ? (
         <Text numberOfLines={2} style={styles.subtitle}>
@@ -47,7 +49,9 @@ const styles = StyleSheet.create({
   wordmark: { width: 212, maxWidth: '100%', height: 48 },
   // A definite width, so the wordmark shrinks inside a narrow frame.
   heroContainer: { width: '100%', alignItems: 'center' },
-  hero: { width: '100%', height: undefined, aspectRatio: 532 / 296 },
+  // "auto", not undefined: on the web the picture would keep its full height and
+  // cover the notices above it.
+  hero: { width: '100%', height: 'auto' },
   subtitle: {
     color: colors.textMuted,
     fontSize: 15,

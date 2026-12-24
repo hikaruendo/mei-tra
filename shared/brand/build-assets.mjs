@@ -16,13 +16,17 @@ const names = {
   en: await readFile(new URL('./meitra-en-ink.png', import.meta.url)),
 };
 const onlineInk = await readFile(new URL('./online-ink.png', import.meta.url));
-const onlineBoldInk = await readFile(new URL('./online-bold-ink.png', import.meta.url));
-const lettering = hash(Buffer.concat([...Object.values(names), onlineInk, onlineBoldInk]));
+const meisenInk = await readFile(new URL('./meisen-ink.png', import.meta.url));
+const trumpInk = await readFile(new URL('./trump-ink.png', import.meta.url));
+const lettering = hash(Buffer.concat([...Object.values(names), onlineInk, meisenInk, trumpInk]));
 const recipe = await readFile(fileURLToPath(import.meta.url));
 const crop = { left: 348, top: 524, width: 456, height: 534 };
 const header = { width: 1080, height: 244, transparent: true };
-// The home screen's logo: the name over a heavy "ONLINE".
-const stacked = { width: 532, height: 296, transparent: true };
+// The home screen's logo: 「明専」 over 「トランプ」, or the English name alone.
+const hero = {
+  ja: { width: 760, height: 524, transparent: true },
+  en: { width: 532, height: 195, transparent: true },
+};
 // The framed ace alone, at twice the header's size and cut to its edge.
 const cardEdge = { left: 64, top: 16, width: 352, height: 456 };
 const outputs = [
@@ -37,7 +41,7 @@ const outputs = [
     const prefix = locale === 'ja' ? 'meitra-header' : `meitra-header-${locale}`;
     return [
       { path: `mei-tra-mobile/assets/images/${prefix}-dark.png`, ...header, asset: `${locale}-dark` },
-      { path: `mei-tra-mobile/assets/images/${prefix}-stacked-dark.png`, ...stacked, asset: `${locale}-stacked-dark` },
+      { path: `mei-tra-mobile/assets/images/${prefix.replace('header', 'hero')}-dark.png`, ...hero[locale], asset: `${locale}-hero-dark` },
       { path: `mei-tra-frontend/public/brand/${prefix}-dark.png`, ...header, asset: `${locale}-dark` },
       { path: `mei-tra-frontend/public/brand/${prefix}-light.png`, ...header, asset: `${locale}-light` },
     ];
@@ -122,13 +126,10 @@ if (process.argv.includes('--check')) {
         { input: await ink(name, main), left: 248, top: 34 },
         { input: await ink(onlineInk, accent), left: 762, top: 70 },
       ]).png().toBuffer();
-  const stackedMark = async (name, main, accent) => {
-    const layer = (input) => sharp({ create: { width: stacked.width, height: stacked.height, channels: 4, background: 'transparent' } })
+  const heroMark = async ({ width, height }, letters) => {
+    const layer = (input) => sharp({ create: { width, height, channels: 4, background: 'transparent' } })
       .composite(input).png().toBuffer();
-    const text = await layer([
-      { input: await ink(name, main), left: 16, top: 8 },
-      { input: await ink(onlineBoldInk, accent), left: 26, top: 190 },
-    ]);
+    const text = await layer(letters);
     // A dark edge lifts the letters off the woven cloth.
     const edge = await sharp(text).extractChannel('alpha').blur(5).linear(10, -60).toColourspace('b-w').png().toBuffer();
     return layer([{ input: await ink(edge, '#1c0c08') }, { input: text }]);
@@ -136,9 +137,13 @@ if (process.argv.includes('--check')) {
   const assets = { master, card: await sharp(await framed(2)).extract(cardEdge).png().toBuffer() };
   for (const [locale, name] of Object.entries(names)) {
     assets[`${locale}-dark`] = await wordmark(name, '#f7f1de', '#dfc58b');
-    assets[`${locale}-stacked-dark`] = await stackedMark(name, '#f7f1de', '#dfc58b');
     assets[`${locale}-light`] = await wordmark(name, '#172c21', '#73572f');
   }
+  assets['ja-hero-dark'] = await heroMark(hero.ja, [
+    { input: await ink(meisenInk, '#f7f1de'), left: 13, top: 13 },
+    { input: await ink(trumpInk, '#dfc58b'), left: 19, top: 339 },
+  ]);
+  assets['en-hero-dark'] = await heroMark(hero.en, [{ input: await ink(names.en, '#f7f1de'), left: 16, top: 8 }]);
   const manifest = { source: hash(source), lettering, recipe: hash(recipe), outputs: {} };
   const save = async (path, bytes) => {
     await mkdir(dirname(resolve(root, path)), { recursive: true });

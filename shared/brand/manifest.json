@@ -1,7 +1,7 @@
 {
   "source": "d52470cba860bd6c0b56925fe320cb7d3dab93b3ee1efea3e2f80ead68fa3d75",
-  "lettering": "180cd9c92182cc217adf0ae654d18479f59aa9d2962a1d46ae4a89e91c52e939",
-  "recipe": "15c4214b3d89af8d424f057acaa70e199d9db0fc599afc18358fb2e30b756a4f",
+  "lettering": "822ff859f7640b55120714843bd09fdaf09f7c5bdc0ebce33c7420eead025888",
+  "recipe": "4ae65f640d5853c32a96ff8f86623674d0eb279ed7227365d0896b33bfc075b5",
   "outputs": {
     "shared/brand/meitra-spade.png": "ff0f223c01531e2aaa12a3e2d0e06933cc0d5bd78cc540746713347d57d73071",
     "mei-tra-mobile/assets/images/meitra-icon.png": "548fbbb224d9dcba971d9f410f1a2b2880f95dac4ef18097a8abdcc2eb88424c",
@@ -10,11 +10,11 @@
     "mei-tra-mobile/assets/images/meitra-card.png": "5e506586c2b33eee843886e018da0cb6212ed714b9f4b9374f21214c76a9eb00",
     "mei-tra-mobile/assets/images/meitra-mark.png": "5d4cbc37f34c62945582bc50fa5df553677d8e94f37968c752136eb3eaf69024",
     "mei-tra-mobile/assets/images/meitra-header-dark.png": "a0522ef80e6f500340a5c3825b2a42c8958f1895d51849d6c6b6893ab30f4925",
-    "mei-tra-mobile/assets/images/meitra-header-stacked-dark.png": "58e6b76024119c500009294b60ad9a57f15ba0c67ca2ef8892f6ab4a8c982965",
+    "mei-tra-mobile/assets/images/meitra-hero-dark.png": "9b26e6baba515cca0677d533d3ef95c87063ce3d21926103b22bc5231ee3ca0e",
     "mei-tra-frontend/public/brand/meitra-header-dark.png": "a0522ef80e6f500340a5c3825b2a42c8958f1895d51849d6c6b6893ab30f4925",
     "mei-tra-frontend/public/brand/meitra-header-light.png": "c98ab62a82c24604ceb39dc3038ae4e2f2fcc868ce4a4110d932068607f00479",
     "mei-tra-mobile/assets/images/meitra-header-en-dark.png": "286db9ee3667f5120711679c390ca426d31978f80bc9d232b059d4b0cddb604d",
-    "mei-tra-mobile/assets/images/meitra-header-en-stacked-dark.png": "a971aa996dd3191094fd6c23d4f06d2a601705e8303346c903d5c1a4f4b796e6",
+    "mei-tra-mobile/assets/images/meitra-hero-en-dark.png": "62e302ff09a309f4a6e1f073797a7c367ae366cf19b1bed1a5f0ec84139956b3",
     "mei-tra-frontend/public/brand/meitra-header-en-dark.png": "286db9ee3667f5120711679c390ca426d31978f80bc9d232b059d4b0cddb604d",
     "mei-tra-frontend/public/brand/meitra-header-en-light.png": "a1c833564d812dac38bccd36373424cb17588e72b2358e30267ef5dbdf3fd2a8",
     "mei-tra-frontend/public/brand/meitra-spade.png": "a15cb58bd71762321ff2f1996e2b178e426f0a217087967095759da842e0f490",
