@@ -87,7 +87,7 @@ function HumanMatchRecords({ userId }: { userId: string }) {
         {loading ? (
           <ActivityIndicator
             accessibilityLabel={t('publicProfile.loading')}
-            color={palette.menu.title}
+            color={palette.accent.base}
           />
         ) : null}
         {error ? (

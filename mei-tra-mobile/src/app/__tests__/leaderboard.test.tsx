@@ -11,7 +11,7 @@ jest.mock('expo-router', () => ({ Redirect: () => null, useRouter: () => ({ push
 jest.mock('@/context/AuthContext', () => ({ useAuth: () => ({ user: { id: 'viewer', isAnonymous: mockGuest }, loading: false, getAccessToken: jest.fn() }) }));
 jest.mock('@/context/LocaleContext', () => ({ useLocale: jest.fn() }));
 jest.mock('@/hooks/useLeaderboard', () => ({ useLeaderboard: () => ({ leaderboard: mockLeaderboard, isLoading: false, hasError: false }) }));
-jest.mock('@/components/settings/SettingsScaffold', () => ({ SettingsScaffold: ({ children, header }: React.PropsWithChildren<{ header: React.ReactNode }>) => <>{header}{children}</> }));
+jest.mock('@/components/settings/SettingsScaffold', () => ({ SettingsScaffold: ({ children }: React.PropsWithChildren) => children }));
 jest.mock('@/components/ui/Button', () => ({ Button: ({ children, onPress }: { children: string; onPress: () => void }) => { const { Text } = jest.requireActual('react-native'); return <Text onPress={onPress}>{children}</Text>; } }));
 
 type Node = { children: (Node | string)[]; props: { onPress?: () => void } };
@@ -54,11 +54,4 @@ it('shows 20 players at a time and the rest on request', async () => {
   act(() => more()!.props.onPress!());
   expect(rows()).toHaveLength(45);
   expect(more()).toBeUndefined();
-});
-it('says the ranking among friends is not built yet', async () => {
-  await render();
-  const tab = view.root.findAllByProps({ accessibilityRole: 'tab' }).filter((node) => node.props.onPress)
-    .find((node) => textOf(node) === t('menu.rankFriends'))!;
-  act(() => tab.props.onPress!());
-  expect(view.root.findAllByType(Text).map(textOf)).toContain(t('menu.planned'));
 });

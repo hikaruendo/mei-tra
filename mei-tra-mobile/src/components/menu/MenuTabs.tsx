@@ -1,6 +1,5 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { GradientFill } from './GradientFill';
 import { Text } from '@/components/ui/Text';
 import { palette } from '@/theme/palette';
 
@@ -10,6 +9,7 @@ interface MenuTabsProps<T extends string> {
   onSelect: (value: T) => void;
 }
 
+/** The selected tab turns into an ivory card. */
 export function MenuTabs<T extends string>({ tabs, selected, onSelect }: MenuTabsProps<T>) {
   return (
     <View accessibilityRole="tablist" style={styles.tabs}>
@@ -24,7 +24,6 @@ export function MenuTabs<T extends string>({ tabs, selected, onSelect }: MenuTab
             onPress={() => onSelect(value)}
             style={[styles.tab, active && styles.active]}
           >
-            <GradientFill stops={active ? palette.menu.cta : palette.menu.plate} />
             <Text style={[styles.label, active && styles.activeLabel]}>{label}</Text>
           </Pressable>
         );
@@ -42,12 +41,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 8,
     paddingVertical: 6,
-    borderWidth: 2,
-    borderColor: palette.menu.frameDim,
-    borderRadius: 6,
-    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: palette.border.hairline,
+    borderRadius: 8,
+    backgroundColor: palette.surface.raised2,
   },
-  active: { borderColor: palette.menu.ctaEdge },
-  label: { color: palette.menu.title, fontSize: 15, fontWeight: '800', textAlign: 'center' },
-  activeLabel: { color: palette.menu.onCta },
+  active: { borderColor: palette.card.face, backgroundColor: palette.card.face },
+  label: { color: palette.text.primary, fontSize: 15, fontWeight: '800', textAlign: 'center' },
+  activeLabel: { color: palette.card.ink },
 });

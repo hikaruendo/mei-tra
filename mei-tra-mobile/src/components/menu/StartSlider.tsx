@@ -1,22 +1,23 @@
 import { useMemo, useRef, useState } from 'react';
 import { Animated, PanResponder, Pressable, StyleSheet, View } from 'react-native';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 
-import { GradientFill } from './GradientFill';
-import { MENU_DISPLAY_FONT } from './MenuScaffold';
 import { Text } from '@/components/ui/Text';
 import { t } from '@/i18n';
 import { palette } from '@/theme/palette';
 
-const CHIP = 52;
-const INSET = 5;
-/** Share of the track the chip has to travel to count as a slide. */
+const CARD = { width: 42, height: 56 };
+const INSET = 8;
+const BORDER = 1.5;
+const SPADE =
+  'M12 1 C15.5 6.5 22 10 22 15.5 C22 20 16.5 21 14 18 C14 21 15 22.5 16.5 24 L7.5 24 C9 22.5 10 21 10 18 C7.5 21 2 20 2 15.5 C2 10 8.5 6.5 12 1 Z';
+/** Share of the track the card has to travel to count as a slide. */
 const COMMIT_RATIO = 0.6;
 
-/** Slide the chip to the right, or just tap, to go and play. */
+/** Play the card into the place on the right, or just tap, to go and play. */
 export function StartSlider({ onStart }: { onStart: () => void }) {
   const [trackWidth, setTrackWidth] = useState(0);
-  const travel = Math.max(0, trackWidth - CHIP - INSET * 2);
+  const travel = Math.max(0, trackWidth - CARD.width - (INSET + BORDER) * 2);
   const offset = useRef(new Animated.Value(0)).current;
 
   // On the web the browser still sends a click right after a drag. The flag has
@@ -56,20 +57,11 @@ export function StartSlider({ onStart }: { onStart: () => void }) {
         style={({ pressed }) => [styles.track, pressed && styles.pressed]}
         testID="home-start"
       >
-        <GradientFill stops={palette.menu.plate} />
-        <Text style={styles.label}>START</Text>
-        <Animated.View style={[styles.chip, { transform: [{ translateX: offset }] }]}>
-          <Svg height={CHIP} viewBox="-26 -26 52 52" width={CHIP}>
-            <Circle fill={palette.menu.cta[0]} r={25} />
-            <Circle
-              fill="none"
-              r={21.5}
-              stroke={palette.menu.onCta}
-              strokeDasharray="11.26 11.26"
-              strokeWidth={6}
-            />
-            <Circle fill={palette.menu.cta[1]} r={16} stroke={palette.menu.ornament} strokeWidth={1.5} />
-            <Path d="M-5 -8 L8 0 L-5 8 Z" fill={palette.menu.onCta} />
+        <View style={styles.place} />
+        <Text style={styles.label}>{t('menu.start')}</Text>
+        <Animated.View style={[styles.card, { transform: [{ translateX: offset }] }]}>
+          <Svg height={28} viewBox="0 0 24 25" width={27}>
+            <Path d={SPADE} fill={palette.card.ink} />
           </Svg>
         </Animated.View>
       </Pressable>
@@ -80,23 +72,39 @@ export function StartSlider({ onStart }: { onStart: () => void }) {
 const styles = StyleSheet.create({
   wrap: { width: '100%', maxWidth: 320, alignSelf: 'center' },
   track: {
-    minHeight: CHIP + INSET * 2 + 4,
+    minHeight: CARD.height + INSET * 2,
     justifyContent: 'center',
-    borderRadius: 40,
-    borderWidth: 2,
-    borderColor: palette.menu.frame,
-    overflow: 'hidden',
+    borderRadius: 14,
+    borderWidth: BORDER,
+    borderColor: palette.accent.base,
+    backgroundColor: palette.surface.raised,
   },
   pressed: { opacity: 0.8 },
   label: {
-    paddingLeft: CHIP + INSET,
-    paddingRight: INSET * 2,
-    color: palette.menu.title,
-    fontFamily: MENU_DISPLAY_FONT,
-    fontSize: 26,
-    fontWeight: '700',
-    letterSpacing: 5,
+    paddingHorizontal: CARD.width + INSET * 2,
+    paddingVertical: INSET,
+    color: palette.text.primary,
+    fontSize: 20,
+    fontWeight: '800',
     textAlign: 'center',
   },
-  chip: { position: 'absolute', left: INSET },
+  place: {
+    position: 'absolute',
+    right: INSET,
+    ...CARD,
+    borderRadius: 6,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: palette.accent.base,
+  },
+  card: {
+    position: 'absolute',
+    left: INSET,
+    ...CARD,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 6,
+    backgroundColor: palette.card.face,
+    boxShadow: '0 2px 5px rgba(0, 0, 0, 0.35)',
+  },
 });

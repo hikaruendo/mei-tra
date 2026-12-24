@@ -3,7 +3,7 @@ import { Image, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/ui/Text';
 import { palette } from '@/theme/palette';
 
-/** Square portrait in a gilt frame, as every menu screen shows a player. */
+/** Square portrait on felt, as every menu screen shows a player. */
 export function MenuAvatar({ name, uri, size }: { name: string; uri?: string | null; size: number }) {
   const box = { width: size, height: size };
   return (
@@ -23,12 +23,12 @@ const styles = StyleSheet.create({
   frame: {
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 6,
-    borderWidth: 2,
-    borderColor: palette.menu.frame,
-    backgroundColor: palette.menu.plate[1],
+    borderRadius: 10,
+    borderWidth: 1.5,
+    borderColor: palette.accent.base,
+    backgroundColor: palette.surface.raised2,
     overflow: 'hidden',
   },
   image: { width: '100%', height: '100%' },
-  initial: { color: palette.menu.title, fontWeight: '800' },
+  initial: { color: palette.accent.strong, fontWeight: '800' },
 });

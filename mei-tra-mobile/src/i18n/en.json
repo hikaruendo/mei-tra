@@ -850,27 +850,15 @@
     "dismiss": "Dismiss"
   },
   "menu": {
-    "planned": "Coming later",
-    "plannedItem": "{name}, coming later",
     "start": "Start playing",
     "startHint": "Opens room creation and the room list",
     "play": "Play",
     "items": {
-      "collection": "Collection",
       "ranking": "Ranking",
-      "friends": "Friends",
       "records": "Records",
       "rules": "Rules",
-      "options": "Options",
-      "shop": "Shop"
+      "options": "Options"
     },
-    "collection": "Collection",
-    "collectionPlanned": "You will be able to collect card designs and titles and show them here.",
-    "friends": "Friends",
-    "friendsTab": "Friends",
-    "blockedTab": "Blocked",
-    "friendsPlanned": "Adding friends and inviting them to your room will be available here.",
-    "blockedPlanned": "The list of players you blocked will be available here. For now, you can see and unblock them in room chat.",
     "records": "Records",
     "ruleSettings": "Rule settings",
     "ruleBasics": "Basic rules",
@@ -881,16 +869,7 @@
     "rulePoints": "Points to win",
     "rulePointsValue": "First to {points}",
     "rulePerRoom": "You can also choose settings such as the mode and points when you create a room.",
-    "ruleSets": "Save rule sets",
-    "ruleShare": "Share by rule ID",
     "options": "Options",
-    "bgm": "Music",
-    "vibration": "Vibration",
-    "shop": "Shop",
-    "shopPlanned": "A paid version is in the works. We will share the details once they are decided.",
-    "rankAll": "Everyone",
-    "rankFriends": "Friends",
-    "rankFriendsPlanned": "Your ranking among friends will appear here.",
     "showMore": "Show more",
     "viewRecord": "Record"
   }

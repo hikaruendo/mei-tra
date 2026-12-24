@@ -79,17 +79,13 @@ it('still starts from a screen reader after START was slid', async () => {
   }
 });
 
-it('opens every menu screen and says which ones are not built yet', async () => {
+it('opens every menu screen', async () => {
   await render();
-  const planned = (key: string) => t('menu.plannedItem', { name: t(`menu.items.${key}`) });
   const entries = [
-    [planned('collection'), '/collection'],
     [t('menu.items.ranking'), '/leaderboard'],
-    [t('menu.items.friends'), '/friends'],
     [t('menu.items.records'), '/records'],
     [t('menu.items.rules'), '/rules'],
     [t('menu.items.options'), '/settings'],
-    [planned('shop'), '/shop'],
   ];
   for (const [label, route] of entries) {
     press({ accessibilityLabel: label });
@@ -110,7 +106,7 @@ it.each([
 it('keeps the support button above the menu bar', async () => {
   await render();
   const bar = view.root.findAll((node) => typeof node.props.onLayout === 'function'
-    && 'borderTopWidth' in (StyleSheet.flatten(node.props.style) ?? {}))[0];
+    && node.props.testID === 'menu-bar')[0];
   act(() => bar.props.onLayout({ nativeEvent: { layout: { height: 130 } } }));
   const support = view.root.findAllByProps({ testID: 'support' })[0];
   expect(StyleSheet.flatten(support.props.style)).toMatchObject({ bottom: 140 });

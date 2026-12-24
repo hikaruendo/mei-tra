@@ -7,9 +7,7 @@ import {
 } from 'react';
 import { Pressable, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 
-import { GradientFill } from '@/components/menu/GradientFill';
 import { MenuScaffold } from '@/components/menu/MenuScaffold';
-import { HeadingRule } from '@/components/menu/Ornaments';
 import { colors } from '@/theme/colors';
 import { palette } from '@/theme/palette';
 
@@ -62,9 +60,9 @@ export function SettingsCard({
     <View style={styles.card}>
       {title ? (
         <View style={styles.heading}>
-          <HeadingRule />
+          <View style={styles.mark} />
           <Text accessibilityRole="header" style={styles.cardTitle}>{title}</Text>
-          <HeadingRule mirrored />
+          <View style={styles.rule} />
         </View>
       ) : null}
       {description ? <Text style={styles.cardDescription}>{description}</Text> : null}
@@ -85,24 +83,36 @@ export function SettingsLinkRow({
       onPress={onPress}
       style={({ pressed }) => [styles.linkRow, pressed && styles.pressed]}
     >
-      <GradientFill stops={palette.menu.tile} />
-      <Text style={styles.linkLabel}>{label}</Text>
-      {description ? (
-        <Text style={styles.linkDescription}>{description}</Text>
-      ) : null}
+      <View style={styles.linkCopy}>
+        <Text style={styles.linkLabel}>{label}</Text>
+        {description ? (
+          <Text style={styles.linkDescription}>{description}</Text>
+        ) : null}
+      </View>
+      <Text accessibilityElementsHidden style={styles.chevron}>
+        ›
+      </Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   card: { gap: 12 },
-  heading: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  heading: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  // The lozenge from the back of the cards.
+  mark: {
+    width: 9,
+    height: 9,
+    borderWidth: 1.5,
+    borderColor: palette.accent.base,
+    transform: [{ rotate: '45deg' }],
+  },
+  rule: { flex: 1, height: 1, backgroundColor: palette.border.hairline },
   cardTitle: {
     flexShrink: 1,
-    color: palette.menu.title,
+    color: palette.accent.strong,
     fontSize: 18,
     fontWeight: '800',
-    textAlign: 'center',
   },
   cardDescription: {
     color: colors.textMuted,
@@ -111,29 +121,21 @@ const styles = StyleSheet.create({
   },
   action: { alignItems: 'center' },
   linkRow: {
-    minHeight: 56,
+    minHeight: 60,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 3,
+    gap: 12,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    borderWidth: 1.5,
-    borderColor: palette.menu.frame,
-    borderRadius: 6,
-    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: palette.border.hairline,
+    borderRadius: 12,
+    backgroundColor: palette.surface.raised2,
   },
-  linkLabel: {
-    color: palette.menu.onTile,
-    fontSize: 17,
-    fontWeight: '800',
-    textAlign: 'center',
-  },
-  linkDescription: {
-    color: palette.menu.onTile,
-    fontSize: 12,
-    lineHeight: 17,
-    textAlign: 'center',
-  },
+  linkCopy: { flex: 1, gap: 3 },
+  linkLabel: { color: palette.text.primary, fontSize: 16, fontWeight: '700' },
+  linkDescription: { color: palette.text.secondary, fontSize: 13, lineHeight: 18 },
+  chevron: { color: palette.accent.base, fontSize: 28, lineHeight: 28 },
   pressed: {
     opacity: 0.72,
   },

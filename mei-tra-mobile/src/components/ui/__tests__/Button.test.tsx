@@ -2,7 +2,6 @@
 import React from 'react';
 import { Button } from '@/components/ui/Button';
 
-jest.mock('@/components/menu/GradientFill', () => ({ GradientFill: () => null }));
 jest.mock('react-native', () => {
   const ReactRuntime = require('react');
   const primitive = (name: string) =>

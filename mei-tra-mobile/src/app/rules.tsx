@@ -3,7 +3,6 @@ import { defaultPointsToWin } from '@meitra/game-client/room-preferences';
 import { StyleSheet } from 'react-native';
 
 import { MenuGate } from '@/components/menu/MenuGate';
-import { PlannedSetting } from '@/components/menu/SettingToggle';
 import { ValueRow } from '@/components/menu/ValueRow';
 import { DefaultVictoryPointsSettings } from '@/components/settings/DefaultVictoryPointsSettings';
 import {
@@ -50,10 +49,6 @@ export default function RuleSettingsScreen() {
             />
           </SettingsCard>
           <DefaultVictoryPointsSettings />
-          <SettingsCard title={t('menu.planned')}>
-            <PlannedSetting label={t('menu.ruleSets')} />
-            <PlannedSetting label={t('menu.ruleShare')} />
-          </SettingsCard>
         </SettingsScaffold>
       )}
     </MenuGate>

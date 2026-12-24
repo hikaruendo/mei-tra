@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { StyleSheet } from 'react-native';
 
 import { SettingsCard } from './SettingsScaffold';
-import { PlannedSetting, SettingToggle } from '@/components/menu/SettingToggle';
+import { SettingToggle } from '@/components/menu/SettingToggle';
 import { Text } from '@/components/ui/Text';
 import { useAuth } from '@/context/AuthContext';
 import { t } from '@/i18n';
@@ -48,8 +48,6 @@ export function EffectSettings() {
           value={saving[preference] ?? user.profile?.[preference] ?? true}
         />
       ))}
-      <PlannedSetting label={t('menu.bgm')} />
-      <PlannedSetting label={t('menu.vibration')} />
       {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
     </SettingsCard>
   );

@@ -56,8 +56,7 @@ src/
 │   ├── _layout.tsx               ← Provider tree + Stack navigation
 │   ├── index.tsx                 ← エントリ: /home or /sign-in にリダイレクト
 │   ├── sign-in.tsx               ← サインイン / サインアップ
-│   ├── home.tsx                  ← ホーム: START・プレイヤー情報・下部メニュー
-│   ├── collection.tsx, shop.tsx, friends.tsx ← 今後実装予定の案内
+│   ├── home.tsx                  ← ホーム: 対局の開始・プレイヤー情報・下部メニュー
 │   ├── rules.tsx                 ← ルール設定: 基本ルールと部屋作成時の勝利点数
 │   ├── records.tsx               ← 戦績: 累計・モード別・対局履歴への導線
 │   ├── rooms.tsx                 ← 対局: ルーム一覧・作成・参加・観戦
@@ -83,7 +82,7 @@ src/
 │   ├── app/                      ← アプリ全体の枠
 │   │   ├── LaunchGate.tsx         ← 起動時アップデート画面 (確認中 / ダウンロード / ストア誘導)
 │   │   └── AppProviders.tsx       ← Auth / Game / Social / Notification provider
-│   ├── menu/                     ← 対局の外の画面の見た目 (背景・額縁・下部メニュー・START)
+│   ├── menu/                     ← 対局の外の画面の見た目 (織りの帯・札の裏の枠・下部メニュー・対局の開始)
 │   ├── game/                     ← ゲーム UI コンポーネント
 │   │   ├── GameBoard.tsx          ← メインゲーム画面
 │   │   ├── WaitingRoom.tsx        ← 待機画面

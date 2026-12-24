@@ -22,5 +22,5 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   label: { flexShrink: 1, color: palette.text.primary, fontSize: 16 },
-  value: { flexShrink: 1, color: palette.menu.title, fontSize: 18, fontWeight: '800', textAlign: 'right' },
+  value: { flexShrink: 1, color: palette.accent.strong, fontSize: 18, fontWeight: '800', textAlign: 'right' },
 });

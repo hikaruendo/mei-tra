@@ -8,12 +8,9 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { GradientFill } from '@/components/menu/GradientFill';
 import { MenuAvatar } from '@/components/menu/MenuAvatar';
 import { MenuGate } from '@/components/menu/MenuGate';
-import { MENU_DISPLAY_FONT } from '@/components/menu/MenuScaffold';
 import { MenuTabs } from '@/components/menu/MenuTabs';
-import { PlannedNotice } from '@/components/menu/PlannedNotice';
 import { SettingsScaffold } from '@/components/settings/SettingsScaffold';
 import { Button } from '@/components/ui/Button';
 import { Text } from '@/components/ui/Text';
@@ -32,49 +29,34 @@ export default function LeaderboardScreen() {
 
 function Ranking({ user, goHome }: { user: MobileAuthUser; goHome: () => void }) {
   const { getAccessToken } = useAuth();
-  const [scope, setScope] = useState<'all' | 'friends'>('all');
   const [mode, setMode] = useState<GameMode>('normal');
   const { leaderboard, isLoading, hasError } = useLeaderboard(mode, user.id, getAccessToken);
 
   return (
     <SettingsScaffold
-      header={
-        <MenuTabs
-          onSelect={setScope}
-          selected={scope}
-          tabs={[
-            { value: 'all', label: t('menu.rankAll') },
-            { value: 'friends', label: t('menu.rankFriends') },
-          ]}
-        />
-      }
       onBack={goHome}
       title={t('leaderboard.title')}
     >
-      {scope === 'friends' ? (
-        <PlannedNotice>{t('menu.rankFriendsPlanned')}</PlannedNotice>
-      ) : (
-        <View style={styles.body}>
-          <MenuTabs
-            onSelect={setMode}
-            selected={mode}
-            tabs={GAME_MODES.map((value) => ({
-              value,
-              label: t(`leaderboard.${LEADERBOARD_MODE_LABEL_KEYS[value]}`),
-            }))}
+      <View style={styles.body}>
+        <MenuTabs
+          onSelect={setMode}
+          selected={mode}
+          tabs={GAME_MODES.map((value) => ({
+            value,
+            label: t(`leaderboard.${LEADERBOARD_MODE_LABEL_KEYS[value]}`),
+          }))}
+        />
+        {isLoading ? (
+          <ActivityIndicator
+            accessibilityLabel={t('leaderboard.loading')}
+            color={palette.accent.strong}
           />
-          {isLoading ? (
-            <ActivityIndicator
-              accessibilityLabel={t('leaderboard.loading')}
-              color={palette.menu.title}
-            />
-          ) : hasError || !leaderboard ? (
-            <Text style={styles.message}>{t('leaderboard.error')}</Text>
-          ) : (
-            <Standings isGuest={Boolean(user.isAnonymous)} key={mode} leaderboard={leaderboard} />
-          )}
-        </View>
-      )}
+        ) : hasError || !leaderboard ? (
+          <Text style={styles.message}>{t('leaderboard.error')}</Text>
+        ) : (
+          <Standings isGuest={Boolean(user.isAnonymous)} key={mode} leaderboard={leaderboard} />
+        )}
+      </View>
     </SettingsScaffold>
   );
 }
@@ -101,7 +83,9 @@ function Standings({ leaderboard, isGuest }: { leaderboard: LeaderboardResponse;
           onPress={() => router.push({ pathname: '/players/[userId]', params: { userId: entry.userId } })}
           style={({ pressed }) => [styles.row, pressed && styles.pressed]}
         >
-          <Text style={[styles.rank, entry.rank <= 3 && styles.topRank]}>{entry.rank}</Text>
+          <View style={[styles.rank, entry.rank <= 3 && styles.topRank]}>
+            <Text style={[styles.rankLabel, entry.rank <= 3 && styles.topRankLabel]}>{entry.rank}</Text>
+          </View>
           <MenuAvatar name={entry.displayName} size={44} uri={entry.avatarUrl} />
           <View style={styles.copy}>
             <Text numberOfLines={2} style={styles.name}>{entry.displayName}</Text>
@@ -114,7 +98,6 @@ function Standings({ leaderboard, isGuest }: { leaderboard: LeaderboardResponse;
           </View>
           {showChip ? (
             <View style={styles.open}>
-              <GradientFill stops={palette.menu.cta} />
               <Text style={styles.openLabel}>{t('menu.viewRecord')}</Text>
             </View>
           ) : null}
@@ -137,9 +120,9 @@ const styles = StyleSheet.create({
   standing: {
     padding: 12,
     borderWidth: 1,
-    borderColor: palette.menu.frameDim,
-    borderRadius: 6,
-    backgroundColor: palette.menu.plate[1],
+    borderColor: palette.border.hairline,
+    borderRadius: 10,
+    backgroundColor: palette.surface.raised2,
     color: palette.text.primary,
     fontSize: 14,
     lineHeight: 20,
@@ -151,31 +134,26 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: palette.menu.frameDim,
+    borderBottomColor: palette.border.hairline,
   },
   pressed: { opacity: 0.72 },
-  rank: {
-    minWidth: 30,
-    color: palette.text.primary,
-    fontFamily: MENU_DISPLAY_FONT,
-    fontSize: 20,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-  topRank: { color: palette.menu.title, fontSize: 28 },
+  rank: { minWidth: 32, minHeight: 42, alignItems: 'center', justifyContent: 'center' },
+  // The first three are dealt a card.
+  topRank: { borderRadius: 5, backgroundColor: palette.card.face },
+  rankLabel: { color: palette.text.primary, fontSize: 17, fontWeight: '800' },
+  topRankLabel: { color: palette.card.ink, fontSize: 21 },
   copy: { flex: 1, minWidth: 0, gap: 2 },
   name: { color: palette.text.primary, fontSize: 16, fontWeight: '700' },
   result: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 8 },
-  rate: { color: palette.menu.title, fontSize: 15, fontWeight: '800' },
+  rate: { color: palette.accent.strong, fontSize: 15, fontWeight: '800' },
   record: { color: palette.text.primary, fontSize: 12 },
   open: {
     minHeight: 34,
     justifyContent: 'center',
     paddingHorizontal: 10,
-    borderWidth: 1.5,
-    borderColor: palette.menu.ctaEdge,
-    borderRadius: 6,
-    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: palette.accent.base,
+    borderRadius: 8,
   },
-  openLabel: { color: palette.menu.onCta, fontSize: 13, fontWeight: '800' },
+  openLabel: { color: palette.accent.strong, fontSize: 13, fontWeight: '800' },
 });

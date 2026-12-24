@@ -514,10 +514,10 @@ const styles = StyleSheet.create({
   roomCard: {
     gap: 10,
     padding: 15,
-    borderRadius: 8,
-    borderWidth: 1.5,
-    borderColor: palette.menu.frameDim,
-    backgroundColor: palette.menu.plate[1],
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: palette.border.hairline,
+    backgroundColor: palette.surface.raised2,
   },
   roomHeading: {
     flexDirection: 'row',

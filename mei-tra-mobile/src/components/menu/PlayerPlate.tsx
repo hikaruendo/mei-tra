@@ -1,8 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
-import { GradientFill } from './GradientFill';
 import { MenuAvatar } from './MenuAvatar';
-import { FrameCorners } from './Ornaments';
+import { CardBackFrame } from './Motifs';
 import { Text } from '@/components/ui/Text';
 import { palette } from '@/theme/palette';
 
@@ -10,8 +9,7 @@ import { palette } from '@/theme/palette';
 export function PlayerPlate({ name, uri, note }: { name: string; uri?: string | null; note?: string }) {
   return (
     <View style={styles.plate}>
-      <GradientFill stops={palette.menu.inset} />
-      <FrameCorners size={18} />
+      <CardBackFrame />
       <MenuAvatar name={name} size={64} uri={uri} />
       <View style={styles.copy}>
         <Text numberOfLines={2} style={styles.name}>{name}</Text>
@@ -26,11 +24,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
-    padding: 14,
-    borderWidth: 2,
-    borderColor: palette.menu.frame,
-    borderRadius: 8,
-    overflow: 'hidden',
+    padding: 16,
+    borderWidth: 1.5,
+    borderColor: palette.accent.base,
+    borderRadius: 14,
+    backgroundColor: palette.surface.raised2,
   },
   copy: { flex: 1, minWidth: 0, gap: 4 },
   name: { color: palette.text.primary, fontSize: 20, fontWeight: '800' },

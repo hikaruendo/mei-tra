@@ -850,27 +850,15 @@
     "dismiss": "閉じる"
   },
   "menu": {
-    "planned": "今後実装予定",
-    "plannedItem": "{name}、今後実装予定",
     "start": "対局を始める",
     "startHint": "部屋の作成と一覧を開きます",
     "play": "対局",
     "items": {
-      "collection": "コレクション",
       "ranking": "ランキング",
-      "friends": "友達",
       "records": "戦績",
       "rules": "ルール",
-      "options": "オプション",
-      "shop": "ショップ"
+      "options": "オプション"
     },
-    "collection": "コレクション",
-    "collectionPlanned": "カードの絵柄や称号を集めて、ここに飾れるようにします。",
-    "friends": "友達",
-    "friendsTab": "友達",
-    "blockedTab": "ブロック",
-    "friendsPlanned": "友達の登録と、友達を部屋に招待する機能をここに追加します。",
-    "blockedPlanned": "ブロックした人の一覧をここに追加します。今は、部屋のチャットで確認と解除ができます。",
     "records": "戦績",
     "ruleSettings": "ルール設定",
     "ruleBasics": "基本ルール",
@@ -881,16 +869,7 @@
     "rulePoints": "勝利点数",
     "rulePointsValue": "{points}点先取",
     "rulePerRoom": "モードや勝利点数などは、部屋を作るときにも選べます。",
-    "ruleSets": "ルールセットの保存",
-    "ruleShare": "ルールIDで共有",
     "options": "オプション",
-    "bgm": "BGM",
-    "vibration": "振動",
-    "shop": "ショップ",
-    "shopPlanned": "有料版を準備しています。内容は決まりしだいお知らせします。",
-    "rankAll": "全体",
-    "rankFriends": "友達",
-    "rankFriendsPlanned": "友達の中での順位をここに表示します。",
     "showMore": "更に表示する",
     "viewRecord": "戦績"
   }
