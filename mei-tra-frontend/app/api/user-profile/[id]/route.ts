@@ -7,12 +7,14 @@ import { getBackendApiUrl } from '@/lib/backend-api';
 import { proxyBackendResponse } from '@/lib/api/proxy-backend-response';
 
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
+  const authorization = request.headers.get('authorization');
   const response = await fetch(getBackendApiUrl(`/user-profile/${id}`), {
     method: 'GET',
+    headers: authorization ? { Authorization: authorization } : undefined,
     cache: 'no-store',
   });
 

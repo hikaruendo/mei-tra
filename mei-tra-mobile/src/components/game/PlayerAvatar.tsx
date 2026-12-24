@@ -1,8 +1,9 @@
 import { Text } from '@/components/ui/Text';
 import { useEffect, useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
-
-import { fetchPlayerProfile } from '@/lib/profile-api';
+import { loadPublicPlayerProfile } from '@meitra/api-client/public-player-profile';
+import { useAuth } from '@/context/AuthContext';
+import { publicPlayerProfileApi } from '@/lib/public-player-profile-api';
 import { colors } from '@/theme/colors';
 import type { MobilePlayer } from '@/types/game';
 
@@ -12,32 +13,27 @@ interface PlayerAvatarProps {
 }
 
 export function PlayerAvatar({ player, size }: PlayerAvatarProps) {
+  const { getAccessToken } = useAuth();
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [imageFailed, setImageFailed] = useState(false);
 
   useEffect(() => {
-    let cancelled = false;
     setImageFailed(false);
 
     if (player.isCOM || !player.userId || !player.isAuthenticated) {
       setAvatarUrl(null);
-      return () => {
-        cancelled = true;
-      };
+      return;
     }
 
-    void fetchPlayerProfile(player.userId)
-      .then((profile) => {
-        if (!cancelled) setAvatarUrl(profile.avatarUrl ?? null);
-      })
-      .catch(() => {
-        if (!cancelled) setAvatarUrl(null);
-      });
-
-    return () => {
-      cancelled = true;
-    };
+    return loadPublicPlayerProfile({
+      client: publicPlayerProfileApi,
+      userId: player.userId,
+      getAccessToken,
+      onLoaded: (profile) => setAvatarUrl(profile.avatarUrl ?? null),
+      onFailed: () => setAvatarUrl(null),
+    });
   }, [
+    getAccessToken,
     player.isAuthenticated,
     player.isCOM,
     player.seatId,

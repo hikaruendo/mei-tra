@@ -1,20 +1,26 @@
 import { asSeatId } from '@meitra/contracts/ids';
-import type { UserProfileDto } from '@meitra/contracts/profile';
+import type { PublicPlayerProfileDto } from '@meitra/contracts/profile';
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 
-import { fetchPlayerProfile } from '@/lib/profile-api';
+import { publicPlayerProfileApi } from '@/lib/public-player-profile-api';
 import type { MobilePlayer } from '@/types/game';
 
 import { PlayerAvatar } from '../PlayerAvatar';
 
-jest.mock('@/lib/profile-api', () => ({
-  fetchPlayerProfile: jest.fn(),
+jest.mock('@/lib/public-player-profile-api', () => ({
+  publicPlayerProfileApi: { fetchProfile: jest.fn() },
 }));
 
-const mockFetchPlayerProfile = fetchPlayerProfile as jest.MockedFunction<
-  typeof fetchPlayerProfile
->;
+const mockGetAccessToken = async () => 'access-token';
+jest.mock('@/context/AuthContext', () => ({
+  useAuth: () => ({ getAccessToken: mockGetAccessToken }),
+}));
+
+const mockFetchPlayerProfile =
+  publicPlayerProfileApi.fetchProfile as jest.MockedFunction<
+    typeof publicPlayerProfileApi.fetchProfile
+  >;
 
 const player = (overrides: Partial<MobilePlayer> = {}): MobilePlayer => ({
   socketId: 'socket-1',
@@ -28,24 +34,15 @@ const player = (overrides: Partial<MobilePlayer> = {}): MobilePlayer => ({
   ...overrides,
 });
 
-const profile = (avatarUrl: string): UserProfileDto => ({
-  id: 'user-1',
-  username: 'player',
-  displayName: 'Player',
-  avatarUrl,
-  createdAt: '2026-08-30T00:00:00.000Z',
-  updatedAt: '2026-08-30T00:00:00.000Z',
-  lastSeenAt: '2026-08-30T00:00:00.000Z',
-  gamesPlayed: 0,
-  gamesWon: 0,
-  totalScore: 0,
-  preferences: {
-    notifications: true,
-    sound: true,
-    theme: 'dark',
-    fontSize: 'standard',
-  },
-});
+const profile = (avatarUrl: string): PublicPlayerProfileDto => {
+  const record = { gamesPlayed: 0, gamesWon: 0, gamesLost: 0, winRate: 0 };
+  return {
+    id: 'user-1',
+    displayName: 'Player',
+    avatarUrl,
+    records: { normal: record, pro: record },
+  };
+};
 
 describe('PlayerAvatar', () => {
   beforeEach(() => {
@@ -91,6 +88,11 @@ describe('PlayerAvatar', () => {
     });
 
     expect(mockFetchPlayerProfile).toHaveBeenCalledTimes(2);
+    expect(mockFetchPlayerProfile).toHaveBeenCalledWith(
+      'user-1',
+      'access-token',
+      expect.anything(),
+    );
     expect(
       renderer.root.findByProps({ testID: 'player-avatar-image-seat-1' }).props
         .source,

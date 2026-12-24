@@ -115,10 +115,13 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const profileRequestRef = useRef(0);
   const authenticatedUserIdRef = useRef<string | null>(null);
 
-  const loadProfile = useCallback(async (authUser: User) => {
+  const loadProfile = useCallback(async (authUser: User, accessToken: string) => {
     const requestId = ++profileRequestRef.current;
     try {
-      const profile = await fetchPlayerProfileWithRetry(authUser.id);
+      const profile = await fetchPlayerProfileWithRetry(
+        authUser.id,
+        accessToken,
+      );
 
       if (!mountedRef.current || requestId !== profileRequestRef.current) {
         return;
@@ -166,7 +169,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
             isAnonymous: data.session.user.is_anonymous ?? false,
             profile: null,
           });
-          void loadProfile(data.session.user);
+          void loadProfile(data.session.user, data.session.access_token);
         } else {
           setUser(null);
         }
@@ -195,7 +198,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
           profile:
             current?.id === nextSession.user.id ? current.profile : null,
         }));
-        void loadProfile(nextSession.user);
+        void loadProfile(nextSession.user, nextSession.access_token);
       } else {
         profileRequestRef.current += 1;
         setUser(null);
@@ -221,10 +224,17 @@ export function AuthProvider({ children }: PropsWithChildren) {
           snapshot.isOnline &&
           (previous.appState !== 'active' || !previous.isOnline);
         if (becameAvailable) {
-          void getAccessToken();
-          if (session?.user && !user?.profile) {
-            void loadProfile(session.user);
-          }
+          const authUser = session?.user;
+          void getAccessToken().then((accessToken) => {
+            if (
+              accessToken &&
+              authUser &&
+              authUser.id === authenticatedUserIdRef.current &&
+              !user?.profile
+            ) {
+              return loadProfile(authUser, accessToken);
+            }
+          });
         }
       }),
     [getAccessToken, loadProfile, session?.user, user?.profile],
@@ -301,13 +311,14 @@ export function AuthProvider({ children }: PropsWithChildren) {
       void trackEvent({ name: 'login', params: { method: 'apple' } });
       try {
         const { data } = await supabase.auth.getUser();
-        if (data.user) await loadProfile(data.user);
+        const accessToken = await getAccessToken();
+        if (data.user && accessToken) await loadProfile(data.user, accessToken);
       } catch (profileError) {
         console.warn('[Auth] Failed to refresh Apple profile:', profileError);
       }
     }
     return result;
-  }, [loadProfile]);
+  }, [getAccessToken, loadProfile]);
 
   const signInAnonymously = useCallback(async (displayName?: string) => {
     // display_name lands in raw_user_meta_data, which the handle_new_user
@@ -419,10 +430,11 @@ export function AuthProvider({ children }: PropsWithChildren) {
       return;
     }
     const { data } = await supabase.auth.getUser();
-    if (data?.user) {
-      await loadProfile(data.user);
+    const accessToken = await getAccessToken();
+    if (data?.user && accessToken) {
+      await loadProfile(data.user, accessToken);
     }
-  }, [loadProfile]);
+  }, [getAccessToken, loadProfile]);
 
   const value = useMemo<AuthContextValue>(
     () => ({
