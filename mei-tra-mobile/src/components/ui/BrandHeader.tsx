@@ -47,7 +47,7 @@ const styles = StyleSheet.create({
   wordmark: { width: 212, maxWidth: '100%', height: 48 },
   // A definite width, so the wordmark shrinks inside a narrow frame.
   heroContainer: { width: '100%', alignItems: 'center' },
-  hero: { width: '100%', height: undefined, aspectRatio: 692 / 244 },
+  hero: { width: '100%', height: undefined, aspectRatio: 692 / 252 },
   subtitle: {
     color: colors.textMuted,
     fontSize: 15,

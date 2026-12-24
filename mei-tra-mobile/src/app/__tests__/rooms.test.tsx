@@ -286,18 +286,15 @@ describe('RoomsScreen', () => {
     expect(badges).toHaveLength(1);
   });
 
-  it('uses distinct bright and dark fills and shows descriptions only when tapped', async () => {
+  it('sets the pro button apart as a green plate and shows descriptions only when tapped', async () => {
     const renderer = await render();
 
     const normal = mockButtons.find((button) => button.label === 'rooms.createNormal');
     const pro = mockButtons.find((button) => button.label === 'rooms.createPro');
-    expect(normal?.style).toMatchObject({
-      backgroundColor: palette.roomCreation.normalBackground,
-      borderColor: palette.roomCreation.normalBorder,
-    });
+    expect(normal?.style).not.toHaveProperty('backgroundColor'); // The primary button's own brass.
     expect(pro?.style).toMatchObject({
-      backgroundColor: palette.roomCreation.proBackground,
-      borderColor: palette.roomCreation.proBorder,
+      backgroundColor: palette.surface.raised2,
+      borderColor: palette.accent.base,
     });
     expect(renderer.root.findAllByProps({ children: 'rooms.createNormalDescription' })).toHaveLength(0);
     const info = renderer.root.findAllByProps({ accessibilityLabel: 'rooms.createNormal rooms.modeInfo' })[0] as { props: { onPress: () => void } };

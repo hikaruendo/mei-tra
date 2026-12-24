@@ -23,8 +23,10 @@ import type { MobileAuthUser } from '@/types/auth';
 // a whole shadow: the table art is cropped through its own.
 const CUSHION = require('../../assets/images/home-cushion.webp');
 const CUSHION_RATIO = 960 / 868;
+/** How much of the picture's width the cloth itself takes; the rest is tassels and shadow. */
+const CLOTH_SHARE = 0.877;
 /** Everything on the home except the cushion and the notices, at the standard text size. */
-const REST_HEIGHT = 348;
+const REST_HEIGHT = 300;
 
 export default function HomeScreen() {
   return <MenuGate>{(user) => <Home user={user} />}</MenuGate>;
@@ -39,9 +41,10 @@ function Home({ user }: { user: MobileAuthUser }) {
   const { height: windowHeight } = useWindowDimensions();
   const [pageHeight, setPageHeight] = useState(0);
   const [noticeHeight, setNoticeHeight] = useState(0);
-  // The cushion gives way first, so the name plate clears the menu bar.
+  // The cloth, the start track and the name plate share one width. The cushion gives way
+  // first, so the plate clears the menu bar.
   const room = (pageHeight || windowHeight - 180) - noticeHeight - REST_HEIGHT;
-  const cushionWidth = Math.max(180, Math.min(320, room * CUSHION_RATIO));
+  const columnWidth = Math.max(240, Math.min(350, room * CUSHION_RATIO * CLOTH_SHARE));
   const [choosing, setChoosing] = useState(false);
   // The home stays mounted under the room; an open choice would come back over it.
   if (choosing && activeRoomId) setChoosing(false);
@@ -78,7 +81,7 @@ function Home({ user }: { user: MobileAuthUser }) {
             ) : null}
           </View>
           <View style={styles.hero}>
-            <View style={[styles.cushion, { width: cushionWidth }]}>
+            <View style={[styles.cushion, { width: columnWidth / CLOTH_SHARE }]}>
               <Image
                 accessible={false}
                 contentFit="contain"
@@ -89,9 +92,13 @@ function Home({ user }: { user: MobileAuthUser }) {
                 <BrandHeader size="hero" />
               </View>
             </View>
-            <StartSlider onStart={start} />
+            <View style={[styles.column, { width: columnWidth }]}>
+              <StartSlider onStart={start} />
+            </View>
           </View>
-          <PlayerPlate name={displayNameOf(user)} uri={user.profile?.avatarUrl} />
+          <View style={[styles.column, { width: columnWidth }]}>
+            <PlayerPlate name={displayNameOf(user)} uri={user.profile?.avatarUrl} />
+          </View>
         </ScrollView>
         <MenuBar onLayout={({ nativeEvent }) => setBarHeight(nativeEvent.layout.height)} />
       </View>
@@ -121,13 +128,13 @@ const styles = StyleSheet.create({
     paddingBottom: 76,
   },
   notices: { gap: 18 },
-  hero: { flexGrow: 1, justifyContent: 'center', gap: 24, paddingVertical: 12 },
+  hero: { flexGrow: 1, justifyContent: 'center', gap: 12 },
   cushion: {
     alignSelf: 'center',
     alignItems: 'center',
     justifyContent: 'center',
-    maxWidth: '100%',
     aspectRatio: CUSHION_RATIO,
   },
-  wordmark: { width: '70%' },
+  column: { maxWidth: '100%', alignSelf: 'center' },
+  wordmark: { width: '68%' },
 });

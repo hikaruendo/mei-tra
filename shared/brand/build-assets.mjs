@@ -16,12 +16,13 @@ const names = {
   en: await readFile(new URL('./meitra-en-ink.png', import.meta.url)),
 };
 const onlineInk = await readFile(new URL('./online-ink.png', import.meta.url));
-const lettering = hash(Buffer.concat([...Object.values(names), onlineInk]));
+const onlineBoldInk = await readFile(new URL('./online-bold-ink.png', import.meta.url));
+const lettering = hash(Buffer.concat([...Object.values(names), onlineInk, onlineBoldInk]));
 const recipe = await readFile(fileURLToPath(import.meta.url));
 const crop = { left: 348, top: 524, width: 456, height: 534 };
 const header = { width: 1080, height: 244, transparent: true };
-// The home screen's logo: the card on the left, the name over "Online" on the right.
-const stacked = { width: 692, height: 244, transparent: true };
+// The home screen's logo: the card on the left, the name over a heavy "ONLINE" on the right.
+const stacked = { width: 692, height: 252, transparent: true };
 const outputs = [
   { path: 'shared/brand/meitra-spade.png', width: crop.width, height: crop.height, transparent: true, asset: 'master' },
   { path: 'mei-tra-mobile/assets/images/meitra-icon.png', width: 1024, height: 1024, ink: 800, transparent: false },
@@ -114,13 +115,17 @@ if (process.argv.includes('--check')) {
         { input: await ink(name, main), left: 248, top: 34 },
         { input: await ink(onlineInk, accent), left: 762, top: 70 },
       ]).png().toBuffer();
-  const stackedMark = async (name, main, accent) =>
-    sharp({ create: { width: stacked.width, height: stacked.height, channels: 4, background: 'transparent' } })
-      .composite([
-        { input: framedCard, left: 0, top: 0 },
-        { input: await sharp(await ink(name, main)).resize({ height: 152 }).toBuffer(), left: 236, top: 2 },
-        { input: await ink(onlineInk, accent), left: 306, top: 122 },
-      ]).png().toBuffer();
+  const stackedMark = async (name, main, accent) => {
+    const layer = (input) => sharp({ create: { width: stacked.width, height: stacked.height, channels: 4, background: 'transparent' } })
+      .composite(input).png().toBuffer();
+    const text = await layer([
+      { input: await sharp(await ink(name, main)).resize({ height: 152 }).toBuffer(), left: 240, top: 4 },
+      { input: await ink(onlineBoldInk, accent), left: 246, top: 158 },
+    ]);
+    // A dark edge lifts the letters off the woven cloth.
+    const edge = await sharp(text).extractChannel('alpha').blur(4).linear(10, -60).toColourspace('b-w').png().toBuffer();
+    return layer([{ input: framedCard, left: 0, top: 4 }, { input: await ink(edge, '#1c0c08') }, { input: text }]);
+  };
   const assets = { master };
   for (const [locale, name] of Object.entries(names)) {
     assets[`${locale}-dark`] = await wordmark(name, '#f7f1de', '#dfc58b');

@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 
 import { MenuScaffold } from '@/components/menu/MenuScaffold';
+import { CardBackFrame } from '@/components/menu/Motifs';
 import { SettingsCard } from '@/components/settings/SettingsScaffold';
 import { SupportWidget } from '@/components/support/SupportWidget';
 import { Button } from '@/components/ui/Button';
@@ -217,7 +218,7 @@ export default function RoomsScreen() {
               disabled={submitting || connectionStatus !== 'connected'}
               loading={creatingMode === 'normal'}
               onPress={() => { setActiveModeTooltip(null); void handleCreate('normal'); }}
-              style={styles.normalCreateButton}
+              style={styles.modeButton}
             >
               {t('rooms.createNormal')}
             </Button>
@@ -242,11 +243,12 @@ export default function RoomsScreen() {
               disabled={submitting || connectionStatus !== 'connected'}
               loading={creatingMode === 'pro'}
               onPress={() => { setActiveModeTooltip(null); void handleCreate('pro'); }}
-              style={styles.proCreateButton}
+              style={{ ...styles.modeButton, ...styles.proModeButton }}
               variant="ghost"
             >
               {t('rooms.createPro')}
             </Button>
+            <CardBackFrame />
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`${t('rooms.createPro')} ${t('rooms.modeInfo')}`}
@@ -401,18 +403,18 @@ const styles = StyleSheet.create({
   modeInfoButton: {
     position: 'absolute',
     right: 8,
-    top: 6,
+    top: 8,
     width: 44,
     height: 44,
     alignItems: 'center',
     justifyContent: 'center',
   },
   normalModeInfoText: {
-    color: palette.roomCreation.proBackground,
+    color: palette.text.onAccent,
     fontSize: 21,
   },
   proModeInfoText: {
-    color: colors.text,
+    color: palette.accent.strong,
     fontSize: 21,
   },
   modeTooltip: {
@@ -439,28 +441,9 @@ const styles = StyleSheet.create({
     lineHeight: 23,
     textAlign: 'center',
   },
-  normalCreateButton: {
-    backgroundColor: palette.roomCreation.normalBackground,
-    borderColor: palette.roomCreation.normalBorder,
-    minHeight: 56,
-    paddingVertical: 14,
-    shadowColor: palette.roomCreation.proBackground,
-    shadowOpacity: 0.24,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 3,
-  },
-  proCreateButton: {
-    backgroundColor: palette.roomCreation.proBackground,
-    borderColor: palette.roomCreation.proBorder,
-    minHeight: 56,
-    paddingVertical: 14,
-    shadowColor: palette.roomCreation.proBackground,
-    shadowOpacity: 0.24,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 3,
-  },
+  // The start plate's own look: brass for the usual way in, green for the serious one.
+  modeButton: { minHeight: 60, paddingHorizontal: 52, paddingVertical: 14, borderWidth: 1.5, borderRadius: 14 },
+  proModeButton: { borderColor: palette.accent.base, backgroundColor: palette.surface.raised2 },
   input: {
     minHeight: 50,
     borderRadius: 12,

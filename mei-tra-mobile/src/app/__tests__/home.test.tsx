@@ -143,3 +143,20 @@ it('sends a signed-out visitor to sign in', async () => {
   await render();
   expect(view.root.findAllByProps({ testID: 'redirect:/sign-in' }).length).toBeGreaterThan(0);
 });
+
+it('gives the start track and the name plate the width of the cushion cloth', async () => {
+  await render();
+  const widthAround = (props: Record<string, unknown>) => {
+    let node = view.root.findAllByProps(props)[0] as unknown as { props: { style?: unknown }; parent: typeof node | null };
+    while (node.parent) {
+      const { width, aspectRatio } = (StyleSheet.flatten(node.props.style as never) ?? {}) as { width?: unknown; aspectRatio?: number };
+      if (typeof width === 'number' && width >= 240) return aspectRatio ? width * 0.877 : width;
+      node = node.parent;
+    }
+    return null;
+  };
+  const cloth = widthAround({ accessibilityLabel: t('common.appName') });
+  expect(cloth).not.toBeNull();
+  expect(widthAround({ testID: 'home-start' })).toBeCloseTo(cloth!);
+  expect(widthAround({ children: 'Player' })).toBeCloseTo(cloth!);
+});

@@ -33,13 +33,6 @@ export const palette = {
     subtle: 'rgba(201, 163, 78, 0.14)',
   },
 
-  roomCreation: {
-    normalBackground: raw.pale100,
-    normalBorder: raw.pale100,
-    proBackground: raw.ink900,
-    proBorder: raw.ink700,
-  },
-
   /**
    * The Nishijin cloth of the cushion the cards are played on. Only a woven
    * decoration on the screens outside the table: never a button or a warning.

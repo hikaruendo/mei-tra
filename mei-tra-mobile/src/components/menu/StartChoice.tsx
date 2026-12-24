@@ -1,17 +1,13 @@
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
 
-import { ClothBand } from './Motifs';
-import { SPADE } from './StartSlider';
+import { ChoiceArt } from './ChoiceArt';
+import { CardBackFrame, ClothBand } from './Motifs';
 import { Button } from '@/components/ui/Button';
 import { Text } from '@/components/ui/Text';
 import { useTextScale } from '@/context/FontSizeContext';
 import { t } from '@/i18n';
 import { colors } from '@/theme/colors';
 import { palette } from '@/theme/palette';
-
-const BOOK =
-  'M2 4 C5.5 3 9 3.3 11.2 5.2 L11.2 21 C9 19.2 5.5 19 2 20 Z M22 4 C18.5 3 15 3.3 12.8 5.2 L12.8 21 C15 19.2 18.5 19 22 20 Z';
 
 interface StartChoiceProps {
   visible: boolean;
@@ -20,13 +16,13 @@ interface StartChoiceProps {
   onClose: () => void;
 }
 
-/** After Start: a band across the dimmed home with two cards, a match or the tutorial. */
+/** After Start: a band across the dimmed home with two plates, a match or the tutorial. */
 export function StartChoice({ visible, onPlay, onTutorial, onClose }: StartChoiceProps) {
   // Larger text puts the choices one above the other instead of breaking a word.
   const minWidth = 120 * useTextScale();
   const choices = [
-    { key: 'play', icon: SPADE, color: palette.card.ink, onPress: onPlay },
-    { key: 'tutorial', icon: BOOK, color: palette.card.red, onPress: onTutorial },
+    { key: 'play', onPress: onPlay },
+    { key: 'tutorial', onPress: onTutorial },
   ] as const;
 
   return (
@@ -38,7 +34,7 @@ export function StartChoice({ visible, onPlay, onTutorial, onClose }: StartChoic
           <View style={styles.content}>
             <Text accessibilityRole="header" style={styles.title}>{t('menu.startChoice')}</Text>
             <View style={styles.choices}>
-              {choices.map(({ key, icon, color, onPress }) => (
+              {choices.map(({ key, onPress }) => (
                 <Pressable
                   accessibilityHint={t(`menu.${key}Description`)}
                   accessibilityLabel={t(`menu.${key}`)}
@@ -51,9 +47,8 @@ export function StartChoice({ visible, onPlay, onTutorial, onClose }: StartChoic
                   {({ pressed }) => (
                     <>
                       <View style={[styles.card, pressed && styles.lifted]}>
-                        <Svg height={56} viewBox="0 0 24 25" width={54}>
-                          <Path d={icon} fill={color} />
-                        </Svg>
+                        <CardBackFrame />
+                        <ChoiceArt kind={key} />
                         <Text style={styles.label}>{t(`menu.${key}`)}</Text>
                       </View>
                       <Text style={styles.description}>{t(`menu.${key}Description`)}</Text>
@@ -92,15 +87,17 @@ const styles = StyleSheet.create({
   card: {
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 16,
-    paddingHorizontal: 4,
-    paddingVertical: 28,
-    borderRadius: 10,
-    backgroundColor: palette.card.face,
+    gap: 12,
+    paddingHorizontal: 8,
+    paddingVertical: 20,
+    borderWidth: 1.5,
+    borderColor: palette.accent.base,
+    borderRadius: 14,
+    backgroundColor: palette.surface.raised2,
     boxShadow: '0 2px 5px rgba(0, 0, 0, 0.35)',
   },
   lifted: { transform: [{ translateY: -4 }] },
-  label: { color: palette.card.ink, fontSize: 16, fontWeight: '800', textAlign: 'center' },
+  label: { color: palette.text.primary, fontSize: 16, fontWeight: '800', textAlign: 'center' },
   description: { color: palette.text.secondary, fontSize: 13, lineHeight: 19, textAlign: 'center' },
   close: { alignSelf: 'flex-end' },
 });
