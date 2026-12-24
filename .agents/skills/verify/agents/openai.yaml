@@ -1,0 +1,4 @@
+interface:
+  display_name: "Verify Meitra"
+  short_description: "Run Meitra locally and check a change in the app"
+  default_prompt: "Use $verify to run this Meitra change on Web, mobile, or the backend and record what you observed for each condition."
