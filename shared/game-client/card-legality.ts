@@ -46,6 +46,22 @@ const getCardSuit = (
   return card.slice(-1);
 };
 
+const FIELD_SIZE = 4;
+
+/**
+ * Whether the seat whose turn it is may add a card to this field. The turn
+ * stays on the last player until a full field is collected, and on a Joker's
+ * leader until the base suit is named. `card-played` reports the fourth card
+ * with `isComplete` still false, so the cards are counted as well.
+ */
+export const isFieldOpenForPlay = (
+  field: (CardField & Pick<FieldContract, 'isComplete'>) | null,
+): boolean =>
+  !field ||
+  (!field.isComplete &&
+    field.cards.length < FIELD_SIZE &&
+    (field.baseCard !== 'JOKER' || Boolean(field.baseSuit)));
+
 export const validateCardPlay = (
   hand: string[],
   card: string,

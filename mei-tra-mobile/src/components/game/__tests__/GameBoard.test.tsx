@@ -1370,6 +1370,54 @@ describe('GameBoard repeated tap play', () => {
     await act(async () => board.renderer.unmount());
   });
 
+  // The server reports the fourth card with isComplete still false.
+  const fullField = {
+    ...game.currentField!,
+    cards: ['9♠', '10♠', 'J♠', 'Q♠'],
+    playedBySeatIds: ['player-2', 'player-3', 'player-4', 'player-1'].map(asSeatId),
+    baseCard: '9♠',
+  };
+  const jokerAwaitingSuit = {
+    ...game.currentField!,
+    cards: ['JOKER'],
+    playedBySeatIds: [asSeatId('player-1')],
+    baseCard: 'JOKER',
+  };
+
+  it.each([
+    ['normal', 'a full field', fullField],
+    ['pro', 'a full field', fullField],
+    ['normal', 'a Joker without its suit', jokerAwaitingSuit],
+    ['pro', 'a Joker without its suit', jokerAwaitingSuit],
+  ] as const)('%s sends no second card onto %s, and plays once the field is open', async (gameMode, _label, currentField) => {
+    const board = await mount({ game: { ...game, gameMode, currentField } });
+    expect(board.fan().isCardDisabled?.('S-3')).toBe(gameMode === 'normal');
+    await board.tap('S-3');
+    await board.tap('S-3');
+    expect(board.fan().selectedCard).toBeNull();
+    await act(async () => { board.fan().onDropAction?.('S-3', 'play'); });
+    expect(board.onPlayCard).not.toHaveBeenCalled();
+
+    await board.update({ game: { ...game, gameMode } });
+    await board.tap('S-3');
+    await board.tap('S-3');
+    expect(board.onPlayCard).toHaveBeenCalledTimes(1);
+    await act(async () => board.renderer.unmount());
+  });
+
+  it('still offers the Negri in pro mode while a full field waits to be collected', async () => {
+    const board = await mount({ game: {
+      ...game, gameMode: 'pro', currentField: fullField,
+      blowState: { ...game.blowState, currentHighestDeclaration: {
+        seatId: asSeatId('player-1'), team: 0, trumpType: 'zuppe', numberOfPairs: 6, timestamp: 1,
+      } },
+    } });
+    expect(board.fan().dropActions).toEqual(['negri']);
+    await act(async () => { board.fan().onDropAction?.('S-3', 'negri'); });
+    expect(board.onSelectNegri).toHaveBeenCalledWith('S-3');
+    await act(async () => board.renderer.unmount());
+  });
+
   it.each(['normal', 'pro'] as const)('%s dismisses from the whole screen but protects the selected card', async (gameMode) => {
     const board = await mount({ game: { ...game, gameMode } });
     const screenTap = () => board.renderer.root.findByProps({ testID: 'screen-tap-boundary' }).props.onTouchEndCapture?.();

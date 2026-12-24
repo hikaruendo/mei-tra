@@ -25,6 +25,7 @@ import {
   isPointInRect,
   type CardDropAction,
 } from '@meitra/game-client/drag-action';
+import { isFieldOpenForPlay } from '@meitra/game-client/card-legality';
 import { withoutPendingHandCard } from '@meitra/game-client/pending-hand-card';
 import { useCardValidation } from './hooks/useCardValidation';
 import {
@@ -174,6 +175,7 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
 
   const isCurrentPlayer = currentSeatId === player.seatId;
   const canActAsCurrentPlayer = isCurrentPlayer && !isSpectator;
+  const canPlayNow = whoseTurn === currentSeatId && isFieldOpenForPlay(currentField);
   const isWinningPlayer = currentHighestDeclaration?.seatId === player.seatId;
   const playerDeclaration = isWinningPlayer && currentHighestDeclaration?.trumpType
     ? {
@@ -248,7 +250,7 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
     if (!canActAsCurrentPlayer || gamePhase !== 'play' || pendingHandCard ||
         !hand.includes(card)) return;
     if (action === 'play') {
-      if (whoseTurn !== currentSeatId || shouldSelectNegri || !isCardPlayable(card)) return;
+      if (!canPlayNow || shouldSelectNegri || !isCardPlayable(card)) return;
       gameActions.playCard(card);
     } else {
       if (!shouldSelectNegri && !canPlaceProNegri) return;
@@ -448,7 +450,7 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
       return;
     }
 
-    if (gamePhase === 'play' && whoseTurn === currentSeatId && isCardPlayable(card)) {
+    if (gamePhase === 'play' && canPlayNow && isCardPlayable(card)) {
       if (shouldSelectNegri) {
         if (shouldPlayCardSelectionSound(selectedNegriCard, card)) {
           onCardSelection();
@@ -497,7 +499,7 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
         isPointInRect(pointer, negriTargetRef.current?.getBoundingClientRect()),
     });
     if (action === 'negri') return 'negri';
-    if (action === 'play' && whoseTurn === currentSeatId) return 'play';
+    if (action === 'play' && canPlayNow) return 'play';
     return null;
   };
 
