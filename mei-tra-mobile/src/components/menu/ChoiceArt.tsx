@@ -1,4 +1,4 @@
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Svg, { Defs, Ellipse, G, Image, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { palette } from '@/theme/palette';
@@ -26,15 +26,18 @@ const DIAMOND = 'M0-17L12 0L0 17L-12 0Z';
 export function ChoiceField({ kind }: { kind: Kind }) {
   const { centre, rim } = FIELD[kind];
   return (
-    <Svg height="100%" style={StyleSheet.absoluteFill} width="100%">
-      <Defs>
-        <RadialGradient cx="50%" cy="38%" id={`field-${kind}`} rx="85%" ry="70%">
-          <Stop offset="0" stopColor={centre} />
-          <Stop offset="1" stopColor={rim} />
-        </RadialGradient>
-      </Defs>
-      <Rect fill={`url(#field-${kind})`} height="100%" width="100%" />
-    </Svg>
+    // iOS shrinks an absolutely filled SVG by its parent's padding, so a view fills instead.
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      <Svg height="100%" width="100%">
+        <Defs>
+          <RadialGradient cx="50%" cy="38%" id={`field-${kind}`} rx="85%" ry="70%">
+            <Stop offset="0" stopColor={centre} />
+            <Stop offset="1" stopColor={rim} />
+          </RadialGradient>
+        </Defs>
+        <Rect fill={`url(#field-${kind})`} height="100%" width="100%" />
+      </Svg>
+    </View>
   );
 }
 
