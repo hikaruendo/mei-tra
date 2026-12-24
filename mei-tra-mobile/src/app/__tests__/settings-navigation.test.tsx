@@ -8,6 +8,7 @@ import ProfileSettingsScreen from '../settings/profile';
 import PreferencesSettingsScreen from '../settings/preferences';
 import LanguageSettingsScreen from '../settings/language';
 import AccountSettingsScreen from '../settings/account';
+import HelpSettingsScreen from '../settings/help';
 import { SettingsCard, SettingsLinkRow } from '@/components/settings/SettingsScaffold';
 import { GameLogNotice } from '@/components/settings/GameLogNotice';
 import { t } from '@/i18n';
@@ -39,9 +40,7 @@ jest.mock('@/hooks/usePublicPlayerProfile', () => ({
 }));
 jest.mock('@/lib/profile-api', () => ({ updateProfile: (...args: unknown[]) => mockUpdate(...args) }));
 jest.mock('@/components/support/SupportAdminLink', () => ({ SupportAdminLink: () => null }));
-const mockSupportAccess = jest.fn();
 jest.mock('@/lib/config', () => ({ config: { supportUrl: 'https://support.example' } }));
-jest.mock('@/hooks/useSupportUpdates', () => ({ useSupportUpdates: () => mockSupportAccess() }));
 jest.mock('@/components/settings/SettingsScaffold', () => ({
   SettingsScaffold: ({ children }: React.PropsWithChildren) => children,
   SettingsCard: ({ children }: React.PropsWithChildren) => children,
@@ -68,7 +67,6 @@ let renderer: {
 };
 beforeEach(() => {
   jest.clearAllMocks();
-  mockSupportAccess.mockReturnValue({ available: true, hasUpdates: false });
   mockUser = { id: 'viewer', email: 'viewer@example.com', profile: { displayName: 'Player', sound: true, startPlayerAnimation: true } };
 });
 afterEach(async () => { await act(async () => renderer?.unmount()); });
@@ -82,10 +80,10 @@ it('separates records from the settings entries', async () => {
   const settings = cards.find((node) => node.props.title === t('settings.settingsAndSupport'))!;
   const settingsLinks = settings.findAllByType(SettingsLinkRow);
   expect(settingsLinks.map((node) => node.props.label)).toEqual([
-    t('settings.preferences'), t('settings.legal'), t('support.launcher'), t('settings.accountManagement'),
+    t('settings.preferences'), t('settings.legal'), t('settings.accountManagement'),
   ]);
   expect(cards.some((node) => node.props.title === t('settings.cumulativeTitle'))).toBe(false);
-  const routes = ['/settings/preferences', '/settings/help', '/settings/support', '/settings/account'];
+  const routes = ['/settings/preferences', '/settings/help', '/settings/account'];
   for (const [index, link] of settingsLinks.entries()) {
     act(() => link.props.onPress());
     expect(mockPush).toHaveBeenLastCalledWith(routes[index]);
@@ -100,15 +98,19 @@ it('separates records from the settings entries', async () => {
   expect(mockPush).toHaveBeenLastCalledWith('/game-history');
 });
 
-it('keeps the contact entry when the chat is off by opening the website', async () => {
-  mockSupportAccess.mockReturnValue({ available: false, hasUpdates: false });
-  const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
-  await render(<SettingsScreen />);
-  const link = renderer.root.findAllByType(SettingsLinkRow)
-    .find((node) => node.props.label === t('support.launcher'))!;
-  await act(async () => link.props.onPress());
+it('opens the operating company from the terms and privacy screen', async () => {
+  const openURL = jest.spyOn(Linking, 'openURL').mockRejectedValueOnce(new Error('no browser')).mockResolvedValue(undefined);
+  await render(<HelpSettingsScreen />);
+  const rows = renderer.root.findAllByType(SettingsLinkRow);
+  expect(rows.map((node) => node.props.label)).toEqual([
+    t('settings.privacyPolicy'), t('settings.terms'), t('settings.company'),
+  ]);
+  const failure = { children: t('settings.linkOpenFailed', { label: t('settings.company') }) };
+  await act(async () => rows[2].props.onPress());
   expect(openURL).toHaveBeenCalledWith('https://support.example');
-  expect(mockPush).not.toHaveBeenCalled();
+  expect(renderer.root.findAllByProps(failure).length).toBeGreaterThan(0);
+  await act(async () => rows[2].props.onPress());
+  expect(renderer.root.findAllByProps(failure)).toHaveLength(0);
   openURL.mockRestore();
 });
 

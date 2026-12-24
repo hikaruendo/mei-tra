@@ -6,10 +6,10 @@ import { useAuth } from '@/context/AuthContext';
 import { useSupportAccess } from '@/hooks/useSupportAccess';
 import { supportApi } from '@/lib/support-api';
 
-/** Whether the contact chat is on, and whether a conversation has news the player has not opened. */
+/** Whether the AI chat is on, and whether a conversation has news the player has not opened. */
 export function useSupportUpdates() {
   const { user, getAccessToken } = useAuth();
-  const { available } = useSupportAccess();
+  const { available, known } = useSupportAccess();
   const userId = user?.id;
   const [updated, setUpdated] = useState<{ userId: string; count: number } | null>(null);
   const latestRequest = useRef(0);
@@ -33,5 +33,5 @@ export function useSupportUpdates() {
       return () => subscription.remove();
     }, [refresh]),
   );
-  return { available, hasUpdates: available && updated?.userId === userId && updated!.count > 0, refresh };
+  return { available, known, hasUpdates: available && updated?.userId === userId && updated!.count > 0, refresh };
 }

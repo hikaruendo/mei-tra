@@ -14,7 +14,7 @@ export default function SupportScreen() {
     <Screen>
       <SupportView
         hasUpdates={hasUpdates}
-        onClose={() => router.dismissTo('/settings')}
+        onClose={() => router.dismissTo('/home')}
         onUpdateSeen={refresh}
       />
     </Screen>

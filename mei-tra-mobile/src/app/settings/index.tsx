@@ -11,7 +11,6 @@ import {
   SettingsScaffold,
 } from '@/components/settings/SettingsScaffold';
 import { SupportAdminLink } from '@/components/support/SupportAdminLink';
-import { SupportLink } from '@/components/support/SupportLink';
 import { Button } from '@/components/ui/Button';
 import { Text } from '@/components/ui/Text';
 import { useAuth } from '@/context/AuthContext';
@@ -64,7 +63,6 @@ function Options({ user, goHome }: { user: MobileAuthUser; goHome: () => void })
           label={t('settings.legal')}
           onPress={() => router.push('/settings/help')}
         />
-        <SupportLink />
         <SettingsLinkRow
           description={t('settings.accountManagementHint')}
           label={t('settings.accountManagement')}

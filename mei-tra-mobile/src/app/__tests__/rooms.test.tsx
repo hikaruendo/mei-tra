@@ -1,5 +1,6 @@
 import { asSeatId } from '@meitra/contracts/ids';
 import type { RoomContract, RoomPlayerContract } from '@meitra/contracts/room';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { TextInput, type ViewStyle } from 'react-native';
@@ -8,6 +9,8 @@ import RoomsScreen from '../rooms';
 import { palette } from '@/theme/palette';
 
 jest.mock('@react-native-async-storage/async-storage', () => ({ getItem: jest.fn().mockResolvedValue(null), setItem: jest.fn().mockResolvedValue(undefined) }));
+
+jest.mock('@/lib/profile-api', () => ({ updateProfile: jest.fn() }));
 
 const mockPush = jest.fn();
 const mockButtons: { label: string; onPress: () => unknown; disabled?: boolean; variant?: string; style?: ViewStyle; description?: string }[] = [];
@@ -341,5 +344,12 @@ describe('RoomsScreen', () => {
     expect(mockGame.createRoom).toHaveBeenCalledWith('rooms.defaultRoomName', 30, 'pro', 'strong');
     expect(input().props.value).toBe('17');
   });
-
+  it('ゲストがルール設定で決めた点数を初期値にする', async () => {
+    mockAuthUser.isAnonymous = true;
+    const stored = jest.mocked(AsyncStorage.getItem).mockImplementation(
+      async (key) => key === `default-points-to-win:${mockAuthUser.id}` ? '30' : null);
+    const tree = await render();
+    expect(tree.root.findAllByType(TextInput).find(n => n.props.accessibilityLabel === 'rooms.pointsToWin')!.props.value).toBe('30');
+    stored.mockResolvedValue(null);
+  });
 });

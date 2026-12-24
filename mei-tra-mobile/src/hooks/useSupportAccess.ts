@@ -3,9 +3,14 @@ import type { SupportCapabilities } from '@meitra/contracts/support';
 import { useAuth } from '@/context/AuthContext';
 import { supportApi } from '@/lib/support-api';
 
-const UNAVAILABLE: SupportCapabilities = { available: false, operator: false };
+interface SupportAccess extends SupportCapabilities {
+  /** Whether the server has answered for this account. */
+  known: boolean;
+}
 
-export function useSupportAccess(): SupportCapabilities {
+const UNKNOWN: SupportAccess = { available: false, operator: false, known: false };
+
+export function useSupportAccess(): SupportAccess {
   const { user, getAccessToken } = useAuth();
   const userId = user?.id;
   const [access, setAccess] = useState<{
@@ -28,6 +33,6 @@ export function useSupportAccess(): SupportCapabilities {
   }, [userId, getAccessToken]);
   // アカウント切り替え直後は、以前のアカウントの権限を返さない。
   return userId && access?.userId === userId
-    ? access.capabilities
-    : UNAVAILABLE;
+    ? { ...access.capabilities, known: true }
+    : UNKNOWN;
 }

@@ -25,8 +25,8 @@ jest.mock('@/context/AuthContext', () => ({ useAuth: () => ({ user: mockUser, lo
 jest.mock('@/context/GameContext', () => ({ useGame: () => mockGame }));
 jest.mock('@/context/LocaleContext', () => ({ useLocale: jest.fn() }));
 jest.mock('@/components/settings/GameLogNotice', () => ({ GameLogNotice: () => null }));
-let mockHasUpdates = false;
-jest.mock('@/hooks/useSupportUpdates', () => ({ useSupportUpdates: () => ({ available: true, hasUpdates: mockHasUpdates }) }));
+let mockSupport = { available: true, known: true, hasUpdates: false };
+jest.mock('@/hooks/useSupportUpdates', () => ({ useSupportUpdates: () => mockSupport }));
 
 type Node = { type: unknown; props: Record<string, never> & { onPress: () => void; onLayout: (event: unknown) => void; style: object } };
 let view: { root: { findAllByProps: (props: Record<string, unknown>) => Node[]; findAll: (test: (node: Node) => boolean) => Node[] }; unmount: () => void };
@@ -40,7 +40,7 @@ const press = (props: Record<string, unknown>) => {
 
 beforeEach(() => {
   jest.clearAllMocks();
-  mockHasUpdates = false;
+  mockSupport = { available: true, known: true, hasUpdates: false };
   mockUser = { id: 'viewer', email: 'viewer@example.com', profile: { displayName: 'Player' } };
   mockGame = { currentRoom: null, game: null, connectionStatus: 'connected', refreshRooms: jest.fn(), clearFeedback: jest.fn() };
 });
@@ -108,6 +108,7 @@ it('opens every menu screen', async () => {
     [t('menu.items.ranking'), '/leaderboard'],
     [t('menu.items.records'), '/records'],
     [t('menu.items.rules'), '/rules'],
+    [t('menu.items.chat'), '/settings/support'],
     [t('menu.items.options'), '/settings'],
   ];
   for (const [label, route] of entries) {
@@ -125,15 +126,25 @@ it.each([
   expect(mockPush).toHaveBeenCalledWith('/room/current');
 });
 
-it('marks the options when the contact chat has news', async () => {
+it('marks the AI chat when a conversation has news', async () => {
   await render();
   expect(view.root.findAllByProps({ testID: 'support-update-dot' })).toHaveLength(0);
   await act(async () => view.unmount());
-  mockHasUpdates = true;
+  mockSupport.hasUpdates = true;
   await render();
   expect(view.root.findAllByProps({ testID: 'support-update-dot' }).length).toBeGreaterThan(0);
-  press({ accessibilityLabel: `${t('menu.items.options')}: ${t('support.statusUpdated')}` });
-  expect(mockPush).toHaveBeenLastCalledWith('/settings');
+  press({ accessibilityLabel: `${t('menu.items.chat')}: ${t('support.statusUpdated')}` });
+  expect(mockPush).toHaveBeenLastCalledWith('/settings/support');
+});
+
+it.each([
+  ['hides the AI chat once the server says it is off', true, 0],
+  ['keeps the AI chat while the server has not answered', false, 1],
+])('%s', async (_name, known, count) => {
+  mockSupport = { available: false, known, hasUpdates: false };
+  await render();
+  const entries = view.root.findAllByProps({ accessibilityLabel: t('menu.items.chat'), accessibilityRole: 'button' });
+  expect(Math.min(entries.length, 1)).toBe(count);
 });
 
 it('sends a signed-out visitor to sign in', async () => {

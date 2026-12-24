@@ -14,6 +14,7 @@ const mockGetUser = jest.fn();
 let mockAuthChange: (event: string, session: Session | null) => void;
 let mockLifecycle: (snapshot: AppLifecycleSnapshot, previous: AppLifecycleSnapshot) => void;
 
+jest.mock('@react-native-async-storage/async-storage', () => ({ getItem: async () => null, setItem: jest.fn() }));
 jest.mock('expo-auth-session', () => ({ makeRedirectUri: jest.fn() }));
 jest.mock('expo-web-browser', () => ({ maybeCompleteAuthSession: jest.fn() }));
 jest.mock('@/lib/supabase', () => ({

@@ -7,6 +7,7 @@ import { t } from '@/i18n';
 
 jest.mock('expo-router', () => ({ Redirect: () => null, useRouter: () => ({ push: jest.fn(), dismissTo: jest.fn() }) }));
 jest.mock('react-native-safe-area-context', () => ({ SafeAreaView: jest.requireActual('react-native').View }));
+jest.mock('@react-native-async-storage/async-storage', () => ({ getItem: jest.fn().mockResolvedValue(null), setItem: jest.fn() }));
 jest.mock('@/lib/profile-api', () => ({ updateProfile: jest.fn() }));
 jest.mock('@/context/AuthContext', () => ({
   useAuth: () => ({ user: { id: 'viewer', isAnonymous: true, email: null, profile: null }, loading: false }),

@@ -509,7 +509,7 @@
     "connection": "接続",
     "resyncHint": "対局中はアプリを前面に戻すと、最新のゲーム状態へ再同期します。",
     "legal": "利用規約・プライバシー",
-    "contactHint": "ご意見、不具合の報告、ルールの質問",
+    "company": "運営会社",
     "openInBrowser": "Webブラウザで開きます",
     "openLabel": "{label}を開く",
     "openingLabel": "{label}を開いています…",
@@ -754,7 +754,6 @@
     "showAllInquiries": "全ての問い合わせを表示",
     "emptyOpenInbox": "未確認・対応予定の問い合わせはありません。",
     "title": "Meitra AIチャット",
-    "disclosure": "AIが気になった点や改善の要望を聞き取り、運営へ届けます。ルールの質問にも回答します。AIは間違える場合があります。自動回答では、相談文をAI提供者（Anthropic）にも送信します。氏名・連絡先・秘密情報は書かないでください。運営による個別返信はありません。",
     "retention": "Meitra側の相談本文は各投稿から90日で削除し、退会・ゲストの自動削除時にも削除します。AI提供者側の保持条件はプライバシーポリシーをご確認ください。",
     "new": "新しい相談",
     "operator": "運営画面",
@@ -796,7 +795,7 @@
     "playerProfile": "投稿者のプロフィールを見る",
     "summary": "AIの要約",
     "intro": "遊んでいて気になったことや、こうなったら嬉しいことを教えてください。短い一言でも大丈夫です。",
-    "shortDisclosure": "文面はAnthropicに送信します。AIは誤ることがあります。個人情報は入力しないでください。",
+    "shortDisclosure": "AIは誤ることがあります。個人情報は入力しないでください。",
     "dataUse": "AI利用・保存について",
     "history": "会話履歴",
     "write": "新しいチャット",
@@ -827,7 +826,7 @@
     "dataUseSummary": {
       "purpose": {
         "title": "使い道",
-        "body": "AIの回答と運営の確認に使います。文面はAnthropicにも送信されます。"
+        "body": "AIの回答と運営の確認に使います。"
       },
       "retention": {
         "title": "保存期間",
@@ -852,6 +851,7 @@
       "ranking": "ランキング",
       "records": "戦績",
       "rules": "ルール",
+      "chat": "AIチャット",
       "options": "オプション"
     },
     "records": "戦績",
@@ -861,8 +861,6 @@
     "rulePlayersValue": "4人（2人1組）",
     "ruleMode": "モード",
     "ruleCom": "COMの強さ",
-    "rulePoints": "勝利点数",
-    "rulePointsValue": "{points}点先取",
     "rulePerRoom": "モードや勝利点数などは、部屋を作るときにも選べます。",
     "options": "オプション",
     "showMore": "更に表示する",

@@ -1,5 +1,4 @@
 import { useRouter } from 'expo-router';
-import { defaultPointsToWin } from '@meitra/game-client/room-preferences';
 import { StyleSheet } from 'react-native';
 
 import { MenuGate } from '@/components/menu/MenuGate';
@@ -20,8 +19,9 @@ export default function RuleSettingsScreen() {
   const { comStrengths } = useGame();
   return (
     <MenuGate>
-      {(user, goHome) => (
+      {(_user, goHome) => (
         <SettingsScaffold onBack={goHome} title={t('menu.ruleSettings')}>
+          <DefaultVictoryPointsSettings />
           <SettingsCard title={t('menu.ruleBasics')}>
             <ValueRow label={t('menu.rulePlayers')} value={t('menu.rulePlayersValue')} />
             <ValueRow
@@ -35,12 +35,6 @@ export default function RuleSettingsScreen() {
                 value={`${t('rooms.comStrengthNormal')} / ${t('rooms.comStrengthStrong')}`}
               />
             ) : null}
-            <ValueRow
-              label={t('menu.rulePoints')}
-              value={t('menu.rulePointsValue', {
-                points: defaultPointsToWin(user.profile?.defaultPointsToWin, user.isAnonymous),
-              })}
-            />
             <Text style={styles.note}>{t('menu.rulePerRoom')}</Text>
             <SettingsLinkRow
               description={t('settings.rulesHint')}
@@ -48,7 +42,6 @@ export default function RuleSettingsScreen() {
               onPress={() => router.push('/settings/docs')}
             />
           </SettingsCard>
-          <DefaultVictoryPointsSettings />
         </SettingsScaffold>
       )}
     </MenuGate>

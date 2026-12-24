@@ -7,6 +7,7 @@ import {
   SettingsScaffold,
   SettingsLinkRow,
 } from '@/components/settings/SettingsScaffold';
+import { CompanyLink } from '@/components/settings/CompanyLink';
 import { Screen } from '@/components/ui/Screen';
 import { useAuth } from '@/context/AuthContext';
 import { useLocale } from '@/context/LocaleContext';
@@ -44,6 +45,7 @@ export default function HelpSettingsScreen() {
           label={t('settings.terms')}
           onPress={() => router.push('/settings/terms')}
         />
+        <CompanyLink />
       </SettingsCard>
     </SettingsScaffold>
   );
