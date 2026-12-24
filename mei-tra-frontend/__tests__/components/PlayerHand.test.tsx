@@ -174,6 +174,17 @@ const followSuitTurn = {
   player: { ...otherPlayer, hand: ['5♠', 'A♥'] },
 } as const;
 
+// The server reports the fourth card with isComplete still false.
+const fullField: Field = {
+  ...ledField('9♠'),
+  cards: ['9♠', '10♠', 'J♠', 'Q♠'],
+  playedBySeatIds: ['player-3', 'player-4', 'player-1', 'player-2'].map(asSeatId),
+};
+const jokerAwaitingSuit: Field = {
+  ...ledField('JOKER'),
+  playedBySeatIds: [asSeatId('player-2')],
+};
+
 const handCards = () =>
   screen
     .getAllByTestId('card-front')
@@ -889,6 +900,26 @@ describe('PlayerHand repeated tap play', () => {
     expect(gameActions.playCard).toHaveBeenCalledWith('5♠');
   });
 
+  it.each([
+    ['normal', 'a full field', fullField],
+    ['pro', 'a full field', fullField],
+    ['normal', 'a Joker without its suit', jokerAwaitingSuit],
+    ['pro', 'a Joker without its suit', jokerAwaitingSuit],
+  ] as const)('%s sends no second card onto %s, and plays once the field is open', (gameMode, _label, field) => {
+    const { rerender } = renderPlayerHand({ ...ownTurn, gameMode, currentField: field });
+    fireEvent.click(handCards()[0]);
+    fireEvent.click(handCards()[0]);
+    expect(handCards()[0]).not.toHaveClass('selected');
+    expect(screen.queryByRole('button', { name: 'play' })).not.toBeInTheDocument();
+    expect(gameActions.playCard).not.toHaveBeenCalled();
+
+    const emptyField = { ...field, cards: [], playedBySeatIds: [], baseCard: '' };
+    rerender(buildPlayerHand({ ...ownTurn, gameMode, currentField: emptyField }));
+    fireEvent.click(handCards()[0]);
+    fireEvent.click(handCards()[0]);
+    expect(gameActions.playCard).toHaveBeenCalledTimes(1);
+  });
+
   it('plays rather than setting Negri in pro, including an illegal follow-suit card', () => {
     renderPlayerHand({ ...followSuitTurn, gameMode: 'pro', currentHighestDeclaration: { seatId: 'player-2' } });
     const [, card] = handCards();
@@ -1089,6 +1120,30 @@ describe('PlayerHand pro mode drag', () => {
     expect(gameActions.playCard).toHaveBeenCalledWith('H-A');
     expect(onHandReorder).not.toHaveBeenCalled();
     expect(handOrder()).toEqual(['H-A', 'S-2']);
+  });
+
+  it('neither plays nor marks a play for a card dropped upward on a full field', async () => {
+    renderPlayerHand({
+      gameMode: 'pro',
+      whoseTurn: 'player-2',
+      currentSeatId: 'player-2',
+      currentField: fullField,
+      player: { ...otherPlayer, hand: ['H-A', 'S-2'] },
+    });
+
+    await drag(handCards()[0], { x: 20, y: 200 }, { x: 170, y: 100 });
+
+    expect(gameActions.playCard).not.toHaveBeenCalled();
+  });
+
+  it('still places the Negri while a full field waits to be collected', async () => {
+    renderPlayerHand({ ...negriOpen, whoseTurn: 'player-2', currentField: fullField });
+    placeSeatInfo();
+
+    await drag(handCards()[0], { x: 300, y: 50 }, { x: 50, y: 50 });
+
+    expect(gameActions.selectNegri).toHaveBeenCalledWith('H-A');
+    expect(gameActions.playCard).not.toHaveBeenCalled();
   });
 
   it('leaves a sent card out of the hand while the server has not answered', () => {
