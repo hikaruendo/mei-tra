@@ -80,7 +80,7 @@ function Home({ user }: { user: MobileAuthUser }) {
                 source={CUSHION}
                 style={StyleSheet.absoluteFill}
               />
-              <View style={styles.wordmark}>
+              <View style={styles.logo}>
                 <BrandHeader size="hero" />
               </View>
             </View>
@@ -123,5 +123,5 @@ const styles = StyleSheet.create({
     aspectRatio: CUSHION_RATIO,
   },
   column: { maxWidth: '100%', alignSelf: 'center' },
-  wordmark: { width: '60%' },
+  logo: { width: '72%' },
 });

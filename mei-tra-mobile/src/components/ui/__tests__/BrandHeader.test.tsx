@@ -13,15 +13,16 @@ type Tree = {
   unmount: () => void;
 };
 
-it.each(['ja', 'en'] as const)('ロゴのアプリ名と副題を重複なく表示する (%s)', locale => {
+it.each(['ja', 'en'] as const)('左の札と右の文字でロゴを作り、読み上げは文字だけにする (%s)', locale => {
   setLocale(locale);
   let tree!: Tree;
   act(() => {
     tree = TestRenderer.create(<BrandHeader subtitle="Player" />) as unknown as Tree;
   });
   const images = tree.root.findAllByType(Image);
-  expect(images).toHaveLength(1);
-  expect(images[0].props).toMatchObject({
+  expect(images).toHaveLength(2);
+  expect(images[0].props).toMatchObject({ accessible: false, source: 'card' });
+  expect(images[1].props).toMatchObject({
     accessible: true,
     accessibilityLabel: locale === 'ja' ? '明専トランプ' : 'Meitra',
     resizeMode: 'contain',
@@ -36,21 +37,11 @@ it.each(['ja', 'en'] as const)('ホームでも同じロゴを使い、幅いっ
   setLocale(locale);
   let tree!: Tree;
   act(() => { tree = TestRenderer.create(<BrandHeader size="hero" />) as unknown as Tree; });
-  expect(tree.root.findAllByType(Image)[0].props).toMatchObject({
+  expect(tree.root.findAllByType(Image)[1].props).toMatchObject({
     accessibilityLabel: locale === 'ja' ? '明専トランプ' : 'Meitra',
     source: `${locale}-logo`,
   });
   // The asset's own height would cover the notices above the home's logo.
-  expect(StyleSheet.flatten(tree.root.findAllByType(Image)[0].props.style as object)).toMatchObject({ height: 'auto' });
-  act(() => tree.unmount());
-});
-
-it('カード付きでは、ロゴの左にカードを置き、読み上げはロゴだけにする', () => {
-  setLocale('ja');
-  let tree!: Tree;
-  act(() => { tree = TestRenderer.create(<BrandHeader withCard />) as unknown as Tree; });
-  const images = tree.root.findAllByType(Image).map(node => node.props);
-  expect(images.map(props => props.source)).toEqual(['card', 'ja-logo']);
-  expect(images.map(props => props.accessible)).toEqual([false, true]);
+  expect(StyleSheet.flatten(tree.root.findAllByType(Image)[1].props.style as object)).toMatchObject({ height: 'auto' });
   act(() => tree.unmount());
 });

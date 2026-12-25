@@ -1,22 +1,22 @@
 import { useMemo, useRef, useState } from 'react';
-import { Animated, Image, PanResponder, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, PanResponder, Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/ui/Text';
 import { t } from '@/i18n';
 import { palette } from '@/theme/palette';
 
-// The ace from the logo.
-const ACE = require('../../../assets/images/meitra-card.png');
-const CARD = { width: 48, height: 62 };
+import { Star } from './Star';
+
+const STAR = 60;
 const INSET = 8;
 const BORDER = 1.5;
-/** Share of the track the card has to travel to count as a slide. */
+/** Share of the track the star has to travel to count as a slide. */
 const COMMIT_RATIO = 0.6;
 
-/** Play the card into the place on the right, or just tap, to start. */
+/** Slide the star into the place on the right, or just tap, to start. */
 export function StartSlider({ onStart }: { onStart: () => void }) {
   const [trackWidth, setTrackWidth] = useState(0);
-  const travel = Math.max(0, trackWidth - CARD.width - (INSET + BORDER) * 2);
+  const travel = Math.max(0, trackWidth - STAR - (INSET + BORDER) * 2);
   const offset = useRef(new Animated.Value(0)).current;
 
   // On the web the browser still sends a click right after a drag. The flag has
@@ -56,10 +56,12 @@ export function StartSlider({ onStart }: { onStart: () => void }) {
         style={({ pressed }) => [styles.track, pressed && styles.pressed]}
         testID="home-start"
       >
-        <View style={styles.place} />
+        <View style={styles.place}>
+          <Star outline size={STAR} />
+        </View>
         <Text style={styles.label}>{t('menu.start')}</Text>
-        <Animated.View style={[styles.card, { transform: [{ translateX: offset }] }]}>
-          <Image accessible={false} source={ACE} style={CARD} />
+        <Animated.View style={[styles.star, { transform: [{ translateX: offset }] }]}>
+          <Star size={STAR} />
         </Animated.View>
       </Pressable>
     </View>
@@ -69,7 +71,7 @@ export function StartSlider({ onStart }: { onStart: () => void }) {
 const styles = StyleSheet.create({
   wrap: { width: '100%', alignSelf: 'center' },
   track: {
-    minHeight: CARD.height + INSET * 2,
+    minHeight: STAR + INSET * 2,
     justifyContent: 'center',
     borderRadius: 14,
     borderWidth: BORDER,
@@ -78,27 +80,13 @@ const styles = StyleSheet.create({
   },
   pressed: { opacity: 0.8 },
   label: {
-    paddingHorizontal: CARD.width + INSET * 2,
+    paddingHorizontal: STAR + INSET * 2,
     paddingVertical: INSET,
     color: palette.text.primary,
     fontSize: 20,
     fontWeight: '800',
     textAlign: 'center',
   },
-  place: {
-    position: 'absolute',
-    right: INSET,
-    ...CARD,
-    borderRadius: 6,
-    borderWidth: 1.5,
-    borderStyle: 'dashed',
-    borderColor: palette.accent.base,
-  },
-  card: {
-    position: 'absolute',
-    left: INSET,
-    ...CARD,
-    borderRadius: 6,
-    boxShadow: '0 2px 5px rgba(0, 0, 0, 0.35)',
-  },
+  place: { position: 'absolute', right: INSET },
+  star: { position: 'absolute', left: INSET },
 });

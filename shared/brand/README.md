@@ -6,7 +6,7 @@
 
 - 金枠の札は、切り出したマークと生成スクリプト内の枠を合成して作ります。
 - Webのヘッダーは、日本語版の [明トラ](meitra-ink.png) と英語版の [Meitra](meitra-en-ink.png) に、共通の [Online](online-ink.png) を添えます。各原稿は白い部分ほど不透明になるグレースケール画像です。
-- モバイル版は、ホーム、ログイン、登録、対局の記録、起動時の確認画面のすべてで同じロゴ（`meitra-hero-dark.png`、`meitra-hero-en-dark.png`）を使います。日本語版は [明専](meisen-ink.png) と [トランプ](trump-ink.png) の2段、英語版は Meitra だけです。読み上げ名は `common.logo` です。金枠の札は切り抜いて（`meitra-card.png`）、開始ボタンに使います。対局の絵の札には、マークだけの `meitra-mark.png` を載せます。「明専」と「トランプ」は [Dela Gothic One](https://fonts.google.com/specimen/Dela+Gothic+One)（SIL Open Font License 1.1）で組んだ画像です。
+- モバイル版は、ホーム、ログイン、登録、対局の記録、起動時の確認画面のすべてで同じロゴ（`meitra-hero-dark.png`、`meitra-hero-en-dark.png`）を使います。日本語版は [明専](meisen-ink.png) と [トランプ](trump-ink.png) の2段、英語版は Meitra だけです。読み上げ名は `common.logo` です。文字の左に、切り抜いた金枠の札（`meitra-card.png`）を並べます。対局の絵の札には、マークだけの `meitra-mark.png` を載せます。「明専」と「トランプ」は [Dela Gothic One](https://fonts.google.com/specimen/Dela+Gothic+One)（SIL Open Font License 1.1）で組んだ画像です。
 - Webは筆跡を保ったままテーマに合わせて文字色を切り替えます。Webのロゴの読み上げ名は両言語とも翻訳カタログの `common.appName` を使います。
 
 ## 生成と検証
