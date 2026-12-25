@@ -45,7 +45,7 @@ export default function SignInScreen() {
   const [error, setError] = useState<string | null>(null);
 
   if (!loading && user) {
-    return <Redirect href="/rooms" />;
+    return <Redirect href="/home" />;
   }
 
   if (loading) {
@@ -82,7 +82,7 @@ export default function SignInScreen() {
         return;
       }
 
-      router.replace('/rooms');
+      router.replace('/home');
     } finally {
       setSubmitting(false);
     }
@@ -102,7 +102,7 @@ export default function SignInScreen() {
         return;
       }
 
-      router.replace('/rooms');
+      router.replace('/home');
     } finally {
       setSubmitting(false);
     }
@@ -121,7 +121,7 @@ export default function SignInScreen() {
         return;
       }
 
-      router.replace('/rooms');
+      router.replace('/home');
     } finally {
       setSubmitting(false);
     }
@@ -138,7 +138,7 @@ export default function SignInScreen() {
         setError(result.error);
         return;
       }
-      router.replace('/rooms');
+      router.replace('/home');
     } finally {
       setSubmitting(false);
     }

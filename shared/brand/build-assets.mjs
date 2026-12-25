@@ -11,27 +11,40 @@ const sourcePath = 'shared/game-client/assets/densho/A_S.jpg';
 const manifestPath = resolve(root, 'shared/brand/manifest.json');
 const hash = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const source = await readFile(resolve(root, sourcePath));
-const names = {
-  ja: await readFile(new URL('./meitra-ink.png', import.meta.url)),
-  en: await readFile(new URL('./meitra-en-ink.png', import.meta.url)),
-};
-const onlineInk = await readFile(new URL('./online-ink.png', import.meta.url));
-const lettering = hash(Buffer.concat([...Object.values(names), onlineInk]));
+const meitraInk = await readFile(new URL('./meitra-en-ink.png', import.meta.url));
+const meisenInk = await readFile(new URL('./meisen-ink.png', import.meta.url));
+const trumpInk = await readFile(new URL('./trump-ink.png', import.meta.url));
+const lettering = hash(Buffer.concat([meitraInk, meisenInk, trumpInk]));
 const recipe = await readFile(fileURLToPath(import.meta.url));
 const crop = { left: 348, top: 524, width: 456, height: 534 };
-const header = { width: 1080, height: 244, transparent: true };
+const frameSize = { width: 240, height: 244 };
+// The lettering of the logo: 「明専」 over 「トランプ」, or the English name alone.
+const hero = {
+  ja: { width: 760, height: 524, transparent: true },
+  en: { width: 532, height: 195, transparent: true },
+};
+// The framed ace alone, at twice the frame's size and cut to its edge.
+const cardEdge = { left: 64, top: 16, width: 352, height: 456 };
+// The Web header: the ace, then the lettering at the size the mobile app gives it.
+const header = {
+  ja: { width: 543, height: 228, transparent: true, lettering: 228 },
+  en: { width: 638, height: 228, transparent: true, lettering: 156 },
+};
+const letteringLeft = 212;
 const outputs = [
   { path: 'shared/brand/meitra-spade.png', width: crop.width, height: crop.height, transparent: true, asset: 'master' },
   { path: 'mei-tra-mobile/assets/images/meitra-icon.png', width: 1024, height: 1024, ink: 800, transparent: false },
   // The whole drawing fits within the central 66/108 safe circle, including wing tips.
   { path: 'mei-tra-mobile/assets/images/meitra-adaptive-foreground.png', width: 1024, height: 1024, ink: 600, transparent: true },
   { path: 'mei-tra-mobile/assets/images/meitra-splash.png', width: 1024, height: 1024, ink: 800, transparent: true },
-  ...Object.keys(names).flatMap(locale => {
+  { path: 'mei-tra-mobile/assets/images/meitra-card.png', width: cardEdge.width, height: cardEdge.height, transparent: true, asset: 'card' },
+  { path: 'mei-tra-mobile/assets/images/meitra-mark.png', width: 268, height: 268, ink: 268, transparent: true },
+  ...['ja', 'en'].flatMap(locale => {
     const prefix = locale === 'ja' ? 'meitra-header' : `meitra-header-${locale}`;
     return [
-      { path: `mei-tra-mobile/assets/images/${prefix}-dark.png`, ...header, asset: `${locale}-dark` },
-      { path: `mei-tra-frontend/public/brand/${prefix}-dark.png`, ...header, asset: `${locale}-dark` },
-      { path: `mei-tra-frontend/public/brand/${prefix}-light.png`, ...header, asset: `${locale}-light` },
+      { path: `mei-tra-mobile/assets/images/${prefix.replace('header', 'hero')}-dark.png`, ...hero[locale], asset: `${locale}-hero-dark` },
+      { path: `mei-tra-frontend/public/brand/${prefix}-dark.png`, ...header[locale], asset: `${locale}-dark` },
+      { path: `mei-tra-frontend/public/brand/${prefix}-light.png`, ...header[locale], asset: `${locale}-light` },
     ];
   }),
   { path: 'mei-tra-frontend/public/brand/meitra-spade.png', width: 192, height: 192, ink: 158, transparent: false },
@@ -91,30 +104,53 @@ if (process.argv.includes('--check')) {
     if (!transparent) result = result.removeAlpha();
     return result.png().toBuffer();
   };
-  const frame = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="240" height="${header.height}" viewBox="0 0 120 122">
+  const frame = (scale) => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${frameSize.width * scale}" height="${frameSize.height * scale}" viewBox="0 0 120 122">
     <rect x="16" y="4" width="88" height="114" rx="8" fill="#fff"/>
     <rect x="20" y="8" width="80" height="106" rx="5" fill="none" stroke="#bb903d" stroke-width="2"/>
     <path fill="#bb903d" d="M26 22L30 15L34 22L30 29ZM86 100L90 93L94 100L90 107Z"/>
   </svg>`);
-  const spade = await sharp(master).resize({ width: 144, height: 168, fit: 'inside' }).png().toBuffer();
-  const framedCard = await sharp(frame).composite([{ input: spade }]).png().toBuffer();
+  const framed = async (scale) => {
+    const spade = await sharp(master).resize({ width: 144 * scale, height: 168 * scale, fit: 'inside' }).png().toBuffer();
+    return sharp(frame(scale)).composite([{ input: spade }]).png().toBuffer();
+  };
+  const card = await sharp(await framed(2)).extract(cardEdge).png().toBuffer();
   // 墨の濃淡をアルファ値として使い、配色だけをテーマごとに切り替える。
   const ink = async (mask, background) => {
     const { width, height } = await sharp(mask).metadata();
     return sharp({ create: { width, height, channels: 3, background } })
       .joinChannel(mask).png().toBuffer();
   };
-  const wordmark = async (name, main, accent) =>
-    sharp({ create: { width: header.width, height: header.height, channels: 4, background: 'transparent' } })
-      .composite([
-        { input: framedCard, left: 0, top: 0 },
-        { input: await ink(name, main), left: 248, top: 34 },
-        { input: await ink(onlineInk, accent), left: 762, top: 70 },
-      ]).png().toBuffer();
-  const assets = { master };
-  for (const [locale, name] of Object.entries(names)) {
-    assets[`${locale}-dark`] = await wordmark(name, '#f7f1de', '#dfc58b');
-    assets[`${locale}-light`] = await wordmark(name, '#172c21', '#73572f');
+  const letters = {
+    ja: async (main, accent) => [
+      { input: await ink(meisenInk, main), left: 13, top: 13 },
+      { input: await ink(trumpInk, accent), left: 19, top: 339 },
+    ],
+    en: async (main) => [{ input: await ink(meitraInk, main), left: 16, top: 8 }],
+  };
+  const canvas = ({ width, height }, input) =>
+    sharp({ create: { width, height, channels: 4, background: 'transparent' } }).composite(input).png().toBuffer();
+  const headerCard = await sharp(card).resize({ height: header.ja.height }).png().toBuffer();
+  const wordmark = async (locale, main, accent) => {
+    const size = header[locale];
+    const text = await sharp(await canvas(hero[locale], await letters[locale](main, accent)))
+      .resize({ height: size.lettering, kernel: 'lanczos3' }).png().toBuffer();
+    return canvas(size, [
+      { input: headerCard, left: 0, top: 0 },
+      { input: text, left: letteringLeft, top: (size.height - size.lettering) / 2 },
+    ]);
+  };
+  const heroMark = async (locale) => {
+    const layer = (input) => canvas(hero[locale], input);
+    const text = await layer(await letters[locale]('#f7f1de', '#dfc58b'));
+    // A dark edge lifts the letters off the woven cloth.
+    const edge = await sharp(text).extractChannel('alpha').blur(5).linear(10, -60).toColourspace('b-w').png().toBuffer();
+    return layer([{ input: await ink(edge, '#1c0c08') }, { input: text }]);
+  };
+  const assets = { master, card };
+  for (const locale of ['ja', 'en']) {
+    assets[`${locale}-dark`] = await wordmark(locale, '#f7f1de', '#dfc58b');
+    assets[`${locale}-light`] = await wordmark(locale, '#172c21', '#73572f');
+    assets[`${locale}-hero-dark`] = await heroMark(locale);
   }
   const manifest = { source: hash(source), lettering, recipe: hash(recipe), outputs: {} };
   const save = async (path, bytes) => {

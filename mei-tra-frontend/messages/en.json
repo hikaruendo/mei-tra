@@ -13,7 +13,7 @@
     "declaration": "Declaration:",
     "example": "Example:",
     "menu": "Menu",
-    "appName": "Meitra Online"
+    "logo": "Meitra"
   },
   "gameInfo": {
     "reach": "Reach",
@@ -1177,7 +1177,6 @@
     "showAllInquiries": "Show all inquiries",
     "emptyOpenInbox": "No unreviewed or planned inquiries.",
     "title": "Meitra AI chat",
-    "disclosure": "An AI listens to your feedback and improvement requests and passes them to the operator. It also answers rules questions. AI can make mistakes. For automatic answers, messages are also sent to the AI provider, Anthropic. Do not include names, contact details or secrets. Individual replies from the operator are not available.",
     "retention": "Meitra deletes each message after 90 days, or earlier when your account or inactive guest account is deleted. See the privacy policy for the AI provider’s retention terms.",
     "new": "New conversation",
     "operator": "Operator tools",
@@ -1219,7 +1218,7 @@
     "playerProfile": "View player profile",
     "summary": "AI summary",
     "intro": "Tell us what bothered you while playing, or what would make Meitra better. Even a few words are welcome.",
-    "shortDisclosure": "Messages go to Anthropic. AI can make mistakes. Do not include personal information.",
+    "shortDisclosure": "AI can make mistakes. Do not include personal information.",
     "dataUse": "AI & data use",
     "history": "Chat history",
     "write": "New chat",
@@ -1250,7 +1249,7 @@
     "dataUseSummary": {
       "purpose": {
         "title": "How we use it",
-        "body": "Messages are used for AI answers and reviewed by the team. They are also sent to Anthropic."
+        "body": "Messages are used for AI answers and reviewed by the team."
       },
       "retention": {
         "title": "How long we keep it",

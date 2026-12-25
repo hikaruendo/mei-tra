@@ -2,6 +2,7 @@ import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 
 import RootLayout from '../_layout';
+import { LocaleScreen } from '@/components/app/LocaleScreen';
 
 const mockStack = jest.fn(({ children }: { children?: React.ReactNode }) => children);
 const mockScreen = jest.fn((_props: unknown) => null);
@@ -39,6 +40,7 @@ jest.mock('@/context/GameContext', () => ({
 jest.mock('@/context/LocaleContext', () => ({
   LocaleProvider: (props: { children?: React.ReactNode }) => mockProvider(props),
 }));
+jest.mock('@/components/app/LocaleScreen', () => ({ LocaleScreen: () => null }));
 jest.mock('@/context/NotificationContext', () => ({
   NotificationProvider: (props: { children?: React.ReactNode }) => mockProvider(props),
 }));
@@ -47,6 +49,7 @@ jest.mock('@/context/SocialContext', () => ({
 }));
 
 beforeEach(() => {
+  mockStack.mockClear();
   jest.resetModules();
   mockGateOpen = true;
   mockAuthLoaded = false;
@@ -77,4 +80,17 @@ it('disables native back swipes in the room without disabling them across the ap
       screenOptions: expect.not.objectContaining({ gestureEnabled: false }),
     }),
   );
+});
+
+it('wraps every screen so that it follows the language', () => {
+  act(() => {
+    TestRenderer.create(<RootLayout />);
+  });
+
+  const { screenLayout } = mockStack.mock.calls[0][0] as unknown as {
+    screenLayout: (props: { children: React.ReactNode }) => React.ReactElement<{ children: React.ReactNode }>;
+  };
+  const wrapped = screenLayout({ children: 'screen' });
+  expect(wrapped.type).toBe(LocaleScreen);
+  expect(wrapped.props.children).toBe('screen');
 });

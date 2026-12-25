@@ -211,7 +211,7 @@ export function Navigation({ gameStarted = false, inRoom = false }: NavigationPr
                 className={styles.wordmark}
                 lang={currentLocale}
                 role="img"
-                aria-label={tBrand('appName')}
+                aria-label={tBrand('logo')}
               />,
               closeMobileMenu,
             )}

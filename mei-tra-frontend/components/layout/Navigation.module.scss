@@ -22,7 +22,7 @@ $desktop-breakpoint: 960px;
   }
 
   .gameNavigation .wordmark {
-    width: 168px;
+    height: 44px;
   }
 }
 
@@ -74,12 +74,13 @@ $desktop-breakpoint: 960px;
 }
 
 .wordmark {
-  width: 212px;
+  height: 52px;
   max-width: 100%;
-  aspect-ratio: 540 / 122;
+  aspect-ratio: 543 / 228;
   background: url('/brand/meitra-header-dark.png') left center / contain no-repeat;
 
   &[lang='en'] {
+    aspect-ratio: 638 / 228;
     background-image: url('/brand/meitra-header-en-dark.png');
   }
 

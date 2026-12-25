@@ -9,6 +9,7 @@ import styles from './TutorialWhitepaper.module.scss';
 
 export function TutorialWhitepaper() {
   const t = useTranslations('tutorial');
+  const tTrump = useTranslations('trump');
 
   // Build tutorial sections from translations
   const tutorialSections: Section[] = useMemo(() => {
@@ -45,7 +46,7 @@ ${t('overview.gameFlowExample')}` }
         { type: 'text', content: t('blow.description') },
         { type: 'rule', content: { title: t('blow.basicRule'), description: t('blow.basicRuleDesc'), example: t('blow.basicRuleExample') } },
         { type: 'trump-hierarchy', content: { title: t('blow.hierarchy'), trumps: [
-          { type: 'tra' as const, label: 'Tra', strength: 5, color: 'var(--mt-trump-tra)' },
+          { type: 'tra' as const, label: tTrump('tra'), strength: 5, color: 'var(--mt-trump-tra)' },
           { type: 'herz' as const, label: '♥', strength: 4, color: 'var(--mt-trump-herz)' },
           { type: 'daiya' as const, label: '♦', strength: 3, color: 'var(--mt-trump-daiya)' },
           { type: 'club' as const, label: '♣', strength: 2, color: 'var(--mt-trump-club)' },
@@ -132,7 +133,7 @@ ${t('overview.gameFlowExample')}` }
       ]
     }
   ];
-  }, [t]);
+  }, [t, tTrump]);
 
   const [activeSection, setActiveSection] = useState('overview');
 

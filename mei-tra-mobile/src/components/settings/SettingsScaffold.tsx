@@ -5,18 +5,17 @@ import {
   useEffect,
   useRef,
 } from 'react';
-import { Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
+import { Pressable, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 
-import { BrandHeader } from '@/components/ui/BrandHeader';
-import { Button } from '@/components/ui/Button';
-import { Screen } from '@/components/ui/Screen';
-import { t } from '@/i18n';
+import { MenuScaffold } from '@/components/menu/MenuScaffold';
 import { colors } from '@/theme/colors';
+import { palette } from '@/theme/palette';
 
 interface SettingsScaffoldProps extends PropsWithChildren {
   title: string;
   onBack: () => void;
   scrollResetKey?: number;
+  header?: ReactNode;
 }
 
 interface SettingsCardProps extends PropsWithChildren {
@@ -29,6 +28,8 @@ interface SettingsLinkRowProps {
   label: string;
   description?: string;
   onPress: () => void;
+  accessibilityLabel?: string;
+  badge?: ReactNode;
 }
 
 export function SettingsScaffold({
@@ -36,6 +37,7 @@ export function SettingsScaffold({
   title,
   onBack,
   scrollResetKey,
+  header,
 }: SettingsScaffoldProps) {
   const scrollRef = useRef<ScrollViewInstance>(null);
 
@@ -44,28 +46,9 @@ export function SettingsScaffold({
   }, [title, scrollResetKey]);
 
   return (
-    <Screen>
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        keyboardShouldPersistTaps="handled"
-        ref={scrollRef}
-      >
-        <View style={styles.content}>
-          <View style={styles.header}>
-            <BrandHeader subtitle={title} />
-            <Button
-              accessibilityLabel={t('settings.back')}
-              onPress={onBack}
-              style={styles.backButton}
-              variant="ghost"
-            >
-              {t('settings.back')}
-            </Button>
-          </View>
-          {children}
-        </View>
-      </ScrollView>
-    </Screen>
+    <MenuScaffold header={header} onBack={onBack} scrollRef={scrollRef} title={title}>
+      {children}
+    </MenuScaffold>
   );
 }
 
@@ -77,17 +60,15 @@ export function SettingsCard({
 }: SettingsCardProps) {
   return (
     <View style={styles.card}>
-      {title || action ? (
-        <View style={styles.cardHeader}>
-          <View style={styles.cardHeading}>
-            {title ? <Text style={styles.cardTitle}>{title}</Text> : null}
-            {description ? (
-              <Text style={styles.cardDescription}>{description}</Text>
-            ) : null}
-          </View>
-          {action}
+      {title ? (
+        <View style={styles.heading}>
+          <View style={styles.mark} />
+          <Text accessibilityRole="header" style={styles.cardTitle}>{title}</Text>
+          <View style={styles.rule} />
         </View>
       ) : null}
+      {description ? <Text style={styles.cardDescription}>{description}</Text> : null}
+      {action ? <View style={styles.action}>{action}</View> : null}
       {children}
     </View>
   );
@@ -97,9 +78,12 @@ export function SettingsLinkRow({
   label,
   description,
   onPress,
+  accessibilityLabel,
+  badge,
 }: SettingsLinkRowProps) {
   return (
     <Pressable
+      accessibilityLabel={accessibilityLabel}
       accessibilityRole="button"
       onPress={onPress}
       style={({ pressed }) => [styles.linkRow, pressed && styles.pressed]}
@@ -110,7 +94,13 @@ export function SettingsLinkRow({
           <Text style={styles.linkDescription}>{description}</Text>
         ) : null}
       </View>
-      <Text accessibilityElementsHidden style={styles.chevron}>
+      {badge}
+      <Text
+        accessibilityElementsHidden
+        aria-hidden
+        importantForAccessibility="no"
+        style={styles.chevron}
+      >
         ›
       </Text>
     </Pressable>
@@ -118,48 +108,21 @@ export function SettingsLinkRow({
 }
 
 const styles = StyleSheet.create({
-  scrollContent: {
-    flexGrow: 1,
-    padding: 18,
-    paddingBottom: 40,
+  card: { gap: 12 },
+  heading: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  // The lozenge from the back of the cards.
+  mark: {
+    width: 9,
+    height: 9,
+    borderWidth: 1.5,
+    borderColor: palette.accent.base,
+    transform: [{ rotate: '45deg' }],
   },
-  content: {
-    width: '100%',
-    maxWidth: 640,
-    alignSelf: 'center',
-    gap: 18,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
-  backButton: {
-    minHeight: 42,
-    paddingHorizontal: 12,
-  },
-  card: {
-    gap: 12,
-    padding: 16,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.panel,
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
-  cardHeading: {
-    flex: 1,
-    gap: 4,
-  },
+  rule: { flex: 1, height: 1, backgroundColor: palette.border.hairline },
   cardTitle: {
-    color: colors.gold,
-    fontSize: 19,
+    flexShrink: 1,
+    color: palette.accent.strong,
+    fontSize: 18,
     fontWeight: '800',
   },
   cardDescription: {
@@ -167,37 +130,23 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
   },
+  action: { alignItems: 'center' },
   linkRow: {
-    minHeight: 64,
+    minHeight: 60,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: palette.border.hairline,
     borderRadius: 12,
-    backgroundColor: colors.panelStrong,
+    backgroundColor: palette.surface.raised2,
   },
-  linkCopy: {
-    flex: 1,
-    gap: 3,
-  },
-  linkLabel: {
-    color: colors.text,
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  linkDescription: {
-    color: colors.textMuted,
-    fontSize: 13,
-    lineHeight: 18,
-  },
-  chevron: {
-    color: colors.gold,
-    fontSize: 28,
-    lineHeight: 28,
-  },
+  linkCopy: { flex: 1, gap: 3 },
+  linkLabel: { color: palette.text.primary, fontSize: 16, fontWeight: '700' },
+  linkDescription: { color: palette.text.secondary, fontSize: 13, lineHeight: 18 },
+  chevron: { color: palette.accent.base, fontSize: 28, lineHeight: 28 },
   pressed: {
     opacity: 0.72,
   },

@@ -1,6 +1,6 @@
 {
   "common": {
-    "appName": "Meitra Online",
+    "logo": "Meitra",
     "cancel": "Cancel",
     "unknown": "Unknown",
     "player": "Player"
@@ -288,10 +288,6 @@
   "rooms": {
     "loadingAccount": "Loading your account",
     "defaultRoomName": "{name}'s room",
-    "greeting": "Ready for a game, {name}?",
-    "openSettings": "Open settings",
-    "settings": "Settings",
-    "profile": "Profile",
     "createRoom": "Create a room",
     "roomName": "Room name",
     "pointsToWin": "Points to win",
@@ -306,7 +302,6 @@
     "comStrengthNormal": "Weak",
     "comStrengthStrong": "Strong",
     "strongComBadge": "Strong COM",
-    "modeInfo": "details",
     "joinable": "Room list",
     "searchRooms": "Search rooms",
     "searchPlaceholder": "Search by room name",
@@ -319,9 +314,7 @@
     "watch": "Watch",
     "noMatch": "No rooms match your search",
     "noneAvailable": "No rooms are available right now",
-    "invalidVictoryPoints": "Enter a whole number from 1 to 999 for victory points.",
-    "tutorialHint": "New to Meitra? Play one guided round in the tutorial.",
-    "tutorialLink": "Start the tutorial"
+    "invalidVictoryPoints": "Enter a whole number from 1 to 999 for victory points."
   },
   "scoreboard": {
     "firstTo": "First to {points}",
@@ -340,7 +333,7 @@
     "overviewTitle": "Overview",
     "overviewBody": "Meitra Online is a four-player, two-team trick-taking game. Deal the cards, choose a trump through bidding, then play 10 tricks to compete for points.",
     "cardsTitle": "Cards",
-    "cardsBody": "The deck uses 5, 6, 7, 8, 9, 10, Q, K, A and the JOKER. Normal strength runs A, K, Q, 10, 9, 8, 7, 6, 5, while the JOKER is the strongest card.",
+    "cardsBody": "The deck uses 5, 6, 7, 8, 9, 10, J, Q, K, A and the JOKER. Normal strength runs A, K, Q, J, 10, 9, 8, 7, 6, 5, while the JOKER is the strongest card.",
     "bidTitle": "Bid",
     "bidBody": "After the deal, each team bids the number of tricks it expects to take. The minimum bid is 6. Trump strength is Tra (5), Hearts (4), Diamonds (3), Clubs (2), then Spades (1).",
     "jackTitle": "JOKER and jacks",
@@ -348,7 +341,7 @@
     "playTitle": "Playing cards",
     "playBody": "There are 10 tricks. The highest declarer leads first, then the winner of each trick leads the next one. Follow the led suit when you can. A trick won with trump earns bonus points.",
     "brokenTitle": "Broken Negri",
-    "brokenBody": "You can declare Broken Negri when your hand has no face cards and only one Queen. If you hold all four jacks, you must play every jack before the hand can be broken. Release the selected card over your own player information panel to set Negri.",
+    "brokenBody": "A hand is broken when it has no A, K, Q or J, or when a single Queen is the only one of them. You can show it for a new deal until you bid or pass. If you hold all four jacks, Easy mode shows the hand automatically and deals again. In Pro mode, you can show it for a new deal, as with a broken hand. Release the selected card over your own player information panel to set Negri.",
     "scoringTitle": "Scoring",
     "scoringBody": "Taking at least your bid means you made the bid. Tricks won with trump count for more than normal tricks. If you miss the bid, your score is based on the number of tricks you took.",
     "chomboTitle": "Chombo",
@@ -476,7 +469,6 @@
     "avatarUploadFailed": "Could not upload your avatar",
     "privacyPolicy": "Privacy policy",
     "terms": "Terms of service",
-    "support": "Contact (operating company)",
     "rules": "Rules",
     "rulesHint": "Read how to play and the rules in the app",
     "recentGamesHint": "Completed games, newest first.",
@@ -509,16 +501,14 @@
     "noEmail": "No email set",
     "game": "Game",
     "preferences": "Game settings",
-    "preferencesHint": "Text size, cards, hand order, effects, sound and language",
+    "preferencesHint": "Language, text size, cards and hand order",
     "effectsAndSound": "Effects and sound",
     "jankenToggle": "Janken intro at game start",
     "soundEffects": "Sound effects",
     "connection": "Connection",
     "resyncHint": "During a game, bringing the app to the front resyncs the latest state.",
-    "legal": "Legal and support",
-    "help": "Help and legal",
-    "helpHint": "Rules, terms, privacy, and contact information",
-    "legalHint": "Read the rules, privacy policy, and terms in the app. Contact support through the website.",
+    "legal": "Terms and privacy",
+    "company": "Company",
     "openInBrowser": "Opens in a web browser",
     "openLabel": "Open {label}",
     "openingLabel": "Opening {label}…",
@@ -553,9 +543,7 @@
     "fontSize_xlarge": "Extra large",
     "defaultVictoryPoints": "Default victory points",
     "defaultVictoryPointsHint": "Used for new rooms. Choose a whole number from 1 to 999.",
-    "invalidVictoryPoints": "Enter a whole number from 1 to 999 for victory points.",
-    "tutorial": "Tutorial",
-    "tutorialHint": "Learn the rules by playing one round with COMs"
+    "invalidVictoryPoints": "Enter a whole number from 1 to 999 for victory points."
   },
   "connection": {
     "connected": "Connected",
@@ -765,7 +753,6 @@
     "showAllInquiries": "Show all inquiries",
     "emptyOpenInbox": "No unreviewed or planned inquiries.",
     "title": "Meitra AI chat",
-    "disclosure": "An AI listens to your feedback and improvement requests and passes them to the operator. It also answers rules questions. AI can make mistakes. For automatic answers, messages are also sent to the AI provider, Anthropic. Do not include names, contact details or secrets. Individual replies from the operator are not available.",
     "retention": "Meitra deletes each message after 90 days, or earlier when your account or inactive guest account is deleted. See the privacy policy for the AI provider’s retention terms.",
     "new": "New conversation",
     "operator": "Operator tools",
@@ -807,7 +794,7 @@
     "playerProfile": "View player profile",
     "summary": "AI summary",
     "intro": "Tell us what bothered you while playing, or what would make Meitra better. Even a few words are welcome.",
-    "shortDisclosure": "Messages go to Anthropic. AI can make mistakes. Do not include personal information.",
+    "shortDisclosure": "AI can make mistakes. Do not include personal information.",
     "dataUse": "AI & data use",
     "history": "Chat history",
     "write": "New chat",
@@ -838,7 +825,7 @@
     "dataUseSummary": {
       "purpose": {
         "title": "How we use it",
-        "body": "Messages are used for AI answers and reviewed by the team. They are also sent to Anthropic."
+        "body": "Messages are used for AI answers and reviewed by the team."
       },
       "retention": {
         "title": "How long we keep it",
@@ -852,5 +839,74 @@
     "notice": "Game logs are stored privately and used to train the COM. They exclude names and email addresses. Data sharing is on by default. You can change it in settings.",
     "settings": "View settings",
     "dismiss": "Dismiss"
+  },
+  "menu": {
+    "start": "Start",
+    "startHint": "Choose a match or the tutorial",
+    "startChoice": "What would you like to start?",
+    "tutorial": "Tutorial",
+    "play": "Play",
+    "items": {
+      "ranking": "Ranking",
+      "records": "Records",
+      "rules": "Rules",
+      "chat": "AI chat",
+      "options": "Options"
+    },
+    "records": "Records",
+    "ruleBasics": "Basic rules",
+    "rulePlayers": "Players",
+    "rulePlayersValue": "4 (teams of 2)",
+    "rulePerRoom": "You choose the mode and the computer strength when you create a room. You can also change the points to win there.",
+    "options": "Options",
+    "showMore": "Show more",
+    "viewRecord": "Record",
+    "playDescription": "Create or join a room and play",
+    "tutorialDescription": "Learn the rules over one round",
+    "close": "Close",
+    "modeDifference": {
+      "title": "Easy mode and Pro mode",
+      "intro": "Bidding, card strength and scoring are the same in both. The difference is who catches a broken rule: the app, or the players.",
+      "hints": {
+        "title": "Hints",
+        "normal": "Cards you cannot play are dimmed, and the menu can show the card ranking.",
+        "pro": "Every card looks the same and the ranking is not shown. You work out what you can play."
+      },
+      "controls": {
+        "title": "Playing a card",
+        "normal": "Tap a card, then press Play.",
+        "pro": "Drag a card up and let go."
+      },
+      "wrongSuit": {
+        "title": "Cards you may not play",
+        "normal": "You cannot play them, so you cannot make this mistake.",
+        "pro": "You can play them, but doing so is a chombo (a foul)."
+      },
+      "negri": {
+        "title": "Negri (the card the bid winner sets aside)",
+        "normal": "You are asked for it, and play waits until you set it.",
+        "pro": "You are not asked. Drag it onto your own name panel. Playing the first card without it is a chombo, but you are safe if you set it before anyone reports you."
+      },
+      "fourJack": {
+        "title": "A hand with all four jacks",
+        "normal": "It is shown automatically and the cards are dealt again.",
+        "pro": "You choose whether to show it. Playing a card while you hold all four is a chombo."
+      },
+      "joker": {
+        "title": "The Joker",
+        "normal": "If the Joker is one of your last two cards, it is the only one you can play.",
+        "pro": "With two cards left you can play the other card, but keeping the Joker as your last card is a chombo."
+      },
+      "chombo": {
+        "title": "Reporting a chombo",
+        "normal": "None.",
+        "pro": "Fouls are not shown. If you spot one by the other team, report it from “Chombo”. If you are right your team gets 5 points; if not, the other team does. Either way the round ends. COM players never foul or report."
+      },
+      "open": {
+        "title": "Open",
+        "normal": "None.",
+        "pro": "On your turn you can show your hand to everyone and claim every remaining field. If it holds, they all count for your team; if not, the other team gets 5 points. Either way the round ends."
+      }
+    }
   }
 }

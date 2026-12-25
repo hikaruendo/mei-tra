@@ -2,6 +2,7 @@ import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { Text, TextInput } from 'react-native';
 import { Button } from '@/components/ui/Button';
+import { SettingsLinkRow } from '@/components/settings/SettingsScaffold';
 import { SupportView } from '../SupportView';
 import { supportApi } from '@/lib/support-api';
 import { getLocale, setLocale, t } from '@/i18n';
@@ -175,25 +176,6 @@ it('does not send before consent or after unchecking it', async () => {
   await press(t('support.send'));
   expect(api.submit).not.toHaveBeenCalled();
 });
-it('keeps closing available after opening history without sending the draft', async () => {
-  const onClose = jest.fn();
-  await act(async () => {
-    view = TestRenderer.create(
-      <SupportView onClose={onClose} />,
-    ) as unknown as Renderer;
-  });
-  await act(async () => {
-    (
-      view.root.findByType(TextInput).props.onChangeText as (
-        value: string,
-      ) => void
-    )('Draft');
-  });
-  await press(t('support.history'));
-  await press(t('settings.back'));
-  expect(onClose).toHaveBeenCalledTimes(1);
-  expect(api.submit).not.toHaveBeenCalled();
-});
 it('preserves an unsaved draft and its retry identity, then separates receipt from unavailable AI', async () => {
   api.submit.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({
     id: 'case',
@@ -303,7 +285,9 @@ it('summarizes data use in two points and opens the full policy inside the app',
   const text = view.root.findAllByType(Text).map(textOf).join(' ');
   expect(text).toContain(t('support.dataUseSummary.retention.body'));
   expect(text).not.toContain(t('support.privacyParagraphs.0'));
-  await press(t('support.readPrivacy'));
+  const link = view.root.findByType(SettingsLinkRow);
+  expect(link.props.label).toBe(t('support.readPrivacy'));
+  await act(async () => (link.props.onPress as () => void)());
   expect(mockPush).toHaveBeenCalledWith('/settings/privacy');
 });
 

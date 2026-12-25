@@ -23,11 +23,11 @@ import { useLocale } from '@/context/LocaleContext';
 import { getLocale, t as translate } from '@/i18n';
 import { supportApi } from '@/lib/support-api';
 import { colors } from '@/theme/colors';
+import { SettingsLinkRow } from '@/components/settings/SettingsScaffold';
 import { Button } from '@/components/ui/Button';
 import { SupportSendButton } from './SupportSendButton';
 type Props = {
   active?: boolean;
-  onClose?: () => void;
   hasUpdates?: boolean;
   onUpdateSeen?: () => void;
 };
@@ -38,7 +38,6 @@ export function SupportView(props: Props) {
 }
 function SupportSession({
   active = true,
-  onClose,
   hasUpdates = false,
   onUpdateSeen,
 }: Props) {
@@ -294,21 +293,6 @@ function SupportSession({
   return (
     <View style={styles.wrap}>
       <View style={styles.chatHeader}>
-        <View style={styles.titleRow}>
-          <Text accessibilityRole="header" style={styles.heading}>
-            {t(view === 'history' ? 'history' : 'title')}
-          </Text>
-          {onClose && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={translate('settings.back')}
-              style={styles.close}
-              onPress={onClose}
-            >
-              <Text style={styles.closeText}>×</Text>
-            </Pressable>
-          )}
-        </View>
         <View style={styles.tabs}>
           <Button
             variant="ghost"
@@ -385,6 +369,9 @@ function SupportSession({
         )}
         {view === 'history' ? (
           <View style={styles.history}>
+            <Text accessibilityRole="header" style={styles.heading}>
+              {t('history')}
+            </Text>
             {!page && historyBusy && (
               <Text style={styles.hint}>{t('loading')}</Text>
             )}
@@ -486,13 +473,16 @@ function SupportSession({
             ) : cap && !cap.available ? (
               <Text style={styles.hint}>{t('unavailable')}</Text>
             ) : null}
-            <Button
-              variant="ghost"
+            <Pressable
+              accessibilityLabel={t('chatSettings')}
+              accessibilityRole="button"
               accessibilityState={{ expanded: privacyOpen }}
               onPress={() => setPrivacyOpen(!privacyOpen)}
+              style={styles.disclosureToggle}
             >
-              {t('chatSettings')} {privacyOpen ? '−' : '+'}
-            </Button>
+              <Text style={styles.disclosureLabel}>{t('chatSettings')}</Text>
+              <Text style={styles.disclosureMark}>{privacyOpen ? '▲' : '▼'}</Text>
+            </Pressable>
             {privacyOpen && (
               <View style={styles.privacy}>
                 {(['purpose', 'retention'] as const).map((item) => (
@@ -505,12 +495,10 @@ function SupportSession({
                     </Text>
                   </View>
                 ))}
-                <Button
-                  variant="ghost"
+                <SettingsLinkRow
+                  label={t('readPrivacy')}
                   onPress={() => router.push('/settings/privacy')}
-                >
-                  {t('readPrivacy')}
-                </Button>
+                />
               </View>
             )}
           </>
@@ -580,9 +568,8 @@ const styles = StyleSheet.create({
   wrap: { flex: 1, minHeight: 0 },
   chatHeader: {
     paddingHorizontal: 16,
-    paddingTop: 8,
+    paddingTop: 14,
     paddingBottom: 12,
-    gap: 8,
     borderBottomWidth: 1,
     borderColor: colors.border,
   },
@@ -605,24 +592,10 @@ const styles = StyleSheet.create({
   inGame: { paddingHorizontal: 16, paddingBottom: 24 },
   intro: { color: colors.textMuted, fontSize: 16, lineHeight: 24 },
   heading: {
-    flex: 1,
     color: colors.text,
     fontSize: 18,
     fontWeight: '700',
   },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minHeight: 44,
-    gap: 8,
-  },
-  close: {
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  closeText: { color: colors.text, fontSize: 28 },
   tabs: { flexDirection: 'row', gap: 8 },
   tab: { flex: 1, paddingHorizontal: 6 },
   tabSlot: { flex: 1 },
@@ -736,6 +709,15 @@ const styles = StyleSheet.create({
   },
   chevron: { color: colors.textMuted, fontSize: 24 },
   empty: { color: colors.textMuted, paddingVertical: 28, lineHeight: 24 },
+  disclosureToggle: {
+    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 8,
+  },
+  disclosureLabel: { flexShrink: 1, color: colors.textMuted, fontSize: 14, fontWeight: '700' },
+  disclosureMark: { color: colors.textMuted, fontSize: 12 },
   privacyItem: { gap: 4 },
   privacy: {
     gap: 14,

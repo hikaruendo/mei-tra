@@ -1,5 +1,6 @@
 import { asSeatId } from '@meitra/contracts/ids';
 import type { RoomContract, RoomPlayerContract } from '@meitra/contracts/room';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { TextInput, type ViewStyle } from 'react-native';
@@ -9,8 +10,10 @@ import { palette } from '@/theme/palette';
 
 jest.mock('@react-native-async-storage/async-storage', () => ({ getItem: jest.fn().mockResolvedValue(null), setItem: jest.fn().mockResolvedValue(undefined) }));
 
+jest.mock('@/lib/profile-api', () => ({ updateProfile: jest.fn() }));
+
 const mockPush = jest.fn();
-const mockButtons: { label: string; onPress: () => unknown; disabled?: boolean; variant?: string; style?: ViewStyle }[] = [];
+const mockButtons: { label: string; onPress: () => unknown; disabled?: boolean; variant?: string; style?: ViewStyle; description?: string }[] = [];
 let mockGame: Record<string, unknown>;
 const mockAuthUser = { id: 'user-1', email: 'player@example.com', isAnonymous: false, profile: { defaultPointsToWin: undefined as number | undefined } };
 type RoomsRenderer = {
@@ -52,7 +55,6 @@ jest.mock('@/i18n', () => ({
   t: (key: string) => key,
 }));
 
-jest.mock('@/components/support/SupportWidget', () => ({ SupportWidget: () => { const { View } = jest.requireActual('react-native'); return <View testID="lobby-support-entry" />; } }));
 
 jest.mock('@/components/ui/BrandHeader', () => ({
   BrandHeader: () => null,
@@ -77,14 +79,16 @@ jest.mock('@/components/ui/Button', () => ({
     disabled,
     variant,
     style,
+    description,
   }: {
     children: string;
     onPress: () => unknown;
     disabled?: boolean;
     variant?: string;
     style?: ViewStyle;
+    description?: string;
   }) => {
-    mockButtons.push({ label: children, onPress, disabled, variant, style });
+    mockButtons.push({ label: children, onPress, disabled, variant, style, description });
     return null;
   },
 }));
@@ -162,17 +166,6 @@ describe('RoomsScreen', () => {
     };
   });
 
-  it('restores the chatbot entry after the current room and game are cleared', async () => {
-    mockGame.currentRoom = playingRoom('room-1');
-    mockGame.game = { roomId: 'room-1' };
-    const renderer = await render();
-    expect(renderer.root.findAllByProps({ testID: 'lobby-support-entry' })).toHaveLength(0);
-    mockGame.currentRoom = null;
-    mockGame.game = null;
-    await act(async () => renderer.update(<RoomsScreen />));
-    expect(renderer.root.findAllByProps({ testID: 'lobby-support-entry' }).length).toBeGreaterThan(0);
-  });
-
   it('offers join and watch for every playing room when the player is in none', async () => {
     await render();
 
@@ -222,7 +215,7 @@ describe('RoomsScreen', () => {
   });
 
   it.each([
-    ['rooms.createNormal', 'normal', undefined],
+    ['rooms.createNormal', 'normal', 'ghost'],
     ['rooms.createPro', 'pro', 'ghost'],
   ])('creates the selected room type via %s', async (label, mode, variant) => {
     const renderer = await render();
@@ -286,24 +279,18 @@ describe('RoomsScreen', () => {
     expect(badges).toHaveLength(1);
   });
 
-  it('uses distinct bright and dark fills and shows descriptions only when tapped', async () => {
-    const renderer = await render();
+  it('gives both modes the same plate, each with its description on the button', async () => {
+    await render();
 
     const normal = mockButtons.find((button) => button.label === 'rooms.createNormal');
     const pro = mockButtons.find((button) => button.label === 'rooms.createPro');
     expect(normal?.style).toMatchObject({
-      backgroundColor: palette.roomCreation.normalBackground,
-      borderColor: palette.roomCreation.normalBorder,
+      backgroundColor: palette.surface.raised2,
+      borderColor: palette.accent.base,
     });
-    expect(pro?.style).toMatchObject({
-      backgroundColor: palette.roomCreation.proBackground,
-      borderColor: palette.roomCreation.proBorder,
-    });
-    expect(renderer.root.findAllByProps({ children: 'rooms.createNormalDescription' })).toHaveLength(0);
-    const info = renderer.root.findAllByProps({ accessibilityLabel: 'rooms.createNormal rooms.modeInfo' })[0] as { props: { onPress: () => void } };
-    act(() => info.props.onPress());
-    expect(renderer.root.findAllByProps({ children: 'rooms.createNormalDescription' }).length).toBeGreaterThan(0);
-    expect(renderer.root.findAllByProps({ children: 'rooms.createProDescription' })).toHaveLength(0);
+    expect([pro?.style, pro?.variant]).toEqual([normal?.style, normal?.variant]);
+    expect(normal?.description).toBe('rooms.createNormalDescription');
+    expect(pro?.description).toBe('rooms.createProDescription');
   });
 
   it('disables both create actions while a room is being created', async () => {
@@ -357,5 +344,12 @@ describe('RoomsScreen', () => {
     expect(mockGame.createRoom).toHaveBeenCalledWith('rooms.defaultRoomName', 30, 'pro', 'strong');
     expect(input().props.value).toBe('17');
   });
-
+  it('ゲストが「ルール」で決めた点数を初期値にする', async () => {
+    mockAuthUser.isAnonymous = true;
+    const stored = jest.mocked(AsyncStorage.getItem).mockImplementation(
+      async (key) => key === `default-points-to-win:${mockAuthUser.id}` ? '30' : null);
+    const tree = await render();
+    expect(tree.root.findAllByType(TextInput).find(n => n.props.accessibilityLabel === 'rooms.pointsToWin')!.props.value).toBe('30');
+    stored.mockResolvedValue(null);
+  });
 });

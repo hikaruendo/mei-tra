@@ -36,4 +36,8 @@ export const raw = {
   // Brighter and more saturated than the card reds above. Those are ink for an
   // ivory card face; this is a solid disc that has to catch the eye on felt.
   alert500: '#d93a2b',
+
+  // Ground colour of assets/table/zabuton-nishijin.webp.
+  cloth700: '#6b231c',
+  cloth500: '#9c332a',
 } as const;

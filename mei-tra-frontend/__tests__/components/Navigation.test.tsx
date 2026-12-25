@@ -39,7 +39,7 @@ jest.mock('next-intl', () => ({
   useTranslations: () => {
     const labels: Record<string, string> = {
       rooms: 'ルーム一覧',
-      appName: mockLocale === 'ja' ? '明トラ Online' : 'Meitra Online',
+      logo: mockLocale === 'ja' ? '明専トランプ' : 'Meitra',
       tutorial: 'ドキュメント',
       discord: 'Discord',
       x: 'X',
@@ -89,8 +89,8 @@ describe('Navigation', () => {
   });
 
   it.each([
-    ['ja', '明トラ Online'],
-    ['en', 'Meitra Online'],
+    ['ja', '明専トランプ'],
+    ['en', 'Meitra'],
   ])('ホームリンクに表示言語の手書きロゴと読み上げ名を使う (%s)', (locale, name) => {
     mockLocale = locale;
     render(<Navigation />);
@@ -160,7 +160,7 @@ describe('Navigation', () => {
       expect(link).toHaveAttribute('aria-disabled', 'true');
       expect(link).not.toHaveAttribute('href');
     }
-    expect(screen.getByRole('img', { name: '明トラ Online' }).closest('a')).toBeNull();
+    expect(screen.getByRole('img', { name: '明専トランプ' }).closest('a')).toBeNull();
     expect(screen.getByTestId('user-profile-compact')).toHaveAttribute('data-game-in-progress', 'true');
     expect(screen.getByTestId('user-profile-default')).toHaveAttribute('data-game-in-progress', 'true');
 

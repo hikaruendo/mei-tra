@@ -35,7 +35,7 @@ export default function UpgradeAccountScreen() {
   // it lands, so keep the screen mounted while one is in flight or its result
   // is on screen — otherwise the redirect swallows the confirmation.
   if (!loading && user && !user.isAnonymous && !submitting && !message) {
-    return <Redirect href="/rooms" />;
+    return <Redirect href="/home" />;
   }
 
   const isInvalid = !email.trim() || password.length < 8;
@@ -127,7 +127,7 @@ export default function UpgradeAccountScreen() {
               if (router.canGoBack()) {
                 router.back();
               } else {
-                router.replace('/rooms');
+                router.replace('/home');
               }
             }}
           >

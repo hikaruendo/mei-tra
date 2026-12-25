@@ -179,14 +179,6 @@ export default function ProfileSettingsScreen() {
             ? t('settings.guestAccount')
             : user.email ?? t('settings.noEmail')}
         </Text>
-        {user.isAnonymous ? (
-          <>
-            <Button onPress={() => router.push('/upgrade-account')}>
-              {t('settings.upgradeCta')}
-            </Button>
-            <Text style={styles.hint}>{t('settings.upgradeHint')}</Text>
-          </>
-        ) : null}
         {profileError ? (
           <Text accessibilityRole="alert" style={styles.error}>
             {profileError}
@@ -258,11 +250,6 @@ const styles = StyleSheet.create({
   email: {
     color: colors.textMuted,
     fontSize: 15,
-  },
-  hint: {
-    color: colors.textMuted,
-    fontSize: 14,
-    lineHeight: 21,
   },
   error: {
     color: colors.dangerText,

@@ -2,11 +2,13 @@
 
 [伝承プロジェクトのスペードA](../game-client/assets/densho/A_S.jpg) がマークの原画です。`build-assets.mjs` は周囲の白地と灰色の文字を取り除き、黒いスペードと金色の顔の画素を元の色のまま切り出します。
 
-## 共通ヘッダー
+## ロゴ
 
 - 金枠の札は、切り出したマークと生成スクリプト内の枠を合成して作ります。
-- 日本語版の [明トラ](meitra-ink.png) と英語版の [Meitra](meitra-en-ink.png) に、共通の [Online](online-ink.png) を添えます。各原稿は白い部分ほど不透明になるグレースケール画像です。
-- Webは筆跡を保ったままテーマに合わせて文字色を切り替えます。モバイル版はWebのダークテーマと同じ画像を使います。読み上げ名は両言語とも翻訳カタログの `common.appName` を使います。
+- ロゴは Web もモバイルも、左に金枠の札、右に文字の形です。文字の日本語版は [明専](meisen-ink.png) と [トランプ](trump-ink.png) の2段、英語版は [Meitra](meitra-en-ink.png) です。各原稿は白い部分ほど不透明になるグレースケール画像です。「明専」と「トランプ」は [Dela Gothic One](https://fonts.google.com/specimen/Dela+Gothic+One)（SIL Open Font License 1.1）で組みました。
+- モバイル版は、札（`meitra-card.png`）と文字（`meitra-hero-dark.png`、`meitra-hero-en-dark.png`）を別の画像で持ち、`BrandHeader` が並べます。対局の絵の札には、マークだけの `meitra-mark.png` を載せます。
+- Webのヘッダーは、札と文字を1枚にした画像（`meitra-header-*.png`）を使い、テーマに合わせて文字色だけを切り替えます。
+- 読み上げ名は、どちらも翻訳カタログの `common.logo` です。
 
 ## 生成と検証
 

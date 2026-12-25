@@ -33,11 +33,16 @@ export const palette = {
     subtle: 'rgba(201, 163, 78, 0.14)',
   },
 
-  roomCreation: {
-    normalBackground: raw.pale100,
-    normalBorder: raw.pale100,
-    proBackground: raw.ink900,
-    proBorder: raw.ink700,
+  /**
+   * The Nishijin cloth of the cushion the cards are played on. A woven
+   * decoration on the screens outside the table, and the ground of the plate
+   * that starts a match: never an ordinary button or a warning.
+   * Mobile only; the web has the cloth as artwork alone.
+   */
+  cloth: {
+    base: raw.cloth700,
+    lit: raw.cloth500,
+    weave: raw.brass500,
   },
 
   border: {
