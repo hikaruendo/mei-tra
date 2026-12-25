@@ -13,7 +13,7 @@
     "autoplayHint": "札を出しています…",
     "wrongAction": "チュートリアルの指示どおりに操作してください",
     "needAction": "次へ進むには、指示された操作をしてください",
-    "exit": "チュートリアルを終える",
+    "exit": "終了",
     "minimize": "説明を小さくする",
     "expand": "説明を開く",
     "stepCounter": "{current} / {total}",
