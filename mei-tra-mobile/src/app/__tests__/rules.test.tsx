@@ -12,7 +12,7 @@ jest.mock('@/lib/profile-api', () => ({ updateProfile: jest.fn() }));
 jest.mock('@/context/AuthContext', () => ({
   useAuth: () => ({ user: { id: 'viewer', isAnonymous: true, email: null, profile: null }, loading: false }),
 }));
-jest.mock('@/context/LocaleContext', () => ({ useLocale: jest.fn() }));
+jest.mock('@/context/LocaleContext', () => ({ useLocale: () => ({ locale: 'ja' }) }));
 
 type Node = { children: (Node | string)[] };
 const textOf = (n: Node | string): string => typeof n === 'string' ? n : n.children.map(textOf).join('');

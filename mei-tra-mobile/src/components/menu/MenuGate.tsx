@@ -15,8 +15,14 @@ interface MenuGateProps {
 }
 
 /** Waits for the account, or sends a signed-out visitor to sign in. */
-export function MenuGate({ children }: MenuGateProps) {
-  useLocale();
+export function MenuGate(props: MenuGateProps) {
+  const { locale } = useLocale();
+  // The React Compiler keeps parts whose props are unchanged, so without a new key
+  // they would stay in the old language.
+  return <AccountGate key={locale} {...props} />;
+}
+
+function AccountGate({ children }: MenuGateProps) {
   const router = useRouter();
   const { user, loading } = useAuth();
   if (user && !loading) return children(user, () => router.dismissTo('/home'));

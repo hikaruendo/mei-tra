@@ -1,4 +1,4 @@
-import { Redirect, useRouter } from 'expo-router';
+import { Redirect, useIsFocused, useRouter } from 'expo-router';
 
 import { MenuFrame } from '@/components/menu/MenuScaffold';
 import { SupportView } from '@/components/support/SupportView';
@@ -10,10 +10,12 @@ export default function SupportScreen() {
   const router = useRouter();
   const { user, loading } = useAuth();
   const { hasUpdates, refresh } = useSupportUpdates();
+  // Fetching an open conversation marks it read, so it stops while another screen covers it.
+  const focused = useIsFocused();
   if (!loading && !user) return <Redirect href="/sign-in" />;
   return (
     <MenuFrame hideBackWithKeyboard onBack={() => router.dismissTo('/home')} title={t('menu.items.chat')}>
-      <SupportView hasUpdates={hasUpdates} onUpdateSeen={refresh} />
+      <SupportView active={focused} hasUpdates={hasUpdates} onUpdateSeen={refresh} />
     </MenuFrame>
   );
 }
