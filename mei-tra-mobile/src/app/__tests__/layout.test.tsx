@@ -38,9 +38,15 @@ jest.mock('@/context/AuthContext', () => {
 jest.mock('@/context/GameContext', () => ({
   GameProvider: (props: { children?: React.ReactNode }) => mockProvider(props),
 }));
-jest.mock('@/context/AppearanceContext', () => ({
-  AppearanceProvider: (props: { children?: React.ReactNode }) => mockProvider(props),
-}));
+let mockTheme: 'dark' | 'light' = 'dark';
+jest.mock('@/context/AppearanceContext', () => {
+  const { ThemeContext, themes } = jest.requireActual<typeof import('@/theme/themed')>('@/theme/themed');
+  return {
+    AppearanceProvider: (props: { children?: React.ReactNode }) => (
+      <ThemeContext.Provider value={themes[mockTheme]}>{props.children}</ThemeContext.Provider>
+    ),
+  };
+});
 jest.mock('@/context/LocaleContext', () => ({
   LocaleProvider: (props: { children?: React.ReactNode }) => mockProvider(props),
 }));
@@ -57,6 +63,7 @@ beforeEach(() => {
   jest.resetModules();
   mockGateOpen = true;
   mockAuthLoaded = false;
+  mockTheme = 'dark';
 });
 
 it('does not load auth while the launch gate holds the app', () => {
@@ -99,4 +106,22 @@ it('wraps every screen so that it follows the language', () => {
   const wrapped = screenLayout({ children: 'screen' });
   expect(wrapped.type).toBe(LocaleScreen);
   expect(wrapped.props.children).toBe('screen');
+});
+
+it('recolours the clock and battery on every screen when the theme changes', () => {
+  let renderer!: TestRenderer.ReactTestRenderer;
+  act(() => {
+    renderer = TestRenderer.create(<RootLayout />);
+  });
+  expect(mockStack).toHaveBeenLastCalledWith(
+    expect.objectContaining({ screenOptions: expect.objectContaining({ statusBarStyle: 'light' }) }),
+  );
+
+  mockTheme = 'light';
+  act(() => {
+    renderer.update(<RootLayout />);
+  });
+  expect(mockStack).toHaveBeenLastCalledWith(
+    expect.objectContaining({ screenOptions: expect.objectContaining({ statusBarStyle: 'dark' }) }),
+  );
 });

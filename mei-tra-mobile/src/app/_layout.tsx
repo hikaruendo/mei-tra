@@ -8,7 +8,9 @@ import { LaunchGate } from '@/components/app/LaunchGate';
 import { LocaleScreen } from '@/components/app/LocaleScreen';
 import { AppearanceProvider } from '@/context/AppearanceContext';
 import { LocaleProvider } from '@/context/LocaleContext';
-import { useTheme } from '@/theme/themed';
+import { type ThemeName, useTheme } from '@/theme/themed';
+
+const statusBarStyle = (theme: ThemeName) => (theme === 'dark' ? 'light' : 'dark');
 
 function NavigationTheme({ children }: PropsWithChildren) {
   const { colors, name } = useTheme();
@@ -28,19 +30,22 @@ function NavigationTheme({ children }: PropsWithChildren) {
   return (
     <ThemeProvider value={value}>
       {children}
-      <StatusBar style={name === 'dark' ? 'light' : 'dark'} />
+      <StatusBar style={statusBarStyle(name)} />
     </ThemeProvider>
   );
 }
 
 function AppStack() {
-  const { colors } = useTheme();
+  const { colors, name } = useTheme();
   return (
     <Stack
       screenLayout={({ children }) => <LocaleScreen>{children}</LocaleScreen>}
       screenOptions={{
         headerShown: false,
         contentStyle: { backgroundColor: colors.background },
+        // On iOS the stack, not <StatusBar>, decides the clock's colour, and its
+        // default does not follow a theme change while the app is open.
+        statusBarStyle: statusBarStyle(name),
       }}
     >
       {/* Keep iOS back swipes from taking over horizontal hand drags. */}
