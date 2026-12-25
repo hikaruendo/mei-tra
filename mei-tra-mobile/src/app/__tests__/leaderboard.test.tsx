@@ -9,7 +9,7 @@ let mockGuest = false;
 let mockLeaderboard: LeaderboardResponse;
 jest.mock('expo-router', () => ({ Redirect: () => null, useRouter: () => ({ push: jest.fn(), replace: jest.fn() }) }));
 jest.mock('@/context/AuthContext', () => ({ useAuth: () => ({ user: { id: 'viewer', isAnonymous: mockGuest }, loading: false, getAccessToken: jest.fn() }) }));
-jest.mock('@/context/LocaleContext', () => ({ useLocale: () => ({ locale: 'ja' }) }));
+jest.mock('@/context/LocaleContext', () => ({ useLocale: jest.fn() }));
 jest.mock('@/hooks/useLeaderboard', () => ({ useLeaderboard: () => ({ leaderboard: mockLeaderboard, isLoading: false, hasError: false }) }));
 jest.mock('@/components/settings/SettingsScaffold', () => ({ SettingsScaffold: ({ children }: React.PropsWithChildren) => children }));
 jest.mock('@/components/ui/Button', () => ({ Button: ({ children, onPress }: { children: string; onPress: () => void }) => { const { Text } = jest.requireActual('react-native'); return <Text onPress={onPress}>{children}</Text>; } }));

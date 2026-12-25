@@ -9,12 +9,10 @@ import { FontSizeSettings } from '@/components/settings/FontSizeSettings';
 import { LanguageSettings } from '@/components/settings/LanguageSettings';
 import { HandSortSettings } from '@/components/settings/HandSortSettings';
 import { useAuth } from '@/context/AuthContext';
-import { useLocale } from '@/context/LocaleContext';
 import { t } from '@/i18n';
 import { colors } from '@/theme/colors';
 
 export default function PreferencesSettingsScreen() {
-  const { locale } = useLocale();
   const router = useRouter();
   const { user, loading } = useAuth();
 
@@ -32,7 +30,6 @@ export default function PreferencesSettingsScreen() {
 
   return (
     <SettingsScaffold
-      key={locale}
       onBack={() => router.replace('/settings')}
       title={t('settings.preferences')}
     >

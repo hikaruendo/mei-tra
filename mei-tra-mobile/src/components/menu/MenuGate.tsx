@@ -5,7 +5,6 @@ import { ActivityIndicator, StyleSheet } from 'react-native';
 import { Screen } from '@/components/ui/Screen';
 import { Text } from '@/components/ui/Text';
 import { useAuth } from '@/context/AuthContext';
-import { useLocale } from '@/context/LocaleContext';
 import { t } from '@/i18n';
 import type { MobileAuthUser } from '@/types/auth';
 import { palette } from '@/theme/palette';
@@ -15,14 +14,7 @@ interface MenuGateProps {
 }
 
 /** Waits for the account, or sends a signed-out visitor to sign in. */
-export function MenuGate(props: MenuGateProps) {
-  const { locale } = useLocale();
-  // The React Compiler keeps parts whose props are unchanged, so without a new key
-  // they would stay in the old language.
-  return <AccountGate key={locale} {...props} />;
-}
-
-function AccountGate({ children }: MenuGateProps) {
+export function MenuGate({ children }: MenuGateProps) {
   const router = useRouter();
   const { user, loading } = useAuth();
   if (user && !loading) return children(user, () => router.dismissTo('/home'));
