@@ -341,7 +341,7 @@
     "playTitle": "Playing cards",
     "playBody": "There are 10 tricks. The highest declarer leads first, then the winner of each trick leads the next one. Follow the led suit when you can. A trick won with trump earns bonus points.",
     "brokenTitle": "Broken Negri",
-    "brokenBody": "You can declare Broken Negri when your hand has no face cards and only one Queen. If you hold all four jacks, you must play every jack before the hand can be broken. Release the selected card over your own player information panel to set Negri.",
+    "brokenBody": "You can declare Broken Negri when your hand has no face cards and only one Queen. If you hold all four jacks, Easy mode shows the hand automatically and deals again. In Pro mode, you can show it for a new deal until you bid or pass. Release the selected card over your own player information panel to set Negri.",
     "scoringTitle": "Scoring",
     "scoringBody": "Taking at least your bid means you made the bid. Tricks won with trump count for more than normal tricks. If you miss the bid, your score is based on the number of tricks you took.",
     "chomboTitle": "Chombo",
@@ -882,7 +882,7 @@
       "negri": {
         "title": "Negri (the card the bid winner sets aside)",
         "normal": "You are asked for it, and play waits until you set it.",
-        "pro": "You are not asked. Drag it onto your own name panel. Playing the first card without it is a chombo, but you can still set it before anyone reports you."
+        "pro": "You are not asked. Drag it onto your own name panel. Playing the first card without it is a chombo, but you are safe if you set it before anyone reports you."
       },
       "fourJack": {
         "title": "A hand with all four jacks",
