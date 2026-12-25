@@ -7,9 +7,10 @@ import { Text, TextInput } from '@/components/ui/Text';
 import { useAuth } from '@/context/AuthContext';
 import { useDefaultPointsToWin } from '@/hooks/useDefaultPointsToWin';
 import { t } from '@/i18n';
-import { colors } from '@/theme/colors';
+import { themedStyles } from '@/theme/themed';
 
 export function DefaultVictoryPointsSettings() {
+  const styles = useStyles();
   const { user } = useAuth();
   const { points: saved, save: savePoints } = useDefaultPointsToWin();
   const [draft, setDraft] = useState<{ userId: string; value: string } | null>(null);
@@ -55,7 +56,7 @@ export function DefaultVictoryPointsSettings() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   input: { minHeight: 48, paddingHorizontal: 14, paddingVertical: 10, borderWidth: 1, borderColor: colors.border, borderRadius: 12, color: colors.text, backgroundColor: colors.backgroundElevated, fontSize: 17 },
   error: { color: colors.dangerText, fontSize: 14 },
-});
+}));

@@ -7,7 +7,7 @@ import { RoundSettlementPanel } from './RoundSettlementPanel';
 import { Button } from '@/components/ui/Button';
 import { Text } from '@/components/ui/Text';
 import { t } from '@/i18n';
-import { colors } from '@/theme/colors';
+import { themedStyles } from '@/theme/themed';
 
 interface Props {
   scope: string;
@@ -39,6 +39,7 @@ export function ChomboConfirmation({
   onPresent = keepOpen,
   onDismiss,
 }: Props) {
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const claim = getChomboClaim(settlement, players);
   const claimDetails = claim ? t('board.result.claimDetails', {
@@ -91,15 +92,15 @@ export function ChomboConfirmation({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   backdrop: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 16, backgroundColor: colors.modalOverlay },
   dialog: { width: '100%', maxWidth: 560, maxHeight: '100%', borderWidth: 1, borderColor: colors.gold, borderRadius: 16, backgroundColor: colors.panel },
   content: { padding: 12, gap: 16 },
   claim: { alignItems: 'center', justifyContent: 'center', paddingVertical: 24, gap: 12 },
-  overline: { color: colors.gold, fontSize: 11, fontWeight: '800', letterSpacing: 3 },
-  seal: { color: colors.gold, fontSize: 62, fontWeight: '800', lineHeight: 78, textAlign: 'center' },
-  claimTitle: { color: colors.gold, fontSize: 23, fontWeight: '800', textAlign: 'center' },
+  overline: { color: colors.goldText, fontSize: 11, fontWeight: '800', letterSpacing: 3 },
+  seal: { color: colors.goldText, fontSize: 62, fontWeight: '800', lineHeight: 78, textAlign: 'center' },
+  claimTitle: { color: colors.goldText, fontSize: 23, fontWeight: '800', textAlign: 'center' },
   ruling: { gap: 12 },
   claimDetails: { color: colors.text, fontSize: 16, lineHeight: 24, textAlign: 'center', flexShrink: 1 },
   waiting: { color: colors.textMuted, fontSize: 14, textAlign: 'center' },
-});
+}));

@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { getLocaleTag, t } from '@/i18n';
 import { getTeamDisplayName } from '@/lib/team-labels';
-import { colors } from '@/theme/colors';
+import { themedStyles } from '@/theme/themed';
 
 interface GameHistoryItemsProps {
   items: RecentGameHistoryItemContract[];
@@ -19,6 +19,7 @@ export function GameHistoryItems({
   loading,
   error,
 }: GameHistoryItemsProps) {
+  const styles = useStyles();
   const router = useRouter();
 
   if (loading && items.length === 0) {
@@ -93,7 +94,7 @@ export function GameHistoryItems({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   list: {
     gap: 10,
   },
@@ -137,11 +138,11 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   details: {
-    color: colors.gold,
+    color: colors.goldText,
     fontSize: 13,
     fontWeight: '700',
   },
   pressed: {
     opacity: 0.72,
   },
-});
+}));

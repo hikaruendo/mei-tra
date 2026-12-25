@@ -15,11 +15,12 @@ import { AppState } from 'react-native';
 import TestRenderer, { act } from 'react-test-renderer';
 
 import { FeedbackBanner } from '@/components/ui/FeedbackBanner';
-import { colors } from '@/theme/colors';
+import { themes } from '@/theme/themed';
 import { flattenStyle } from '@/test-utils/flatten-style';
 
 import { GameProvider, useGame } from '../GameContext';
 
+const { colors } = themes.dark;
 const mockAppStateHandlers: ((state: string) => void)[] = [];
 
 let mockAuthValue: unknown;

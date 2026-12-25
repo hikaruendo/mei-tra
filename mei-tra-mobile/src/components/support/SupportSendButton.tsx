@@ -6,7 +6,7 @@ import {
   View,
 } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { colors } from '@/theme/colors';
+import { themedStyles, useTheme } from '@/theme/themed';
 
 export function SupportSendButton({
   label,
@@ -21,6 +21,8 @@ export function SupportSendButton({
   disabled: boolean;
   onPress: () => void;
 }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const inactive = disabled || loading;
   const ink = inactive ? colors.textMuted : colors.onAccent;
   return (
@@ -64,7 +66,7 @@ export function SupportSendButton({
     </Pressable>
   );
 }
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   button: {
     minWidth: 84,
     minHeight: 58,
@@ -83,4 +85,4 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.85 },
   label: { color: colors.onAccent, fontSize: 14, fontWeight: '700' },
   disabledLabel: { color: colors.textMuted },
-});
+}));

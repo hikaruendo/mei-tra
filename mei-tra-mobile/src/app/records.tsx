@@ -16,7 +16,7 @@ import { useAuth } from '@/context/AuthContext';
 import { usePublicPlayerProfile } from '@/hooks/usePublicPlayerProfile';
 import { t } from '@/i18n';
 import { displayNameOf } from '@/lib/display-name';
-import { palette } from '@/theme/palette';
+import { themedStyles, useTheme } from '@/theme/themed';
 import type { MobileAuthUser } from '@/types/auth';
 
 export default function RecordsScreen() {
@@ -24,6 +24,7 @@ export default function RecordsScreen() {
 }
 
 function Records({ user, goHome }: { user: MobileAuthUser; goHome: () => void }) {
+  const styles = useStyles();
   const router = useRouter();
   const { refreshProfile } = useAuth();
   useFocusEffect(useCallback(() => {
@@ -79,6 +80,8 @@ function Records({ user, goHome }: { user: MobileAuthUser; goHome: () => void })
 }
 
 function HumanMatchRecords({ userId }: { userId: string }) {
+  const { palette } = useTheme();
+  const styles = useStyles();
   const { getAccessToken } = useAuth();
   const { profile, loading, error } = usePublicPlayerProfile(userId, userId, getAccessToken);
   return (
@@ -99,6 +102,6 @@ function HumanMatchRecords({ userId }: { userId: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ palette }) => StyleSheet.create({
   note: { color: palette.text.secondary, fontSize: 13, lineHeight: 21 },
-});
+}));

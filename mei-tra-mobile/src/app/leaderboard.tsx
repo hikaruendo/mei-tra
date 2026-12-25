@@ -18,7 +18,7 @@ import { useTextScale } from '@/context/FontSizeContext';
 import { useAuth } from '@/context/AuthContext';
 import { useLeaderboard } from '@/hooks/useLeaderboard';
 import { t } from '@/i18n';
-import { palette } from '@/theme/palette';
+import { themedStyles, useTheme } from '@/theme/themed';
 import type { MobileAuthUser } from '@/types/auth';
 
 const PAGE_SIZE = 20;
@@ -28,6 +28,8 @@ export default function LeaderboardScreen() {
 }
 
 function Ranking({ user, goHome }: { user: MobileAuthUser; goHome: () => void }) {
+  const { palette } = useTheme();
+  const styles = useStyles();
   const { getAccessToken } = useAuth();
   const [mode, setMode] = useState<GameMode>('normal');
   const { leaderboard, isLoading, hasError } = useLeaderboard(mode, user.id, getAccessToken);
@@ -62,6 +64,7 @@ function Ranking({ user, goHome }: { user: MobileAuthUser; goHome: () => void })
 }
 
 function Standings({ leaderboard, isGuest }: { leaderboard: LeaderboardResponse; isGuest: boolean }) {
+  const styles = useStyles();
   const router = useRouter();
   const [shown, setShown] = useState(PAGE_SIZE);
   // The whole row opens the record; on a narrow screen the name needs the room.
@@ -114,7 +117,7 @@ function Standings({ leaderboard, isGuest }: { leaderboard: LeaderboardResponse;
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ palette }) => StyleSheet.create({
   body: { gap: 14 },
   hint: { color: palette.text.secondary, fontSize: 13, lineHeight: 20 },
   standing: {
@@ -156,4 +159,4 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   openLabel: { color: palette.accent.strong, fontSize: 13, fontWeight: '800' },
-});
+}));

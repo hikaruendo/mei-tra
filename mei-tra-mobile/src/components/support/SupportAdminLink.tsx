@@ -7,9 +7,10 @@ import { useLocale } from '@/context/LocaleContext';
 import { useSupportAccess } from '@/hooks/useSupportAccess';
 import { t } from '@/i18n';
 import { config } from '@/lib/config';
-import { colors } from '@/theme/colors';
+import { themedStyles } from '@/theme/themed';
 
 export function SupportAdminLink() {
+  const styles = useStyles();
   const { operator } = useSupportAccess();
   const { locale } = useLocale();
   const [error, setError] = useState(false);
@@ -41,6 +42,6 @@ export function SupportAdminLink() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   error: { color: colors.dangerText, fontSize: 14, lineHeight: 20 },
-});
+}));

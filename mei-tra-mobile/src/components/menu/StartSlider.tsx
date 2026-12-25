@@ -3,7 +3,7 @@ import { Animated, PanResponder, Pressable, StyleSheet, View } from 'react-nativ
 
 import { Text } from '@/components/ui/Text';
 import { t } from '@/i18n';
-import { palette } from '@/theme/palette';
+import { themedStyles } from '@/theme/themed';
 
 import { Star } from './Star';
 
@@ -15,6 +15,7 @@ const COMMIT_RATIO = 0.6;
 
 /** Slide the star into the place on the right, or just tap, to start. */
 export function StartSlider({ onStart }: { onStart: () => void }) {
+  const styles = useStyles();
   const [trackWidth, setTrackWidth] = useState(0);
   const travel = Math.max(0, trackWidth - STAR - (INSET + BORDER) * 2);
   const offset = useRef(new Animated.Value(0)).current;
@@ -68,7 +69,7 @@ export function StartSlider({ onStart }: { onStart: () => void }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ palette }) => StyleSheet.create({
   wrap: { width: '100%', alignSelf: 'center' },
   track: {
     minHeight: STAR + INSET * 2,
@@ -89,4 +90,4 @@ const styles = StyleSheet.create({
   },
   place: { position: 'absolute', right: INSET },
   star: { position: 'absolute', left: INSET },
-});
+}));

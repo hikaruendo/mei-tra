@@ -8,11 +8,12 @@ import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
 import { useAuth } from '@/context/AuthContext';
 import { useGameHistory } from '@/hooks/useGameHistory';
-import { colors } from '@/theme/colors';
+import { themedStyles } from '@/theme/themed';
 import { t } from '@/i18n';
 import { useLocale } from '@/context/LocaleContext';
 
 export default function GameHistoryScreen() {
+  const styles = useStyles();
   // Re-render this screen when the app language changes; t() is a bare
   // function and cannot trigger that on its own.
   useLocale();
@@ -62,7 +63,7 @@ export default function GameHistoryScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   screen: {
     width: '100%',
     maxWidth: 800,
@@ -90,8 +91,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.panel,
   },
   title: {
-    color: colors.gold,
+    color: colors.goldText,
     fontSize: 20,
     fontWeight: '800',
   },
-});
+}));

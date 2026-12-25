@@ -13,7 +13,7 @@ import { ChatPanel } from '@/components/social/ChatPanel';
 import { Button } from '@/components/ui/Button';
 import { ModalSheet } from '@/components/ui/ModalSheet';
 import { getTeamDisplayName } from '@/lib/team-labels';
-import { colors, teamColors } from '@/theme/colors';
+import { themedStyles, useTheme } from '@/theme/themed';
 import type { MobileRoom } from '@/types/game';
 import { t } from '@/i18n';
 
@@ -42,6 +42,8 @@ export function WaitingRoom({
   onUpdateTeamNames,
   actionsDisabled = false,
 }: WaitingRoomProps) {
+  const { colors, teamColors } = useTheme();
+  const styles = useStyles();
   const canStart =
     isHost &&
     room.players.length === room.settings.maxPlayers;
@@ -335,7 +337,7 @@ export function WaitingRoom({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   container: {
     flex: 1,
     gap: 18,
@@ -404,7 +406,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   editTeamNamesAction: {
-    color: colors.gold,
+    color: colors.goldText,
     fontSize: 14,
     fontWeight: '700',
   },
@@ -519,4 +521,4 @@ const styles = StyleSheet.create({
   leaveButton: {
     flex: 1,
   },
-});
+}));

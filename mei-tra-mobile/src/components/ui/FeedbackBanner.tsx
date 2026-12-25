@@ -1,7 +1,7 @@
 import { Text } from '@/components/ui/Text';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { colors } from '@/theme/colors';
+import { themedStyles } from '@/theme/themed';
 import { t } from '@/i18n';
 import type { NoticeMessage, NoticeSeverity } from '@/context/GameContext';
 import type { FeedbackMessage } from '@/types/feedback';
@@ -25,6 +25,7 @@ export function FeedbackBanner({
   notice,
   onDismiss,
 }: FeedbackBannerProps) {
+  const styles = useStyles();
   const message = error ?? notice;
   if (!message) return null;
 
@@ -37,8 +38,9 @@ export function FeedbackBanner({
       : severity === 'error'
         ? styles.noticeError
         : null;
-  const tintText =
-    severity === 'success'
+  const tintText = error
+    ? styles.onErrorText
+    : severity === 'success'
       ? styles.successText
       : severity === 'error'
         ? styles.errorText
@@ -64,7 +66,7 @@ export function FeedbackBanner({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -92,6 +94,9 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '600',
   },
+  onErrorText: {
+    color: colors.onDanger,
+  },
   successText: {
     color: colors.success,
   },
@@ -103,4 +108,4 @@ const styles = StyleSheet.create({
     fontSize: 25,
     lineHeight: 25,
   },
-});
+}));

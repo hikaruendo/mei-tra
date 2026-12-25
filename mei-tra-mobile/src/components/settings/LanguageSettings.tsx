@@ -4,7 +4,7 @@ import { SettingsCard } from '@/components/settings/SettingsScaffold';
 import { Text } from '@/components/ui/Text';
 import { useLocale } from '@/context/LocaleContext';
 import { t } from '@/i18n';
-import { colors } from '@/theme/colors';
+import { themedStyles } from '@/theme/themed';
 
 const LOCALE_OPTIONS = [
   { value: 'system' as const, labelKey: 'settings.languageSystem' },
@@ -13,6 +13,7 @@ const LOCALE_OPTIONS = [
 ];
 
 export function LanguageSettings() {
+  const styles = useStyles();
   const { preference, setPreference } = useLocale();
 
   return (
@@ -40,7 +41,7 @@ export function LanguageSettings() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   option: {
     minHeight: 48,
     flexDirection: 'row',
@@ -56,6 +57,6 @@ const styles = StyleSheet.create({
   },
   active: { borderColor: colors.gold },
   label: { flex: 1, color: colors.text, fontSize: 16 },
-  check: { color: colors.gold, fontSize: 18, fontWeight: '700' },
+  check: { color: colors.goldText, fontSize: 18, fontWeight: '700' },
   pressed: { opacity: 0.7 },
-});
+}));

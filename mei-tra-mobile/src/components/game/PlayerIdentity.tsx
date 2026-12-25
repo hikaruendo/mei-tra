@@ -6,7 +6,7 @@ import { PlayerAvatar } from '@/components/game/PlayerAvatar';
 import { Text } from '@/components/ui/Text';
 import { t } from '@/i18n';
 import { getTeamDisplayName } from '@/lib/team-labels';
-import { colors, teamColors } from '@/theme/colors';
+import { themedStyles, useTheme } from '@/theme/themed';
 import type { MobilePlayer } from '@/types/game';
 
 interface PlayerIdentityProps extends PropsWithChildren {
@@ -18,6 +18,8 @@ interface PlayerIdentityProps extends PropsWithChildren {
 
 /** 自席・相手席で画像とプレイヤー情報の配置を揃える。 */
 export function PlayerIdentity({ player, avatarSize, teamNames, teamFieldCounts, children }: PlayerIdentityProps) {
+  const { teamColors } = useTheme();
+  const styles = useStyles();
   return (
     <View style={styles.container} testID={`player-identity-${player.seatId}`}>
       <View style={styles.row} testID={`player-info-row-${player.seatId}`}>
@@ -50,7 +52,7 @@ export function PlayerIdentity({ player, avatarSize, teamNames, teamFieldCounts,
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   container: { width: '100%', gap: 2 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 2, width: '100%' },
   details: { flex: 1, minWidth: 0, gap: 2 },
@@ -59,4 +61,4 @@ const styles = StyleSheet.create({
   teamBadge: { flexShrink: 0, maxWidth: '100%', paddingHorizontal: 3, paddingVertical: 1, borderRadius: 4, backgroundColor: colors.panelStrong, borderWidth: 1 },
   teamBadgeText: { fontSize: 9, fontWeight: '700' },
   fieldCount: { color: colors.textMuted, fontSize: 8 },
-});
+}));

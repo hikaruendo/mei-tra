@@ -3,14 +3,15 @@
  * (mei-tra-frontend/styles/base/variables.scss).
  *
  * These are theme-independent hex values. Components must never import from
- * here; consume `palette.ts` instead so a light theme can be added later by
- * swapping one file.
+ * here; they read a role of the current theme through `./themed`.
  */
 export const raw = {
   felt900: '#0e2a21',
   felt800: '#12352a',
   felt700: '#173d30',
-  felt600: '#1b4a3a',
+
+  // The daylight felt.
+  sage500: '#96ab90',
 
   pale100: '#f4f0e3',
   pale200: '#e9e5d5',
@@ -20,6 +21,9 @@ export const raw = {
   brass500: '#c9a34e',
   brass600: '#a9863b',
   brass700: '#8a6c2e',
+  brass750: '#826527',
+  brass800: '#6d5524',
+  brass900: '#4a3a18',
 
   ivory: '#ece6d6',
   sage: '#a9b7a6',
@@ -36,6 +40,7 @@ export const raw = {
   // Brighter and more saturated than the card reds above. Those are ink for an
   // ivory card face; this is a solid disc that has to catch the eye on felt.
   alert500: '#d93a2b',
+  alert600: '#b3271b',
 
   // Ground colour of assets/table/zabuton-nishijin.webp.
   cloth700: '#6b231c',

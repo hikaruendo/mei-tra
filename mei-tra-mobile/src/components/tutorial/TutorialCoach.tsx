@@ -12,7 +12,7 @@ import { Pressable, StyleSheet, View, type ViewInstance } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { Text } from '@/components/ui/Text';
-import { colors } from '@/theme/colors';
+import { themedStyles } from '@/theme/themed';
 import {
   useTutorialAnchors,
   type TutorialAnchorNode,
@@ -186,6 +186,7 @@ export function TutorialCoach({
   onBack,
   onMinimize,
 }: TutorialCoachProps) {
+  const styles = useStyles();
   const layerRef = useRef<ViewInstance>(null);
   const targetRect = useLayerRect(target, layerRef, stepLabel);
   const measuredField = useLayerRect(FIELD_TARGET, layerRef, stepLabel);
@@ -323,7 +324,7 @@ export function TutorialCoach({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   // iOS flattens GameBoard's layout-only views, so the hand cards' zIndex
   // (up to 80 in HandFan) competes with this layer directly.
   layer: {
@@ -345,7 +346,7 @@ const styles = StyleSheet.create({
   },
   pointer: {
     position: 'absolute',
-    color: colors.gold,
+    color: colors.goldText,
     fontSize: 18,
     fontWeight: '800',
   },
@@ -407,7 +408,7 @@ const styles = StyleSheet.create({
   },
   hint: {
     flexShrink: 1,
-    color: colors.gold,
+    color: colors.goldText,
     fontSize: 12,
     textAlign: 'right',
   },
@@ -423,4 +424,4 @@ const styles = StyleSheet.create({
   nextButton: {
     minWidth: 96,
   },
-});
+}));

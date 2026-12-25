@@ -11,7 +11,7 @@ import {
 
 import { useSocial } from '@/context/SocialContext';
 import { useAuth } from '@/context/AuthContext';
-import { colors } from '@/theme/colors';
+import { themedStyles, useTheme } from '@/theme/themed';
 import { getLocaleTag, t } from '@/i18n';
 
 interface ChatPanelProps {
@@ -26,6 +26,7 @@ function MessageItem({ item, ownUserId, onReport, onBlock }: {
   onReport: (message: ChatMessage) => void;
   onBlock: (message: ChatMessage) => void;
 }) {
+  const styles = useStyles();
   const time = new Date(item.createdAt).toLocaleTimeString(getLocaleTag(), {
     hour: '2-digit',
     minute: '2-digit',
@@ -70,6 +71,8 @@ function MessageItem({ item, ownUserId, onReport, onBlock }: {
 }
 
 export function ChatPanel({ roomId }: ChatPanelProps) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { user } = useAuth();
   const {
     connected,
@@ -231,7 +234,7 @@ export function ChatPanel({ roomId }: ChatPanelProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   container: {
     flex: 1,
     minHeight: 0,
@@ -273,7 +276,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.panelStrong,
   },
   avatarText: {
-    color: colors.gold,
+    color: colors.goldText,
     fontSize: 14,
     fontWeight: '800',
   },
@@ -311,7 +314,7 @@ const styles = StyleSheet.create({
     paddingTop: 3,
   },
   actionText: {
-    color: colors.gold,
+    color: colors.goldText,
     fontSize: 12,
     fontWeight: '700',
   },
@@ -376,8 +379,8 @@ const styles = StyleSheet.create({
     opacity: 0.4,
   },
   sendText: {
-    color: colors.background,
+    color: colors.onAccent,
     fontSize: 14,
     fontWeight: '700',
   },
-});
+}));

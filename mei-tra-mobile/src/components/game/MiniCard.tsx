@@ -2,7 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { CardArtwork } from './CardArtwork';
 import { parseCard } from '@/lib/cards';
-import { palette } from '@/theme/palette';
+import { themedStyles, useTheme } from '@/theme/themed';
 import { radius } from '@/theme/radius';
 import { t } from '@/i18n';
 import { MINI_CARD_DIMENSIONS } from '@/theme/cards';
@@ -25,6 +25,8 @@ export function MiniCard({
   faceDown?: boolean;
   size?: keyof typeof MINI_CARD_DIMENSIONS;
 }) {
+  const { palette } = useTheme();
+  const styles = useStyles();
   const dimensions = MINI_CARD_DIMENSIONS[size];
   const chipStyle = [styles.chip, dimensions];
   const { rank, suit, isRed } =
@@ -52,7 +54,7 @@ export function MiniCard({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ palette }) => StyleSheet.create({
   chip: {
     // Web's .cardCorner uses margin: 0 -0.16rem — barely overlapping, so every
     // card in a won set stays readable. A face-down-style stack would hide all
@@ -94,4 +96,4 @@ const styles = StyleSheet.create({
     fontWeight: '900',
     lineHeight: 13,
   },
-});
+}));

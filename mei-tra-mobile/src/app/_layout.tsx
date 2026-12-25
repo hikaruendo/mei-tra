@@ -1,25 +1,52 @@
-import { DarkTheme, ThemeProvider } from '@react-navigation/native';
+import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import type { PropsWithChildren } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { LaunchGate } from '@/components/app/LaunchGate';
+import { AppearanceProvider } from '@/context/AppearanceContext';
 import { LocaleProvider } from '@/context/LocaleContext';
-import { colors } from '@/theme/colors';
+import { useTheme } from '@/theme/themed';
 
-const navigationTheme = {
-  ...DarkTheme,
-  colors: {
-    ...DarkTheme.colors,
-    primary: colors.gold,
-    background: colors.background,
-    card: colors.backgroundElevated,
-    text: colors.text,
-    border: colors.border,
-    notification: colors.danger,
-  },
-};
+function NavigationTheme({ children }: PropsWithChildren) {
+  const { colors, name } = useTheme();
+  const base = name === 'dark' ? DarkTheme : DefaultTheme;
+  const value = {
+    ...base,
+    colors: {
+      ...base.colors,
+      primary: colors.gold,
+      background: colors.background,
+      card: colors.backgroundElevated,
+      text: colors.text,
+      border: colors.border,
+      notification: colors.danger,
+    },
+  };
+  return (
+    <ThemeProvider value={value}>
+      {children}
+      <StatusBar style={name === 'dark' ? 'light' : 'dark'} />
+    </ThemeProvider>
+  );
+}
+
+function AppStack() {
+  const { colors } = useTheme();
+  return (
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: colors.background },
+      }}
+    >
+      {/* Keep iOS back swipes from taking over horizontal hand drags. */}
+      <Stack.Screen name="room/[roomId]" options={{ gestureEnabled: false }} />
+      <Stack.Screen name="tutorial" options={{ gestureEnabled: false }} />
+    </Stack>
+  );
+}
 
 // Required only once LaunchGate lets the app through: importing the auth module
 // creates the Supabase client, which restores and refreshes the session.
@@ -32,31 +59,17 @@ function GatedAppProviders({ children }: PropsWithChildren) {
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
-      <ThemeProvider value={navigationTheme}>
-        <LocaleProvider>
-          <LaunchGate>
-            <GatedAppProviders>
-              <Stack
-                screenOptions={{
-                  headerShown: false,
-                  contentStyle: { backgroundColor: colors.background },
-                }}
-              >
-                {/* Keep iOS back swipes from taking over horizontal hand drags. */}
-                <Stack.Screen
-                  name="room/[roomId]"
-                  options={{ gestureEnabled: false }}
-                />
-                <Stack.Screen
-                  name="tutorial"
-                  options={{ gestureEnabled: false }}
-                />
-              </Stack>
-            </GatedAppProviders>
-          </LaunchGate>
-        </LocaleProvider>
-        <StatusBar style="light" />
-      </ThemeProvider>
+      <AppearanceProvider>
+        <NavigationTheme>
+          <LocaleProvider>
+            <LaunchGate>
+              <GatedAppProviders>
+                <AppStack />
+              </GatedAppProviders>
+            </LaunchGate>
+          </LocaleProvider>
+        </NavigationTheme>
+      </AppearanceProvider>
     </SafeAreaProvider>
   );
 }

@@ -22,7 +22,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useLocale } from '@/context/LocaleContext';
 import { getLocale, t as translate } from '@/i18n';
 import { supportApi } from '@/lib/support-api';
-import { colors } from '@/theme/colors';
+import { themedStyles, useTheme } from '@/theme/themed';
 import { SettingsLinkRow } from '@/components/settings/SettingsScaffold';
 import { Button } from '@/components/ui/Button';
 import { SupportSendButton } from './SupportSendButton';
@@ -41,6 +41,8 @@ function SupportSession({
   hasUpdates = false,
   onUpdateSeen,
 }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   useLocale();
   const locale = getLocale();
   const router = useRouter();
@@ -556,14 +558,14 @@ function SupportSession({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   consentRow: {
     minHeight: 44,
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 8,
   },
-  consentMark: { color: colors.gold, fontSize: 22, lineHeight: 24 },
+  consentMark: { color: colors.goldText, fontSize: 22, lineHeight: 24 },
   consentText: { flex: 1, color: colors.text, fontSize: 14, lineHeight: 21 },
   wrap: { flex: 1, minHeight: 0 },
   chatHeader: {
@@ -725,4 +727,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.panel,
     borderRadius: 12,
   },
-});
+}));

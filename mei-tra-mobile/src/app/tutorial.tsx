@@ -31,13 +31,14 @@ import { Screen } from '@/components/ui/Screen';
 import { ScreenTapBoundary } from '@/components/ui/ScreenTapBoundary';
 import { Text } from '@/components/ui/Text';
 import { useLocale } from '@/context/LocaleContext';
-import { colors } from '@/theme/colors';
+import { themedStyles } from '@/theme/themed';
 import type { MobileGameSnapshot } from '@/types/game';
 
 const BANNER_MS = 3200;
 const SELF_SEAT_ID = tutorialSeatId('you');
 
 export default function TutorialScreen() {
+  const styles = useStyles();
   const { locale } = useLocale();
   const router = useRouter();
   const copy = locale === 'ja' ? ja : en;
@@ -262,7 +263,7 @@ export default function TutorialScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   toolbar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -341,8 +342,8 @@ const styles = StyleSheet.create({
     gap: 24,
   },
   doneLink: {
-    color: colors.gold,
+    color: colors.goldText,
     fontSize: 14,
     textDecorationLine: 'underline',
   },
-});
+}));

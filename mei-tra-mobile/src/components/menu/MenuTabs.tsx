@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/ui/Text';
-import { palette } from '@/theme/palette';
+import { themedStyles } from '@/theme/themed';
 
 interface MenuTabsProps<T extends string> {
   tabs: readonly { value: T; label: string }[];
@@ -11,6 +11,7 @@ interface MenuTabsProps<T extends string> {
 
 /** The selected tab is filled with brass, like the chosen bid in BlowControls. */
 export function MenuTabs<T extends string>({ tabs, selected, onSelect }: MenuTabsProps<T>) {
+  const styles = useStyles();
   return (
     <View accessibilityRole="tablist" style={styles.tabs}>
       {tabs.map(({ value, label }) => {
@@ -32,7 +33,7 @@ export function MenuTabs<T extends string>({ tabs, selected, onSelect }: MenuTab
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ palette }) => StyleSheet.create({
   tabs: { flexDirection: 'row', gap: 8 },
   tab: {
     flex: 1,
@@ -48,5 +49,5 @@ const styles = StyleSheet.create({
   },
   active: { borderColor: palette.accent.base, backgroundColor: palette.accent.base },
   label: { color: palette.text.primary, fontSize: 15, fontWeight: '800', textAlign: 'center' },
-  activeLabel: { color: palette.card.ink },
-});
+  activeLabel: { color: palette.text.onAccent },
+}));

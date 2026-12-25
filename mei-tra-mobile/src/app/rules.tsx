@@ -12,9 +12,10 @@ import {
 } from '@/components/settings/SettingsScaffold';
 import { Text } from '@/components/ui/Text';
 import { t } from '@/i18n';
-import { palette } from '@/theme/palette';
+import { themedStyles } from '@/theme/themed';
 
 export default function RulesScreen() {
+  const styles = useStyles();
   const router = useRouter();
   return (
     <MenuGate>
@@ -37,6 +38,6 @@ export default function RulesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ palette }) => StyleSheet.create({
   note: { color: palette.text.secondary, fontSize: 13, lineHeight: 19 },
-});
+}));

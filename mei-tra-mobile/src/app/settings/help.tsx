@@ -12,9 +12,10 @@ import { Screen } from '@/components/ui/Screen';
 import { useAuth } from '@/context/AuthContext';
 import { useLocale } from '@/context/LocaleContext';
 import { t } from '@/i18n';
-import { colors } from '@/theme/colors';
+import { themedStyles } from '@/theme/themed';
 
 export default function HelpSettingsScreen() {
+  const styles = useStyles();
   useLocale();
   const router = useRouter();
   const { user, loading } = useAuth();
@@ -51,7 +52,7 @@ export default function HelpSettingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   center: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -61,4 +62,4 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     fontSize: 16,
   },
-});
+}));

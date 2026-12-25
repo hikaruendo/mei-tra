@@ -1,10 +1,11 @@
 import { Image, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/ui/Text';
-import { palette } from '@/theme/palette';
+import { themedStyles } from '@/theme/themed';
 
 /** Square portrait on felt, as every menu screen shows a player. */
 export function MenuAvatar({ name, uri, size }: { name: string; uri?: string | null; size: number }) {
+  const styles = useStyles();
   const box = { width: size, height: size };
   return (
     <View style={[styles.frame, box]}>
@@ -19,7 +20,7 @@ export function MenuAvatar({ name, uri, size }: { name: string; uri?: string | n
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ palette }) => StyleSheet.create({
   frame: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -31,4 +32,4 @@ const styles = StyleSheet.create({
   },
   image: { width: '100%', height: '100%' },
   initial: { color: palette.accent.strong, fontWeight: '800' },
-});
+}));

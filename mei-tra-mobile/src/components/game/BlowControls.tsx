@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/Button';
 import { LiquidGlassSurface } from '@/components/ui/LiquidGlassSurface';
 import { ModalSheet } from '@/components/ui/ModalSheet';
 import { trumpLabel } from '@/lib/trump-labels';
-import { colors } from '@/theme/colors';
+import { themedStyles } from '@/theme/themed';
 import { getValidBlowPairValues } from '@meitra/game-client/blow';
 import type { MobilePlayer } from '@/types/game';
 import { t } from '@/i18n';
@@ -57,6 +57,7 @@ export function BlowControls({
   actionsDisabled = false,
   compact = false,
 }: BlowControlsProps) {
+  const styles = useStyles();
   const [showHistory, setShowHistory] = useState(false);
   const [selectedTrump, setSelectedTrump] = useState<TrumpType | null>(null);
   const [selectedPairs, setSelectedPairs] = useState<number | null>(null);
@@ -289,6 +290,7 @@ function HistorySection({
   visible: boolean;
   onClose: () => void;
 }>) {
+  const styles = useStyles();
   if (!compact) return <View style={styles.historySection}>{children}</View>;
   return (
     <ModalSheet
@@ -303,7 +305,7 @@ function HistorySection({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   compactContainer: {
     gap: 8,
     padding: 12,
@@ -374,7 +376,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   highest: {
-    color: colors.gold,
+    color: colors.goldText,
     fontSize: 15,
     fontWeight: '700',
   },
@@ -437,11 +439,11 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   historyAction: {
-    color: colors.gold,
+    color: colors.goldText,
     fontSize: 13,
     fontWeight: '700',
   },
   historyPass: {
     color: colors.text,
   },
-});
+}));

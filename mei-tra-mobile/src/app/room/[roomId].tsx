@@ -16,11 +16,13 @@ import { useAuth } from "@/context/AuthContext";
 import { useGame } from "@/context/GameContext";
 import { useGameKeepAwake } from "@/hooks/useGameKeepAwake";
 import { useGameHistory } from "@/hooks/useGameHistory";
-import { colors } from "@/theme/colors";
+import { themedStyles, useTheme } from '@/theme/themed';
 import { t } from "@/i18n";
 import { useLocale } from "@/context/LocaleContext";
 
 export default function RoomScreen() {
+  const { colors } = useTheme();
+  const styles = useStyles();
   // Re-render this screen when the app language changes; t() is a bare
   // function and cannot trigger that on its own.
   useLocale();
@@ -244,7 +246,7 @@ export default function RoomScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   center: {
     alignItems: "center",
     justifyContent: "center",
@@ -256,4 +258,4 @@ const styles = StyleSheet.create({
     fontSize: 17,
     textAlign: "center",
   },
-});
+}));

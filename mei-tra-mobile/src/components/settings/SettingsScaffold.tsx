@@ -8,8 +8,7 @@ import {
 import { Pressable, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 
 import { MenuScaffold } from '@/components/menu/MenuScaffold';
-import { colors } from '@/theme/colors';
-import { palette } from '@/theme/palette';
+import { themedStyles } from '@/theme/themed';
 
 interface SettingsScaffoldProps extends PropsWithChildren {
   title: string;
@@ -58,6 +57,7 @@ export function SettingsCard({
   description,
   action,
 }: SettingsCardProps) {
+  const styles = useStyles();
   return (
     <View style={styles.card}>
       {title ? (
@@ -81,6 +81,7 @@ export function SettingsLinkRow({
   accessibilityLabel,
   badge,
 }: SettingsLinkRowProps) {
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityLabel={accessibilityLabel}
@@ -107,7 +108,7 @@ export function SettingsLinkRow({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ colors, palette }) => StyleSheet.create({
   card: { gap: 12 },
   heading: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   // The lozenge from the back of the cards.
@@ -146,8 +147,8 @@ const styles = StyleSheet.create({
   linkCopy: { flex: 1, gap: 3 },
   linkLabel: { color: palette.text.primary, fontSize: 16, fontWeight: '700' },
   linkDescription: { color: palette.text.secondary, fontSize: 13, lineHeight: 18 },
-  chevron: { color: palette.accent.base, fontSize: 28, lineHeight: 28 },
+  chevron: { color: palette.accent.text, fontSize: 28, lineHeight: 28 },
   pressed: {
     opacity: 0.72,
   },
-});
+}));

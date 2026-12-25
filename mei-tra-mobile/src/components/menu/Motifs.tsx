@@ -2,7 +2,7 @@ import { useId } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, Pattern, Rect } from 'react-native-svg';
 
-import { palette } from '@/theme/palette';
+import { themedStyles, useTheme } from '@/theme/themed';
 
 const decorative = {
   accessibilityElementsHidden: true,
@@ -15,6 +15,8 @@ const CORNERS = [[0, 0], [REPEAT, 0], [0, REPEAT], [REPEAT, REPEAT], [REPEAT / 2
 
 /** A strip of the cushion's cloth, woven with the same interlocking circles. */
 export function ClothBand() {
+  const { palette } = useTheme();
+  const styles = useStyles();
   const id = `weave${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   return (
     <View {...decorative} style={styles.band}>
@@ -43,6 +45,7 @@ export function ClothBand() {
 
 /** The inner line and four studs from the back of Meitra's own cards. */
 export function CardBackFrame() {
+  const styles = useStyles();
   return (
     <View {...decorative} style={styles.innerLine}>
       {STUDS.map((position, index) => <View key={index} style={[styles.stud, position]} />)}
@@ -57,7 +60,7 @@ const STUDS = [
   { bottom: 4, right: 4 },
 ];
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ palette }) => StyleSheet.create({
   band: {
     height: 14,
     borderTopWidth: 1,
@@ -83,4 +86,4 @@ const styles = StyleSheet.create({
     borderRadius: 2,
     backgroundColor: palette.accent.base,
   },
-});
+}));

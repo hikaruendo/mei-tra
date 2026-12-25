@@ -6,7 +6,7 @@
 
 - 金枠の札は、切り出したマークと生成スクリプト内の枠を合成して作ります。
 - ロゴは Web もモバイルも、左に金枠の札、右に文字の形です。文字の日本語版は [明専](meisen-ink.png) と [トランプ](trump-ink.png) の2段、英語版は [Meitra](meitra-en-ink.png) です。各原稿は白い部分ほど不透明になるグレースケール画像です。「明専」と「トランプ」は [Dela Gothic One](https://fonts.google.com/specimen/Dela+Gothic+One)（SIL Open Font License 1.1）で組みました。
-- モバイル版は、札（`meitra-card.png`）と文字（`meitra-hero-dark.png`、`meitra-hero-en-dark.png`）を別の画像で持ち、`BrandHeader` が並べます。対局の絵の札には、マークだけの `meitra-mark.png` を載せます。
+- モバイル版は、札（`meitra-card.png`）と文字（`meitra-hero-dark.png`、`meitra-hero-en-dark.png`、ライトの地に置く `-light`）を別の画像で持ち、`BrandHeader` が並べます。ホームの座布団の上は、どちらのテーマでも `-dark` を使います。対局の絵の札には、マークだけの `meitra-mark.png` を載せます。
 - Webのヘッダーは、札と文字を1枚にした画像（`meitra-header-*.png`）を使い、テーマに合わせて文字色だけを切り替えます。
 - 読み上げ名は、どちらも翻訳カタログの `common.logo` です。
 

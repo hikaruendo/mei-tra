@@ -2,7 +2,7 @@ import { Text } from '@/components/ui/Text';
 import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
-import { colors } from '@/theme/colors';
+import { themedStyles } from '@/theme/themed';
 import type { ConnectionStatus } from '@/types/game';
 import { t } from '@/i18n';
 
@@ -30,6 +30,7 @@ export function ConnectionBanner({
   onRetry,
   retryLabel = t('connection.retry'),
 }: ConnectionBannerProps) {
+  const styles = useStyles();
   const copy = getCopy(status);
 
   return (
@@ -54,7 +55,7 @@ export function ConnectionBanner({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -101,4 +102,4 @@ const styles = StyleSheet.create({
     minHeight: 34,
     paddingHorizontal: 10,
   },
-});
+}));

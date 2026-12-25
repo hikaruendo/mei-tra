@@ -13,9 +13,10 @@ import { useAuth } from '@/context/AuthContext';
 import { useLocale } from '@/context/LocaleContext';
 import { useProfileGameHistory } from '@/hooks/useProfileGameHistory';
 import { t } from '@/i18n';
-import { colors } from '@/theme/colors';
+import { themedStyles } from '@/theme/themed';
 
 export default function GameHistoryIndexScreen() {
+  const styles = useStyles();
   useLocale();
   const router = useRouter();
   const { user, loading } = useAuth();
@@ -62,7 +63,7 @@ export default function GameHistoryIndexScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   center: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -76,4 +77,4 @@ const styles = StyleSheet.create({
     minHeight: 40,
     paddingHorizontal: 10,
   },
-});
+}));

@@ -1,10 +1,4 @@
-import { palette } from './palette';
-import { radius } from './radius';
-import { shadows } from './shadows';
-import { spacing } from './spacing';
-import { typography } from './typography';
-
-export { palette } from './palette';
+export { themedStyles, useTheme } from './themed';
 export { radius } from './radius';
 export { shadows } from './shadows';
 export { spacing } from './spacing';
@@ -19,11 +13,3 @@ export {
   cardRadius,
 } from './cards';
 export type { CardSize } from './cards';
-
-export const theme = {
-  color: palette,
-  spacing,
-  radius,
-  type: typography,
-  shadow: shadows,
-} as const;

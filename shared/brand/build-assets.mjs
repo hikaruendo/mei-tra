@@ -43,6 +43,7 @@ const outputs = [
     const prefix = locale === 'ja' ? 'meitra-header' : `meitra-header-${locale}`;
     return [
       { path: `mei-tra-mobile/assets/images/${prefix.replace('header', 'hero')}-dark.png`, ...hero[locale], asset: `${locale}-hero-dark` },
+      { path: `mei-tra-mobile/assets/images/${prefix.replace('header', 'hero')}-light.png`, ...hero[locale], asset: `${locale}-hero-light` },
       { path: `mei-tra-frontend/public/brand/${prefix}-dark.png`, ...header[locale], asset: `${locale}-dark` },
       { path: `mei-tra-frontend/public/brand/${prefix}-light.png`, ...header[locale], asset: `${locale}-light` },
     ];
@@ -151,6 +152,7 @@ if (process.argv.includes('--check')) {
     assets[`${locale}-dark`] = await wordmark(locale, '#f7f1de', '#dfc58b');
     assets[`${locale}-light`] = await wordmark(locale, '#172c21', '#73572f');
     assets[`${locale}-hero-dark`] = await heroMark(locale);
+    assets[`${locale}-hero-light`] = await canvas(hero[locale], await letters[locale]('#172c21', '#4a3a18'));
   }
   const manifest = { source: hash(source), lettering, recipe: hash(recipe), outputs: {} };
   const save = async (path, bytes) => {

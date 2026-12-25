@@ -19,9 +19,11 @@ import { useAuth } from '@/context/AuthContext';
 import { useLocale } from '@/context/LocaleContext';
 import { t } from '@/i18n';
 import { confirmGuestSignOut } from '@/lib/confirm-guest-sign-out';
-import { colors } from '@/theme/colors';
+import { themedStyles, useTheme } from '@/theme/themed';
 
 export default function AccountSettingsScreen() {
+  const { colors } = useTheme();
+  const styles = useStyles();
   useLocale();
   const router = useRouter();
   const { user, loading, deleteAccount, signOut } = useAuth();
@@ -205,7 +207,7 @@ export default function AccountSettingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   center: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -339,4 +341,4 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '800',
   },
-});
+}));

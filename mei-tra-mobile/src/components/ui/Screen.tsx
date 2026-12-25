@@ -8,13 +8,14 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { colors } from '@/theme/colors';
+import { themedStyles } from '@/theme/themed';
 
 interface ScreenProps extends PropsWithChildren {
   contentStyle?: ViewStyle;
 }
 
 export function Screen({ children, contentStyle }: ScreenProps) {
+  const styles = useStyles();
   return (
     <SafeAreaView edges={['top', 'right', 'bottom', 'left']} style={styles.safeArea}>
       <KeyboardAvoidingView
@@ -27,7 +28,7 @@ export function Screen({ children, contentStyle }: ScreenProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: colors.background,
@@ -39,4 +40,4 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
   },
-});
+}));

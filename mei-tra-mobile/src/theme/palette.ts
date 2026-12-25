@@ -3,17 +3,15 @@ import { raw } from './raw';
 /**
  * Layer 2 — semantic colour roles, mirrored from the web app's `--mt-*` tokens.
  *
- * Only the DARK values are defined; the mobile app ships a single theme
- * (`app.json` pins `userInterfaceStyle: "dark"`). Adding a light theme later
- * means duplicating this one file and swapping the exported object — no
- * component needs to change, because components only ever reference roles.
+ * Components read the current one through `useTheme` / `themedStyles`
+ * (./themed), never from here: a value read at import time would not follow a
+ * change of theme.
  */
-export const palette = {
+export const darkPalette = {
   surface: {
     felt: raw.felt900,
     raised: raw.felt800,
     raised2: raw.felt700,
-    raised3: raw.felt600,
   },
 
   text: {
@@ -24,11 +22,17 @@ export const palette = {
     // Text sitting on a danger fill. Mode-stable on web.
     onDanger: raw.ivory,
     onSuccess: raw.felt900,
+    // Mode-stable: text on the cushion's cloth, and straight on a dark scrim.
+    onCloth: raw.ivory,
+    onScrim: raw.ivory,
+    onScrimMuted: raw.sage,
   },
 
   accent: {
     base: raw.brass500,
     strong: raw.brass300,
+    /** Brass as TEXT. Daylight needs a deeper tone for it than for a fill or a line. */
+    text: raw.brass500,
     pressed: raw.brass600,
     subtle: 'rgba(201, 163, 78, 0.14)',
   },
@@ -43,6 +47,13 @@ export const palette = {
     base: raw.cloth700,
     lit: raw.cloth500,
     weave: raw.brass500,
+  },
+
+  /** Drawn brass objects (the star, the cards on the plates), lit from the left. Mode-stable. */
+  brass: {
+    lit: raw.brass300,
+    base: raw.brass500,
+    shade: raw.brass600,
   },
 
   border: {
@@ -61,7 +72,7 @@ export const palette = {
    * `ring` is a HAIRLINE seen against the panel it outlines, so it is picked
    * for the panel and goes pale — the same reasoning as `team[0]` below.
    *
-   * Mirrors the web `--mt-turn-*` tokens (dark values — see the note above).
+   * Mirrors the web `--mt-turn-*` tokens.
    */
   turn: {
     clockDisc: raw.alert500,
@@ -136,3 +147,73 @@ export const palette = {
     cardDisabled: 'rgba(14, 42, 33, 0.55)',
   },
 } as const;
+
+/** The same roles with a value per theme. */
+type Roles<T> = {
+  readonly [K in keyof T]: T[K] extends string ? string : Roles<T[K]>;
+};
+export type Palette = Roles<typeof darkPalette>;
+
+/**
+ * Daylight, mirrored from the web's `html[data-theme='light']`. Roles that are
+ * not listed keep their dark value because they are mode-stable (cards, cloth,
+ * drawn brass).
+ *
+ * Text roles are deeper than on the web: the app also puts them straight on the
+ * felt, and they have to reach 4.5:1 there (palette.test.ts).
+ */
+export const lightPalette: Palette = {
+  ...darkPalette,
+
+  surface: {
+    felt: raw.sage500,
+    raised: raw.pale100,
+    raised2: raw.pale300,
+  },
+
+  text: {
+    ...darkPalette.text,
+    primary: raw.ink900,
+    secondary: raw.ink700,
+    onAccent: raw.pale100,
+    onSuccess: raw.pale100,
+  },
+
+  accent: {
+    base: raw.brass750,
+    strong: '#453615',
+    text: '#453615',
+    pressed: raw.brass800,
+    subtle: 'rgba(169, 134, 59, 0.18)',
+  },
+
+  border: {
+    hairline: 'rgba(35, 40, 31, 0.2)',
+    focus: raw.brass750,
+  },
+
+  turn: {
+    clockDisc: raw.alert600,
+    clockDial: raw.pale100,
+    ring: raw.cardRedDark,
+  },
+
+  status: {
+    danger: raw.cardRedDark,
+    dangerSubtle: 'rgba(158, 42, 34, 0.14)',
+    success: '#183f29',
+    warning: '#453615',
+    updateDot: raw.alert600,
+    dangerText: '#70180f',
+  },
+
+  team: [raw.cardRedDark, raw.ink900],
+
+  trump: {
+    tra: '#9a6e12',
+    herz: '#b23a2e',
+    daiya: '#2f5c8a',
+    club: '#3e6b2e',
+    zuppe: '#4a4436',
+  },
+};

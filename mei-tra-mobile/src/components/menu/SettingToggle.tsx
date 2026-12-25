@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/ui/Text';
-import { palette } from '@/theme/palette';
+import { themedStyles } from '@/theme/themed';
 
 interface SettingToggleProps {
   label: string;
@@ -12,6 +12,7 @@ interface SettingToggleProps {
 
 /** A labelled ON / OFF pair. The whole row is one switch. */
 export function SettingToggle({ label, value, disabled, onValueChange }: SettingToggleProps) {
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityLabel={label}
@@ -36,7 +37,7 @@ export function SettingToggle({ label, value, disabled, onValueChange }: Setting
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ palette }) => StyleSheet.create({
   row: {
     minHeight: 52,
     flexDirection: 'row',
@@ -58,5 +59,5 @@ const styles = StyleSheet.create({
   },
   selected: { borderColor: palette.accent.base, backgroundColor: palette.accent.base },
   sideLabel: { color: palette.text.secondary, fontSize: 14, fontWeight: '800' },
-  selectedLabel: { color: palette.card.ink },
-});
+  selectedLabel: { color: palette.text.onAccent },
+}));

@@ -7,7 +7,7 @@ import { Screen } from '@/components/ui/Screen';
 import { Text } from '@/components/ui/Text';
 import { useKeyboardVisible } from '@/hooks/useKeyboardVisible';
 import { t } from '@/i18n';
-import { palette } from '@/theme/palette';
+import { themedStyles } from '@/theme/themed';
 
 interface MenuFrameProps extends PropsWithChildren {
   title: string;
@@ -25,6 +25,7 @@ interface MenuScaffoldProps extends Omit<MenuFrameProps, 'hideBackWithKeyboard'>
 
 /** Title over a strip of cloth, one framed panel, and a Back button at the bottom. */
 export function MenuFrame({ children, title, onBack, header, hideBackWithKeyboard = false }: MenuFrameProps) {
+  const styles = useStyles();
   const keyboardVisible = useKeyboardVisible();
   return (
     <Screen>
@@ -56,6 +57,7 @@ export function MenuFrame({ children, title, onBack, header, hideBackWithKeyboar
 
 /** The menu frame around one scrolling page. */
 export function MenuScaffold({ children, scrollProps, scrollRef, ...frame }: MenuScaffoldProps) {
+  const styles = useStyles();
   return (
     <MenuFrame {...frame}>
       <ScrollView
@@ -70,7 +72,7 @@ export function MenuScaffold({ children, scrollProps, scrollRef, ...frame }: Men
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ palette }) => StyleSheet.create({
   page: { flex: 1 },
   titlePlate: {
     minHeight: 56,
@@ -111,4 +113,4 @@ const styles = StyleSheet.create({
   },
   footer: { alignItems: 'center', paddingBottom: 10 },
   back: { minWidth: 160 },
-});
+}));

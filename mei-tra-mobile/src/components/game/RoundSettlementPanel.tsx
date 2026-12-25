@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { t } from '@/i18n';
 import { getTeamDisplayName } from '@/lib/team-labels';
-import { colors } from '@/theme/colors';
+import { themedStyles } from '@/theme/themed';
 
 interface Props {
   settlement: RoundSettlement;
@@ -12,6 +12,7 @@ interface Props {
 }
 
 export function RoundSettlementPanel({ settlement, teamNames }: Props) {
+  const styles = useStyles();
   const teamLabel = (team: 0 | 1) => getTeamDisplayName(team, teamNames);
   const isChombo = settlement.kind === 'chombo-correct' || settlement.kind === 'chombo-incorrect';
   const isPlayResult = settlement.kind === 'play' || settlement.kind === 'open';
@@ -69,7 +70,7 @@ export function RoundSettlementPanel({ settlement, teamNames }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   panel: {
     alignSelf: 'stretch',
     gap: 7,
@@ -86,7 +87,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: 5,
   },
-  verdict: { color: colors.gold, fontSize: 23, fontWeight: '800', textAlign: 'center', marginBottom: 10 },
+  verdict: { color: colors.goldText, fontSize: 23, fontWeight: '800', textAlign: 'center', marginBottom: 10 },
   scoreLine: {
     color: colors.text,
     fontSize: 14,
@@ -111,4 +112,4 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderColor: colors.border,
   },
-});
+}));

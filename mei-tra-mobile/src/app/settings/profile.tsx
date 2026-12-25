@@ -20,9 +20,11 @@ import { useAuth } from '@/context/AuthContext';
 import { useLocale } from '@/context/LocaleContext';
 import { t } from '@/i18n';
 import { updateProfile, uploadAvatar } from '@/lib/profile-api';
-import { colors } from '@/theme/colors';
+import { themedStyles, useTheme } from '@/theme/themed';
 
 export default function ProfileSettingsScreen() {
+  const { colors } = useTheme();
+  const styles = useStyles();
   useLocale();
   const router = useRouter();
   const { user, loading, getAccessToken, refreshProfile } = useAuth();
@@ -189,7 +191,7 @@ export default function ProfileSettingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   center: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -224,7 +226,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.panelStrong,
   },
   avatarInitial: {
-    color: colors.gold,
+    color: colors.goldText,
     fontSize: 32,
     fontWeight: '800',
   },
@@ -256,4 +258,4 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
   },
-});
+}));

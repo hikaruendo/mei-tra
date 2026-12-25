@@ -1,12 +1,13 @@
 import { StyleSheet, View, type ViewStyle } from 'react-native';
 
-import { colors } from '@/theme/colors';
+import { themedStyles } from '@/theme/themed';
 
 export function UpdateDot({ style }: { style?: ViewStyle }) {
+  const styles = useStyles();
   return <View style={[styles.dot, style]} testID="support-update-dot" />;
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   dot: {
     width: 12,
     height: 12,
@@ -15,4 +16,4 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: colors.background,
   },
-});
+}));

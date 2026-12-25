@@ -9,7 +9,7 @@ import {
   type TextStyle,
 } from 'react-native';
 
-import { colors } from '@/theme/colors';
+import { themedStyles, useTheme } from '@/theme/themed';
 import { useTextScale } from '@/context/FontSizeContext';
 import { t } from '@/i18n';
 
@@ -34,10 +34,13 @@ export function Button({
   description,
   ...props
 }: ButtonProps) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const textScale = useTextScale();
   const isBusy = Boolean(loading);
   const isDisabled = Boolean(disabled || isBusy);
-  const activityColor = variant === 'primary' ? colors.cardText : colors.text;
+  const activityColor =
+    variant === 'primary' ? colors.onAccent : variant === 'danger' ? colors.onDanger : colors.text;
 
   return (
     <Pressable
@@ -57,7 +60,7 @@ export function Button({
       {loading ? (
         <ActivityIndicator accessibilityLabel={t('a11y.processing')} color={activityColor} />
       ) : (
-        <Text style={[styles.label, variant === 'primary' && styles.primaryLabel, labelStyle]}>
+        <Text style={[styles.label, variant === 'primary' && styles.primaryLabel, variant === 'danger' && styles.dangerLabel, labelStyle]}>
           {children}
         </Text>
       )}
@@ -66,7 +69,7 @@ export function Button({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   base: {
     minHeight: 48,
     alignItems: 'center',
@@ -113,6 +116,9 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   primaryLabel: {
-    color: colors.cardText,
+    color: colors.onAccent,
   },
-});
+  dangerLabel: {
+    color: colors.onDanger,
+  },
+}));
