@@ -33,14 +33,14 @@ const scenarios = [
     currentDeclaration: 'ダイヤ8組',
     options: [
       { trump: 'herz' as TrumpType, pairs: 8, label: 'ハート8組', correct: true },
-      { trump: 'tra' as TrumpType, pairs: 8, label: 'トラ8組', correct: true },
+      { trump: 'tra' as TrumpType, pairs: 8, label: 'ノートラ8組', correct: true },
       { trump: 'daiya' as TrumpType, pairs: 7, label: 'ダイヤ7組', correct: false },
     ],
   },
   {
     currentDeclaration: 'ハート9組',
     options: [
-      { trump: 'tra' as TrumpType, pairs: 9, label: 'トラ9組', correct: true },
+      { trump: 'tra' as TrumpType, pairs: 9, label: 'ノートラ9組', correct: true },
       { trump: 'herz' as TrumpType, pairs: 10, label: 'ハート10組', correct: true },
       { trump: 'club' as TrumpType, pairs: 9, label: 'クラブ9組', correct: false },
     ],

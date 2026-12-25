@@ -333,7 +333,7 @@
     "overviewTitle": "Overview",
     "overviewBody": "Meitra Online is a four-player, two-team trick-taking game. Deal the cards, choose a trump through bidding, then play 10 tricks to compete for points.",
     "cardsTitle": "Cards",
-    "cardsBody": "The deck uses 5, 6, 7, 8, 9, 10, Q, K, A and the JOKER. Normal strength runs A, K, Q, 10, 9, 8, 7, 6, 5, while the JOKER is the strongest card.",
+    "cardsBody": "The deck uses 5, 6, 7, 8, 9, 10, J, Q, K, A and the JOKER. Normal strength runs A, K, Q, J, 10, 9, 8, 7, 6, 5, while the JOKER is the strongest card.",
     "bidTitle": "Bid",
     "bidBody": "After the deal, each team bids the number of tricks it expects to take. The minimum bid is 6. Trump strength is Tra (5), Hearts (4), Diamonds (3), Clubs (2), then Spades (1).",
     "jackTitle": "JOKER and jacks",
@@ -540,7 +540,10 @@
     "fontSize": "Text size",
     "fontSizeHint": "Extra large uses 1.35× text.",
     "fontSize_standard": "Standard",
-    "fontSize_xlarge": "Extra large"
+    "fontSize_xlarge": "Extra large",
+    "defaultVictoryPoints": "Default victory points",
+    "defaultVictoryPointsHint": "Used for new rooms. Choose a whole number from 1 to 999.",
+    "invalidVictoryPoints": "Enter a whole number from 1 to 999 for victory points."
   },
   "connection": {
     "connected": "Connected",
@@ -854,7 +857,7 @@
     "ruleBasics": "Basic rules",
     "rulePlayers": "Players",
     "rulePlayersValue": "4 (teams of 2)",
-    "rulePerRoom": "You choose the mode, the points to win and the computer strength when you create a room.",
+    "rulePerRoom": "You choose the mode and the computer strength when you create a room. You can also change the points to win there.",
     "options": "Options",
     "showMore": "Show more",
     "viewRecord": "Record",

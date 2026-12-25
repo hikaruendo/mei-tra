@@ -4,6 +4,7 @@ import { StyleSheet } from 'react-native';
 import { MenuGate } from '@/components/menu/MenuGate';
 import { ModeDifference } from '@/components/menu/ModeDifference';
 import { ValueRow } from '@/components/menu/ValueRow';
+import { DefaultVictoryPointsSettings } from '@/components/settings/DefaultVictoryPointsSettings';
 import {
   SettingsCard,
   SettingsLinkRow,
@@ -19,6 +20,7 @@ export default function RulesScreen() {
     <MenuGate>
       {(_user, goHome) => (
         <SettingsScaffold onBack={goHome} title={t('menu.items.rules')}>
+          <DefaultVictoryPointsSettings />
           <SettingsCard title={t('menu.ruleBasics')}>
             <ValueRow label={t('menu.rulePlayers')} value={t('menu.rulePlayersValue')} />
             <Text style={styles.note}>{t('menu.rulePerRoom')}</Text>
