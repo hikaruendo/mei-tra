@@ -27,7 +27,9 @@ export function LaunchGate({ children }: PropsWithChildren) {
 
   return (
     <Screen contentStyle={styles.content}>
-      <BrandHeader />
+      <View style={styles.logo}>
+        <BrandHeader />
+      </View>
       {status.kind === 'store-update' ? (
         <>
           <Text accessibilityRole="header" style={styles.title}>
@@ -68,6 +70,7 @@ export function LaunchGate({ children }: PropsWithChildren) {
 }
 
 const styles = StyleSheet.create({
+  logo: { alignItems: 'center' },
   content: {
     justifyContent: 'center',
     gap: spacing.md,

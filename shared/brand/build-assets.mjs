@@ -22,7 +22,7 @@ const lettering = hash(Buffer.concat([...Object.values(names), onlineInk, meisen
 const recipe = await readFile(fileURLToPath(import.meta.url));
 const crop = { left: 348, top: 524, width: 456, height: 534 };
 const header = { width: 1080, height: 244, transparent: true };
-// The home screen's logo: 「明専」 over 「トランプ」, or the English name alone.
+// The mobile app's logo: 「明専」 over 「トランプ」, or the English name alone.
 const hero = {
   ja: { width: 760, height: 524, transparent: true },
   en: { width: 532, height: 195, transparent: true },
@@ -40,7 +40,6 @@ const outputs = [
   ...Object.keys(names).flatMap(locale => {
     const prefix = locale === 'ja' ? 'meitra-header' : `meitra-header-${locale}`;
     return [
-      { path: `mei-tra-mobile/assets/images/${prefix}-dark.png`, ...header, asset: `${locale}-dark` },
       { path: `mei-tra-mobile/assets/images/${prefix.replace('header', 'hero')}-dark.png`, ...hero[locale], asset: `${locale}-hero-dark` },
       { path: `mei-tra-frontend/public/brand/${prefix}-dark.png`, ...header, asset: `${locale}-dark` },
       { path: `mei-tra-frontend/public/brand/${prefix}-light.png`, ...header, asset: `${locale}-light` },

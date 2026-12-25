@@ -4,11 +4,8 @@ import TestRenderer, { act } from 'react-test-renderer';
 import { setLocale } from '@/i18n';
 import { BrandHeader } from '../BrandHeader';
 
-jest.mock('../../../../assets/images/meitra-header-dark.png', () => 'ja-logo');
-jest.mock('../../../../assets/images/meitra-header-en-dark.png', () => 'en-logo');
-
-jest.mock('../../../../assets/images/meitra-hero-dark.png', () => 'ja-hero');
-jest.mock('../../../../assets/images/meitra-hero-en-dark.png', () => 'en-hero');
+jest.mock('../../../../assets/images/meitra-hero-dark.png', () => 'ja-logo');
+jest.mock('../../../../assets/images/meitra-hero-en-dark.png', () => 'en-logo');
 
 type Tree = {
   root: { findAllByType: (type: unknown) => { props: Record<string, unknown> }[] };
@@ -25,7 +22,7 @@ it.each(['ja', 'en'] as const)('ロゴのアプリ名と副題を重複なく表
   expect(images).toHaveLength(1);
   expect(images[0].props).toMatchObject({
     accessible: true,
-    accessibilityLabel: locale === 'ja' ? '明トラ Online' : 'Meitra Online',
+    accessibilityLabel: locale === 'ja' ? '明専トランプ' : 'Meitra',
     resizeMode: 'contain',
     source: `${locale}-logo`,
   });
@@ -34,13 +31,13 @@ it.each(['ja', 'en'] as const)('ロゴのアプリ名と副題を重複なく表
   act(() => tree.unmount());
 });
 
-it.each(['ja', 'en'] as const)('ホームでは専用のロゴを使い、書いてある名前で読み上げる (%s)', locale => {
+it.each(['ja', 'en'] as const)('ホームでも同じロゴを使い、幅いっぱいに広げる (%s)', locale => {
   setLocale(locale);
   let tree!: Tree;
   act(() => { tree = TestRenderer.create(<BrandHeader size="hero" />) as unknown as Tree; });
   expect(tree.root.findAllByType(Image)[0].props).toMatchObject({
     accessibilityLabel: locale === 'ja' ? '明専トランプ' : 'Meitra',
-    source: `${locale}-hero`,
+    source: `${locale}-logo`,
   });
   // The asset's own height would cover the notices above the home's logo.
   expect(StyleSheet.flatten(tree.root.findAllByType(Image)[0].props.style as object)).toMatchObject({ height: 'auto' });

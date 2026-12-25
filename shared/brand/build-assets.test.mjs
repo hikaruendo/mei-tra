@@ -49,11 +49,9 @@ for (const [locale, prefix, name] of [
   ['ja', 'meitra-header', 'meitra-ink.png'],
   ['en', 'meitra-header-en', 'meitra-en-ink.png'],
 ]) {
-  test(`Webとモバイルで同じ手書きロゴを使い、テーマ間で筆跡を維持する (${locale})`, async () => {
-    const mobile = await decode(`mei-tra-mobile/assets/images/${prefix}-dark.png`);
+  test(`Webの手書きロゴは、テーマ間で筆跡を維持する (${locale})`, async () => {
     const dark = await decode(`mei-tra-frontend/public/brand/${prefix}-dark.png`);
     const light = await decode(`mei-tra-frontend/public/brand/${prefix}-light.png`);
-    assert.deepEqual(mobile.data, dark.data);
     assert.equal(dark.info.channels, 4);
     for (const [mask, left, top] of [[name, 248, 34], ['online-ink.png', 762, 70]]) {
       const { data, info } = await sharp(await readFile(new URL(mask, import.meta.url)))

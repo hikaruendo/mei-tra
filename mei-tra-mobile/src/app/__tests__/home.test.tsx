@@ -164,7 +164,7 @@ it('gives the start track and the name plate the width of the cushion cloth', as
     }
     return null;
   };
-  const cloth = widthAround({ accessibilityLabel: t('common.homeLogo') });
+  const cloth = widthAround({ accessibilityLabel: t('common.logo') });
   expect(cloth).not.toBeNull();
   expect(widthAround({ testID: 'home-start' })).toBeCloseTo(cloth!);
   expect(widthAround({ children: 'Player' })).toBeCloseTo(cloth!);

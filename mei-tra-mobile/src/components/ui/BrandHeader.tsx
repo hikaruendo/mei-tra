@@ -4,15 +4,10 @@ import { Image, StyleSheet, View } from 'react-native';
 import { colors } from '@/theme/colors';
 import { getLocale, t } from '@/i18n';
 
-const wordmarks = {
-  ja: require('../../../assets/images/meitra-header-dark.png'),
-  en: require('../../../assets/images/meitra-header-en-dark.png'),
-};
-
-// The home's own logo: "明専トランプ" in two lines, or "Meitra" alone.
-const heroMarks = {
-  ja: { source: require('../../../assets/images/meitra-hero-dark.png'), ratio: 760 / 524 },
-  en: { source: require('../../../assets/images/meitra-hero-en-dark.png'), ratio: 532 / 195 },
+// "明専トランプ" in two lines, or "Meitra" alone.
+const logos = {
+  ja: { source: require('../../../assets/images/meitra-hero-dark.png'), ratio: 760 / 524, headerHeight: 76 },
+  en: { source: require('../../../assets/images/meitra-hero-en-dark.png'), ratio: 532 / 195, headerHeight: 52 },
 };
 
 interface BrandHeaderProps {
@@ -21,15 +16,18 @@ interface BrandHeaderProps {
 }
 
 export function BrandHeader({ subtitle, size = 'header' }: BrandHeaderProps) {
-  const hero = size === 'hero' ? heroMarks[getLocale()] : null;
+  const hero = size === 'hero';
+  const { headerHeight, ratio, source } = logos[getLocale()];
   return (
     <View style={[styles.container, hero && styles.heroContainer]}>
       <Image
-        source={hero ? hero.source : wordmarks[getLocale()]}
-        style={hero ? [styles.hero, { aspectRatio: hero.ratio }] : styles.wordmark}
+        source={source}
+        style={hero
+          ? [styles.hero, { aspectRatio: ratio }]
+          : { width: headerHeight * ratio, height: headerHeight }}
         resizeMode="contain"
         accessible
-        accessibilityLabel={t(hero ? 'common.homeLogo' : 'common.appName')}
+        accessibilityLabel={t('common.logo')}
       />
       {subtitle ? (
         <Text numberOfLines={2} style={styles.subtitle}>
@@ -46,8 +44,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     minWidth: 0,
   },
-  wordmark: { width: 212, maxWidth: '100%', height: 48 },
-  // A definite width, so the wordmark shrinks inside a narrow frame.
+  // A definite width, so the logo shrinks inside a narrow frame.
   heroContainer: { width: '100%', alignItems: 'center' },
   // "auto", not undefined: on the web the picture would keep its full height and
   // cover the notices above it.

@@ -1,7 +1,6 @@
 {
   "common": {
-    "appName": "Meitra Online",
-    "homeLogo": "Meitra",
+    "logo": "Meitra",
     "cancel": "Cancel",
     "unknown": "Unknown",
     "player": "Player"
