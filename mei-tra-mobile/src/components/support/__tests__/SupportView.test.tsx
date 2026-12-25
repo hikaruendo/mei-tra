@@ -2,6 +2,7 @@ import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { Text, TextInput } from 'react-native';
 import { Button } from '@/components/ui/Button';
+import { SettingsLinkRow } from '@/components/settings/SettingsScaffold';
 import { SupportView } from '../SupportView';
 import { supportApi } from '@/lib/support-api';
 import { getLocale, setLocale, t } from '@/i18n';
@@ -284,7 +285,9 @@ it('summarizes data use in two points and opens the full policy inside the app',
   const text = view.root.findAllByType(Text).map(textOf).join(' ');
   expect(text).toContain(t('support.dataUseSummary.retention.body'));
   expect(text).not.toContain(t('support.privacyParagraphs.0'));
-  await press(t('support.readPrivacy'));
+  const link = view.root.findByType(SettingsLinkRow);
+  expect(link.props.label).toBe(t('support.readPrivacy'));
+  await act(async () => (link.props.onPress as () => void)());
   expect(mockPush).toHaveBeenCalledWith('/settings/privacy');
 });
 

@@ -23,6 +23,7 @@ import { useLocale } from '@/context/LocaleContext';
 import { getLocale, t as translate } from '@/i18n';
 import { supportApi } from '@/lib/support-api';
 import { colors } from '@/theme/colors';
+import { SettingsLinkRow } from '@/components/settings/SettingsScaffold';
 import { Button } from '@/components/ui/Button';
 import { SupportSendButton } from './SupportSendButton';
 type Props = {
@@ -472,13 +473,16 @@ function SupportSession({
             ) : cap && !cap.available ? (
               <Text style={styles.hint}>{t('unavailable')}</Text>
             ) : null}
-            <Button
-              variant="ghost"
+            <Pressable
+              accessibilityLabel={t('chatSettings')}
+              accessibilityRole="button"
               accessibilityState={{ expanded: privacyOpen }}
               onPress={() => setPrivacyOpen(!privacyOpen)}
+              style={styles.disclosureToggle}
             >
-              {t('chatSettings')} {privacyOpen ? '−' : '+'}
-            </Button>
+              <Text style={styles.disclosureLabel}>{t('chatSettings')}</Text>
+              <Text style={styles.disclosureMark}>{privacyOpen ? '▲' : '▼'}</Text>
+            </Pressable>
             {privacyOpen && (
               <View style={styles.privacy}>
                 {(['purpose', 'retention'] as const).map((item) => (
@@ -491,12 +495,10 @@ function SupportSession({
                     </Text>
                   </View>
                 ))}
-                <Button
-                  variant="ghost"
+                <SettingsLinkRow
+                  label={t('readPrivacy')}
                   onPress={() => router.push('/settings/privacy')}
-                >
-                  {t('readPrivacy')}
-                </Button>
+                />
               </View>
             )}
           </>
@@ -707,6 +709,15 @@ const styles = StyleSheet.create({
   },
   chevron: { color: colors.textMuted, fontSize: 24 },
   empty: { color: colors.textMuted, paddingVertical: 28, lineHeight: 24 },
+  disclosureToggle: {
+    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 8,
+  },
+  disclosureLabel: { flexShrink: 1, color: colors.textMuted, fontSize: 14, fontWeight: '700' },
+  disclosureMark: { color: colors.textMuted, fontSize: 12 },
   privacyItem: { gap: 4 },
   privacy: {
     gap: 14,
