@@ -5,6 +5,7 @@ import type { PropsWithChildren } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { LaunchGate } from '@/components/app/LaunchGate';
+import { LocaleScreen } from '@/components/app/LocaleScreen';
 import { AppearanceProvider } from '@/context/AppearanceContext';
 import { LocaleProvider } from '@/context/LocaleContext';
 import { useTheme } from '@/theme/themed';
@@ -36,6 +37,7 @@ function AppStack() {
   const { colors } = useTheme();
   return (
     <Stack
+      screenLayout={({ children }) => <LocaleScreen>{children}</LocaleScreen>}
       screenOptions={{
         headerShown: false,
         contentStyle: { backgroundColor: colors.background },

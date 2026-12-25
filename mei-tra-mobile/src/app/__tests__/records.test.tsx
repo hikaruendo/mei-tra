@@ -20,7 +20,7 @@ jest.mock('expo-router', () => ({
 }));
 jest.mock('@/context/AuthContext', () => ({ useAuth: () => ({ user: { id: 'viewer', isAnonymous: mockGuest, profile: mockProfile }, loading: false, refreshProfile: mockRefresh }) }));
 jest.mock('@/context/GameContext', () => ({ useGame: () => ({ connectionStatus: 'connected', refreshRooms: jest.fn() }) }));
-jest.mock('@/context/LocaleContext', () => ({ useLocale: () => ({ locale: 'ja' }) }));
+jest.mock('@/context/LocaleContext', () => ({ useLocale: jest.fn() }));
 jest.mock('@/components/settings/SettingsScaffold', () => ({
   SettingsScaffold: ({ children, header }: React.PropsWithChildren<{ header: React.ReactNode }>) => <>{header}{children}</>,
   SettingsCard: ({ children }: React.PropsWithChildren) => children,

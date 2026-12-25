@@ -20,7 +20,7 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => ({ userId: 'player-id' }),
 }));
 jest.mock('@/context/AuthContext', () => ({ useAuth: () => ({ user: { id: 'viewer' }, loading: false, getAccessToken: jest.fn() }) }));
-jest.mock('@/context/LocaleContext', () => ({ useLocale: () => ({ locale: 'ja' }) }));
+jest.mock('@/context/LocaleContext', () => ({ useLocale: jest.fn() }));
 jest.mock('@/hooks/usePublicPlayerProfile', () => ({ usePublicPlayerProfile: () => mockState }));
 jest.mock('@/hooks/useLeaderboard', () => ({ useLeaderboard: () => ({ leaderboard: { minimumGames: 1, entries: [{ userId: 'player-id', displayName: 'Sample', rank: 1, gamesPlayed: 7, gamesWon: 4, winRate: 57.1, avatarUrl: null }], me: null }, isLoading: false, hasError: false }) }));
 jest.mock('@/components/settings/SettingsScaffold', () => ({

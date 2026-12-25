@@ -23,7 +23,7 @@ jest.mock('expo-router', () => {
 jest.mock('react-native-safe-area-context', () => ({ SafeAreaView: jest.requireActual('react-native').View }));
 jest.mock('@/context/AuthContext', () => ({ useAuth: () => ({ user: mockUser, loading: false }) }));
 jest.mock('@/context/GameContext', () => ({ useGame: () => mockGame }));
-jest.mock('@/context/LocaleContext', () => ({ useLocale: () => ({ locale: 'ja' }) }));
+jest.mock('@/context/LocaleContext', () => ({ useLocale: jest.fn() }));
 jest.mock('@/components/settings/GameLogNotice', () => ({ GameLogNotice: () => null }));
 let mockSupport = { available: true, known: true, hasUpdates: false };
 jest.mock('@/hooks/useSupportUpdates', () => ({ useSupportUpdates: () => mockSupport }));
