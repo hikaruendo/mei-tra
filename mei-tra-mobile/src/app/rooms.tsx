@@ -1,4 +1,4 @@
-import { parsePointsToWinInput } from '@meitra/game-client/room-preferences';
+import { defaultPointsToWin, parsePointsToWinInput } from '@meitra/game-client/room-preferences';
 import { Text, TextInput } from '@/components/ui/Text';
 import { Redirect, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -23,7 +23,6 @@ import { useOpenActiveRoom } from '@/hooks/useOpenActiveRoom';
 import { displayNameOf } from '@/lib/display-name';
 import { colors } from '@/theme/colors';
 import { palette } from '@/theme/palette';
-import { useDefaultPointsToWin } from '@/hooks/useDefaultPointsToWin';
 import { t } from '@/i18n';
 import { useLocale } from '@/context/LocaleContext';
 import { COM_STRENGTHS, type ComStrength, type GameMode } from '@meitra/contracts/room';
@@ -54,7 +53,7 @@ export default function RoomsScreen() {
   } = useGame();
   const [roomName, setRoomName] = useState('');
   const [pointsDraft, setPointsDraft] = useState<{ userId: string; value: string } | null>(null);
-  const { points: savedDefault } = useDefaultPointsToWin();
+  const savedDefault = defaultPointsToWin(user?.profile?.defaultPointsToWin, user?.isAnonymous);
   const pointsToWin = pointsDraft && pointsDraft.userId === user?.id ? pointsDraft.value : String(savedDefault);
   const [pointsError, setPointsError] = useState<string | null>(null);
   const [creatingMode, setCreatingMode] = useState<GameMode | null>(null);

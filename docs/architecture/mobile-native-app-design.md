@@ -108,7 +108,7 @@ mei-tra-mobile/src/app/
 ├── index.tsx                 # 認証状態に応じた入口
 ├── sign-in.tsx               # email/password と Google OAuth
 ├── home.tsx                  # ホーム（対局の開始と下部メニュー）
-├── rules.tsx                 # ルール設定
+├── rules.tsx                 # ルールと、2つのモードの違い
 ├── records.tsx               # 戦績
 ├── leaderboard.tsx           # ランキング
 ├── rooms.tsx                 # ルーム一覧・作成・参加・観戦

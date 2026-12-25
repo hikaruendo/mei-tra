@@ -541,10 +541,7 @@
     "fontSize": "Text size",
     "fontSizeHint": "Extra large uses 1.35× text.",
     "fontSize_standard": "Standard",
-    "fontSize_xlarge": "Extra large",
-    "defaultVictoryPoints": "Default victory points",
-    "defaultVictoryPointsHint": "Used for new rooms. Choose a whole number from 1 to 999.",
-    "invalidVictoryPoints": "Enter a whole number from 1 to 999 for victory points."
+    "fontSize_xlarge": "Extra large"
   },
   "connection": {
     "connected": "Connected",
@@ -855,18 +852,59 @@
       "options": "Options"
     },
     "records": "Records",
-    "ruleSettings": "Rule settings",
     "ruleBasics": "Basic rules",
     "rulePlayers": "Players",
     "rulePlayersValue": "4 (teams of 2)",
-    "ruleMode": "Mode",
-    "ruleCom": "Computer strength",
-    "rulePerRoom": "You can also choose settings such as the mode and points when you create a room.",
+    "rulePerRoom": "You choose the mode, the points to win and the computer strength when you create a room.",
     "options": "Options",
     "showMore": "Show more",
     "viewRecord": "Record",
     "playDescription": "Create or join a room and play",
     "tutorialDescription": "Learn the rules over one round",
-    "close": "Close"
+    "close": "Close",
+    "modeDifference": {
+      "title": "Easy mode and Pro mode",
+      "intro": "Bidding, card strength and scoring are the same in both. The difference is who catches a broken rule: the app, or the players.",
+      "hints": {
+        "title": "Hints",
+        "normal": "Cards you cannot play are dimmed, and the menu can show the card ranking.",
+        "pro": "Every card looks the same and the ranking is not shown. You work out what you can play."
+      },
+      "controls": {
+        "title": "Playing a card",
+        "normal": "Tap a card, then press Play.",
+        "pro": "Drag a card up and let go."
+      },
+      "wrongSuit": {
+        "title": "Cards you may not play",
+        "normal": "You cannot play them, so you cannot make this mistake.",
+        "pro": "You can play them, but doing so is a chombo (a foul)."
+      },
+      "negri": {
+        "title": "Negri (the card the bid winner sets aside)",
+        "normal": "You are asked for it, and play waits until you set it.",
+        "pro": "You are not asked. Drag it onto your own name panel. Playing the first card without it is a chombo, but you can still set it before anyone reports you."
+      },
+      "fourJack": {
+        "title": "A hand with all four jacks",
+        "normal": "It is shown automatically and the cards are dealt again.",
+        "pro": "You choose whether to show it. Playing a card while you hold all four is a chombo."
+      },
+      "joker": {
+        "title": "The Joker",
+        "normal": "If the Joker is one of your last two cards, it is the only one you can play.",
+        "pro": "With two cards left you can play the other card, but keeping the Joker as your last card is a chombo."
+      },
+      "chombo": {
+        "title": "Reporting a chombo",
+        "normal": "None.",
+        "pro": "Fouls are not shown. If you spot one by the other team, report it from “Chombo”. If you are right your team gets 5 points; if not, the other team does. Either way the round ends. COM players never foul or report."
+      },
+      "open": {
+        "title": "Open",
+        "normal": "None.",
+        "pro": "On your turn you can show your hand to everyone and claim every remaining field. If it holds, they all count for your team; if not, the other team gets 5 points. Either way the round ends."
+      }
+    }
   }
 }

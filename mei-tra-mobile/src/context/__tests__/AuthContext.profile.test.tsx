@@ -1,11 +1,9 @@
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
-import { TextInput } from 'react-native';
 import type { Session, User } from '@supabase/supabase-js';
 import type { UserProfileDto } from '@meitra/contracts/profile';
 import type { AppLifecycleSnapshot } from '@/lib/app-lifecycle';
 import { AuthProvider, useAuth } from '../AuthContext';
-import { DefaultVictoryPointsSettings } from '@/components/settings/DefaultVictoryPointsSettings';
 
 const mockFetch = jest.fn();
 const mockUpdate = jest.fn();
@@ -14,7 +12,6 @@ const mockGetUser = jest.fn();
 let mockAuthChange: (event: string, session: Session | null) => void;
 let mockLifecycle: (snapshot: AppLifecycleSnapshot, previous: AppLifecycleSnapshot) => void;
 
-jest.mock('@react-native-async-storage/async-storage', () => ({ getItem: async () => null, setItem: jest.fn() }));
 jest.mock('expo-auth-session', () => ({ makeRedirectUri: jest.fn() }));
 jest.mock('expo-web-browser', () => ({ maybeCompleteAuthSession: jest.fn() }));
 jest.mock('@/lib/supabase', () => ({
@@ -58,14 +55,8 @@ const profile = (id: string, points: number): UserProfileDto => ({
 });
 
 let auth: ReturnType<typeof useAuth>;
-type ProfileTree = {
-  root: {
-    findByType: (type: typeof TextInput) => { props: { onChangeText: (value: string) => void; value: string } };
-    findByProps: (props: Record<string, unknown>) => { props: { onPress: () => Promise<void> } };
-  };
-  unmount: () => void;
-};
-function Probe() { auth = useAuth(); return <DefaultVictoryPointsSettings />; }
+type ProfileTree = { unmount: () => void };
+function Probe() { auth = useAuth(); return null; }
 async function render() {
   let tree!: ProfileTree;
   await act(async () => { tree = TestRenderer.create(<AuthProvider><Probe /></AuthProvider>) as unknown as ProfileTree; });
@@ -82,11 +73,8 @@ beforeEach(() => {
 it('保存レスポンスを反映し、保存後のGETが利用できなくても旧値へ戻らない', async () => {
   const tree = await render();
   mockFetch.mockRejectedValue(new Error('offline'));
-  act(() => tree.root.findByType(TextInput).props.onChangeText('20'));
-  await act(async () => { await tree.root.findByProps({ accessibilityRole: 'button' }).props.onPress(); });
-  expect(mockUpdate).toHaveBeenCalledWith('viewer', 'token', { preferences: { defaultPointsToWin: 20 } });
+  await act(async () => { await auth.refreshProfile(profile('viewer', 20)); });
   expect(auth.user?.profile?.defaultPointsToWin).toBe(20);
-  expect(tree.root.findByType(TextInput).props.value).toBe('20');
   expect(mockFetch).toHaveBeenCalledTimes(1);
   expect(mockGetUser).not.toHaveBeenCalled();
   act(() => tree.unmount());

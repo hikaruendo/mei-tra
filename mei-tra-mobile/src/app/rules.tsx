@@ -2,39 +2,25 @@ import { useRouter } from 'expo-router';
 import { StyleSheet } from 'react-native';
 
 import { MenuGate } from '@/components/menu/MenuGate';
+import { ModeDifference } from '@/components/menu/ModeDifference';
 import { ValueRow } from '@/components/menu/ValueRow';
-import { DefaultVictoryPointsSettings } from '@/components/settings/DefaultVictoryPointsSettings';
 import {
   SettingsCard,
   SettingsLinkRow,
   SettingsScaffold,
 } from '@/components/settings/SettingsScaffold';
 import { Text } from '@/components/ui/Text';
-import { useGame } from '@/context/GameContext';
 import { t } from '@/i18n';
 import { palette } from '@/theme/palette';
 
-export default function RuleSettingsScreen() {
+export default function RulesScreen() {
   const router = useRouter();
-  const { comStrengths } = useGame();
   return (
     <MenuGate>
       {(_user, goHome) => (
-        <SettingsScaffold onBack={goHome} title={t('menu.ruleSettings')}>
-          <DefaultVictoryPointsSettings />
+        <SettingsScaffold onBack={goHome} title={t('menu.items.rules')}>
           <SettingsCard title={t('menu.ruleBasics')}>
             <ValueRow label={t('menu.rulePlayers')} value={t('menu.rulePlayersValue')} />
-            <ValueRow
-              label={t('menu.ruleMode')}
-              value={`${t('rooms.createNormal')} / ${t('rooms.createPro')}`}
-            />
-            {/* The room form offers the choice under the same condition. */}
-            {comStrengths.includes('strong') ? (
-              <ValueRow
-                label={t('menu.ruleCom')}
-                value={`${t('rooms.comStrengthNormal')} / ${t('rooms.comStrengthStrong')}`}
-              />
-            ) : null}
             <Text style={styles.note}>{t('menu.rulePerRoom')}</Text>
             <SettingsLinkRow
               description={t('settings.rulesHint')}
@@ -42,6 +28,7 @@ export default function RuleSettingsScreen() {
               onPress={() => router.push('/settings/docs')}
             />
           </SettingsCard>
+          <ModeDifference />
         </SettingsScaffold>
       )}
     </MenuGate>
