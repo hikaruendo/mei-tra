@@ -70,7 +70,7 @@ export default function UpgradeAccountScreen() {
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.formColumn}>
-          <BrandHeader subtitle={t('auth.brandTagline')} />
+          <BrandHeader withCard subtitle={t('auth.brandTagline')} />
 
           <View style={styles.card}>
           <Text style={styles.title}>{t('upgrade.title')}</Text>
