@@ -9,7 +9,7 @@ interface MenuTabsProps<T extends string> {
   onSelect: (value: T) => void;
 }
 
-/** The selected tab turns into an ivory card. */
+/** The selected tab is filled with brass, like the chosen bid in BlowControls. */
 export function MenuTabs<T extends string>({ tabs, selected, onSelect }: MenuTabsProps<T>) {
   return (
     <View accessibilityRole="tablist" style={styles.tabs}>
@@ -46,7 +46,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     backgroundColor: palette.surface.raised2,
   },
-  active: { borderColor: palette.card.face, backgroundColor: palette.card.face },
+  active: { borderColor: palette.accent.base, backgroundColor: palette.accent.base },
   label: { color: palette.text.primary, fontSize: 15, fontWeight: '800', textAlign: 'center' },
   activeLabel: { color: palette.card.ink },
 });

@@ -56,7 +56,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     backgroundColor: palette.surface.raised2,
   },
-  selected: { borderColor: palette.card.face, backgroundColor: palette.card.face },
+  selected: { borderColor: palette.accent.base, backgroundColor: palette.accent.base },
   sideLabel: { color: palette.text.secondary, fontSize: 14, fontWeight: '800' },
   selectedLabel: { color: palette.card.ink },
 });

@@ -5,27 +5,27 @@ import { CardBackFrame, ClothBand } from './Motifs';
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
 import { Text } from '@/components/ui/Text';
+import { useKeyboardVisible } from '@/hooks/useKeyboardVisible';
 import { t } from '@/i18n';
 import { palette } from '@/theme/palette';
 
-interface MenuScaffoldProps extends PropsWithChildren {
+interface MenuFrameProps extends PropsWithChildren {
   title: string;
   onBack: () => void;
   /** Between the title and the framed panel; it does not scroll. */
   header?: ReactNode;
+  /** Gives the Back button's room to the panel while the keyboard is up. */
+  hideBackWithKeyboard?: boolean;
+}
+
+interface MenuScaffoldProps extends Omit<MenuFrameProps, 'hideBackWithKeyboard'> {
   scrollProps?: ScrollViewProps;
   scrollRef?: Ref<ScrollViewInstance>;
 }
 
-/** Title over a strip of cloth, one framed scrolling panel, and a Back button at the bottom. */
-export function MenuScaffold({
-  children,
-  title,
-  onBack,
-  header,
-  scrollProps,
-  scrollRef,
-}: MenuScaffoldProps) {
+/** Title over a strip of cloth, one framed panel, and a Back button at the bottom. */
+export function MenuFrame({ children, title, onBack, header, hideBackWithKeyboard = false }: MenuFrameProps) {
+  const keyboardVisible = useKeyboardVisible();
   return (
     <Screen>
       <View style={styles.page}>
@@ -38,24 +38,35 @@ export function MenuScaffold({
         <View style={styles.column}>
           {header}
           <View style={styles.panel}>
-            <ScrollView
-              keyboardShouldPersistTaps="handled"
-              ref={scrollRef}
-              {...scrollProps}
-              contentContainerStyle={styles.scrollContent}
-            >
-              {children}
-            </ScrollView>
+            {children}
             <CardBackFrame />
           </View>
-          <View style={styles.footer}>
-            <Button accessibilityLabel={t('settings.back')} onPress={onBack} style={styles.back} variant="secondary">
-              {t('settings.back')}
-            </Button>
-          </View>
+          {hideBackWithKeyboard && keyboardVisible ? null : (
+            <View style={styles.footer}>
+              <Button accessibilityLabel={t('settings.back')} onPress={onBack} style={styles.back} variant="secondary">
+                {t('settings.back')}
+              </Button>
+            </View>
+          )}
         </View>
       </View>
     </Screen>
+  );
+}
+
+/** The menu frame around one scrolling page. */
+export function MenuScaffold({ children, scrollProps, scrollRef, ...frame }: MenuScaffoldProps) {
+  return (
+    <MenuFrame {...frame}>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        ref={scrollRef}
+        {...scrollProps}
+        contentContainerStyle={styles.scrollContent}
+      >
+        {children}
+      </ScrollView>
+    </MenuFrame>
   );
 }
 

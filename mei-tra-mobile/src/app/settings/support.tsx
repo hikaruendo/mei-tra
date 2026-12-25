@@ -1,9 +1,10 @@
 import { Redirect, useRouter } from 'expo-router';
 
+import { MenuFrame } from '@/components/menu/MenuScaffold';
 import { SupportView } from '@/components/support/SupportView';
-import { Screen } from '@/components/ui/Screen';
 import { useAuth } from '@/context/AuthContext';
 import { useSupportUpdates } from '@/hooks/useSupportUpdates';
+import { t } from '@/i18n';
 
 export default function SupportScreen() {
   const router = useRouter();
@@ -11,12 +12,8 @@ export default function SupportScreen() {
   const { hasUpdates, refresh } = useSupportUpdates();
   if (!loading && !user) return <Redirect href="/sign-in" />;
   return (
-    <Screen>
-      <SupportView
-        hasUpdates={hasUpdates}
-        onClose={() => router.dismissTo('/home')}
-        onUpdateSeen={refresh}
-      />
-    </Screen>
+    <MenuFrame hideBackWithKeyboard onBack={() => router.dismissTo('/home')} title={t('menu.items.chat')}>
+      <SupportView hasUpdates={hasUpdates} onUpdateSeen={refresh} />
+    </MenuFrame>
   );
 }
