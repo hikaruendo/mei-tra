@@ -7,7 +7,7 @@ import { Text } from '@/components/ui/Text';
 import { useAuth } from '@/context/AuthContext';
 import { t } from '@/i18n';
 import { updateProfile } from '@/lib/profile-api';
-import { colors } from '@/theme/colors';
+import { themedStyles } from '@/theme/themed';
 
 const TOGGLES = [
   { preference: 'sound', label: 'settings.soundEffects' },
@@ -16,6 +16,7 @@ const TOGGLES = [
 type Preference = (typeof TOGGLES)[number]['preference'];
 
 export function EffectSettings() {
+  const styles = useStyles();
   const { user, getAccessToken, refreshProfile } = useAuth();
   // Values being saved, shown until the refreshed profile has them.
   const [saving, setSaving] = useState<Partial<Record<Preference, boolean>>>({});
@@ -53,6 +54,6 @@ export function EffectSettings() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   error: { color: colors.dangerText, fontSize: 14, lineHeight: 20 },
-});
+}));

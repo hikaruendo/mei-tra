@@ -11,11 +11,13 @@ import { BrandHeader } from '@/components/ui/BrandHeader';
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
 import { useAuth } from '@/context/AuthContext';
-import { colors } from '@/theme/colors';
+import { themedStyles, useTheme } from '@/theme/themed';
 import { t } from '@/i18n';
 import { useLocale } from '@/context/LocaleContext';
 
 export default function UpgradeAccountScreen() {
+  const { colors } = useTheme();
+  const styles = useStyles();
   // Re-render this screen when the app language changes; t() is a bare
   // function and cannot trigger that on its own.
   useLocale();
@@ -140,7 +142,7 @@ export default function UpgradeAccountScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
     justifyContent: 'center',
@@ -190,4 +192,4 @@ const styles = StyleSheet.create({
     color: colors.success,
     fontSize: 15,
   },
-});
+}));

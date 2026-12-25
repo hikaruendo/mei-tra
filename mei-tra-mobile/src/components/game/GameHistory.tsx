@@ -20,7 +20,7 @@ import {
   type ProEventRow,
   type RoundRow,
 } from '@/lib/game-log-rows';
-import { colors, teamColors } from '@/theme/colors';
+import { themedStyles, useTheme } from '@/theme/themed';
 import type { MobilePlayer } from '@/types/game';
 import { GameHistoryHands } from './GameHistoryHands';
 import { MiniCard } from '@/components/game/MiniCard';
@@ -51,6 +51,8 @@ const COL = {
 } as const;
 
 function Row({ row, index }: { row: RoundRow; index: number }) {
+  const { teamColors } = useTheme();
+  const styles = useStyles();
   return (
     <View style={[styles.row, index % 2 === 1 && styles.rowAlt]}>
       <Text style={[styles.cell, styles.roundCell, { flex: COL.round }]}>
@@ -107,6 +109,7 @@ function getEventPlayerName(event: GameHistoryReplayEventContract): string {
 }
 
 function ProEventLogRow({ row }: { row: ProEventRow }) {
+  const styles = useStyles();
   return (
     <View style={styles.eventCard}>
       <Text style={styles.eventTime}>
@@ -128,6 +131,7 @@ const MEMBERSHIP_ACTION_LABEL_KEYS: Partial<
 };
 
 function MembershipRow({ event }: { event: GameHistoryReplayEventContract }) {
+  const styles = useStyles();
   const playerName = getEventPlayerName(event);
   const actionLabel = t(MEMBERSHIP_ACTION_LABEL_KEYS[event.actionType] ?? 'gameLog.left');
 
@@ -156,6 +160,8 @@ export function GameHistory({
   teamNames,
   showMembershipEvents = true,
 }: GameHistoryProps) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const rows = useMemo(
     () => buildRoundTableRows(replay, players ?? [], teamNames),
     [replay, players, teamNames],
@@ -314,7 +320,7 @@ export function GameHistory({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   container: {
     flex: 1,
     gap: 8,
@@ -325,7 +331,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   refresh: {
-    color: colors.gold,
+    color: colors.goldText,
     fontSize: 13,
     fontWeight: '700',
   },
@@ -380,7 +386,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   sectionTitle: {
-    color: colors.gold,
+    color: colors.goldText,
     fontSize: 15,
     fontWeight: '800',
   },
@@ -441,7 +447,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   retryText: {
-    color: colors.gold,
+    color: colors.goldText,
     fontSize: 13,
     fontWeight: '700',
   },
@@ -465,4 +471,4 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: 6,
   },
-});
+}));

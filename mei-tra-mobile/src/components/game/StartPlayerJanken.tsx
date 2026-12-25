@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Modal, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { colors } from '@/theme/colors';
+import { themedStyles, useTheme } from '@/theme/themed';
 import type { MobileFirstTurnReveal } from '@/context/GameContext';
 import type { MobilePlayer } from '@/types/game';
 import { t } from '@/i18n';
@@ -29,6 +29,7 @@ const CAPTION_KEYS = {
 } as const;
 
 function HandGlyph({ hand, winner }: { hand: JankenHand; winner?: boolean }) {
+  const { colors } = useTheme();
   return (
     <Svg width={34} height={34} viewBox="0 0 64 64">
       {JANKEN_HAND_PATHS[hand].map((d) => (
@@ -55,6 +56,7 @@ export function StartPlayerJanken({
   players,
   onDone,
 }: StartPlayerJankenProps) {
+  const styles = useStyles();
   const [state, setState] = useState<{
     script: FirstTurnRevealScript;
     stepIndex: number;
@@ -191,7 +193,7 @@ export function StartPlayerJanken({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   backdrop: {
     flex: 1,
     alignItems: 'center',
@@ -264,4 +266,4 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
     textAlign: 'center',
   },
-});
+}));

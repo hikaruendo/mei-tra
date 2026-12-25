@@ -8,9 +8,11 @@ import { useAuth } from '@/context/AuthContext';
 import { useLocale } from '@/context/LocaleContext';
 import { usePublicPlayerProfile } from '@/hooks/usePublicPlayerProfile';
 import { t } from '@/i18n';
-import { colors } from '@/theme/colors';
+import { themedStyles, useTheme } from '@/theme/themed';
 
 export default function PublicPlayerProfileScreen() {
+  const { colors } = useTheme();
+  const styles = useStyles();
   useLocale();
   const router = useRouter();
   const params = useLocalSearchParams<{ userId?: string | string[] }>();
@@ -33,7 +35,7 @@ export default function PublicPlayerProfileScreen() {
   </SettingsScaffold>;
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   title: { color: colors.text, fontSize: 20, fontWeight: '700' },
   message: { color: colors.textMuted, fontSize: 15, lineHeight: 22 },
-});
+}));

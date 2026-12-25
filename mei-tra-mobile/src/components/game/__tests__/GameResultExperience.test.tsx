@@ -5,10 +5,11 @@ import React from "react";
 import { AccessibilityInfo, ScrollView } from 'react-native';
 import TestRenderer, { act } from "react-test-renderer";
 
-import { colors } from "@/theme/colors";
-
+import { themes } from "@/theme/themed";
 import { GameResultExperience } from "../GameResultExperience";
 import { flattenStyle } from '@/test-utils/flatten-style';
+
+const { colors } = themes.dark;
 
 jest.mock("react-native-safe-area-context", () => ({
   SafeAreaView: ({ children, ...props }: { children: React.ReactNode }) => {

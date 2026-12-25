@@ -46,6 +46,11 @@ const SEGMENTS_RADIAL = 72;
 
 /** Squircle exponent. 2 is a circle, ∞ a square; a zabuton sits around 5. */
 const FOOTPRINT_EXPONENT = 5.2;
+/**
+ * The shadow is longer than the margin beside the cushion, so it fades out over
+ * this fraction of the canvas instead of being cut straight at the edge.
+ */
+const SHADOW_FADE = 0.09;
 /** Half-thickness at the centre, as a fraction of the half-width. */
 const CROWN = 0.17;
 /** How far the seam sits below the crown, same units. */
@@ -260,7 +265,7 @@ function buildTassels(THREE, group, material) {
  * Builds the whole scene. `elevation` is the camera angle above the table in
  * radians; `solveFraming` in the renderer varies it to hit TARGET_FACE_HEIGHT.
  */
-export function buildZabuton(THREE, { elevation, distance = 9 }) {
+export function buildZabuton(THREE, { elevation, canvasSize, distance = 9 }) {
   const scene = new THREE.Scene();
   const cushion = new THREE.Group();
 
@@ -318,10 +323,20 @@ export function buildZabuton(THREE, { elevation, distance = 9 }) {
 
   // Shadow catcher: transparent except where the cushion darkens it, so the
   // felt table shows through the WebP's alpha instead of a baked-in ground.
-  const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(12, 12),
-    new THREE.ShadowMaterial({ opacity: 0.42 }),
-  );
+  const shadowMaterial = new THREE.ShadowMaterial({ opacity: 0.42 });
+  shadowMaterial.onBeforeCompile = (shader) => {
+    shader.uniforms.canvasSize = { value: canvasSize };
+    shader.fragmentShader = shader.fragmentShader
+      .replace('uniform float opacity;', 'uniform float opacity;\nuniform float canvasSize;')
+      .replace(
+        '#include <tonemapping_fragment>',
+        `vec2 fromEdge = min(gl_FragCoord.xy, canvasSize - gl_FragCoord.xy) / canvasSize;
+        gl_FragColor.a *= smoothstep(0.004, ${SHADOW_FADE}, fromEdge.x)
+          * smoothstep(0.004, ${SHADOW_FADE}, fromEdge.y);
+        #include <tonemapping_fragment>`,
+      );
+  };
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(12, 12), shadowMaterial);
   ground.position.z = -CROWN - SEAM_DROP - 0.012;
   ground.receiveShadow = true;
 

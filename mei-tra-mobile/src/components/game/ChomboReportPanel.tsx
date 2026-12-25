@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { confirmAction } from '@/lib/confirm-action';
-import { colors } from '@/theme/colors';
+import { themedStyles } from '@/theme/themed';
 import { t } from '@/i18n';
 
 const violationTypes: ChomboViolationType[] = [
@@ -41,6 +41,7 @@ type OpenMenu = 'player' | 'violation' | null;
 
 /** Same form as the web dock (ChomboReportPanel.tsx): pick a player, pick a violation, report. */
 export function ChomboReportPanel({ players, onReport, onReported }: Props) {
+  const styles = useStyles();
   const [chosenSeatId, setChosenSeatId] = useState<string | null>(null);
   const [violationType, setViolationType] =
     useState<ChomboViolationType>('negri-forget');
@@ -140,6 +141,7 @@ function Dropdown<T extends string>({
   testID,
   value,
 }: DropdownProps<T>) {
+  const styles = useStyles();
   const selected = options.find((option) => option.value === value);
 
   return (
@@ -194,7 +196,7 @@ function Dropdown<T extends string>({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   panel: {
     gap: 8,
   },
@@ -229,7 +231,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
   },
   check: {
-    color: colors.gold,
+    color: colors.goldText,
     fontSize: 16,
     fontWeight: '700',
   },
@@ -263,4 +265,4 @@ const styles = StyleSheet.create({
   submit: {
     marginTop: 4,
   },
-});
+}));

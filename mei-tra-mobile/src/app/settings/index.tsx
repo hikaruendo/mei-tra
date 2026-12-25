@@ -10,13 +10,14 @@ import {
   SettingsLinkRow,
   SettingsScaffold,
 } from '@/components/settings/SettingsScaffold';
+import { ThemeSettings } from '@/components/settings/ThemeSettings';
 import { SupportAdminLink } from '@/components/support/SupportAdminLink';
 import { Button } from '@/components/ui/Button';
 import { Text } from '@/components/ui/Text';
 import { useAuth } from '@/context/AuthContext';
 import { t } from '@/i18n';
 import { displayNameOf } from '@/lib/display-name';
-import { colors } from '@/theme/colors';
+import { themedStyles } from '@/theme/themed';
 import type { MobileAuthUser } from '@/types/auth';
 
 export default function SettingsScreen() {
@@ -24,6 +25,7 @@ export default function SettingsScreen() {
 }
 
 function Options({ user, goHome }: { user: MobileAuthUser; goHome: () => void }) {
+  const styles = useStyles();
   const router = useRouter();
   const { refreshProfile } = useAuth();
   useFocusEffect(useCallback(() => {
@@ -51,6 +53,7 @@ function Options({ user, goHome }: { user: MobileAuthUser; goHome: () => void })
         ) : null}
       </SettingsCard>
 
+      <ThemeSettings />
       <EffectSettings />
 
       <SettingsCard title={t('settings.settingsAndSupport')}>
@@ -74,6 +77,6 @@ function Options({ user, goHome }: { user: MobileAuthUser; goHome: () => void })
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   hint: { color: colors.textMuted, fontSize: 14, lineHeight: 21 },
-});
+}));

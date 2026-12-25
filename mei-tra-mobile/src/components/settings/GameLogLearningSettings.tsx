@@ -5,9 +5,10 @@ import { SettingsCard } from './SettingsScaffold';
 import { useAuth } from '@/context/AuthContext';
 import { updateProfile } from '@/lib/profile-api';
 import { t } from '@/i18n';
-import { colors } from '@/theme/colors';
+import { themedStyles } from '@/theme/themed';
 
 export function GameLogLearningSettings() {
+  const styles = useStyles();
   const { user, getAccessToken, refreshProfile } = useAuth();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -54,4 +55,4 @@ export function GameLogLearningSettings() {
   );
 }
 
-const styles = StyleSheet.create({ error: { color: colors.dangerText } });
+const useStyles = themedStyles(({ colors }) => StyleSheet.create({ error: { color: colors.dangerText } }));

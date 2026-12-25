@@ -8,7 +8,7 @@ import {
 } from '@/components/settings/SettingsScaffold';
 import { useLocale } from '@/context/LocaleContext';
 import { t } from '@/i18n';
-import { colors } from '@/theme/colors';
+import { themedStyles } from '@/theme/themed';
 
 type DocumentKind = 'privacy' | 'terms';
 type Section = {
@@ -48,6 +48,7 @@ const sections: Record<DocumentKind, Section[]> = {
 };
 
 export function LegalDocumentScreen({ kind }: { kind: DocumentKind }) {
+  const styles = useStyles();
   const router = useRouter();
   useLocale();
 
@@ -85,7 +86,7 @@ export function LegalDocumentScreen({ kind }: { kind: DocumentKind }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   paragraph: {
     color: colors.text,
     fontSize: 15,
@@ -99,4 +100,4 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 24,
   },
-});
+}));

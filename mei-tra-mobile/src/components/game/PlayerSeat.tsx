@@ -11,7 +11,7 @@ import { DealtCard } from '@/components/game/DealtCard';
 import { TurnClock } from '@/components/game/TurnClock';
 import { PlayerIdentity } from '@/components/game/PlayerIdentity';
 import { cardStackMargin } from '@/theme/cards';
-import { colors } from '@/theme/colors';
+import { themedStyles } from '@/theme/themed';
 import { PLAYER_SEAT_WIDTH } from '@/theme/players';
 import type { MobilePlayer } from '@/types/game';
 import { t } from '@/i18n';
@@ -60,6 +60,7 @@ export function PlayerSeat({
   dealAnimationCue = null,
   reducedMotion = false,
 }: PlayerSeatProps) {
+  const styles = useStyles();
   const [hiddenHandWidth, setHiddenHandWidth] = useState(0);
   const statusLabel = isDisconnected
     ? t('seat.disconnected')
@@ -182,7 +183,7 @@ export function PlayerSeat({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   turnBadgeSlot: {
     // Overhangs the seat's top-right corner, matching web's .avatarTurnBadge
     // (top: -0.32rem; right: -0.4rem).
@@ -229,7 +230,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.backgroundElevated,
   },
   declarationBadgeText: {
-    color: colors.gold,
+    color: colors.goldText,
     fontSize: 9,
     fontWeight: '800',
     textAlign: 'center',
@@ -274,4 +275,4 @@ const styles = StyleSheet.create({
   hiddenHandCard: {
     flexShrink: 0,
   },
-});
+}));

@@ -5,7 +5,7 @@ import {
 } from 'expo-glass-effect';
 import { View } from 'react-native';
 
-import { colors } from '@/theme/colors';
+import { useTheme } from '@/theme/themed';
 
 import type { LiquidGlassSurfaceProps } from './LiquidGlassSurface.types';
 
@@ -24,6 +24,7 @@ export function LiquidGlassSurface({
   tone = 'neutral',
   ...props
 }: LiquidGlassSurfaceProps) {
+  const { colors, name } = useTheme();
   if (!canUseLiquidGlass()) {
     return <View {...props} style={[fallbackStyle, style]} />;
   }
@@ -31,7 +32,7 @@ export function LiquidGlassSurface({
   return (
     <GlassView
       {...props}
-      colorScheme="dark"
+      colorScheme={name}
       glassEffectStyle={regularGlassEffect}
       isInteractive={interactive}
       style={style}

@@ -16,6 +16,7 @@ jest.mock('expo-router', () => ({
 }));
 jest.mock('@react-navigation/native', () => ({
   DarkTheme: { colors: {} },
+  DefaultTheme: { colors: {} },
   ThemeProvider: (props: { children?: React.ReactNode }) => mockProvider(props),
 }));
 jest.mock('react-native-safe-area-context', () => ({
@@ -36,6 +37,9 @@ jest.mock('@/context/AuthContext', () => {
 });
 jest.mock('@/context/GameContext', () => ({
   GameProvider: (props: { children?: React.ReactNode }) => mockProvider(props),
+}));
+jest.mock('@/context/AppearanceContext', () => ({
+  AppearanceProvider: (props: { children?: React.ReactNode }) => mockProvider(props),
 }));
 jest.mock('@/context/LocaleContext', () => ({
   LocaleProvider: (props: { children?: React.ReactNode }) => mockProvider(props),
@@ -58,9 +62,11 @@ beforeEach(() => {
 it('does not load auth while the launch gate holds the app', () => {
   mockGateOpen = false;
   const { default: Layout } = jest.requireActual<typeof import('../_layout')>('../_layout');
+  // The layout reads the theme with a hook, so it needs the renderer of the same React copy.
+  const renderer = jest.requireActual<typeof import('react-test-renderer')>('react-test-renderer');
 
-  act(() => {
-    TestRenderer.create(<Layout />);
+  renderer.act(() => {
+    renderer.create(<Layout />);
   });
 
   expect(mockAuthLoaded).toBe(false);

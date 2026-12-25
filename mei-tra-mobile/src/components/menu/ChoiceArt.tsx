@@ -1,20 +1,23 @@
 import { StyleSheet, View } from 'react-native';
 import Svg, { Defs, Ellipse, G, Image, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
-import { palette } from '@/theme/palette';
+import { darkPalette } from '@/theme/palette';
 
 const MARK = require('../../../assets/images/meitra-mark.png');
+
+// The plates and the drawings on them look the same in both themes.
+const { brass, cloth } = darkPalette;
 
 type Kind = 'play' | 'tutorial';
 
 /** Everything drawn on a plate is brass, lit from the left, with cut-out marks. */
 type Brass = { lit: string; shade: string; edge: string };
-const FRONT: Brass = { lit: palette.accent.strong, shade: palette.accent.base, edge: '#6d5524' };
-const BEHIND: Brass = { lit: palette.accent.pressed, shade: '#8a6c2e', edge: '#4a3a18' };
+const FRONT: Brass = { lit: brass.lit, shade: brass.base, edge: '#6d5524' };
+const BEHIND: Brass = { lit: brass.shade, shade: '#8a6c2e', edge: '#4a3a18' };
 
 const FIELD = {
-  play: { centre: palette.cloth.lit, rim: palette.cloth.base, ink: '#2c0d0a' },
-  tutorial: { centre: '#2c7a57', rim: palette.surface.raised2, ink: '#0b2219' },
+  play: { centre: cloth.lit, rim: cloth.base, ink: '#2c0d0a' },
+  tutorial: { centre: '#2c7a57', rim: '#173d30', ink: '#0b2219' },
 } as const;
 
 const SPADE = 'M0-16C5-8 15-3 15 6C15 13 7 15 2.5 10C3 14 4.5 16 7 18H-7C-4.5 16-3 14-2.5 10C-7 15-15 13-15 6C-15-3-5-8 0-16Z';

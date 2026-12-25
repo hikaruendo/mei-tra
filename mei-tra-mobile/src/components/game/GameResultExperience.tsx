@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/Button";
 import { LiquidGlassSurface } from "@/components/ui/LiquidGlassSurface";
 import { t } from "@/i18n";
 import { getTeamDisplayName } from "@/lib/team-labels";
-import { colors } from "@/theme/colors";
+import { themedStyles } from '@/theme/themed';
 
 interface Props {
   result: GameResultSnapshot;
@@ -35,6 +35,7 @@ export function GameResultExperience({
   waitingForHost,
   showTableBackdrop = false,
 }: Props) {
+  const styles = useStyles();
   const [revealing, setRevealing] = useState(true);
   const [starting, setStarting] = useState(false);
   const [preparing, setPreparing] = useState(false);
@@ -291,7 +292,7 @@ export function GameResultExperience({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   overlay: {
     flex: 1,
     alignItems: "center",
@@ -315,9 +316,9 @@ const styles = StyleSheet.create({
   },
   reveal: { alignItems: "center", maxWidth: "92%" },
   revealLoser: { opacity: 0.8 },
-  crownSuit: { color: colors.gold, fontSize: 44 },
+  crownSuit: { color: colors.goldText, fontSize: 44 },
   revealTitle: {
-    color: colors.gold,
+    color: colors.goldText,
     fontFamily: "serif",
     fontSize: 64,
     fontWeight: "800",
@@ -326,7 +327,7 @@ const styles = StyleSheet.create({
   },
   revealTeam: { color: colors.text, fontSize: 22, marginTop: 8 },
   skip: { color: colors.textMuted, fontSize: 13, marginTop: 42 },
-  suit: { position: "absolute", color: colors.gold, fontSize: 26 },
+  suit: { position: "absolute", color: colors.goldText, fontSize: 26 },
   resultFrame: {
     width: "100%",
     maxWidth: 620,
@@ -347,7 +348,7 @@ const styles = StyleSheet.create({
     borderRadius: 30,
   },
   kicker: {
-    color: colors.gold,
+    color: colors.goldText,
     fontSize: 11,
     letterSpacing: 4,
     textAlign: "center",
@@ -360,7 +361,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   headline: {
-    color: colors.gold,
+    color: colors.goldText,
     fontSize: 17,
     fontWeight: "700",
     marginBottom: 18,
@@ -381,9 +382,9 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   teamNameWrap: { flex: 1 },
-  badge: { color: colors.gold, fontSize: 10, letterSpacing: 2 },
+  badge: { color: colors.goldText, fontSize: 10, letterSpacing: 2 },
   teamName: { color: colors.text, fontSize: 20, fontWeight: "700" },
-  score: { color: colors.gold, fontSize: 20, fontWeight: "800" },
+  score: { color: colors.goldText, fontSize: 20, fontWeight: "800" },
   members: { gap: 7, marginTop: 10 },
   member: { flexDirection: "row", alignItems: "center", gap: 9 },
   initial: {
@@ -392,7 +393,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.gold,
     borderRadius: 16,
-    color: colors.gold,
+    color: colors.goldText,
     lineHeight: 30,
     textAlign: "center",
   },
@@ -414,4 +415,4 @@ const styles = StyleSheet.create({
   actionBarFallback: {
     backgroundColor: colors.panelStrong,
   },
-});
+}));

@@ -2,11 +2,9 @@ import { useEffect, useRef } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import Svg, { Circle, G, Path } from 'react-native-svg';
 
-import { palette } from '@/theme/palette';
+import { themedStyles, useTheme } from '@/theme/themed';
 import { radius } from '@/theme/radius';
 import { t } from '@/i18n';
-
-const DIAL = palette.turn.clockDial;
 
 /**
  * The "it's your turn" clock, matching the web badge
@@ -20,6 +18,8 @@ const DIAL = palette.turn.clockDial;
  * platforms — which is exactly the pivot the dial needs.
  */
 export function TurnClock({ size = 26 }: { size?: number }) {
+  const { palette } = useTheme();
+  const styles = useStyles();
   const spin = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -60,7 +60,7 @@ export function TurnClock({ size = 26 }: { size?: number }) {
       <Svg height={inner} viewBox="0 0 24 24" width={inner}>
         <G
           fill="none"
-          stroke={DIAL}
+          stroke={palette.turn.clockDial}
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth={2}
@@ -70,7 +70,7 @@ export function TurnClock({ size = 26 }: { size?: number }) {
           {/* Ticks at 12 / 3 / 6 / 9. */}
           <Path d="M12 4.5v1M19.5 12h-1M12 19.5v-1M4.5 12h1" />
         </G>
-        <Circle cx={12} cy={12} fill={DIAL} r={1.1} />
+        <Circle cx={12} cy={12} fill={palette.turn.clockDial} r={1.1} />
       </Svg>
 
       <Animated.View
@@ -83,7 +83,7 @@ export function TurnClock({ size = 26 }: { size?: number }) {
         <Svg height={inner} viewBox="0 0 24 24" width={inner}>
           <Path
             d="M12 12V5.75"
-            stroke={DIAL}
+            stroke={palette.turn.clockDial}
             strokeLinecap="round"
             strokeWidth={2}
           />
@@ -93,7 +93,7 @@ export function TurnClock({ size = 26 }: { size?: number }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ palette }) => StyleSheet.create({
   badge: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -116,4 +116,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-});
+}));

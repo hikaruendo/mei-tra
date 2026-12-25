@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { MiniCard } from '@/components/game/MiniCard';
-import { colors } from '@/theme/colors';
+import { themedStyles } from '@/theme/themed';
 import { MINI_CARD_DIMENSIONS } from '@/theme/cards';
 import { t } from '@/i18n';
 import { completedFieldKey } from '@meitra/game-client/completed-field';
@@ -27,6 +27,7 @@ function TrickCard({
   open: boolean;
   reducedMotion: boolean;
 }) {
+  const styles = useStyles();
   const flip = useRef(new Animated.Value(open ? 1 : 0)).current;
 
   useEffect(() => {
@@ -106,6 +107,7 @@ export function CompletedTrickPiles({
   fields: CompletedFieldContract[];
   reducedMotion?: boolean | null;
 }) {
+  const styles = useStyles();
   const [openedKeys, setOpenedKeys] = useState<ReadonlySet<string>>(
     () => new Set(),
   );
@@ -162,7 +164,7 @@ export function CompletedTrickPiles({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   scroll: {
     flexGrow: 0,
     height: CARD_SIZE.height + 12,
@@ -194,4 +196,4 @@ const styles = StyleSheet.create({
   frontFace: {
     transform: [{ rotateY: '180deg' }],
   },
-});
+}));

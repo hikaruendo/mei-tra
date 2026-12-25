@@ -1,4 +1,4 @@
-import { palette } from './palette';
+import type { Palette } from './palette';
 
 /**
  * Component-facing colour surface.
@@ -8,10 +8,10 @@ import { palette } from './palette';
  * names means the ~250 existing call sites did not have to churn, while the
  * values themselves now match the web design system exactly.
  *
- * Prefer `palette` (or `theme` from './index') in new code; this object exists
- * so that components read a short name at the point of use.
+ * Prefer `palette` in new code; this object exists so that components read a
+ * short name at the point of use. Both come from `./themed`.
  */
-export const colors = {
+export const colorsOf = (palette: Palette) => ({
   // Surfaces
   background: palette.surface.felt,
   backgroundElevated: palette.surface.raised,
@@ -28,11 +28,15 @@ export const colors = {
   onAccent: palette.text.onAccent,
   /** Text on a danger fill. */
   onDanger: palette.text.onDanger,
+  /** Text straight on `overlay`, with no panel under it. */
+  onScrim: palette.text.onScrim,
+  onScrimMuted: palette.text.onScrimMuted,
 
   // Accent (brass)
   gold: palette.accent.base,
   goldPressed: palette.accent.pressed,
   goldStrong: palette.accent.strong,
+  goldText: palette.accent.text,
   goldSubtle: palette.accent.subtle,
 
   /** "It is your turn" — deliberately not brass. See palette.turn. */
@@ -55,21 +59,4 @@ export const colors = {
 
   overlay: palette.overlay.scrim,
   modalOverlay: palette.overlay.modalScrim,
-} as const;
-
-/**
- * Team identity, indexed by the `Team` value (0 | 1) used across the contracts,
- * so `teamColors[player.team]` reads naturally.
- *
- * This replaces three conflicting palettes that previously coexisted
- * (`['#c0392b','#2c3e50']` in ScoreBoard/WaitingRoom, and an inline
- * `'#8b2020' / '#1a2a2a'` in GameBoard/PlayerSeat), which is why team badges
- * and the scoreboard did not agree.
- *
- * NOTE: team 1 is deliberately LIGHT — the web uses these as text colours, not
- * fills. Render team badges as outline-style (tinted border + matching text on
- * a raised surface), never as a solid fill with white text.
- */
-export const teamColors = palette.team;
-
-export const trumpColors = palette.trump;
+});

@@ -2,11 +2,14 @@ import React from 'react';
 import { Image, StyleSheet, Text } from 'react-native';
 import TestRenderer, { act } from 'react-test-renderer';
 import { setLocale } from '@/i18n';
+import { ThemeContext, themes } from '@/theme/themed';
 import { BrandHeader } from '../BrandHeader';
 
 jest.mock('../../../../assets/images/meitra-card.png', () => 'card');
 jest.mock('../../../../assets/images/meitra-hero-dark.png', () => 'ja-logo');
 jest.mock('../../../../assets/images/meitra-hero-en-dark.png', () => 'en-logo');
+jest.mock('../../../../assets/images/meitra-hero-light.png', () => 'ja-logo-light');
+jest.mock('../../../../assets/images/meitra-hero-en-light.png', () => 'en-logo-light');
 
 type Tree = {
   root: { findAllByType: (type: unknown) => { props: Record<string, unknown> }[] };
@@ -43,5 +46,21 @@ it.each(['ja', 'en'] as const)('ホームでも同じロゴを使い、幅いっ
   });
   // The asset's own height would cover the notices above the home's logo.
   expect(StyleSheet.flatten(tree.root.findAllByType(Image)[1].props.style as object)).toMatchObject({ height: 'auto' });
+  act(() => tree.unmount());
+});
+
+it.each(['ja', 'en'] as const)('ライトでは暗い文字にし、座布団の上だけ明るい文字のままにする (%s)', locale => {
+  setLocale(locale);
+  let tree!: Tree;
+  act(() => {
+    tree = TestRenderer.create(
+      <ThemeContext.Provider value={themes.light}>
+        <BrandHeader />
+        <BrandHeader size="hero" />
+      </ThemeContext.Provider>,
+    ) as unknown as Tree;
+  });
+  const sources = tree.root.findAllByType(Image).map(node => node.props.source);
+  expect(sources).toEqual(['card', `${locale}-logo-light`, 'card', `${locale}-logo`]);
   act(() => tree.unmount());
 });

@@ -1,13 +1,13 @@
 import { Text } from '@/components/ui/Text';
 import { Image, StyleSheet, View } from 'react-native';
 
-import { colors } from '@/theme/colors';
+import { themedStyles, useTheme } from '@/theme/themed';
 import { getLocale, t } from '@/i18n';
 
 // The lettering: "明専トランプ" in two lines, or "Meitra" alone.
 const logos = {
-  ja: { source: require('../../../assets/images/meitra-hero-dark.png'), ratio: 760 / 524, headerHeight: 76 },
-  en: { source: require('../../../assets/images/meitra-hero-en-dark.png'), ratio: 532 / 195, headerHeight: 52 },
+  ja: { dark: require('../../../assets/images/meitra-hero-dark.png'), light: require('../../../assets/images/meitra-hero-light.png'), ratio: 760 / 524, headerHeight: 76 },
+  en: { dark: require('../../../assets/images/meitra-hero-en-dark.png'), light: require('../../../assets/images/meitra-hero-en-light.png'), ratio: 532 / 195, headerHeight: 52 },
 };
 
 // The framed ace to the left of the lettering.
@@ -21,8 +21,12 @@ interface BrandHeaderProps {
 }
 
 export function BrandHeader({ subtitle, size = 'header' }: BrandHeaderProps) {
+  const styles = useStyles();
   const hero = size === 'hero';
-  const { headerHeight, ratio, source } = logos[getLocale()];
+  const { name } = useTheme();
+  const { headerHeight, ratio, ...lettering } = logos[getLocale()];
+  // The home's logo sits on the cushion, which is dark in both themes.
+  const source = lettering[hero ? 'dark' : name];
   // Widths at the header's size; the home's logo keeps their proportion.
   const cardWidth = CARD_HEIGHT * CARD_RATIO;
   const letteringWidth = headerHeight * ratio;
@@ -56,7 +60,7 @@ export function BrandHeader({ subtitle, size = 'header' }: BrandHeaderProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   container: {
     gap: 4,
     flexShrink: 1,
@@ -73,4 +77,4 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     fontSize: 15,
   },
-});
+}));

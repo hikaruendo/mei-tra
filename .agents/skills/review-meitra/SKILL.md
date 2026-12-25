@@ -41,7 +41,7 @@ Review before editing. Do not change code, commit, push, or update a PR unless t
    - Keep Socket payloads in `contracts/` and avoid domain, DB, and UI type leakage.
    - Verify layout changes at the requested text scale and viewport when visual evidence is available.
    - **Mobile state:** Keep shared room, game, and connection state mutations in the GameContext reducer. Socket listeners dispatch actions, and reducer actions remain pure. Local component-only UI state may remain outside the reducer.
-   - **Provider dependencies:** Preserve the dependency order documented in `ARCHITECTURE.md`: SafeAreaProvider > ThemeProvider > AuthProvider > GameProvider > SocialProvider > NotificationProvider > Stack. A provider must not consume a context below it.
+   - **Provider dependencies:** Preserve the dependency order documented in `ARCHITECTURE.md`: SafeAreaProvider > AppearanceProvider > ThemeProvider > AuthProvider > GameProvider > SocialProvider > NotificationProvider > Stack. A provider must not consume a context below it.
    - **Resync flight:** Coalesce concurrent flights. Always refresh rooms; when an active room is known, also request `sync-game-state`. Do not mark the connection `connected` before the responses required for that flight arrive.
    - **Secure session storage:** Store Supabase sessions through `LargeSecureStore`, with the 256-bit AES key in SecureStore and ciphertext in AsyncStorage. Never persist plaintext session tokens in AsyncStorage.
    - **Push tokens:** Keep registration idempotent for the current user and device. Unregister before clearing a session on sign-out; on account deletion, keep local cleanup and server deletion/cascade behavior consistent.
@@ -64,7 +64,7 @@ Review before editing. Do not change code, commit, push, or update a PR unless t
 ### Mobile (`mei-tra-mobile/`)
 
 - Put static styles in `StyleSheet.create()`. Use inline style objects only for genuinely dynamic values, and avoid recreating equivalent static objects during render.
-- Reuse `theme/colors.ts` for shared colors. Add reusable colors as tokens; keep localized card, suit, or team semantic constants explicit.
+- Read shared colors with `useTheme` / `themedStyles` (`theme/themed.ts`), so they follow the dark and light themes. Add reusable colors as roles in `theme/palette.ts` for both themes; keep localized card, suit, or team semantic constants explicit.
 - Use expo-router for navigation rather than introducing a second navigation system.
 - Use `@meitra/game-client/card-legality` for card playability; do not duplicate validation rules.
 - Import shared transport and game types from `@meitra/contracts`; do not redeclare equivalent mobile interfaces.

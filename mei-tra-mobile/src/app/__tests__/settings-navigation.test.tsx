@@ -35,6 +35,8 @@ jest.mock('@/context/GameContext', () => ({ useGame: () => ({ connectionStatus: 
 jest.mock('@/context/LocaleContext', () => ({
   useLocale: () => ({ preference: 'ja', setPreference: mockSetLocale }),
 }));
+const mockSetTheme = jest.fn();
+jest.mock('@/context/AppearanceContext', () => ({ useSetTheme: () => mockSetTheme }));
 jest.mock('@/hooks/usePublicPlayerProfile', () => ({
   usePublicPlayerProfile: () => ({ profile: null, loading: false, error: null }),
 }));
@@ -145,6 +147,17 @@ it('switches sound and effects on the options screen through the profile', async
   await act(async () => switches()[1].props.onPress());
   expect(mockUpdate).toHaveBeenLastCalledWith('viewer', 'token', { preferences: { sound: false } });
   expect(mockRefresh).toHaveBeenCalledTimes(2);
+});
+
+it('changes the appearance on this device without updating the profile', async () => {
+  await render(<SettingsScreen />);
+  const option = (testID: string) => renderer.root.findAllByProps({ testID })
+    .find((node) => typeof node.props.onPress === 'function')!;
+  expect(option('theme-dark').props.accessibilityState.checked).toBe(true);
+  expect(option('theme-light').props.accessibilityState.checked).toBe(false);
+  await act(async () => option('theme-light').props.onPress());
+  expect(mockSetTheme).toHaveBeenCalledWith('light');
+  expect(mockUpdate).not.toHaveBeenCalled();
 });
 
 it('changes language through the existing device preference without updating the profile', async () => {

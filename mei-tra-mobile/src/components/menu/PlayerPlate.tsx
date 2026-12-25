@@ -3,10 +3,11 @@ import { StyleSheet, View } from 'react-native';
 import { MenuAvatar } from './MenuAvatar';
 import { CardBackFrame } from './Motifs';
 import { Text } from '@/components/ui/Text';
-import { palette } from '@/theme/palette';
+import { themedStyles } from '@/theme/themed';
 
 /** The player's own portrait and name, with one line about them. */
 export function PlayerPlate({ name, uri, note }: { name: string; uri?: string | null; note?: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.plate}>
       <CardBackFrame />
@@ -19,7 +20,7 @@ export function PlayerPlate({ name, uri, note }: { name: string; uri?: string | 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ palette }) => StyleSheet.create({
   plate: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -33,4 +34,4 @@ const styles = StyleSheet.create({
   copy: { flex: 1, minWidth: 0, gap: 4 },
   name: { color: palette.text.primary, fontSize: 20, fontWeight: '800' },
   note: { color: palette.text.secondary, fontSize: 13, lineHeight: 18 },
-});
+}));

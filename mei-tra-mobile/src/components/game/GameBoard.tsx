@@ -57,7 +57,7 @@ import {
 } from '@/lib/table-order';
 import { getStrengthOrderLabel } from '@/lib/trump-display';
 import { trumpLabel } from '@/lib/trump-labels';
-import { colors } from '@/theme/colors';
+import { themedStyles } from '@/theme/themed';
 import { fieldCardOffsets, HAND_FAN_HORIZONTAL_PADDING } from '@/theme/cards';
 import type { MobileFirstTurnReveal } from '@/context/GameContext';
 import type { MobileGameSnapshot, MobilePlayer } from '@/types/game';
@@ -137,6 +137,7 @@ export function GameBoard({
   pendingHandCard = null,
   pendingFieldCard = null,
 }: GameBoardProps) {
+  const styles = useStyles();
   const [selectedCard, setSelectedCard] = useState<string | null>(null);
   const [pendingAction, setPendingActionState] = useState<
     'card' | 'negri' | 'suit' | null
@@ -1141,6 +1142,7 @@ export function GameBoard({
 const noop = () => {};
 
 function BoardContent({ children, fitted, dragging }: PropsWithChildren<{ fitted: boolean; dragging: boolean }>) {
+  const styles = useStyles();
   if (fitted) {
     return <View style={styles.playContent} testID="game-board-content">{children}</View>;
   }
@@ -1152,7 +1154,7 @@ function BoardContent({ children, fitted, dragging }: PropsWithChildren<{ fitted
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background,
@@ -1181,12 +1183,12 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   phase: {
-    color: colors.gold,
+    color: colors.goldText,
     fontSize: 12,
     fontWeight: '800',
   },
   trumpBadge: {
-    color: colors.gold,
+    color: colors.goldText,
     fontSize: 11,
     fontWeight: '700',
     paddingHorizontal: 6,
@@ -1345,7 +1347,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   baseSuit: {
-    color: colors.gold,
+    color: colors.goldText,
     fontSize: 15,
     textAlign: 'center',
     // `field` has no gap, and the bigger cushion reaches close enough to this
@@ -1467,13 +1469,13 @@ const styles = StyleSheet.create({
     backgroundColor: colors.overlay,
   },
   pausedTitle: {
-    color: colors.text,
+    color: colors.onScrim,
     fontSize: 22,
     fontWeight: '800',
     textAlign: 'center',
   },
   pausedText: {
-    color: colors.textMuted,
+    color: colors.onScrimMuted,
     fontSize: 16,
     textAlign: 'center',
   },
@@ -1504,4 +1506,4 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingBottom: 24,
   },
-});
+}));

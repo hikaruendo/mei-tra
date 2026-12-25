@@ -5,10 +5,11 @@ import { SettingsLinkRow } from './SettingsScaffold';
 import { Text } from '@/components/ui/Text';
 import { t } from '@/i18n';
 import { config } from '@/lib/config';
-import { colors } from '@/theme/colors';
+import { themedStyles } from '@/theme/themed';
 
 /** Opens the operating company's website. */
 export function CompanyLink() {
+  const styles = useStyles();
   const [error, setError] = useState(false);
 
   const open = async () => {
@@ -36,6 +37,6 @@ export function CompanyLink() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   error: { color: colors.dangerText, fontSize: 14, lineHeight: 20 },
-});
+}));

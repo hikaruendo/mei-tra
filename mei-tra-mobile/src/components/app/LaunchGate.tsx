@@ -8,7 +8,7 @@ import { Screen } from '@/components/ui/Screen';
 import { useLaunchStatus } from '@/hooks/useLaunchStatus';
 import type { StorePlatform } from '@/lib/app-version';
 import { t } from '@/i18n';
-import { colors } from '@/theme/colors';
+import { themedStyles, useTheme } from '@/theme/themed';
 import { radius } from '@/theme/radius';
 import { spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
@@ -19,6 +19,8 @@ const openStoreLabel: Record<StorePlatform, string> = {
 };
 
 export function LaunchGate({ children }: PropsWithChildren) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const status = useLaunchStatus();
 
   if (status.kind === 'ready') {
@@ -69,7 +71,7 @@ export function LaunchGate({ children }: PropsWithChildren) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   logo: { alignItems: 'center' },
   content: {
     justifyContent: 'center',
@@ -100,4 +102,4 @@ const styles = StyleSheet.create({
     height: '100%',
     backgroundColor: colors.gold,
   },
-});
+}));

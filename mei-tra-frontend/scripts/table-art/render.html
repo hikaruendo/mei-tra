@@ -53,7 +53,7 @@
       renderer.toneMapping = THREE.NoToneMapping;
       document.body.appendChild(renderer.domElement);
 
-      const { scene, camera, cushion, content } = buildZabuton(THREE, { elevation });
+      const { scene, camera, cushion, content } = buildZabuton(THREE, { elevation, canvasSize: size });
 
       /** Projected bounds, in fractions of the canvas, of a set of world points. */
       function project(points) {

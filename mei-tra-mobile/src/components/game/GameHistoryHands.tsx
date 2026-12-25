@@ -3,7 +3,7 @@ import type { GameHistoryReplayRoundContract } from '@meitra/contracts/game-hist
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { PlayingCard } from './PlayingCard';
-import { colors } from '@/theme/colors';
+import { themedStyles } from '@/theme/themed';
 import { t } from '@/i18n';
 
 export function GameHistoryHands({
@@ -11,6 +11,7 @@ export function GameHistoryHands({
 }: {
   rounds: GameHistoryReplayRoundContract[];
 }) {
+  const styles = useStyles();
   const [expanded, setExpanded] = useState<string | null>(() =>
     String(rounds[0]?.roundNumber ?? 'pre-game'),
   );
@@ -86,7 +87,7 @@ export function GameHistoryHands({
     </View>
   );
 }
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   rounds: { gap: 12 },
   title: { color: colors.text, fontSize: 16, fontWeight: '700' },
   round: {
@@ -104,9 +105,9 @@ const styles = StyleSheet.create({
     minHeight: 48,
     backgroundColor: colors.panelStrong,
   },
-  expand: { color: colors.gold, fontSize: 22 },
+  expand: { color: colors.goldText, fontSize: 22 },
   snapshot: { gap: 12, padding: 12 },
-  redeal: { color: colors.gold, fontSize: 14, fontWeight: '700' },
+  redeal: { color: colors.goldText, fontSize: 14, fontWeight: '700' },
   player: { gap: 10 },
   playerHeading: {
     flexDirection: 'row',
@@ -118,4 +119,4 @@ const styles = StyleSheet.create({
   count: { color: colors.textMuted, fontSize: 12, flexShrink: 0 },
   cards: { gap: 6 },
   cardRow: { flexDirection: 'row', gap: 6 },
-});
+}));

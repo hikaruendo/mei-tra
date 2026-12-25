@@ -9,7 +9,7 @@ import { Text } from '@/components/ui/Text';
 import { useTextScale } from '@/context/FontSizeContext';
 import { useSupportUpdates } from '@/hooks/useSupportUpdates';
 import { t } from '@/i18n';
-import { palette } from '@/theme/palette';
+import { themedStyles, useTheme } from '@/theme/themed';
 
 const ITEMS = [
   { key: 'ranking', href: '/leaderboard', icon: ICONS.trophy },
@@ -26,6 +26,8 @@ const LONGEST_LABEL = 5;
 
 /** Entrances to every screen outside a match, as a row of icons along the bottom of the home. */
 export function MenuBar() {
+  const { palette } = useTheme();
+  const styles = useStyles();
   const router = useRouter();
   const { available, known, hasUpdates } = useSupportUpdates();
   // Hidden only once the server says the chat is off; a failed check must not take the entrance away.
@@ -65,7 +67,7 @@ export function MenuBar() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ palette }) => StyleSheet.create({
   bar: { backgroundColor: palette.surface.raised },
   items: {
     width: '100%',
@@ -80,4 +82,4 @@ const styles = StyleSheet.create({
   dot: { position: 'absolute', top: -2, right: -4 },
   pressed: { opacity: 0.6 },
   label: { color: palette.text.primary, fontWeight: '700', textAlign: 'center' },
-});
+}));

@@ -7,7 +7,7 @@ import { Text } from '@/components/ui/Text';
 import { useAuth } from '@/context/AuthContext';
 import { t } from '@/i18n';
 import type { MobileAuthUser } from '@/types/auth';
-import { palette } from '@/theme/palette';
+import { themedStyles, useTheme } from '@/theme/themed';
 
 interface MenuGateProps {
   children: (user: MobileAuthUser, goHome: () => void) => ReactNode;
@@ -15,6 +15,8 @@ interface MenuGateProps {
 
 /** Waits for the account, or sends a signed-out visitor to sign in. */
 export function MenuGate({ children }: MenuGateProps) {
+  const { palette } = useTheme();
+  const styles = useStyles();
   const router = useRouter();
   const { user, loading } = useAuth();
   if (user && !loading) return children(user, () => router.dismissTo('/home'));
@@ -29,7 +31,7 @@ export function MenuGate({ children }: MenuGateProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ palette }) => StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center', gap: 14, padding: 24 },
   text: { color: palette.text.secondary, fontSize: 16 },
-});
+}));

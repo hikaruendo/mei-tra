@@ -2,7 +2,7 @@ import { Text } from '@/components/ui/Text';
 import type { DevChomboScenarioType } from '@meitra/contracts/game';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { colors } from '@/theme/colors';
+import { themedStyles } from '@/theme/themed';
 import { t } from '@/i18n';
 
 const scenarios: { type: DevChomboScenarioType; key: string }[] = [
@@ -19,6 +19,7 @@ interface Props {
 
 /** Development-only shortcuts, same as the web dock (ChomboScenarioPanel.tsx). */
 export function ChomboScenarioPanel({ onSelect }: Props) {
+  const styles = useStyles();
   return (
     <View style={styles.panel}>
       <Text style={styles.title}>{t('chomboScenario.title')}</Text>
@@ -39,7 +40,7 @@ export function ChomboScenarioPanel({ onSelect }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   panel: {
     gap: 8,
     padding: 12,
@@ -81,4 +82,4 @@ const styles = StyleSheet.create({
   pressed: {
     opacity: 0.7,
   },
-});
+}));

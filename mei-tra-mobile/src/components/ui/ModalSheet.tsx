@@ -14,7 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/ui/Button';
 import { LiquidGlassSurface } from '@/components/ui/LiquidGlassSurface';
-import { colors } from '@/theme/colors';
+import { themedStyles } from '@/theme/themed';
 
 interface ModalSheetProps {
   children: ReactNode;
@@ -39,6 +39,7 @@ export function ModalSheet({
   title,
   visible,
 }: ModalSheetProps) {
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   return (
     <Modal
@@ -83,7 +84,7 @@ export function ModalSheet({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   backdrop: {
     flex: 1,
     justifyContent: 'flex-end',
@@ -116,7 +117,7 @@ const styles = StyleSheet.create({
   },
   title: {
     flex: 1,
-    color: colors.gold,
+    color: colors.goldText,
     fontSize: 20,
     fontWeight: '800',
   },
@@ -128,4 +129,4 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: 0,
   },
-});
+}));

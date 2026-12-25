@@ -14,12 +14,14 @@ import { AppleSignInButton } from '@/components/auth/AppleSignInButton';
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
 import { useAuth } from '@/context/AuthContext';
-import { colors } from '@/theme/colors';
+import { themedStyles, useTheme } from '@/theme/themed';
 import { GUEST_NAME_MAX_LENGTH } from '@meitra/game-client/guest-name';
 import { t } from '@/i18n';
 import { useLocale } from '@/context/LocaleContext';
 
 export default function SignInScreen() {
+  const { colors } = useTheme();
+  const styles = useStyles();
   // Re-render this screen when the app language changes; t() is a bare
   // function and cannot trigger that on its own.
   useLocale();
@@ -272,7 +274,7 @@ export default function SignInScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   loadingState: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -345,4 +347,4 @@ const styles = StyleSheet.create({
     color: colors.success,
     fontSize: 15,
   },
-});
+}));

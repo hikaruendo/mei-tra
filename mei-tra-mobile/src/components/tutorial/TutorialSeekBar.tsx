@@ -3,7 +3,7 @@ import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, View, type GestureResponderEvent } from 'react-native';
 
 import { Text } from '@/components/ui/Text';
-import { colors } from '@/theme/colors';
+import { themedStyles } from '@/theme/themed';
 
 interface TutorialSeekBarProps {
   /** Zero-based index of the open step. */
@@ -32,6 +32,7 @@ export function TutorialSeekBar({
   onSeek,
   expand,
 }: TutorialSeekBarProps) {
+  const styles = useStyles();
   const [width, setWidth] = useState(0);
   const last = useRef(current);
   last.current = current;
@@ -125,7 +126,7 @@ export function TutorialSeekBar({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   // A framed control, so the bar reads as something to grab rather than as
   // part of the toolbar around it.
   row: {
@@ -223,4 +224,4 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     userSelect: 'none',
   },
-});
+}));

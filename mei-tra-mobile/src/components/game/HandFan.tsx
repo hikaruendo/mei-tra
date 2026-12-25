@@ -25,7 +25,7 @@ import {
   type HandDropPlacement,
 } from '@/lib/hand-drag';
 import { t } from '@/i18n';
-import { colors } from '@/theme/colors';
+import { themedStyles } from '@/theme/themed';
 import {
   HAND_FAN_ROTATION_DEG,
   HAND_FAN_SELECTED_LIFT,
@@ -108,6 +108,7 @@ export function HandFan({
   onDropPreview,
   onDragActiveChange,
 }: HandFanProps) {
+  const styles = useStyles();
   const handSortDirection = useHandSortDirection();
   const [order, setOrder] = useState(() => orientDealtHand(cards, handSortDirection));
   const handViewRef = useRef({ direction: handSortDirection, seatId });
@@ -332,6 +333,7 @@ function HandFanCard({
   selected,
   showsNegriLabel,
 }: HandFanCardProps) {
+  const styles = useStyles();
   const protectSelectedCard = useScreenTapProtection();
   const anchorRef = useTutorialAnchor(`card:${card}`);
   const suppressPressRef = useRef(false);
@@ -499,7 +501,7 @@ function HandFanCard({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   nonSelectableFan: {
     paddingTop: 4,
   },
@@ -557,4 +559,4 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '800',
   },
-});
+}));

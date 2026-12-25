@@ -8,7 +8,7 @@ import { StyleSheet, View } from 'react-native';
 import { useTutorialAnchor } from '@/components/tutorial/TutorialAnchors';
 import { t } from '@/i18n';
 import { getTeamDisplayName } from '@/lib/team-labels';
-import { colors, teamColors } from '@/theme/colors';
+import { themedStyles, useTheme } from '@/theme/themed';
 
 interface ScoreBoardProps {
   scores: TransportTeamScores;
@@ -21,6 +21,8 @@ export function ScoreBoard({
   pointsToWin,
   teamNames,
 }: ScoreBoardProps) {
+  const { teamColors } = useTheme();
+  const styles = useStyles();
   const anchorRef = useTutorialAnchor('score');
   const target = Math.max(pointsToWin, 1);
   const renderTeam = (team: 0 | 1) => {
@@ -92,7 +94,7 @@ export function ScoreBoard({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   container: {
     flex: 1,
     minWidth: 0,
@@ -139,7 +141,7 @@ const styles = StyleSheet.create({
     lineHeight: 24,
   },
   reachScore: {
-    color: colors.gold,
+    color: colors.goldText,
   },
   scoreLine: {
     flexShrink: 0,
@@ -149,7 +151,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   reachStatus: {
-    color: colors.gold,
+    color: colors.goldText,
     fontSize: 9,
     fontWeight: '700',
     lineHeight: 11,
@@ -167,4 +169,4 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '700',
   },
-});
+}));

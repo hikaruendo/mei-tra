@@ -6,7 +6,7 @@ import TestRenderer, { act } from 'react-test-renderer';
 import { TextInput, type ViewStyle } from 'react-native';
 
 import RoomsScreen from '../rooms';
-import { palette } from '@/theme/palette';
+import { darkPalette as palette } from '@/theme/palette';
 
 jest.mock('@react-native-async-storage/async-storage', () => ({ getItem: jest.fn().mockResolvedValue(null), setItem: jest.fn().mockResolvedValue(undefined) }));
 

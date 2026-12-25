@@ -6,8 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { Text } from '@/components/ui/Text';
 import { useTextScale } from '@/context/FontSizeContext';
 import { t } from '@/i18n';
-import { colors } from '@/theme/colors';
-import { palette } from '@/theme/palette';
+import { ThemeContext, themedStyles, themes } from '@/theme/themed';
 
 interface StartChoiceProps {
   visible: boolean;
@@ -18,6 +17,7 @@ interface StartChoiceProps {
 
 /** After Start: a band across the dimmed home with two plates, a match or the tutorial. */
 export function StartChoice({ visible, onPlay, onTutorial, onClose }: StartChoiceProps) {
+  const styles = useStyles();
   // Larger text puts the choices one above the other instead of breaking a word.
   const minWidth = 120 * useTextScale();
   const choices = [
@@ -49,7 +49,10 @@ export function StartChoice({ visible, onPlay, onTutorial, onClose }: StartChoic
                       <View style={[styles.card, pressed && styles.lifted]}>
                         <ChoiceField kind={key} />
                         <ChoiceArt kind={key} />
-                        <CardBackFrame />
+                        {/* The plates are dark in both themes, so their frame is too. */}
+                        <ThemeContext.Provider value={themes.dark}>
+                          <CardBackFrame />
+                        </ThemeContext.Provider>
                         <Text style={styles.label}>{t(`menu.${key}`)}</Text>
                       </View>
                       <Text style={styles.description}>{t(`menu.${key}Description`)}</Text>
@@ -69,7 +72,7 @@ export function StartChoice({ visible, onPlay, onTutorial, onClose }: StartChoic
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ colors, palette }) => StyleSheet.create({
   dim: { flex: 1, backgroundColor: colors.modalOverlay },
   center: { flexGrow: 1, justifyContent: 'center' },
   band: { backgroundColor: palette.surface.raised },
@@ -92,14 +95,14 @@ const styles = StyleSheet.create({
     padding: 6,
     paddingBottom: 16,
     borderWidth: 1.5,
-    borderColor: palette.accent.base,
+    borderColor: palette.brass.base,
     borderRadius: 14,
     overflow: 'hidden',
     backgroundColor: palette.surface.raised2,
     boxShadow: '0 2px 5px rgba(0, 0, 0, 0.35)',
   },
   lifted: { transform: [{ translateY: -4 }] },
-  label: { color: palette.text.primary, fontSize: 16, fontWeight: '800', textAlign: 'center' },
+  label: { color: palette.text.onCloth, fontSize: 16, fontWeight: '800', textAlign: 'center' },
   description: { color: palette.text.secondary, fontSize: 13, lineHeight: 19, textAlign: 'center' },
   close: { alignSelf: 'flex-end' },
-});
+}));

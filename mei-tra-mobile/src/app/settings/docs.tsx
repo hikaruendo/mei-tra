@@ -8,7 +8,7 @@ import {
 } from '@/components/settings/SettingsScaffold';
 import { useLocale } from '@/context/LocaleContext';
 import { t } from '@/i18n';
-import { colors } from '@/theme/colors';
+import { themedStyles } from '@/theme/themed';
 
 const sectionKeys = [
   'overview',
@@ -24,6 +24,7 @@ const sectionKeys = [
 ] as const;
 
 export default function DocsScreen() {
+  const styles = useStyles();
   const router = useRouter();
   useLocale();
 
@@ -42,10 +43,10 @@ export default function DocsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   body: {
     color: colors.text,
     fontSize: 15,
     lineHeight: 24,
   },
-});
+}));

@@ -7,9 +7,10 @@ import { SettingsCard } from './SettingsScaffold';
 import { useAuth } from '@/context/AuthContext';
 import { t } from '@/i18n';
 import { updateProfile } from '@/lib/profile-api';
-import { colors } from '@/theme/colors';
+import { themedStyles } from '@/theme/themed';
 
 export function HandSortSettings() {
+  const styles = useStyles();
   const { user, getAccessToken, refreshProfile } = useAuth();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -55,10 +56,10 @@ export function HandSortSettings() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   option: { padding: 14, borderRadius: 12, borderWidth: 2, borderColor: colors.border, gap: 12 },
   selected: { borderColor: colors.gold },
   label: { color: colors.text, fontSize: 15, fontWeight: '600' },
   preview: { color: colors.textMuted, fontSize: 18, textAlign: 'center' },
   error: { color: colors.dangerText, fontSize: 14 },
-});
+}));

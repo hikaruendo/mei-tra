@@ -5,8 +5,9 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useAuth } from '@/context/AuthContext';
 import { t } from '@/i18n';
-import { colors } from '@/theme/colors';
+import { themedStyles } from '@/theme/themed';
 export function GameLogNotice() {
+  const styles = useStyles();
   const { user } = useAuth();
   const userId = user?.id;
   const router = useRouter();
@@ -52,7 +53,7 @@ export function GameLogNotice() {
     </View>
   );
 }
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   notice: {
     borderWidth: 1,
     borderColor: colors.border,
@@ -63,9 +64,9 @@ const styles = StyleSheet.create({
   text: { color: colors.text, fontSize: 14, lineHeight: 22 },
   actions: { flexDirection: 'row', gap: 24 },
   link: {
-    color: colors.gold,
+    color: colors.goldText,
     fontSize: 14,
     fontWeight: '600',
     paddingVertical: 8,
   },
-});
+}));

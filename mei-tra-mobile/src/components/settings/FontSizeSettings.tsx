@@ -7,9 +7,10 @@ import { useAuth } from '@/context/AuthContext';
 import { useFontSizePreset } from '@/context/FontSizeContext';
 import { t } from '@/i18n';
 import { updateProfile } from '@/lib/profile-api';
-import { colors } from '@/theme/colors';
+import { themedStyles } from '@/theme/themed';
 
 export function FontSizeSettings() {
+  const styles = useStyles();
   const { user, getAccessToken, refreshProfile } = useAuth();
   const selected = useFontSizePreset();
   const pending = useRef(false);
@@ -56,9 +57,9 @@ export function FontSizeSettings() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   option: { minHeight: 52, justifyContent: 'center', padding: 14, borderRadius: 12, borderWidth: 2, borderColor: colors.border },
   selected: { borderColor: colors.gold },
   label: { color: colors.text, fontSize: 16, fontWeight: '600' },
   error: { color: colors.dangerText, fontSize: 14 },
-});
+}));

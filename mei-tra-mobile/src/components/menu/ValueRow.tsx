@@ -1,10 +1,11 @@
 import { StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/ui/Text';
-import { palette } from '@/theme/palette';
+import { themedStyles } from '@/theme/themed';
 
 /** One label / value line of a record or rule table. */
 export function ValueRow({ label, value, testID }: { label: string; value: string | number; testID?: string }) {
+  const styles = useStyles();
   return (
     <View accessibilityLabel={`${label}: ${value}`} accessible style={styles.row} testID={testID}>
       <Text style={styles.label}>{label}</Text>
@@ -13,7 +14,7 @@ export function ValueRow({ label, value, testID }: { label: string; value: strin
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ palette }) => StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -23,4 +24,4 @@ const styles = StyleSheet.create({
   },
   label: { flexShrink: 1, color: palette.text.primary, fontSize: 16 },
   value: { flexShrink: 1, color: palette.accent.strong, fontSize: 18, fontWeight: '800', textAlign: 'right' },
-});
+}));

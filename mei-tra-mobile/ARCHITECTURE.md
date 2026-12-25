@@ -21,14 +21,15 @@ Web 版 (Next.js) はゲーム状態を `useGame` / `useRoom` / `useSocket` の 
 
 ```
 SafeAreaProvider
-  ThemeProvider (dark navigation theme)
-    LocaleProvider            ← 表示言語の設定 (端末設定 / ja / en)
-      LaunchGate              ← 起動時アップデート (ストア版の確認 + OTA 適用)
-        AuthProvider          ← Supabase 認証・セッション管理
-          GameProvider        ← Socket.IO (/) + ゲーム状態 + ルーム管理
-            SocialProvider    ← Socket.IO (/social) + チャット
-              NotificationProvider  ← Push 通知登録 + deep-link ルーティング
-                Stack (expo-router, locale を key にする)
+  AppearanceProvider          ← 画面の色の設定 (ダーク / ライト、端末に保存)
+    ThemeProvider             ← navigation theme (同じ色から作る)
+      LocaleProvider          ← 表示言語の設定 (端末設定 / ja / en)
+        LaunchGate            ← 起動時アップデート (ストア版の確認 + OTA 適用)
+          AuthProvider        ← Supabase 認証・セッション管理
+            GameProvider      ← Socket.IO (/) + ゲーム状態 + ルーム管理
+              SocialProvider  ← Socket.IO (/social) + チャット
+                NotificationProvider  ← Push 通知登録 + deep-link ルーティング
+                  Stack (expo-router, locale を key にする)
 ```
 
 依存方向は上から下のみ。`NotificationProvider` は `useAuth()` と `useGame()` の両方に依存する
@@ -39,7 +40,12 @@ SafeAreaProvider
 `require` する。import した時点で Supabase client がセッションを復元・更新するため、古いビルドで
 認証を始めないようにしている。
 
-`LocaleProvider` は何にも依存しないので最上位に置く。保存済みの選択を読み終えるまで
+色は `useTheme()` と `themedStyles()` で読むので、切り替えは再読み込みなしで全画面に反映され、対局中の接続も
+切れない。選択はプロフィールに保存しない。DB の既定値が `light` で、一度も選んでいない人の画面まで変わるため。
+「端末に合わせる」は無い。`app.json` の `userInterfaceStyle` が `dark` のビルドでは端末の設定を読めず、
+`automatic` に変えたストア版が要る。
+
+`LocaleProvider` は何にも依存しないので `LaunchGate` より上に置く。保存済みの選択を読み終えるまで
 `null` を返すため、起動直後に端末の言語が一瞬見えることはない。
 
 `t()` は React 外からも使える素の関数で、言語を変えても画面は自動では再描画されない。
@@ -128,7 +134,10 @@ src/
 │   └── notification-platform.ts  ← プラットフォーム抽象化 (.native.ts 実装)
 │
 ├── theme/
-│   └── colors.ts                 ← カラーパレット (深緑 / 金 / 象牙)
+│   ├── raw.ts                    ← 色の値
+│   ├── palette.ts                ← 役割ごとの色 (ダーク / ライト)
+│   ├── colors.ts                 ← 役割の短い名前
+│   └── themed.ts                 ← useTheme / themedStyles (部品はここから読む)
 │
 └── types/
     ├── auth.ts                   ← MobileAuthUser, MobileUserProfile
@@ -144,7 +153,7 @@ src/
 │                    Presentation Layer                       │
 │  app/*.tsx (Expo Router pages)                             │
 │  components/**/*.tsx                                       │
-│  theme/colors.ts                                           │
+│  theme/themed.ts                                           │
 └────────────────────────────────────────────────────────────┘
                             ▼
 ┌────────────────────────────────────────────────────────────┐
@@ -548,7 +557,7 @@ Supabase セッションは SecureStore の 2KB 制限を超えるため、独�
 
 | Mobile | Web | 備考 |
 |--------|-----|------|
-| `theme/colors.ts` (JS object) | `styles/base/variables.scss` (CSS 変数 `--mt-*`) | 同じカラーパレット、異なるフォーマット |
+| `theme/palette.ts` (JS object) | `styles/base/variables.scss` (CSS 変数 `--mt-*`) | 同じカラーパレット、異なるフォーマット |
 
 ---
 

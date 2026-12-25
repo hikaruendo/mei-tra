@@ -4,7 +4,7 @@ import { Image, StyleSheet, View } from 'react-native';
 import { loadPublicPlayerProfile } from '@meitra/api-client/public-player-profile';
 import { useAuth } from '@/context/AuthContext';
 import { publicPlayerProfileApi } from '@/lib/public-player-profile-api';
-import { colors } from '@/theme/colors';
+import { themedStyles } from '@/theme/themed';
 import type { MobilePlayer } from '@/types/game';
 
 interface PlayerAvatarProps {
@@ -13,6 +13,7 @@ interface PlayerAvatarProps {
 }
 
 export function PlayerAvatar({ player, size }: PlayerAvatarProps) {
+  const styles = useStyles();
   const { getAccessToken } = useAuth();
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [imageFailed, setImageFailed] = useState(false);
@@ -69,7 +70,7 @@ export function PlayerAvatar({ player, size }: PlayerAvatarProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   frame: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -82,4 +83,4 @@ const styles = StyleSheet.create({
   fallback: {
     color: colors.text,
   },
-});
+}));

@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { CardDesign } from '@meitra/contracts/profile';
 import { CardArtwork } from './CardArtwork';
-import { colors } from '@/theme/colors';
+import { themedStyles } from '@/theme/themed';
 import {
   CARD_BASE_WIDTHS,
   cardHeight,
@@ -47,6 +47,7 @@ function PlayingCardComponent({
   accessibilityActions,
   onAccessibilityAction,
 }: PlayingCardProps) {
+  const styles = useStyles();
   const w = width ?? CARD_BASE_WIDTHS[size];
   const h = cardHeight(w);
   const radius = cardRadius(w);
@@ -95,7 +96,7 @@ function PlayingCardComponent({
 
 export const PlayingCard = memo(PlayingCardComponent);
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   clip: {
     flex: 1,
     overflow: 'hidden',
@@ -111,4 +112,4 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFill,
     backgroundColor: colors.cardDisabled,
   },
-});
+}));

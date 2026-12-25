@@ -7,7 +7,7 @@ import { PixelRatio, StyleSheet, Text, View } from 'react-native';
 import { useCardDesign } from '@/context/CardDesignContext';
 import { DENSHO_STYLED_SOURCES } from '@/lib/densho-card-assets';
 import { resolveCardArt } from '@/lib/card-art-assets';
-import { palette } from '@/theme/palette';
+import { themedStyles, useTheme } from '@/theme/themed';
 
 function RasterCardArtwork({ source, card, faceDown, width, fill }: {
   source: number;
@@ -16,6 +16,8 @@ function RasterCardArtwork({ source, card, faceDown, width, fill }: {
   width?: number;
   fill: boolean;
 }) {
+  const { palette } = useTheme();
+  const styles = useStyles();
   const [loaded, setLoaded] = useState(false);
   const [retry, setRetry] = useState(0);
   const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -94,11 +96,11 @@ export function CardArtwork({ card = '', faceDown = false, design, fill = false,
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ palette }) => StyleSheet.create({
   fallback: {
     ...StyleSheet.absoluteFill,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: palette.card.face,
   },
-});
+}));
