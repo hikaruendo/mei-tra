@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useRef } from 'react';
-import { Animated, PanResponder, Pressable, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, PanResponder, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { TASSEL } from './cushion-art';
@@ -19,6 +20,9 @@ const GRIP_WIDTH = 96;
 /** A touch that moves less than this is a tap. */
 const TAP = 6;
 
+/** How far the tassel dips on its own to show that it can be pulled. */
+const DIP = 14;
+
 const stretch = (dy: number) =>
   Math.max(0, dy < FREE ? dy : Math.min(LIMIT, FREE + (dy - FREE) * 0.3));
 
@@ -31,6 +35,26 @@ export function StartTassel({ cloth, onStart }: { cloth: number; onStart: () => 
   const styles = useStyles();
   const { playPull, playOpen } = useStartSounds();
   const offset = useRef(new Animated.Value(0)).current;
+
+  // Until it is touched, the tassel dips now and then, and the arrows with it.
+  const dip = useRef(new Animated.Value(0)).current;
+  const touchedOnce = useRef(false);
+  useFocusEffect(useCallback(() => {
+    let left = false;
+    const move = (toValue: number, duration: number, delay = 0) =>
+      Animated.timing(dip, { toValue, duration, delay, easing: Easing.inOut(Easing.quad), useNativeDriver: true });
+    const loop = Animated.loop(Animated.sequence([
+      move(DIP, 380, 1600), move(0, 300), move(DIP, 380), move(0, 420),
+    ]));
+    void AccessibilityInfo.isReduceMotionEnabled().catch(() => false).then((reduced) => {
+      if (!reduced && !left && !touchedOnce.current) loop.start();
+    });
+    return () => {
+      left = true;
+      loop.stop();
+      dip.setValue(0);
+    };
+  }, [dip]));
 
   // The grip takes every touch before the Pressable inside it, so neither a tap nor
   // the scrolling page gets it. What still reaches onPress comes from a screen reader
@@ -54,6 +78,8 @@ export function StartTassel({ cloth, onStart }: { cloth: number; onStart: () => 
         touched.current = true;
         pulling.current = false;
         offset.stopAnimation();
+        touchedOnce.current = true;
+        Animated.timing(dip, { toValue: 0, duration: 120, useNativeDriver: true }).start();
       },
       onPanResponderTerminationRequest: () => false,
       onPanResponderMove: (_, { dy }) => {
@@ -78,7 +104,7 @@ export function StartTassel({ cloth, onStart }: { cloth: number; onStart: () => 
         swingBack();
       },
     });
-  }, [offset, playPull, start]);
+  }, [dip, offset, playPull, start]);
 
   return (
     <View style={[styles.row, { minHeight: cloth * TASSEL.below }]}>
@@ -101,7 +127,7 @@ export function StartTassel({ cloth, onStart }: { cloth: number; onStart: () => 
                 width: cloth * TASSEL.width,
                 height: cloth * TASSEL.height,
                 marginLeft: (-cloth * TASSEL.width) / 2,
-                transform: [{ translateY: offset }],
+                transform: [{ translateY: Animated.add(offset, dip) }],
               },
             ]}
             testID="start-tassel"
@@ -115,7 +141,7 @@ export function StartTassel({ cloth, onStart }: { cloth: number; onStart: () => 
           <Text style={styles.label}>{t('menu.start')}</Text>
           <Text style={styles.how}>{t('menu.startPull')}</Text>
         </View>
-        <View>
+        <Animated.View style={{ transform: [{ translateY: dip }] }}>
           <Svg height={28} viewBox="0 0 21 28" width={21}>
             <Path
               d="M3 4L10.5 12L18 4M3 16L10.5 24L18 16"
@@ -126,7 +152,7 @@ export function StartTassel({ cloth, onStart }: { cloth: number; onStart: () => 
               strokeWidth={3}
             />
           </Svg>
-        </View>
+        </Animated.View>
       </View>
     </View>
   );

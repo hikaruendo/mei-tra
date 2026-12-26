@@ -112,15 +112,26 @@
       const corner = Math.max(...seamRing(THREE).map((point) => point.length()));
       const tassels = new THREE.Group();
       cushion.parent.add(tassels);
-      const hang = (x, y, cord) => {
+      const hang = (x, y, cord, scale = 1) => {
         const tassel = buildTassel(cord);
         tassel.position.set(x, y, -0.05);
+        tassel.scale.setScalar(scale);
         tassels.add(tassel);
         return tassel;
       };
+      // Only the one to pull is full size.
+      const SMALL = 0.55;
       const CORD = Number(params.get('cord'));
       if (layer !== 'tassel') {
-        for (const side of [-1, 1]) hang(side * (corner - 0.02), 0.03, 0.1);
+        // Left out of the shadow: theirs would fall apart from them, as loose spots.
+        for (const side of layer === 'shadow' ? [] : [-1, 1]) hang(side * (corner + 0.01), -0.01, 0.1, SMALL).position.z = 0.12;
+        // The top corner's falls straight over the cloth, clear of its swell.
+        const [swell] = new THREE.Raycaster(new THREE.Vector3(0, corner - 0.45, 5), new THREE.Vector3(0, 0, -1))
+          .intersectObject(cushion, true);
+        const front = swell.point.z + 0.1;
+        // Lowered by as much as the tilted camera lifts what stands forward.
+        hang(0, corner - 0.02 - front / Math.tan(elevation), 0.1, SMALL).position.z = front;
+        cushion.traverse((part) => { part.receiveShadow = true; });
       } else {
         cushion.removeFromParent();
         // `cord` of it ends where the resting tassel begins, just under the corner.

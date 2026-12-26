@@ -6,7 +6,7 @@ export const CUSHION = {
   image: require('../../../assets/images/home-cushion.webp'),
   /** In the same frame. It goes behind the start tassel, which the cushion goes in front of. */
   shadow: require('../../../assets/images/home-cushion-shadow.webp'),
-  width: 1.2132,
+  width: 1.1319,
   height: 1.0346,
   /** From the picture's top to the cloth's lower corner, where the start tassel hangs. */
   corner: 0.9372,

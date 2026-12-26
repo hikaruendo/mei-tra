@@ -1,6 +1,6 @@
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
-import { Modal, StyleSheet } from 'react-native';
+import { AccessibilityInfo, Animated, Modal, StyleSheet } from 'react-native';
 
 import { CUSHION } from '@/components/menu/cushion-art';
 import HomeScreen from '../home';
@@ -131,6 +131,20 @@ describe('the start tassel', () => {
     await pullTassel(dy, dx);
     expect(choiceVisible()).toBe(starts);
     expect(mockPlayed.mock.calls.flat()).toEqual(sounds);
+  });
+
+  it.each([
+    ['dips by itself to show the way', false, 1],
+    ['hangs still when the phone asks for less motion', true, 0],
+  ])('%s', async (_name, reduced, starts) => {
+    const dip = { start: jest.fn(), stop: jest.fn(), reset: jest.fn() };
+    const loop = jest.spyOn(Animated, 'loop').mockReturnValue(dip);
+    jest.mocked(AccessibilityInfo.isReduceMotionEnabled).mockResolvedValueOnce(reduced);
+    await render();
+    expect(dip.start).toHaveBeenCalledTimes(starts);
+    await act(async () => view.unmount());
+    expect(dip.stop).toHaveBeenCalled();
+    loop.mockRestore();
   });
 
   it('stays silent with the sound effects off', async () => {
