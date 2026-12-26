@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
 import { Animated, PanResponder, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
@@ -15,6 +15,8 @@ const FREE = 60;
 const LIMIT = 84;
 /** Cord above the tassel: what shows at the longest pull, and an end to hide behind the cushion. */
 const CORD = 150;
+/** The part of the row that takes the pull. Beside it the page still scrolls. */
+const GRIP_WIDTH = 96;
 /** A touch that moves less than this is a tap. */
 const TAP = 6;
 
@@ -28,12 +30,17 @@ export function StartTassel({ onStart }: { onStart: () => void }) {
   const { playPull, playOpen } = useStartSounds();
   const offset = useRef(new Animated.Value(0)).current;
 
-  // The row takes every touch before the Pressable inside it, so neither a tap nor
+  // The grip takes every touch before the Pressable inside it, so neither a tap nor
   // the scrolling page gets it. What still reaches onPress comes from a screen reader
   // or a keyboard, which cannot pull. On the web the browser also sends a click right
   // after a touch; the flag drops that one and then clears itself.
   const touched = useRef(false);
   const pulling = useRef(false);
+
+  const start = useCallback(() => {
+    playOpen();
+    onStart();
+  }, [onStart, playOpen]);
 
   const pan = useMemo(() => {
     const swingBack = () =>
@@ -62,62 +69,62 @@ export function StartTassel({ onStart }: { onStart: () => void }) {
           return;
         }
         swingBack();
-        if (dy < COMMIT) return;
-        playOpen();
-        onStart();
+        if (dy >= COMMIT && dy > Math.abs(dx)) start();
       },
       onPanResponderTerminate: () => {
         letGo();
         swingBack();
       },
     });
-  }, [offset, onStart, playOpen, playPull]);
+  }, [offset, playPull, start]);
 
   return (
-    <View {...pan.panHandlers} style={styles.wrap}>
-      <Pressable
-        accessibilityHint={t('menu.startHint')}
-        accessibilityLabel={t('menu.start')}
-        accessibilityRole="button"
-        onPress={() => {
-          if (touched.current) return;
-          playOpen();
-          onStart();
-        }}
-        style={styles.row}
-        testID="home-start"
-      >
-        <Animated.View style={[styles.tassel, { transform: [{ translateY: offset }] }]} testID="start-tassel">
-          <Tassel cord={CORD} />
-        </Animated.View>
-        <View style={styles.copy}>
-          <View>
-            <Text style={styles.label}>{t('menu.start')}</Text>
-            <Text style={styles.how}>{t('menu.startPull')}</Text>
-          </View>
-          <View>
-            <Svg height={28} viewBox="0 0 21 28" width={21}>
-              <Path
-                d="M3 4L10.5 12L18 4M3 16L10.5 24L18 16"
-                fill="none"
-                stroke={palette.accent.base}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={3}
-              />
-            </Svg>
-          </View>
+    <View style={styles.row}>
+      <View {...pan.panHandlers} style={styles.grip}>
+        <Pressable
+          accessibilityHint={t('menu.startHint')}
+          accessibilityLabel={t('menu.start')}
+          accessibilityRole="button"
+          // Without it VoiceOver sends a touch, which the grip would take for a tap.
+          onAccessibilityTap={start}
+          onPress={() => { if (!touched.current) start(); }}
+          style={styles.target}
+          testID="home-start"
+        >
+          <Animated.View style={[styles.tassel, { transform: [{ translateY: offset }] }]} testID="start-tassel">
+            <Tassel cord={CORD} />
+          </Animated.View>
+        </Pressable>
+      </View>
+      <View aria-hidden style={styles.copy}>
+        <View>
+          <Text style={styles.label}>{t('menu.start')}</Text>
+          <Text style={styles.how}>{t('menu.startPull')}</Text>
         </View>
-      </Pressable>
+        <View>
+          <Svg height={28} viewBox="0 0 21 28" width={21}>
+            <Path
+              d="M3 4L10.5 12L18 4M3 16L10.5 24L18 16"
+              fill="none"
+              stroke={palette.accent.base}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={3}
+            />
+          </Svg>
+        </View>
+      </View>
     </View>
   );
 }
 
 const useStyles = themedStyles(({ palette }) => StyleSheet.create({
-  wrap: { width: '100%', alignSelf: 'center' },
-  row: { minHeight: TASSEL_HEIGHT + 4, justifyContent: 'center' },
+  row: { width: '100%', minHeight: TASSEL_HEIGHT + 4, justifyContent: 'center' },
+  grip: { position: 'absolute', top: 0, bottom: 0, left: '50%', width: GRIP_WIDTH, marginLeft: -GRIP_WIDTH / 2 },
+  target: { flex: 1 },
   tassel: { position: 'absolute', top: -CORD, left: '50%', marginLeft: -TASSEL_WIDTH / 2 },
   copy: {
+    pointerEvents: 'none',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,

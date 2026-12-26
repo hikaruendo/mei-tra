@@ -92,8 +92,8 @@ it('closes the choice without leaving, and when a room comes back', async () => 
 const PULL_SOUND = require('../../../assets/sounds/start/pull.mp3');
 const OPEN_SOUND = require('../../../assets/sounds/start/open.mp3');
 
-/** A finger that lands on the tassel, moves down by `dy` and lifts. */
-const pullTassel = async (dy: number) => {
+/** A finger that lands on the tassel, moves down by `dy` and `dx` aside, and lifts. */
+const pullTassel = async (dy: number, dx = 0) => {
   const node = view.root.findAll(({ props }) => 'onResponderGrant' in props && 'onMoveShouldSetResponder' in props)[0];
   const handlers = node.props as unknown as Record<string, (event: unknown) => void>;
   const event = (y: number, time: number, touches: number) => ({
@@ -101,7 +101,7 @@ const pullTassel = async (dy: number) => {
     touchHistory: {
       touchBank: [{
         touchActive: true, startPageX: 0, startPageY: 0, startTimeStamp: 0,
-        currentPageX: 0, currentPageY: y, currentTimeStamp: time,
+        currentPageX: y && dx, currentPageY: y, currentTimeStamp: time,
         previousPageX: 0, previousPageY: 0, previousTimeStamp: 0,
       }],
       numberActiveTouches: 1, indexOfSingleActiveTouch: 0, mostRecentTimeStamp: time,
@@ -124,9 +124,10 @@ describe('the start tassel', () => {
     ['a short pull', 20, false, [PULL_SOUND]],
     ['a tap', 0, false, []],
     ['a push upwards', -60, false, []],
-  ])('answers %s', async (_name, dy, starts, sounds) => {
+    ['a swipe that only drifts down', 50, false, [PULL_SOUND], 120],
+  ])('answers %s', async (_name, dy, starts, sounds, dx = 0) => {
     await render();
-    await pullTassel(dy);
+    await pullTassel(dy, dx);
     expect(choiceVisible()).toBe(starts);
     expect(mockPlayed.mock.calls.flat()).toEqual(sounds);
   });
@@ -137,6 +138,13 @@ describe('the start tassel', () => {
     await pullTassel(60);
     expect(choiceVisible()).toBe(true);
     expect(mockPlayed).not.toHaveBeenCalled();
+  });
+
+  it('starts from VoiceOver, which sends a touch unless the tap is handled', async () => {
+    await render();
+    const button = view.root.findAll(({ props }) => props.testID === 'home-start' && 'onAccessibilityTap' in props)[0];
+    act(() => (button.props as unknown as { onAccessibilityTap: () => void }).onAccessibilityTap());
+    expect(choiceVisible()).toBe(true);
   });
 
   it('still starts from a screen reader after a touch', async () => {
