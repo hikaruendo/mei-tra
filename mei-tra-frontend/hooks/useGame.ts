@@ -97,6 +97,7 @@ import {
   shouldPlayConfirmedNegriSound,
   soundEffectForCancellation,
   soundEffectForCardSelection,
+  soundEffectForChomboRuling,
   soundEffectForGameEvent,
   soundEffectForGameResultRole,
 } from '@meitra/game-client/sound-effects';
@@ -245,8 +246,8 @@ export const useGame = () => {
   const playCancelSound = useCallback(() => {
     playSoundEffect(soundEffectForCancellation());
   }, [playSoundEffect]);
-  const playChomboCue = useCallback(() => {
-    playSoundEffect('chomboReveal');
+  const playChomboCue = useCallback((correct: boolean) => {
+    playSoundEffect(soundEffectForChomboRuling(correct));
   }, [playSoundEffect]);
 
   const playHandReorderSound = useCallback(() => {

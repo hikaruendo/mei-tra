@@ -19,7 +19,7 @@ interface Props {
   disabled?: boolean;
   presentationBlocked?: boolean;
   onConfirm: () => void;
-  onCue: () => void;
+  onCue: (correct: boolean) => void;
   onPresent?: () => void;
   onDismiss?: () => void;
 }
@@ -50,9 +50,10 @@ export function ChomboConfirmation({
   const key = chomboConfirmationKey(scope, phase, settlement);
   const [announcement] = useState(createChomboAnnouncement);
   const [presentation, setPresentation] = useState<ChomboPresentation>({ key: null, phase: 'idle' });
+  const correct = settlement?.kind === 'chombo-correct';
   useEffect(
-    () => announcement.present(key, onCue, setPresentation, presentationBlocked),
-    [announcement, key, onCue, presentationBlocked],
+    () => announcement.present(key, () => onCue(correct), setPresentation, presentationBlocked),
+    [announcement, key, onCue, correct, presentationBlocked],
   );
 
   const visible = key !== null && presentation.key === key && presentation.phase !== 'idle' && !presentationBlocked;

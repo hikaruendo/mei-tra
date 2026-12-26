@@ -8,7 +8,8 @@ export type SoundEffect =
   | "victory"
   | "defeat"
   | "resultNeutral"
-  | "chomboReveal";
+  | "chomboCorrect"
+  | "chomboIncorrect";
 
 export type SoundEffectGameEvent =
   | "card-played"
@@ -34,6 +35,9 @@ export const soundEffectForGameEvent = (
 export const soundEffectForCardSelection = (): SoundEffect => "cardSelect";
 
 export const soundEffectForCancellation = (): SoundEffect => "cancel";
+
+export const soundEffectForChomboRuling = (correct: boolean): SoundEffect =>
+  correct ? "chomboCorrect" : "chomboIncorrect";
 
 export const soundEffectForGameResultRole = (
   role: "winner" | "loser" | "spectator",
