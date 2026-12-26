@@ -14,9 +14,9 @@ export const CUSHION = {
 
 export const TASSEL = {
   image: require('../../../assets/images/home-tassel.webp'),
-  width: 0.2268,
-  height: 0.8428,
+  width: 0.2532,
+  height: 0.9023,
   /** The spare cord above the lower corner, and what shows below it at rest. */
-  above: 0.4393,
-  below: 0.3008,
+  above: 0.4412,
+  below: 0.3705,
 };

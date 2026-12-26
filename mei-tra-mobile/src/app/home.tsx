@@ -9,7 +9,7 @@ import { MenuBar } from '@/components/menu/MenuBar';
 import { MenuGate } from '@/components/menu/MenuGate';
 import { PlayerPlate } from '@/components/menu/PlayerPlate';
 import { StartChoice } from '@/components/menu/StartChoice';
-import { StartTassel } from '@/components/menu/StartTassel';
+import { ARROWS, StartTassel } from '@/components/menu/StartTassel';
 import { GameLogNotice } from '@/components/settings/GameLogNotice';
 import { BrandHeader } from '@/components/ui/BrandHeader';
 import { ConnectionBanner } from '@/components/ui/ConnectionBanner';
@@ -22,7 +22,7 @@ import { useTheme } from '@/theme/themed';
 import type { MobileAuthUser } from '@/types/auth';
 
 /** Everything on the home except the hero and the notices, at the standard text size. */
-const REST_HEIGHT = 168;
+const REST_HEIGHT = 168 + ARROWS;
 /** The hero's height in widths of the cloth: the cushion, then the tassel on its corner. */
 const HERO_RATIO = CUSHION.corner + TASSEL.below;
 const DOORS_OPEN = 1100;
@@ -41,11 +41,16 @@ function Home({ user }: { user: MobileAuthUser }) {
   const { height: windowHeight, width: windowWidth } = useWindowDimensions();
   const [pageHeight, setPageHeight] = useState(0);
   const [noticeHeight, setNoticeHeight] = useState(0);
+  const [contentHeight, setContentHeight] = useState(0);
   // The cloth and the name plate share one width. The cushion gives way first, so the
   // plate clears the menu bar; its side tassels reach past the cloth and stay on screen.
   const room = (pageHeight || windowHeight - 180) - noticeHeight - REST_HEIGHT;
-  const columnWidth = Math.max(240, Math.min(350, windowWidth * 0.84, room / HERO_RATIO));
+  const columnWidth = Math.max(212, Math.min(350, windowWidth * 0.84, room / HERO_RATIO));
   const picture = { width: columnWidth * CUSHION.width, height: columnWidth * CUSHION.height };
+  // Only the tassel moves under a finger. The page scrolls when a small screen or large
+  // text needs it; otherwise the whole cushion takes the pull too.
+  const scrolls = contentHeight > pageHeight + 1;
+  const reach = scrolls ? 0 : columnWidth * CUSHION.corner;
   const [choosing, setChoosing] = useState(false);
   // The home stays mounted under the room; an open choice would come back over it.
   if (choosing && activeRoomId) setChoosing(false);
@@ -105,8 +110,13 @@ function Home({ user }: { user: MobileAuthUser }) {
           />
         </View>
         <ScrollView
+          bounces={false}
           contentContainerStyle={styles.content}
+          onContentSizeChange={(_width, height) => setContentHeight(height)}
           onLayout={({ nativeEvent }) => setPageHeight(nativeEvent.layout.height)}
+          overScrollMode="never"
+          scrollEnabled={scrolls}
+          testID="home-scroll"
         >
           <View
             onLayout={({ nativeEvent }) => setNoticeHeight(nativeEvent.layout.height)}
@@ -148,7 +158,7 @@ function Home({ user }: { user: MobileAuthUser }) {
               </View>
             </View>
             <View style={[styles.column, { width: columnWidth }]}>
-              <StartTassel cloth={columnWidth} onStart={start} />
+              <StartTassel cloth={columnWidth} onStart={start} reach={reach} />
             </View>
           </View>
           <View style={[styles.column, { width: columnWidth }]}>
