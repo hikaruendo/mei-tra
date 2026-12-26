@@ -3,6 +3,7 @@
 
 Needs: apt install fluidsynth fluid-soundfont-gm ffmpeg; pip install mido
 Usage: python3 build.py [home lobby tutorial match]
+       python3 build.py --midi   writes the scores to midi/, one track per part, for a DAW
 
 Every track ends by ringing out into silence, so the restart of the loop is not heard
 as a cut even where the player leaves a small gap.
@@ -18,6 +19,7 @@ import mido
 
 SOUNDFONT = '/usr/share/sounds/sf2/FluidR3_GM.sf2'
 OUT = Path(__file__).resolve().parents[2] / 'assets' / 'sounds' / 'bgm'
+MIDI = Path(__file__).resolve().parent / 'midi'
 TARGET_LUFS = -20
 TICKS = 480
 STEPS = {'C': 0, 'D': 2, 'E': 4, 'F': 5, 'G': 7, 'A': 9, 'B': 11}
@@ -92,6 +94,14 @@ class Song:
             now = time
         return mido.MidiFile(ticks_per_beat=TICKS, tracks=[track])
 
+    def write_midi(self, name):
+        MIDI.mkdir(exist_ok=True)
+        tracks = []
+        for part in self.parts:
+            track = self.score(part).tracks[0]
+            tracks.append(mido.MidiTrack([mido.MetaMessage('track_name', name=part), *track]))
+        mido.MidiFile(type=1, ticks_per_beat=TICKS, tracks=tracks).save(MIDI / f'{name}.mid')
+
     def render(self, name):
         seconds = self.bars * 4 * 60 / self.bpm
         OUT.mkdir(parents=True, exist_ok=True)
@@ -136,7 +146,7 @@ def loudness(path):
 
 def home():
     """縁側. Koto and shakuhachi over soft jazz chords, unhurried."""
-    song = Song(bpm=78, bars=28, seed=11)
+    song = Song(bpm=96, bars=28, seed=11)
     song.part('koto', -27, pan=46, reverb=70)
     song.part('guitar', -34, pan=84, reverb=55)
     song.part('strings', -36, pan=64, reverb=80)
@@ -213,7 +223,7 @@ def walk(song, bar, name, following, tones, velocity=78):
 
 def lobby():
     """Waiting for a table: a small swing band, shamisen taking the head."""
-    song = Song(bpm=112, bars=38, swing=0.14, seed=22)
+    song = Song(bpm=138, bars=38, swing=0.14, seed=22)
     song.part('bass', -28, reverb=20)
     song.part('epiano', -33, pan=82, reverb=45)
     song.part('shamisen', -27, pan=48, reverb=50)
@@ -275,7 +285,7 @@ def lobby():
 
 def tutorial():
     """Light and bouncing, with room to read over it."""
-    song = Song(bpm=100, bars=32, swing=0.06, seed=33)
+    song = Song(bpm=118, bars=32, swing=0.06, seed=33)
     song.part('pizzicato', -32, pan=58, reverb=45)
     song.part('marimba', -32, pan=86, reverb=45)
     song.part('koto', -26, pan=46, reverb=55)
@@ -332,7 +342,7 @@ def tutorial():
 
 def match():
     """At the table: a low pulse in the miyako-bushi scale, sparse enough to think over."""
-    song = Song(bpm=88, bars=46, seed=44)
+    song = Song(bpm=108, bars=46, seed=44)
     song.part('strings', -33, pan=64, reverb=85)
     song.part('bass', -30, reverb=25)
     song.part('koto', -29, pan=44, reverb=65)
@@ -405,5 +415,10 @@ def match():
 SONGS = {'home': home, 'lobby': lobby, 'tutorial': tutorial, 'match': match}
 
 if __name__ == '__main__':
-    for name in sys.argv[1:] or SONGS:
-        SONGS[name]().render(name)
+    names = [name for name in sys.argv[1:] if name != '--midi'] or SONGS
+    for name in names:
+        song = SONGS[name]()
+        if '--midi' in sys.argv:
+            song.write_midi(name)
+        else:
+            song.render(name)
