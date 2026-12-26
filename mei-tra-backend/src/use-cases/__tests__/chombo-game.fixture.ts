@@ -102,6 +102,10 @@ export async function createGame(
     id: 'room-1',
     status: RoomStatus.PLAYING,
     hostSeatId: asSeatId('winner'),
+    players: [],
+    createdAt: new Date(0),
+    updatedAt: new Date(0),
+    lastActivityAt: new Date(0),
     settings: { gameMode: 'pro' as GameMode },
   };
   const roomService = {
