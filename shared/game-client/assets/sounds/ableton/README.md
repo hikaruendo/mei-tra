@@ -9,6 +9,19 @@ Ableton Live 12 Suite の付属音源で鳴らしている。
 - チョンボの2つは、判定までの 2.4 秒がまったく同じ音で、結果が音で先に分からない。
   判定の一打は再生開始から 2400 ms。時間は `shared/game-client/chombo-cue.json` に合わせてある。
 
+## カードの音
+
+`card-play`、`shuffle`、`card-select`、`hand-reorder`、`negri` は譜面がなく、CC0 の録音
+（出典は `mei-tra-frontend/public/sounds/ATTRIBUTION.md`）を Live の Simpler に入れて作った。
+
+- 操作より遅れて聞こえないよう、録音を打音の直前から切り出してある。打音は頭から 7 ms 以内
+  （`hand-reorder` だけは短い擦れ音のあと、約 20 ms）。
+- `card-select`、`hand-reorder` の打音、`negri` は、`card-play` の打音の高さを変えたもの。
+- `shuffle` は 45 ms 間隔で10回。`shared/game-client/deal-animation.ts` の `DEAL_CARD_STAGGER_MS` と同じ間隔。
+- EQ Eight で 200 Hz 以下を切り、10 kHz から上を抑え、打音に Drum Buss をかけた。リバーブはない。
+
+## アプリへ入れる
+
 完成音源から Web 用の MP3 を出力し、mobile へ写す。FFmpeg と ffprobe を使う。
 
 ```sh
