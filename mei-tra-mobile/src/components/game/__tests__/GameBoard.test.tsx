@@ -16,6 +16,7 @@ import { CompletedTrickPiles } from '@/components/game/CompletedTrickPiles';
 import { NegriCard } from '@/components/game/NegriCard';
 
 import { GameBoard } from '../GameBoard';
+import { ScoreBoard } from '@/components/game/ScoreBoard';
 import { flattenStyle } from '@/test-utils/flatten-style';
 
 
@@ -361,6 +362,40 @@ describe('GameBoard interactions', () => {
     expect(
       renderer.root.findAllByProps({ testID: 'game-options-menu' }),
     ).toHaveLength(0);
+
+    await act(async () => renderer.unmount());
+  });
+
+  it('keeps the scoreboard and drops the options button when the host screen hides the menu', async () => {
+    let renderer!: {
+      root: {
+        findAllByProps: (props: Record<string, unknown>) => unknown[];
+        findAllByType: (type: unknown) => unknown[];
+      };
+      unmount: () => void;
+    };
+
+    await act(async () => {
+      renderer = TestRenderer.create(
+        <GameBoard
+          game={game}
+          hideOptionsMenu
+          isHost
+          onDeclare={jest.fn()}
+          onLeave={jest.fn()}
+          onPass={jest.fn()}
+          onPlayCard={jest.fn()}
+          onReplaceWithCOM={jest.fn()}
+          onSelectBaseSuit={jest.fn()}
+          onSelectNegri={jest.fn()}
+        />,
+      ) as unknown as typeof renderer;
+      await Promise.resolve();
+    });
+
+    expect(renderer.root.findAllByProps({ testID: 'game-options-trigger-surface' })).toHaveLength(0);
+    expect(renderer.root.findAllByProps({ testID: 'game-options-trigger' })).toHaveLength(0);
+    expect(renderer.root.findAllByType(ScoreBoard)).toHaveLength(1);
 
     await act(async () => renderer.unmount());
   });

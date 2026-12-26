@@ -198,6 +198,7 @@ export default function TutorialScreen() {
               onDeclareOpen={refuse}
               onRevealBrokenHand={refuse}
               onLeave={exit}
+              hideOptionsMenu
             />
             {!finished ? (
               <TutorialCoach
