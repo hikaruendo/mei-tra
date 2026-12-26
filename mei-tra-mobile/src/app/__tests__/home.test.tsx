@@ -22,6 +22,7 @@ jest.mock('expo-router', () => {
   };
 });
 const mockPlayed = jest.fn();
+const mockAudioMode = jest.fn();
 jest.mock('expo-audio', () => {
   const { useMemo } = jest.requireActual('react');
   return {
@@ -29,6 +30,7 @@ jest.mock('expo-audio', () => {
       () => ({ volume: 1, seekTo: async () => undefined, play: () => mockPlayed(source) }),
       [source],
     ),
+    setAudioModeAsync: (mode: unknown) => mockAudioMode(mode),
   };
 });
 jest.mock('react-native-safe-area-context', () => ({ SafeAreaView: jest.requireActual('react-native').View }));
@@ -254,6 +256,11 @@ describe('the start tassel', () => {
       expect(motion.start).toHaveBeenCalledTimes(1);
       expect(petals()).toBe(true);
     });
+  });
+
+  it('leaves the music of the app and the phone playing', async () => {
+    await render();
+    expect(mockAudioMode).toHaveBeenCalledWith(expect.objectContaining({ interruptionMode: 'mixWithOthers', playsInSilentMode: false }));
   });
 
   it('stays silent with the sound effects off', async () => {

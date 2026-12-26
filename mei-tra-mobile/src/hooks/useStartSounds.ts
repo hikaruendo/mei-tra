@@ -1,7 +1,8 @@
 import { useAudioPlayer, type AudioPlayer } from 'expo-audio';
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
 
 import { useAuth } from '@/context/AuthContext';
+import { configureAudioMode } from '@/lib/audio-mode';
 
 const PULL = require('../../assets/sounds/start/pull.mp3');
 const OPEN = require('../../assets/sounds/start/open.mp3');
@@ -22,6 +23,8 @@ export function useStartSounds() {
   const enabled = user?.profile?.sound !== false;
   const pull = useAudioPlayer(PULL);
   const open = useAudioPlayer(OPEN);
+  // The music sets this too, but not when it is off.
+  useEffect(() => { void configureAudioMode(); }, []);
   const playPull = useCallback(() => { if (enabled) void replay(pull, 0.4); }, [enabled, pull]);
   const playOpen = useCallback(() => { if (enabled) void replay(open, 0.45); }, [enabled, open]);
   return { playPull, playOpen };
