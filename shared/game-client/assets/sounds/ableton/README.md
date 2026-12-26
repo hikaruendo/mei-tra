@@ -26,8 +26,8 @@ Ableton Live 12 Suite に付いてくる楽器の録音で鳴らしている。�
 ## ボタンの音
 
 `button-forward` と `button-back` は、mobile の「進む・決める」と「戻る・閉じる」のボタンの音。
-弦の合奏を指で弾いた録音（Strings Ensemble Pizzicato）で、進むは A5 → D6、戻るは D6 → A5。
-2音の間は約 70 ms。譜面のファイルはない。
+ウッドブロックの録音（Wood Block Low）の1打で、進むは A5、戻るは低い D5。
+書き出したあとに、速さを変えて高さを合わせた。譜面のファイルはない。
 
 ## アプリへ入れる
 

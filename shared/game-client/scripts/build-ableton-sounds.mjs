@@ -19,8 +19,8 @@ const SOUNDS = [
   { name: 'hand-reorder', gain: 1.9, bitrate: '192k' },
   { name: 'negri', gain: -0.8, bitrate: '192k' },
   // ボタンの音は mobile だけで使う。選択の取り消しより少し小さい。
-  { name: 'button-forward', gain: 8, bitrate: '128k', mobile: 'buttons/forward.mp3' },
-  { name: 'button-back', gain: 8, bitrate: '128k', mobile: 'buttons/back.mp3' },
+  { name: 'button-forward', gain: 3, bitrate: '128k', mobile: 'buttons/forward.mp3' },
+  { name: 'button-back', gain: 3, bitrate: '128k', mobile: 'buttons/back.mp3' },
 ];
 const timing = JSON.parse(await readFile(new URL('../chombo-cue.json', import.meta.url), 'utf8'));
 const run = (command, args) => {
