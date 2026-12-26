@@ -38,6 +38,9 @@ jest.mock('@/context/AuthContext', () => {
 jest.mock('@/context/GameContext', () => ({
   GameProvider: (props: { children?: React.ReactNode }) => mockProvider(props),
 }));
+jest.mock('@/context/BgmContext', () => ({
+  BgmProvider: (props: { children?: React.ReactNode }) => mockProvider(props),
+}));
 jest.mock('@/context/AppearanceContext', () => ({
   AppearanceProvider: (props: { children?: React.ReactNode }) => mockProvider(props),
 }));

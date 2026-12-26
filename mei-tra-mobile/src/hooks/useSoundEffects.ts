@@ -1,11 +1,9 @@
-import {
-  setAudioModeAsync,
-  useAudioPlayer,
-  type AudioPlayer,
-} from 'expo-audio';
+import { useAudioPlayer, type AudioPlayer } from 'expo-audio';
 import { useCallback, useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 import type { SoundEffect } from '@meitra/game-client/sound-effects';
+
+import { configureAudioMode } from '@/lib/audio-mode';
 
 const CARD_PLAY_SOURCE = require('../../assets/sounds/card-play.mp3');
 const CARD_SELECT_SOURCE = require('../../assets/sounds/card-select.mp3');
@@ -72,11 +70,7 @@ export const useSoundEffects = (enabled: boolean) => {
   enabledRef.current = enabled;
 
   useEffect(() => {
-    void setAudioModeAsync({
-      interruptionMode: 'mixWithOthers',
-      playsInSilentMode: false,
-      shouldPlayInBackground: false,
-    }).catch(() => undefined);
+    void configureAudioMode();
   }, []);
 
   useEffect(() => {
