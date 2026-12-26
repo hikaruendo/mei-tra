@@ -14,13 +14,15 @@ interface StartChoiceProps {
   active: boolean;
   /** From 0, closed, to 1, open. */
   doors: Animated.Value;
+  /** A touch meant for the tassel must not reach the plates before they show. */
+  opened: boolean;
   onPlay: () => void;
   onTutorial: () => void;
   onClose: () => void;
 }
 
 /** After Start: two plates in the garden behind the doors, a match or the tutorial. */
-export function StartChoice({ active, doors, onPlay, onTutorial, onClose }: StartChoiceProps) {
+export function StartChoice({ active, doors, opened, onPlay, onTutorial, onClose }: StartChoiceProps) {
   const styles = useStyles();
   const title = useRef<ComponentRef<typeof View>>(null);
   // Larger text puts the choices one above the other instead of breaking a word.
@@ -51,7 +53,7 @@ export function StartChoice({ active, doors, onPlay, onTutorial, onClose }: Star
       style={[
         StyleSheet.absoluteFill,
         {
-          pointerEvents: active ? 'auto' : 'none',
+          pointerEvents: active && opened ? 'auto' : 'none',
           opacity: doors.interpolate({ inputRange: [0, 0.6, 0.95, 1], outputRange: [0, 0, 1, 1] }),
           transform: [{ translateY: doors.interpolate({ inputRange: [0, 0.6, 1], outputRange: [18, 18, 0] }) }],
         },

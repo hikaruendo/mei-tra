@@ -129,7 +129,15 @@ describe('the doors', () => {
     await render();
     press({ testID: 'home-start' });
     expect(slide()).toMatchObject({ toValue: 1, duration: 1100 });
+    const touch = () => {
+      const { style } = view.root.findAllByProps({ testID: 'start-choice' })[0].props;
+      return (StyleSheet.flatten(style as never) as { pointerEvents?: string }).pointerEvents;
+    };
+    expect(touch()).toBe('none');
+    act(() => finish?.({ finished: true }));
+    expect(touch()).toBe('auto');
     press({ testID: 'start-close' });
+    expect(touch()).toBe('none');
     expect(slide()).toMatchObject({ toValue: 0, duration: 700 });
     expect(view.root.findAllByProps({ testID: 'start-choice' })).not.toHaveLength(0);
     act(() => finish?.({ finished: true }));

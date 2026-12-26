@@ -52,6 +52,7 @@ function Home({ user }: { user: MobileAuthUser }) {
   const doors = useRef(new Animated.Value(0)).current;
   // The choice stays until the doors have closed over it.
   const [choiceShown, setChoiceShown] = useState(false);
+  const [opened, setOpened] = useState(false);
   // The petals only fly when the phone allows motion.
   const still = !wind;
   useEffect(() => {
@@ -61,8 +62,15 @@ function Home({ user }: { user: MobileAuthUser }) {
       easing: Easing.inOut(Easing.cubic),
       useNativeDriver: true,
     });
-    sliding.start(({ finished }) => { if (finished && !choosing) setChoiceShown(false); });
-    return () => sliding.stop();
+    sliding.start(({ finished }) => {
+      if (!finished) return;
+      if (choosing) setOpened(true);
+      else setChoiceShown(false);
+    });
+    return () => {
+      sliding.stop();
+      setOpened(false);
+    };
   }, [choosing, doors, still]);
   const start = useCallback(() => {
     setChoiceShown(true);
@@ -154,6 +162,7 @@ function Home({ user }: { user: MobileAuthUser }) {
         <StartChoice
           active={choosing}
           doors={doors}
+          opened={opened}
           onClose={close}
           onPlay={() => open('/rooms')}
           onTutorial={() => open('/tutorial')}
