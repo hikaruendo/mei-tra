@@ -13,8 +13,10 @@ The sound is made from that MIDI in Ableton Live 12 Suite with its bundled instr
 | match-reach | 117 | 44 bars, 4,332,308 samples |
 | settlement | 84 | 12 bars, 1,645,714 samples |
 
-- Loop: two passes are played back to back and only the second is exported, so the ringing
-  tail of the last bar is already at the start. Cut to the exact length above.
+- Loop: export two passes back to back in one go and keep the second half, so the ringing tail
+  of the last bar is already under the first. Exporting only the second pass loses it, because
+  Live does not carry over what was ringing before the export range. The last 0.04 s fades into
+  the end of the first pass, which leads into the first sample without a step.
 - Format: 48 kHz stereo, 128 kbps AAC, levelled to -20 LUFS (settlement -22)
 - `match-reach` is the match with a koto tremolo, for rounds played while a team is one point
   from victory. `settlement` plays between rounds, while the scores are up.
