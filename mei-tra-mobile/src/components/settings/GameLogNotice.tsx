@@ -57,6 +57,7 @@ const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   notice: {
     borderWidth: 1,
     borderColor: colors.border,
+    backgroundColor: colors.background,
     borderRadius: 10,
     padding: 14,
     gap: 10,

@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { CUSHION, TASSEL } from '@/components/menu/cushion-art';
+import { GardenPicture, Petals, useWind } from '@/components/menu/Garden';
 import { MenuBar } from '@/components/menu/MenuBar';
 import { MenuGate } from '@/components/menu/MenuGate';
 import { PlayerPlate } from '@/components/menu/PlayerPlate';
@@ -17,6 +18,7 @@ import { Screen } from '@/components/ui/Screen';
 import { useGame } from '@/context/GameContext';
 import { useOpenActiveRoom } from '@/hooks/useOpenActiveRoom';
 import { displayNameOf } from '@/lib/display-name';
+import { useTheme } from '@/theme/themed';
 import type { MobileAuthUser } from '@/types/auth';
 
 /** Everything on the home except the hero and the notices, at the standard text size. */
@@ -30,6 +32,8 @@ export default function HomeScreen() {
 
 function Home({ user }: { user: MobileAuthUser }) {
   const router = useRouter();
+  const { palette } = useTheme();
+  const wind = useWind();
   const { connectionStatus, error, notice, recoveryNotice, refreshRooms, clearFeedback } = useGame();
   const activeRoomId = useOpenActiveRoom();
   const { height: windowHeight, width: windowWidth } = useWindowDimensions();
@@ -50,13 +54,15 @@ function Home({ user }: { user: MobileAuthUser }) {
   };
 
   return (
-    <Screen>
+    <Screen backdrop={<><GardenPicture /><Petals wind={wind} /></>}>
       <View style={styles.page}>
-        <FeedbackBanner
-          error={recoveryNotice ? null : error}
-          notice={recoveryNotice ?? notice}
-          onDismiss={clearFeedback}
-        />
+        <View style={styles.feedback}>
+          <FeedbackBanner
+            error={recoveryNotice ? null : error}
+            notice={recoveryNotice ?? notice}
+            onDismiss={clearFeedback}
+          />
+        </View>
         <ScrollView
           contentContainerStyle={styles.content}
           onLayout={({ nativeEvent }) => setPageHeight(nativeEvent.layout.height)}
@@ -67,7 +73,9 @@ function Home({ user }: { user: MobileAuthUser }) {
           >
             {!activeRoomId && <GameLogNotice />}
             {connectionStatus !== 'connected' ? (
-              <ConnectionBanner onRetry={refreshRooms} status={connectionStatus} />
+              <View style={{ borderRadius: 12, backgroundColor: palette.surface.felt }}>
+                <ConnectionBanner onRetry={refreshRooms} status={connectionStatus} />
+              </View>
             ) : null}
           </View>
           <View style={styles.hero}>
@@ -106,6 +114,7 @@ function Home({ user }: { user: MobileAuthUser }) {
             <PlayerPlate name={displayNameOf(user)} uri={user.profile?.avatarUrl} />
           </View>
         </ScrollView>
+        <Petals near wind={wind} />
         <MenuBar />
       </View>
       <StartChoice
@@ -120,6 +129,8 @@ function Home({ user }: { user: MobileAuthUser }) {
 
 const styles = StyleSheet.create({
   page: { flex: 1 },
+  // No petal crosses a message.
+  feedback: { zIndex: 1 },
   content: {
     flexGrow: 1,
     width: '100%',

@@ -1,4 +1,4 @@
-import type { PropsWithChildren } from 'react';
+import type { PropsWithChildren, ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -12,17 +12,20 @@ import { themedStyles } from '@/theme/themed';
 
 interface ScreenProps extends PropsWithChildren {
   contentStyle?: ViewStyle;
+  /** Drawn behind the page over the whole screen, under the status bar too. */
+  backdrop?: ReactNode;
 }
 
-export function Screen({ children, contentStyle }: ScreenProps) {
+export function Screen({ backdrop, children, contentStyle }: ScreenProps) {
   const styles = useStyles();
   return (
     <SafeAreaView edges={['top', 'right', 'bottom', 'left']} style={styles.safeArea}>
+      {backdrop}
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.keyboard}
       >
-        <View style={[styles.content, contentStyle]}>{children}</View>
+        <View style={[styles.content, !backdrop && styles.plain, contentStyle]}>{children}</View>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -38,6 +41,8 @@ const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   },
   content: {
     flex: 1,
+  },
+  plain: {
     backgroundColor: colors.background,
   },
 }));

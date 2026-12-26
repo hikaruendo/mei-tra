@@ -41,6 +41,7 @@ export function MenuBar() {
 
   return (
     <View style={styles.bar} testID="menu-bar">
+      <View style={styles.below} />
       <ClothBand />
       <View style={styles.items}>
         {items.map(({ key, href, icon }) => (
@@ -69,6 +70,8 @@ export function MenuBar() {
 
 const useStyles = themedStyles(({ palette }) => StyleSheet.create({
   bar: { backgroundColor: palette.surface.raised },
+  // Carries the bar's colour on under the phone's home indicator.
+  below: { position: 'absolute', top: '100%', right: 0, left: 0, height: 80, backgroundColor: palette.surface.raised },
   items: {
     width: '100%',
     maxWidth: MAX_WIDTH,

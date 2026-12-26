@@ -133,43 +133,55 @@ describe('the start tassel', () => {
     expect(mockPlayed.mock.calls.flat()).toEqual(sounds);
   });
 
-  describe('dipping by itself', () => {
-    const dip = { start: jest.fn(), stop: jest.fn(), reset: jest.fn() };
+  describe('moving by itself', () => {
+    // The tassel's dip and the wind that carries the petals.
+    const motion = { start: jest.fn(), stop: jest.fn(), reset: jest.fn() };
+    const petals = () => view.root.findAll(({ props }) => /^petals-/.test(props.testID)).length > 0;
     let loop: jest.SpyInstance;
-    let changeReduced: (reduced: boolean) => void;
+    let listeners: ((reduced: boolean) => void)[];
+    const changeReduced = (reduced: boolean) => act(() => listeners.forEach((listener) => listener(reduced)));
     beforeEach(() => {
-      loop = jest.spyOn(Animated, 'loop').mockReturnValue(dip);
-      jest.mocked(AccessibilityInfo.addEventListener).mockImplementationOnce(((_name: string, listener: typeof changeReduced) => {
-        changeReduced = listener;
+      listeners = [];
+      loop = jest.spyOn(Animated, 'loop').mockReturnValue(motion);
+      const listen = ((_name: string, listener: (typeof listeners)[number]) => {
+        listeners.push(listener);
         return { remove: jest.fn() };
-      }) as never);
+      }) as never;
+      jest.mocked(AccessibilityInfo.addEventListener).mockImplementationOnce(listen).mockImplementationOnce(listen);
     });
     afterEach(() => { loop.mockRestore(); });
 
-    it('shows the way until the phone asks for less motion', async () => {
+    it('goes on until the phone asks for less motion, and comes back after', async () => {
       await render();
-      expect(dip.start).toHaveBeenCalledTimes(1);
-      dip.stop.mockClear();
-      act(() => changeReduced(true));
-      expect(dip.stop).toHaveBeenCalledTimes(1);
-      expect(dip.start).toHaveBeenCalledTimes(1);
+      expect(motion.start).toHaveBeenCalledTimes(2);
+      expect(petals()).toBe(true);
+      motion.stop.mockClear();
+      changeReduced(true);
+      expect(motion.stop).toHaveBeenCalledTimes(2);
+      expect(motion.start).toHaveBeenCalledTimes(2);
+      expect(petals()).toBe(false);
+      changeReduced(false);
+      expect(motion.start).toHaveBeenCalledTimes(4);
+      expect(petals()).toBe(true);
     });
 
     it('never begins with less motion on', async () => {
-      jest.mocked(AccessibilityInfo.isReduceMotionEnabled).mockResolvedValueOnce(true);
+      jest.mocked(AccessibilityInfo.isReduceMotionEnabled).mockResolvedValueOnce(true).mockResolvedValueOnce(true);
       await render();
-      expect(dip.start).not.toHaveBeenCalled();
+      expect(motion.start).not.toHaveBeenCalled();
+      expect(petals()).toBe(false);
     });
 
     it.each([
       ['a pull', () => pullTassel(20)],
       ['a start without a pull', async () => press({ testID: 'home-start' })],
-    ])('is over after %s', async (_name, use) => {
+    ])('leaves only the petals after %s', async (_name, use) => {
       await render();
       await use();
-      dip.start.mockClear();
-      act(() => changeReduced(false));
-      expect(dip.start).not.toHaveBeenCalled();
+      motion.start.mockClear();
+      changeReduced(false);
+      expect(motion.start).toHaveBeenCalledTimes(1);
+      expect(petals()).toBe(true);
     });
   });
 

@@ -1,13 +1,14 @@
 import { Image } from 'expo-image';
-import { useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useRef } from 'react';
-import { AccessibilityInfo, Animated, Easing, PanResponder, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Easing, PanResponder, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { TASSEL } from './cushion-art';
 import { Text } from '@/components/ui/Text';
+import { useIdleMotion } from '@/hooks/useIdleMotion';
 import { useStartSounds } from '@/hooks/useStartSounds';
 import { t } from '@/i18n';
+import { radius } from '@/theme/radius';
 import { themedStyles, useTheme } from '@/theme/themed';
 
 /** How far down the tassel has to be let go to start. */
@@ -19,6 +20,8 @@ const LIMIT = 84;
 const GRIP_WIDTH = 96;
 /** A touch that moves less than this is a tap. */
 const TAP = 6;
+/** How long after a touch a busy browser may still send its click. */
+const CLICK_WAIT = 400;
 
 /** How far the tassel dips on its own to show that it can be pulled. */
 const DIP = 14;
@@ -46,33 +49,16 @@ export function StartTassel({ cloth, onStart }: { cloth: number; onStart: () => 
     used.current = true;
     settle();
   }, [settle]);
-  useFocusEffect(useCallback(() => {
-    let left = false;
+  useIdleMotion(useCallback(() => {
+    if (used.current) return undefined;
     const move = (toValue: number, duration: number, delay = 0) =>
       Animated.timing(dip, { toValue, duration, delay, easing: Easing.inOut(Easing.quad), useNativeDriver: true });
-    let loop: Animated.CompositeAnimation | undefined;
-    const follow = (reduced: boolean) => {
-      if (left || used.current) return;
-      loop?.stop();
-      if (reduced) {
-        settle();
-        return;
-      }
-      // A loop that was stopped does not start again, so each start makes its own.
-      loop = Animated.loop(Animated.sequence([
-        move(DIP, 380, 1600), move(0, 300), move(DIP, 380), move(0, 420),
-      ]));
-      loop.start();
-    };
-    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', follow);
-    void AccessibilityInfo.isReduceMotionEnabled().catch(() => false).then(follow);
-    return () => {
-      left = true;
-      subscription.remove();
-      loop?.stop();
-      dip.setValue(0);
-    };
-  }, [dip, settle]));
+    const loop = Animated.loop(Animated.sequence([
+      move(DIP, 380, 1600), move(0, 300), move(DIP, 380), move(0, 420),
+    ]));
+    loop.start();
+    return loop;
+  }, [dip]), settle);
 
   // The grip takes every touch before the Pressable inside it, so neither a tap nor
   // the scrolling page gets it. What still reaches onPress comes from a screen reader
@@ -90,7 +76,7 @@ export function StartTassel({ cloth, onStart }: { cloth: number; onStart: () => 
   const pan = useMemo(() => {
     const swingBack = () =>
       Animated.spring(offset, { toValue: 0, speed: 16, bounciness: 12, useNativeDriver: true }).start();
-    const letGo = () => { setTimeout(() => { touched.current = false; }, 0); };
+    const letGo = () => { setTimeout(() => { touched.current = false; }, CLICK_WAIT); };
     return PanResponder.create({
       onStartShouldSetPanResponderCapture: () => true,
       onPanResponderGrant: () => {
@@ -154,23 +140,26 @@ export function StartTassel({ cloth, onStart }: { cloth: number; onStart: () => 
           </Animated.View>
         </Pressable>
       </View>
-      <View aria-hidden style={[styles.copy, { paddingLeft: (cloth * TASSEL.width) / 2 + 8 }]}>
-        <View>
-          <Text style={styles.label}>{t('menu.start')}</Text>
-          <Text style={styles.how}>{t('menu.startPull')}</Text>
+      <View aria-hidden style={[styles.copy, { paddingLeft: (cloth * TASSEL.width) / 2 + 2 }]}>
+        <View style={styles.sign}>
+          <View style={styles.veil} />
+          <View>
+            <Text style={styles.label}>{t('menu.start')}</Text>
+            <Text style={styles.how}>{t('menu.startPull')}</Text>
+          </View>
+          <Animated.View style={{ transform: [{ translateY: dip }] }}>
+            <Svg height={28} viewBox="0 0 21 28" width={21}>
+              <Path
+                d="M3 4L10.5 12L18 4M3 16L10.5 24L18 16"
+                fill="none"
+                stroke={palette.accent.base}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={3}
+              />
+            </Svg>
+          </Animated.View>
         </View>
-        <Animated.View style={{ transform: [{ translateY: dip }] }}>
-          <Svg height={28} viewBox="0 0 21 28" width={21}>
-            <Path
-              d="M3 4L10.5 12L18 4M3 16L10.5 24L18 16"
-              fill="none"
-              stroke={palette.accent.base}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={3}
-            />
-          </Svg>
-        </Animated.View>
       </View>
     </View>
   );
@@ -182,12 +171,19 @@ const useStyles = themedStyles(({ palette }) => StyleSheet.create({
   target: { flex: 1 },
   // The browser would drag the picture itself away under a mouse.
   tassel: { position: 'absolute', left: '50%', pointerEvents: 'none' },
-  copy: {
-    pointerEvents: 'none',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    marginLeft: '50%',
+  // Large text may reach past the cushion's width.
+  copy: { pointerEvents: 'none', alignItems: 'flex-start', marginLeft: '50%', marginRight: -32 },
+  sign: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 10, paddingVertical: 6 },
+  // Keeps the words readable on the garden.
+  veil: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    borderRadius: radius.lg,
+    backgroundColor: palette.surface.felt,
+    opacity: 0.8,
   },
   label: { color: palette.text.primary, fontSize: 20, fontWeight: '800' },
   how: { color: palette.text.secondary, fontSize: 13, lineHeight: 18 },
