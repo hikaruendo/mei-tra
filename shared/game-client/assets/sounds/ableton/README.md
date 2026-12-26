@@ -23,9 +23,15 @@ Ableton Live 12 Suite に付いてくる楽器の録音で鳴らしている。�
 - `shuffle` は 45 ms 間隔で10回。`shared/game-client/deal-animation.ts` の `DEAL_CARD_STAGGER_MS` と同じ間隔。
 - EQ Eight で 200 Hz 以下を切り、10 kHz から上を抑え、打音に Drum Buss をかけた。リバーブはない。
 
+## ボタンの音
+
+`button-forward` と `button-back` は、mobile の「進む・決める」と「戻る・閉じる」のボタンの音。
+弦の合奏を指で弾いた録音（Strings Ensemble Pizzicato）で、進むは A5 → D6、戻るは D6 → A5。
+2音の間は約 70 ms。譜面のファイルはない。
+
 ## アプリへ入れる
 
-完成音源から Web 用の MP3 を出力し、mobile へ写す。FFmpeg と ffprobe を使う。
+完成音源から Web 用の MP3 を出力し、mobile へ写す。ボタンの音は、mobile へ直接出力する。FFmpeg と ffprobe を使う。
 
 ```sh
 node shared/game-client/scripts/build-ableton-sounds.mjs
