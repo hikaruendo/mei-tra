@@ -343,6 +343,7 @@ def match():
         'Bb': ('Bb2', 'D3 F3 Bb3', 'D4 F4 Bb4 D5'),
         'A': ('A2', 'E3 A3 D4', 'D4 A4 Bb4 D5'),
     }
+    leading = {'Dm': 'Eb2', 'Eb': 'D2', 'Gm': 'A2', 'Bb': 'A2', 'A': 'Bb2'}
     section_a = 'Dm Dm Eb Dm Gm Gm Eb A'.split()
     section_b = 'Gm Gm Dm Dm Bb Eb A A'.split()
     form = ['Dm'] * 4 + section_a + section_b + ['Dm', 'Dm', 'Eb', 'Eb', 'Gm', 'Gm', 'A', 'A'] \
@@ -354,14 +355,17 @@ def match():
         if bar % 2 == 0 or form[bar - 1] != name:
             length = 7.8 if bar + 1 < len(form) and form[bar + 1] == name and bar % 2 == 0 else 3.9
             song.chord('strings', bar * 4, length, pad, 50)
-        song.note('bass', bar * 4, 1.4, root, 74)
-        if not quiet:
-            song.note('bass', bar * 4 + 1.5, 0.45, root, 58)
-            song.note('bass', bar * 4 + 2.5, 1.2, pitch(root) + (7 if name != 'A' else -5), 62)
-            for step in range(16):
-                accent = 40 if step % 4 == 2 else 24
-                if step % 4 != 0:
-                    song.note('drums', bar * 4 + step * 0.25, 0.15, SHAKER, accent, loose=0.006)
+        # The bass carries the pulse. It steps into a new root from the next note of the scale.
+        fifth = pitch(root) + (7 if name != 'A' else -5)
+        following = form[(bar + 1) % len(form)]
+        song.note('bass', bar * 4, 1.3, root, 78)
+        if quiet:
+            song.note('bass', bar * 4 + 2, 1.8, fifth, 60)
+        else:
+            song.note('bass', bar * 4 + 1.5, 0.4, root, 58)
+            song.note('bass', bar * 4 + 2, 0.9, fifth, 70)
+            song.note('bass', bar * 4 + 3, 0.45, root, 64)
+            song.note('bass', bar * 4 + 3.5, 0.45, fifth if following == name else leading[following], 56)
             song.note('drums', bar * 4 + 3, 0.2, WOOD_LOW, 36)
         if not quiet and bar >= 2:
             song.note('taiko', bar * 4, 1.5, 'D3', 62)
