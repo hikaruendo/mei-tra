@@ -61,3 +61,27 @@
 - フレンチホルンとチェロの録音は付属音源に見つからなかったため、上の音で代えた。
 - 録音を使う音は、元の楽器と音程が合うよう約 11〜16 セント下げた（合唱は 9 セント）。
 - ほかのパートの音源と音量は、前のリーチの曲と同じ。太鼓の譜面は、前と同じく半音3つ上げて鳴らしている。
+
+## リーチの曲（生楽器の録音版）
+
+`match-reach-acoustic.m4a` は `match-reach-boss.m4a` と同じ譜面、テンポ、長さで、全パートを録音の音源で鳴らしたもの。セットは「Meitra Reach Boss Acoustic.als」。アプリはまだこのファイルを使っていない。
+
+- 117 bpm、44小節、4,332,308 サンプル。48 kHz ステレオ、AAC 320 kbps、約 -20 LUFS。書き出し方は前の版と同じ。
+- Suite に含まれる Pack の Orchestral Strings、Orchestral Brass、Orchestral Mallets を Live に入れておく必要がある。どれも音域と強さごとに録音がある。
+
+| パート | 音源 | 音量 |
+| :--- | :--- | :--- |
+| horns | French Horn Section Legato と Staccato を重ねた | +5 / 0 dB |
+| cellos | Cello Section Staccato | -2 dB |
+| low-brass | Trombone Section Legato。和音のいちばん低い音に C Tuba Solo Legato を重ねた | -2.5 / -5 dB |
+| timpani | Timpani | +5 dB |
+| strings | Strings Ensemble Legato | -7 dB |
+| bass | Double Bass Solo Pizzicato | -4 dB |
+| koto と tremolo | Kanun C3（琴に近い中東の楽器）を Simpler で | +2 / -3 dB |
+| shamisen | Lyre Greek Picked E3（竪琴）を Simpler で | -8 dB |
+| 笛、太鼓、ウッドブロック、合唱 | 前の版と同じ録音 | 同じ |
+
+- koto、tremolo、shamisen、笛、太鼓、ウッドブロック、合唱は、1つの音の録音の高さを変えて使っている。琴と三味線の録音は Live に見つかっていない。
+- 立ち上がりの遅い録音に合わせて、ホルンの Legato を 0.07 拍、Staccato を 0.02 拍、トロンボーンを 0.1 拍早めた。
+- ホルンは、強く吹いた明るい録音が鳴るよう、ベロシティを 18 上げた。
+- ベースは 10 セント上げ、ティンパニは 12 セント下げた。
