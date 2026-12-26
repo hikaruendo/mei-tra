@@ -36,25 +36,43 @@ export function StartTassel({ cloth, onStart }: { cloth: number; onStart: () => 
   const { playPull, playOpen } = useStartSounds();
   const offset = useRef(new Animated.Value(0)).current;
 
-  // Until it is touched, the tassel dips now and then, and the arrows with it.
+  // Until it is used, the tassel dips now and then, and the arrows with it.
   const dip = useRef(new Animated.Value(0)).current;
-  const touchedOnce = useRef(false);
+  const used = useRef(false);
+  const settle = useCallback(() => {
+    Animated.timing(dip, { toValue: 0, duration: 120, useNativeDriver: true }).start();
+  }, [dip]);
+  const markUsed = useCallback(() => {
+    used.current = true;
+    settle();
+  }, [settle]);
   useFocusEffect(useCallback(() => {
     let left = false;
     const move = (toValue: number, duration: number, delay = 0) =>
       Animated.timing(dip, { toValue, duration, delay, easing: Easing.inOut(Easing.quad), useNativeDriver: true });
-    const loop = Animated.loop(Animated.sequence([
-      move(DIP, 380, 1600), move(0, 300), move(DIP, 380), move(0, 420),
-    ]));
-    void AccessibilityInfo.isReduceMotionEnabled().catch(() => false).then((reduced) => {
-      if (!reduced && !left && !touchedOnce.current) loop.start();
-    });
+    let loop: Animated.CompositeAnimation | undefined;
+    const follow = (reduced: boolean) => {
+      if (left || used.current) return;
+      loop?.stop();
+      if (reduced) {
+        settle();
+        return;
+      }
+      // A loop that was stopped does not start again, so each start makes its own.
+      loop = Animated.loop(Animated.sequence([
+        move(DIP, 380, 1600), move(0, 300), move(DIP, 380), move(0, 420),
+      ]));
+      loop.start();
+    };
+    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', follow);
+    void AccessibilityInfo.isReduceMotionEnabled().catch(() => false).then(follow);
     return () => {
       left = true;
-      loop.stop();
+      subscription.remove();
+      loop?.stop();
       dip.setValue(0);
     };
-  }, [dip]));
+  }, [dip, settle]));
 
   // The grip takes every touch before the Pressable inside it, so neither a tap nor
   // the scrolling page gets it. What still reaches onPress comes from a screen reader
@@ -64,9 +82,10 @@ export function StartTassel({ cloth, onStart }: { cloth: number; onStart: () => 
   const pulling = useRef(false);
 
   const start = useCallback(() => {
+    markUsed();
     playOpen();
     onStart();
-  }, [onStart, playOpen]);
+  }, [markUsed, onStart, playOpen]);
 
   const pan = useMemo(() => {
     const swingBack = () =>
@@ -78,8 +97,7 @@ export function StartTassel({ cloth, onStart }: { cloth: number; onStart: () => 
         touched.current = true;
         pulling.current = false;
         offset.stopAnimation();
-        touchedOnce.current = true;
-        Animated.timing(dip, { toValue: 0, duration: 120, useNativeDriver: true }).start();
+        markUsed();
       },
       onPanResponderTerminationRequest: () => false,
       onPanResponderMove: (_, { dy }) => {
@@ -104,7 +122,7 @@ export function StartTassel({ cloth, onStart }: { cloth: number; onStart: () => 
         swingBack();
       },
     });
-  }, [dip, offset, playPull, start]);
+  }, [markUsed, offset, playPull, start]);
 
   return (
     <View style={[styles.row, { minHeight: cloth * TASSEL.below }]}>

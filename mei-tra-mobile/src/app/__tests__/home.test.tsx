@@ -133,18 +133,44 @@ describe('the start tassel', () => {
     expect(mockPlayed.mock.calls.flat()).toEqual(sounds);
   });
 
-  it.each([
-    ['dips by itself to show the way', false, 1],
-    ['hangs still when the phone asks for less motion', true, 0],
-  ])('%s', async (_name, reduced, starts) => {
+  describe('dipping by itself', () => {
     const dip = { start: jest.fn(), stop: jest.fn(), reset: jest.fn() };
-    const loop = jest.spyOn(Animated, 'loop').mockReturnValue(dip);
-    jest.mocked(AccessibilityInfo.isReduceMotionEnabled).mockResolvedValueOnce(reduced);
-    await render();
-    expect(dip.start).toHaveBeenCalledTimes(starts);
-    await act(async () => view.unmount());
-    expect(dip.stop).toHaveBeenCalled();
-    loop.mockRestore();
+    let loop: jest.SpyInstance;
+    let changeReduced: (reduced: boolean) => void;
+    beforeEach(() => {
+      loop = jest.spyOn(Animated, 'loop').mockReturnValue(dip);
+      jest.mocked(AccessibilityInfo.addEventListener).mockImplementationOnce(((_name: string, listener: typeof changeReduced) => {
+        changeReduced = listener;
+        return { remove: jest.fn() };
+      }) as never);
+    });
+    afterEach(() => { loop.mockRestore(); });
+
+    it('shows the way until the phone asks for less motion', async () => {
+      await render();
+      expect(dip.start).toHaveBeenCalledTimes(1);
+      dip.stop.mockClear();
+      act(() => changeReduced(true));
+      expect(dip.stop).toHaveBeenCalledTimes(1);
+      expect(dip.start).toHaveBeenCalledTimes(1);
+    });
+
+    it('never begins with less motion on', async () => {
+      jest.mocked(AccessibilityInfo.isReduceMotionEnabled).mockResolvedValueOnce(true);
+      await render();
+      expect(dip.start).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['a pull', () => pullTassel(20)],
+      ['a start without a pull', async () => press({ testID: 'home-start' })],
+    ])('is over after %s', async (_name, use) => {
+      await render();
+      await use();
+      dip.start.mockClear();
+      act(() => changeReduced(false));
+      expect(dip.start).not.toHaveBeenCalled();
+    });
   });
 
   it('stays silent with the sound effects off', async () => {
