@@ -845,6 +845,7 @@
   },
   "menu": {
     "start": "Start",
+    "startPull": "Pull down",
     "startHint": "Choose a match or the tutorial",
     "startChoice": "What would you like to start?",
     "tutorial": "Tutorial",

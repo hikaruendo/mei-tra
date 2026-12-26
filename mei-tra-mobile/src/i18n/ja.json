@@ -845,6 +845,7 @@
   },
   "menu": {
     "start": "開始",
+    "startPull": "下に引く",
     "startHint": "対局かチュートリアルを選びます",
     "startChoice": "どちらを始めますか？",
     "tutorial": "チュートリアル",

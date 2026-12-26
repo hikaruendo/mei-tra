@@ -20,6 +20,16 @@ jest.mock('expo-router', () => {
     useFocusEffect: (callback: () => void) => useEffect(() => callback(), [callback]),
   };
 });
+const mockPlayed = jest.fn();
+jest.mock('expo-audio', () => {
+  const { useMemo } = jest.requireActual('react');
+  return {
+    useAudioPlayer: (source: unknown) => useMemo(
+      () => ({ volume: 1, seekTo: async () => undefined, play: () => mockPlayed(source) }),
+      [source],
+    ),
+  };
+});
 jest.mock('react-native-safe-area-context', () => ({ SafeAreaView: jest.requireActual('react-native').View }));
 jest.mock('@/context/AuthContext', () => ({ useAuth: () => ({ user: mockUser, loading: false }) }));
 jest.mock('@/context/GameContext', () => ({ useGame: () => mockGame }));
@@ -79,27 +89,67 @@ it('closes the choice without leaving, and when a room comes back', async () => 
   expect(choiceVisible()).toBe(false);
 });
 
-it('still starts from a screen reader after START was slid', async () => {
-  jest.useFakeTimers();
-  try {
+const PULL_SOUND = require('../../../assets/sounds/start/pull.mp3');
+const OPEN_SOUND = require('../../../assets/sounds/start/open.mp3');
+
+/** A finger that lands on the tassel, moves down by `dy` and lifts. */
+const pullTassel = async (dy: number) => {
+  const node = view.root.findAll(({ props }) => 'onResponderGrant' in props && 'onMoveShouldSetResponder' in props)[0];
+  const handlers = node.props as unknown as Record<string, (event: unknown) => void>;
+  const event = (y: number, time: number, touches: number) => ({
+    nativeEvent: { touches: Array(touches).fill({}) },
+    touchHistory: {
+      touchBank: [{
+        touchActive: true, startPageX: 0, startPageY: 0, startTimeStamp: 0,
+        currentPageX: 0, currentPageY: y, currentTimeStamp: time,
+        previousPageX: 0, previousPageY: 0, previousTimeStamp: 0,
+      }],
+      numberActiveTouches: 1, indexOfSingleActiveTouch: 0, mostRecentTimeStamp: time,
+    },
+  });
+  await act(async () => {
+    handlers.onStartShouldSetResponderCapture(event(0, 0, 1));
+    handlers.onResponderGrant(event(0, 0, 1));
+    if (dy) handlers.onResponderMove(event(dy, 10, 1));
+    handlers.onResponderRelease(event(dy, 10, 0));
+  });
+};
+
+describe('the start tassel', () => {
+  beforeEach(() => { jest.useFakeTimers(); });
+  afterEach(() => { jest.useRealTimers(); });
+
+  it.each([
+    ['a full pull', 60, true, [PULL_SOUND, OPEN_SOUND]],
+    ['a short pull', 20, false, [PULL_SOUND]],
+    ['a tap', 0, false, []],
+    ['a push upwards', -60, false, []],
+  ])('answers %s', async (_name, dy, starts, sounds) => {
     await render();
-    const slider = view.root.findAll((node) => 'onResponderGrant' in node.props && 'onMoveShouldSetResponder' in node.props)[0];
-    const handlers = slider.props as unknown as Record<string, (event: unknown) => void>;
-    const event = {
-      nativeEvent: { touches: [] },
-      touchHistory: { touchBank: [], numberActiveTouches: 0, indexOfSingleActiveTouch: -1, mostRecentTimeStamp: 0 },
-    };
-    act(() => { handlers.onResponderGrant(event); handlers.onResponderRelease(event); });
-    // The click a browser sends right after the drag is not a press.
+    await pullTassel(dy);
+    expect(choiceVisible()).toBe(starts);
+    expect(mockPlayed.mock.calls.flat()).toEqual(sounds);
+  });
+
+  it('stays silent with the sound effects off', async () => {
+    mockUser = { ...mockUser, profile: { displayName: 'Player', sound: false } };
+    await render();
+    await pullTassel(60);
+    expect(choiceVisible()).toBe(true);
+    expect(mockPlayed).not.toHaveBeenCalled();
+  });
+
+  it('still starts from a screen reader after a touch', async () => {
+    await render();
+    await pullTassel(0);
+    // The click a browser sends right after the touch is not a press.
     press({ testID: 'home-start' });
     expect(choiceVisible()).toBe(false);
-    // A screen reader calls onPress alone, with no press-in before it.
+    // A screen reader calls onPress alone, with no touch before it.
     act(() => { jest.runOnlyPendingTimers(); });
     press({ testID: 'home-start' });
     expect(choiceVisible()).toBe(true);
-  } finally {
-    jest.useRealTimers();
-  }
+  });
 });
 
 it('opens every menu screen', async () => {
@@ -153,7 +203,7 @@ it('sends a signed-out visitor to sign in', async () => {
   expect(view.root.findAllByProps({ testID: 'redirect:/sign-in' }).length).toBeGreaterThan(0);
 });
 
-it('gives the start track and the name plate the width of the cushion cloth', async () => {
+it('gives the start tassel and the name plate the width of the cushion cloth', async () => {
   await render();
   const widthAround = (props: Record<string, unknown>) => {
     let node = view.root.findAllByProps(props)[0] as unknown as { props: { style?: unknown }; parent: typeof node | null };

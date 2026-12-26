@@ -7,7 +7,7 @@ import { MenuBar } from '@/components/menu/MenuBar';
 import { MenuGate } from '@/components/menu/MenuGate';
 import { PlayerPlate } from '@/components/menu/PlayerPlate';
 import { StartChoice } from '@/components/menu/StartChoice';
-import { StartSlider } from '@/components/menu/StartSlider';
+import { StartTassel } from '@/components/menu/StartTassel';
 import { GameLogNotice } from '@/components/settings/GameLogNotice';
 import { BrandHeader } from '@/components/ui/BrandHeader';
 import { ConnectionBanner } from '@/components/ui/ConnectionBanner';
@@ -38,7 +38,7 @@ function Home({ user }: { user: MobileAuthUser }) {
   const { height: windowHeight } = useWindowDimensions();
   const [pageHeight, setPageHeight] = useState(0);
   const [noticeHeight, setNoticeHeight] = useState(0);
-  // The cloth, the start track and the name plate share one width. The cushion gives way
+  // The cloth, the start tassel and the name plate share one width. The cushion gives way
   // first, so the plate clears the menu bar.
   const room = (pageHeight || windowHeight - 180) - noticeHeight - REST_HEIGHT;
   const columnWidth = Math.max(240, Math.min(350, room * CUSHION_RATIO * CLOTH_SHARE));
@@ -85,7 +85,7 @@ function Home({ user }: { user: MobileAuthUser }) {
               </View>
             </View>
             <View style={[styles.column, { width: columnWidth }]}>
-              <StartSlider onStart={start} />
+              <StartTassel onStart={start} />
             </View>
           </View>
           <View style={[styles.column, { width: columnWidth }]}>
@@ -115,8 +115,12 @@ const styles = StyleSheet.create({
     padding: 16,
   },
   notices: { gap: 18 },
-  hero: { flexGrow: 1, justifyContent: 'center', gap: 12 },
+  // The pulled tassel may hang in front of the name plate.
+  hero: { zIndex: 1, flexGrow: 1, justifyContent: 'center', gap: 12 },
+  // In front of the tassel, whose cord comes out from behind the cloth.
   cushion: {
+    zIndex: 1,
+    pointerEvents: 'none',
     alignSelf: 'center',
     alignItems: 'center',
     justifyContent: 'center',
