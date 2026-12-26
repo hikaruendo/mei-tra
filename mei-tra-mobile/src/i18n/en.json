@@ -122,7 +122,7 @@
   },
   "chomboScenario": {
     "title": "Chombo test (development only)",
-    "description": "Jumps to a moment where you can commit that chombo. Report it as a player on the other team.",
+    "description": "Jumps to a moment where you can commit that chombo. Report it as a player on the other team. When you are the only human, COM reports it.",
     "negriForget": "Negri forget",
     "negriForgetHint": "You won the bid. Play a card without placing the Negri.",
     "wrongSuit": "Wrong suit",
@@ -905,7 +905,7 @@
       "chombo": {
         "title": "Reporting a chombo",
         "normal": "None.",
-        "pro": "Fouls are not shown. If you spot one by the other team, report it from “Chombo”. If you are right your team gets 5 points; if not, the other team does. Either way the round ends. COM players never foul or report."
+        "pro": "Fouls are not shown. If you spot one by the other team, report it from “Chombo”. If you are right your team gets 5 points; if not, the other team does. Either way the round ends. COM players never foul. When you are the only human, COM reports your fouls right away; a forgotten Negri is reported once you play to the fifth trick without placing it."
       },
       "open": {
         "title": "Open",
