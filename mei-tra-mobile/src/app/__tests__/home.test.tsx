@@ -258,6 +258,29 @@ describe('the start tassel', () => {
     });
   });
 
+  it('keeps the page still under the pull, unless the page needs to scroll', async () => {
+    await render();
+    const page = () => view.root.findAllByProps({ testID: 'home-scroll' })[0].props as unknown as {
+      bounces: boolean; scrollEnabled: boolean;
+      onLayout: (event: unknown) => void; onContentSizeChange: (width: number, height: number) => void;
+    };
+    const reach = () => {
+      const row = view.root.findAll(({ props }) => Number((StyleSheet.flatten(props.style as never) as { marginTop?: number })?.marginTop) < 0);
+      return row.length > 0;
+    };
+    const fit = (content: number) => act(() => {
+      page().onLayout({ nativeEvent: { layout: { height: 600 } } });
+      page().onContentSizeChange(390, content);
+    });
+    fit(600);
+    expect(page()).toMatchObject({ bounces: false, scrollEnabled: false });
+    expect(reach()).toBe(true);
+    // On a small screen the cushion is what scrolls it.
+    fit(700);
+    expect(page()).toMatchObject({ bounces: false, scrollEnabled: true });
+    expect(reach()).toBe(false);
+  });
+
   it('leaves the music of the app and the phone playing', async () => {
     await render();
     expect(mockAudioMode).toHaveBeenCalledWith(expect.objectContaining({ interruptionMode: 'mixWithOthers', playsInSilentMode: false }));
