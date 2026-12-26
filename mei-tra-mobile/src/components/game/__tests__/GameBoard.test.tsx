@@ -1405,6 +1405,28 @@ describe('GameBoard repeated tap play', () => {
     await act(async () => board.renderer.unmount());
   });
 
+  it.each(['normal', 'pro'] as const)('%s dims the hand while a sent card waits only in normal mode, and sends no second card', async (gameMode) => {
+    const ownGame = { ...game, gameMode };
+    const board = await mount({ game: ownGame });
+    const isDimmed = () => board.fan().isCardDisabled?.('S-3');
+    expect(isDimmed()).toBe(false);
+    await board.tap('H-4');
+    await board.tap('H-4');
+    expect(board.onPlayCard).toHaveBeenCalledTimes(1);
+    expect(isDimmed()).toBe(gameMode === 'normal');
+    await board.update({ pendingHandCard: 'H-4' });
+    expect(isDimmed()).toBe(gameMode === 'normal');
+    await board.tap('S-3');
+    await board.tap('S-3');
+    await act(async () => { board.fan().onDropAction?.('S-3', 'play'); });
+    expect(board.fan().selectedCard).toBeNull();
+    expect(board.onPlayCard).toHaveBeenCalledTimes(1);
+    // A lost connection still dims the hand in both modes.
+    await board.update({ pendingHandCard: null, actionsDisabled: true });
+    expect(isDimmed()).toBe(true);
+    await act(async () => board.renderer.unmount());
+  });
+
   // The server reports the fourth card with isComplete still false.
   const fullField = {
     ...game.currentField!,

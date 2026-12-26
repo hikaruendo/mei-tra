@@ -859,13 +859,15 @@ export function GameBoard({
               // Pro mode keeps every card bright, as the web hand does. Dimming
               // them off turn except while a Negri can be placed would tell the
               // declarer that the Negri is still missing.
+              // It also stays bright while a sent card waits for the server; the
+              // handlers refuse a second card on their own.
               isCardDisabled={(card) =>
                 isHandPlayPhase &&
                   (actionsDisabled ||
-                  Boolean(pendingAction) ||
-                  Boolean(pendingHandCard) ||
                   (!isProMode &&
-                    (!canPlayNow ||
+                    (Boolean(pendingAction) ||
+                      Boolean(pendingHandCard) ||
+                      !canPlayNow ||
                       !isCardPlayable(selfHand, card, game.currentField, currentTrump))))
               }
               onReorder={onHandReorder}
