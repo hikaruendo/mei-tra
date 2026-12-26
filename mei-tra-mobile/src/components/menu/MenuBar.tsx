@@ -1,32 +1,31 @@
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
 
-import { ICONS } from './icons';
+import { MenuIcon } from './MenuIcon';
 import { ClothBand } from './Motifs';
 import { UpdateDot } from '@/components/support/UpdateDot';
 import { Text } from '@/components/ui/Text';
 import { useTextScale } from '@/context/FontSizeContext';
 import { useSupportUpdates } from '@/hooks/useSupportUpdates';
 import { t } from '@/i18n';
-import { themedStyles, useTheme } from '@/theme/themed';
+import { themedStyles } from '@/theme/themed';
 
 const ITEMS = [
-  { key: 'ranking', href: '/leaderboard', icon: ICONS.trophy },
-  { key: 'records', href: '/records', icon: ICONS.records },
-  { key: 'rules', href: '/rules', icon: ICONS.rules },
-  { key: 'chat', href: '/settings/support', icon: ICONS.chat },
-  { key: 'options', href: '/settings', icon: ICONS.options },
+  { key: 'ranking', href: '/leaderboard' },
+  { key: 'records', href: '/records' },
+  { key: 'rules', href: '/rules' },
+  { key: 'chat', href: '/settings/support' },
+  { key: 'options', href: '/settings' },
 ] as const;
 
 const MAX_WIDTH = 480;
 const SIDE_PADDING = 4;
+const ICON_SIZE = 48;
 /** The longest label, 「ランキング」, in letters. */
 const LONGEST_LABEL = 5;
 
 /** Entrances to every screen outside a match, as a row of icons along the bottom of the home. */
 export function MenuBar() {
-  const { palette } = useTheme();
   const styles = useStyles();
   const router = useRouter();
   const { available, known, hasUpdates } = useSupportUpdates();
@@ -44,7 +43,7 @@ export function MenuBar() {
       <View style={styles.below} />
       <ClothBand />
       <View style={styles.items}>
-        {items.map(({ key, href, icon }) => (
+        {items.map(({ key, href }) => (
           <Pressable
             accessibilityLabel={hasUpdates && key === 'chat'
               ? `${t(`menu.items.${key}`)}: ${t('support.statusUpdated')}`
@@ -55,9 +54,7 @@ export function MenuBar() {
             style={({ pressed }) => [styles.item, pressed && styles.pressed]}
           >
             <View>
-              <Svg height={34} viewBox="0 0 256 256" width={34}>
-                <Path d={icon} fill={palette.accent.strong} />
-              </Svg>
+              <MenuIcon name={key} size={ICON_SIZE} />
               {hasUpdates && key === 'chat' ? <UpdateDot style={styles.dot} /> : null}
             </View>
             <Text adjustsFontSizeToFit minimumFontScale={0.7} numberOfLines={1} style={[styles.label, { fontSize: labelSize }]}>{t(`menu.items.${key}`)}</Text>
@@ -78,11 +75,11 @@ const useStyles = themedStyles(({ palette }) => StyleSheet.create({
     alignSelf: 'center',
     flexDirection: 'row',
     paddingHorizontal: SIDE_PADDING,
-    paddingTop: 12,
+    paddingTop: 6,
     paddingBottom: 8,
   },
-  item: { flex: 1, minWidth: 0, minHeight: 56, alignItems: 'center', gap: 4 },
-  dot: { position: 'absolute', top: -2, right: -4 },
+  item: { flex: 1, minWidth: 0, minHeight: 56, alignItems: 'center', gap: 2 },
+  dot: { position: 'absolute', top: 0, right: -2 },
   pressed: { opacity: 0.6 },
   label: { color: palette.text.primary, fontWeight: '700', textAlign: 'center' },
 }));
