@@ -2,7 +2,12 @@
 
 `home.m4a`, `lobby.m4a`, `tutorial.m4a`, `match.m4a`, `match-reach.m4a` and `settlement.m4a` are original pieces written for Meitra.
 The scores are in `mei-tra-mobile/scripts/bgm/build.py`, which exports them to `scripts/bgm/midi/`.
-The sound is made from that MIDI in Ableton Live 12 Suite with its bundled instruments and effects.
+The sound is made from that MIDI in Ableton Live 12 Suite. Every part plays a recording that comes
+with Suite (Core Library, Orchestral Strings, Brass and Mallets); no part is synthesized.
+
+- Koto part: Lyre Greek Picked. Shamisen part: Kanun in `match` and `match-reach`, the same lyre in `lobby`.
+- Guitar part of `home`: Strings Ensemble Legato, chords held.
+- Bass: Double Bass Solo Pizzicato. Low hits: Timpani.
 
 | Track | Tempo | Length |
 | :--- | :--- | :--- |
@@ -18,5 +23,6 @@ The sound is made from that MIDI in Ableton Live 12 Suite with its bundled instr
   Live does not carry over what was ringing before the export range. The last 0.04 s fades into
   the end of the first pass, which leads into the first sample without a step.
 - Format: 48 kHz stereo, 128 kbps AAC, levelled to -20 LUFS (settlement -22)
-- `match-reach` is the match with a koto tremolo, for rounds played while a team is within one
-  point of victory. `settlement` plays between rounds, while the scores are up.
+- `match-reach` plays in rounds where a team is within one point of victory. It is the match at a
+  faster tempo with its own lead melody on horns and cellos, low brass, strings, choir and timpani.
+- `settlement` plays between rounds, while the scores are up.
