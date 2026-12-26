@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The scores of the four background tracks.
+"""The scores of the background tracks.
 
 The app plays the versions made in Ableton Live from midi/ (see assets/sounds/bgm/README.md).
 This script writes those MIDI files, and quick renders into preview/ for checking a score.

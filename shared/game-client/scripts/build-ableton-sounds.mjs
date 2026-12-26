@@ -4,14 +4,15 @@ import { spawnSync } from 'node:child_process';
 
 // Ableton Live で書き出した完成音源から、Web・mobileで共用するMP3を出力する。
 // gain は、アプリの再生音量の設定で、前の効果音とほぼ同じ大きさに聞こえるようにする補正（dB）。
+// チョンボの2つは同じ gain にする。違うと、判定の前の音量で結果が分かってしまう。
 // カードの音は何度も鳴るので、前より少し小さくしてある（negri は card-play より少し下）。
 const SOUNDS = [
-  { name: 'chombo-correct', gain: 6.5, bitrate: '192k' },
-  { name: 'chombo-incorrect', gain: 6.5, bitrate: '192k' },
-  { name: 'victory', gain: -11.6, bitrate: '128k' },
-  { name: 'defeat', gain: -6.5, bitrate: '128k' },
-  { name: 'result-neutral', gain: -5.9, bitrate: '128k' },
-  { name: 'cancel', gain: 2.7, bitrate: '128k' },
+  { name: 'chombo-correct', gain: 7, bitrate: '192k' },
+  { name: 'chombo-incorrect', gain: 7, bitrate: '192k' },
+  { name: 'victory', gain: -13.5, bitrate: '128k' },
+  { name: 'defeat', gain: -7.1, bitrate: '128k' },
+  { name: 'result-neutral', gain: -3.7, bitrate: '128k' },
+  { name: 'cancel', gain: 4.6, bitrate: '128k' },
   { name: 'card-play', gain: 0.9, bitrate: '192k' },
   { name: 'shuffle', gain: 3.5, bitrate: '192k' },
   { name: 'card-select', gain: 3.2, bitrate: '192k' },
