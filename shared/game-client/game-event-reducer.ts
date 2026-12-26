@@ -250,6 +250,9 @@ export const reduceGameEvent = (
       };
     }
     case 'reveal-agari': {
+      // The server also sends this seconds after the play phase starts, so it
+      // can arrive once the Negri is already set aside.
+      if (state.negriCard) return state;
       return { ...state, revealedAgari: event.payload.agari };
     }
     case 'play-setup-complete': {

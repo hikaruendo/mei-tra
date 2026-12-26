@@ -1222,11 +1222,11 @@ export const useGame = () => {
         if (payload.roomId !== currentRoomId) {
           return;
         }
-        applyGameServerEvent({ type: 'reveal-agari', payload });
+        const { negriCard: placedNegri } = applyGameServerEvent({ type: 'reveal-agari', payload });
         // Pro mode shows no prompt: a declarer who forgets the Negri can be
         // reported for it. payload.message is fixed English, so the prompt
         // comes from the translations.
-        if (gameMode !== 'pro') {
+        if (gameMode !== 'pro' && !placedNegri) {
           setNotification({ message: t('negriPrompt'), type: 'success' });
         }
       },
@@ -1237,6 +1237,9 @@ export const useGame = () => {
           playSoundEffect(soundEffectForGameEvent('play-setup-complete'));
         }
         applyGameServerEvent({ type: 'play-setup-complete', payload });
+        setNotificationState((current) =>
+          current?.message === t('negriPrompt') ? null : current,
+        );
       },
       'card-played': (payload: CardPlayedPayload) => {
         playSoundEffect(soundEffectForGameEvent('card-played'));

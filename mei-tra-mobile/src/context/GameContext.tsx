@@ -119,6 +119,8 @@ export type NoticeMessage =
       severity?: NoticeSeverity;
     };
 
+const NEGRI_PROMPT_KEY = 'game.negriPrompt';
+
 interface MobileState {
   rooms: MobileRoom[];
   /** The COM strengths a new room can be created with. A server that never says offers ふつう only. */
@@ -210,6 +212,19 @@ function settlePendingHandCard(
   return game?.ownHand.includes(pendingHandCard) ? pendingHandCard : null;
 }
 
+/**
+ * A notice stays until it is dismissed, so the prompt goes once the Negri is
+ * set aside, whether an event or a reconnect snapshot says so.
+ */
+function settleNegriPrompt(
+  notice: NoticeMessage | null,
+  game: MobileGameSnapshot,
+): NoticeMessage | null {
+  const isNegriPrompt =
+    typeof notice === 'object' && notice?.key === NEGRI_PROMPT_KEY;
+  return isNegriPrompt && game.negriCard ? null : notice;
+}
+
 function reducer(state: MobileState, action: Action): MobileState {
   switch (action.type) {
     case 'connection':
@@ -264,6 +279,7 @@ function reducer(state: MobileState, action: Action): MobileState {
         game,
         pendingGamePatches: null,
         error: null,
+        notice: settleNegriPrompt(state.notice, game),
         gameResult: game.gameOver ? state.gameResult : null,
         closedRoomId: null,
         pendingHandCard: state.game?.roomId === game.roomId
@@ -278,6 +294,7 @@ function reducer(state: MobileState, action: Action): MobileState {
         return {
           ...state,
           game,
+          notice: settleNegriPrompt(state.notice, game),
           pendingHandCard: settlePendingHandCard(state.pendingHandCard, game),
         };
       }
@@ -1090,12 +1107,12 @@ export function GameProvider({ children }: PropsWithChildren) {
       // Sent to every connection of the user, so a screen outside this game
       // must not show the prompt.
       if (payload.roomId !== roomId) return;
-      applyGameServerEvent({ type: 'reveal-agari', payload });
+      const { negriCard } = applyGameServerEvent({ type: 'reveal-agari', payload });
       // Pro mode shows no prompt: a declarer who forgets the Negri can be
       // reported for it. payload.message is fixed English, so the prompt comes
       // from the translations.
-      if (stateRef.current.game?.gameMode !== 'pro') {
-        dispatch({ type: 'notice', message: { key: 'game.negriPrompt' } });
+      if (stateRef.current.game?.gameMode !== 'pro' && !negriCard) {
+        dispatch({ type: 'notice', message: { key: NEGRI_PROMPT_KEY } });
       }
     });
     socket.on('play-setup-complete', (payload) => {

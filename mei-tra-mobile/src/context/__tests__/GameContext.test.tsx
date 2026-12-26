@@ -1090,6 +1090,76 @@ describe('GameProvider realtime resync safety', () => {
     },
   );
 
+  describe('the Negri prompt once the Negri is set aside', () => {
+    const negriPrompt = { key: 'game.negriPrompt' };
+    const reveal = {
+      roomId: 'room-1',
+      agari: 'A♠',
+      message: 'Select a card from your hand as Negri',
+      seatId: asSeatId('player-1'),
+    };
+    const setupComplete = {
+      negriCard: 'H-4',
+      negriSeatId: asSeatId('player-1'),
+      startingSeatId: asSeatId('player-1'),
+    };
+    const trigger = (event: string, payload: unknown) =>
+      act(async () => {
+        mockSocket.trigger(event, payload);
+        await flushPromises();
+      });
+    const startNormalGame = async () => {
+      const screen = await renderProvider();
+      await act(async () => {
+        mockSocket.trigger('connect');
+        await flushPromises();
+      });
+      await trigger('game-state', { ...createGameState(), gameMode: 'normal' });
+      return screen;
+    };
+
+    it('goes, and a reveal that arrives late does not bring it back', async () => {
+      const screen = await startNormalGame();
+      await trigger('reveal-agari', reveal);
+      expect(screen.latestGame.notice).toEqual(negriPrompt);
+
+      await trigger('play-setup-complete', setupComplete);
+      expect(screen.latestGame.notice).toBeNull();
+
+      await trigger('reveal-agari', reveal);
+      expect(screen.latestGame.notice).toBeNull();
+      expect(screen.latestGame.game?.revealedAgari).toBeNull();
+
+      await screen.unmount();
+    });
+
+    it('goes when a reconnect snapshot already has the Negri', async () => {
+      const screen = await startNormalGame();
+      await trigger('reveal-agari', reveal);
+      await trigger('game-state', {
+        ...createGameState(),
+        gameMode: 'normal',
+        negriCard: 'H-4',
+        negriSeatId: asSeatId('player-1'),
+      });
+      expect(screen.latestGame.notice).toBeNull();
+
+      await screen.unmount();
+    });
+
+    it('leaves another notice alone', async () => {
+      const screen = await startNormalGame();
+      await trigger('broken', { ...createGameState(), nextSeatId: asSeatId('player-1') });
+      const { notice } = screen.latestGame;
+      expect(notice).toEqual({ key: 'game.redealHand' });
+
+      await trigger('play-setup-complete', setupComplete);
+      expect(screen.latestGame.notice).toEqual(notice);
+
+      await screen.unmount();
+    });
+  });
+
   it('ignores an Agari reveal for another room', async () => {
     const screen = await renderProvider();
 
