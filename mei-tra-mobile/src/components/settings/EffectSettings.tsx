@@ -5,6 +5,7 @@ import { SettingsCard } from './SettingsScaffold';
 import { SettingToggle } from '@/components/menu/SettingToggle';
 import { Text } from '@/components/ui/Text';
 import { useAuth } from '@/context/AuthContext';
+import { useBgmSetting } from '@/context/BgmContext';
 import { t } from '@/i18n';
 import { updateProfile } from '@/lib/profile-api';
 import { themedStyles } from '@/theme/themed';
@@ -18,6 +19,7 @@ type Preference = (typeof TOGGLES)[number]['preference'];
 export function EffectSettings() {
   const styles = useStyles();
   const { user, getAccessToken, refreshProfile } = useAuth();
+  const bgm = useBgmSetting();
   // Values being saved, shown until the refreshed profile has them.
   const [saving, setSaving] = useState<Partial<Record<Preference, boolean>>>({});
   const [error, setError] = useState<string | null>(null);
@@ -40,6 +42,7 @@ export function EffectSettings() {
 
   return (
     <SettingsCard title={t('settings.effectsAndSound')}>
+      <SettingToggle label={t('settings.bgm')} onValueChange={bgm.setEnabled} value={bgm.enabled} />
       {TOGGLES.map(({ preference, label }) => (
         <SettingToggle
           disabled={saving[preference] !== undefined}
