@@ -159,7 +159,7 @@
         const point = new THREE.Vector3(x, y, z).project(camera);
         return [((point.x + 1) / 2) * size, ((1 - point.y) / 2) * size];
       };
-      window.__done = {
+      window.__framing = {
         clothLeft: toPixel(-corner, 0)[0],
         clothRight: toPixel(corner, 0)[0],
         clothTop: toPixel(0, corner)[1],
