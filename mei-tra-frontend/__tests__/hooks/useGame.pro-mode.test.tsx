@@ -86,6 +86,7 @@ describe('useGame pro-mode reconnect', () => {
 
 describe('useGame Negri prompt', () => {
   beforeEach(() => { mockHandlers.clear(); sessionStorage.clear(); });
+  const beforeNegri = { ...snapshot(false), negriCard: null, negriSeatId: null };
 
   it.each([
     // A pro declarer who forgets the Negri can be reported, so nothing reminds them.
@@ -93,7 +94,7 @@ describe('useGame Negri prompt', () => {
     ['normal', 'negriPrompt'],
   ] as const)('shows the Negri prompt for a %s-mode Agari reveal only outside pro mode', (gameMode, message) => {
     const { result } = renderHook(() => useGame());
-    act(() => mockHandlers.get('game-state')?.({ ...snapshot(false), gameMode }));
+    act(() => mockHandlers.get('game-state')?.({ ...beforeNegri, gameMode }));
     act(() => mockHandlers.get('reveal-agari')?.({
       roomId: 'pro-room',
       agari: 'A♠',
@@ -104,9 +105,33 @@ describe('useGame Negri prompt', () => {
     expect(result.current.notification?.message).toBe(message);
   });
 
+  it('drops the prompt once the Negri is set aside, and ignores a later reveal', () => {
+    const { result } = renderHook(() => useGame());
+    const reveal = {
+      roomId: 'pro-room',
+      agari: 'A♠',
+      message: 'Select a card from your hand as Negri',
+      seatId: asSeatId('viewer'),
+    };
+    act(() => mockHandlers.get('game-state')?.({ ...beforeNegri, gameMode: 'normal' }));
+    act(() => mockHandlers.get('reveal-agari')?.(reveal));
+    expect(result.current.notification?.message).toBe('negriPrompt');
+
+    act(() => mockHandlers.get('play-setup-complete')?.({
+      negriCard: '5♣',
+      negriSeatId: asSeatId('viewer'),
+      startingSeatId: asSeatId('viewer'),
+    }));
+    expect(result.current.notification).toBeNull();
+
+    act(() => mockHandlers.get('reveal-agari')?.(reveal));
+    expect(result.current.notification).toBeNull();
+    expect(result.current.revealedAgari).toBeNull();
+  });
+
   it('ignores an Agari reveal for another room', () => {
     const { result } = renderHook(() => useGame());
-    act(() => mockHandlers.get('game-state')?.({ ...snapshot(false), gameMode: 'normal' }));
+    act(() => mockHandlers.get('game-state')?.({ ...beforeNegri, gameMode: 'normal' }));
     act(() => mockHandlers.get('reveal-agari')?.({
       roomId: 'other-room',
       agari: 'A♠',
