@@ -76,7 +76,7 @@ interface GameTableProps {
   onCardSelection?: () => void;
   onCancel?: () => void;
   onHandReorder?: () => void;
-  onChomboCue?: () => void;
+  onChomboCue?: (correct: boolean) => void;
   pendingHandCard?: string | null;
   /** The same card when it was played, drawn on the field until the server answers. */
   pendingFieldCard?: string | null;

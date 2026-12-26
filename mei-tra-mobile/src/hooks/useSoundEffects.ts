@@ -13,7 +13,8 @@ const NEGRI_SOURCE = require('../../assets/sounds/negri.mp3');
 const SHUFFLE_SOURCE = require('../../assets/sounds/shuffle.mp3');
 const VICTORY_SOURCE = require('../../assets/sounds/victory.mp3');
 const DEFEAT_SOURCE = require('../../assets/sounds/defeat.mp3');
-const CHOMBO_REVEAL_SOURCE = require('../../assets/sounds/chombo-reveal.mp3');
+const CHOMBO_CORRECT_SOURCE = require('../../assets/sounds/chombo-correct.mp3');
+const CHOMBO_INCORRECT_SOURCE = require('../../assets/sounds/chombo-incorrect.mp3');
 const RESULT_NEUTRAL_SOURCE = require('../../assets/sounds/result-neutral.mp3');
 
 const replay = async (player: AudioPlayer, volume: number) => {
@@ -38,7 +39,8 @@ export const useSoundEffects = (enabled: boolean) => {
   const defeatPlayer = useAudioPlayer(DEFEAT_SOURCE);
   const resultNeutralPlayer = useAudioPlayer(RESULT_NEUTRAL_SOURCE);
   const handReorderPlayer = useAudioPlayer(HAND_REORDER_SOURCE);
-  const chomboRevealPlayer = useAudioPlayer(CHOMBO_REVEAL_SOURCE);
+  const chomboCorrectPlayer = useAudioPlayer(CHOMBO_CORRECT_SOURCE);
+  const chomboIncorrectPlayer = useAudioPlayer(CHOMBO_INCORRECT_SOURCE);
   const playersRef = useRef({
     cards: [cardPlayerA, cardPlayerB, cardPlayerC],
     cardSelect: cardSelectPlayer,
@@ -49,7 +51,8 @@ export const useSoundEffects = (enabled: boolean) => {
     victory: victoryPlayer,
     defeat: defeatPlayer,
     resultNeutral: resultNeutralPlayer,
-    chomboReveal: chomboRevealPlayer,
+    chomboCorrect: chomboCorrectPlayer,
+    chomboIncorrect: chomboIncorrectPlayer,
   });
   const nextCardPlayerRef = useRef(0);
   const enabledRef = useRef(enabled);
@@ -65,7 +68,8 @@ export const useSoundEffects = (enabled: boolean) => {
     victory: victoryPlayer,
     defeat: defeatPlayer,
     resultNeutral: resultNeutralPlayer,
-    chomboReveal: chomboRevealPlayer,
+    chomboCorrect: chomboCorrectPlayer,
+    chomboIncorrect: chomboIncorrectPlayer,
   };
   enabledRef.current = enabled;
 
@@ -83,8 +87,8 @@ export const useSoundEffects = (enabled: boolean) => {
   return useCallback((effect: SoundEffect) => {
     if (!enabledRef.current || appStateRef.current !== 'active') return;
 
-    if (effect === 'chomboReveal') {
-      void replay(playersRef.current.chomboReveal, 0.6);
+    if (effect === 'chomboCorrect' || effect === 'chomboIncorrect') {
+      void replay(playersRef.current[effect], 0.75);
       return;
     }
 

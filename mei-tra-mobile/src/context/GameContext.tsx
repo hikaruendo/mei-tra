@@ -64,6 +64,7 @@ import {
   shouldPlayConfirmedNegriSound,
   soundEffectForCancellation,
   soundEffectForCardSelection,
+  soundEffectForChomboRuling,
   soundEffectForGameEvent,
   soundEffectForGameResultRole,
 } from '@meitra/game-client/sound-effects';
@@ -467,7 +468,7 @@ interface GameContextValue extends MobileState {
   playCardSelectionSound: () => void;
   playCancelSound: () => void;
   playHandReorderSound: () => void;
-  playChomboCue: () => void;
+  playChomboCue: (correct: boolean) => void;
   playCard: (card: string) => void;
   reportChombo: (violatorSeatId: string, violationType: ChomboViolationType) => void;
   /** Present in development builds only, like the web hook. */
@@ -1614,8 +1615,8 @@ export function GameProvider({ children }: PropsWithChildren) {
     playSoundEffect(soundEffectForCancellation());
   }, [playSoundEffect]);
 
-  const playChomboCue = useCallback(() => {
-    playSoundEffect('chomboReveal');
+  const playChomboCue = useCallback((correct: boolean) => {
+    playSoundEffect(soundEffectForChomboRuling(correct));
   }, [playSoundEffect]);
 
   const playHandReorderSound = useCallback(() => {
