@@ -31,6 +31,7 @@ PROGRAMS = {
     'piano': 0, 'epiano': 4, 'vibes': 11, 'marimba': 12, 'guitar': 24, 'bass': 32,
     'pizzicato': 45, 'strings': 48, 'trumpet': 59, 'shakuhachi': 77, 'shamisen': 106,
     'koto': 107, 'tremolo': 107, 'taiko': 116,
+    'cellos': 48, 'horns': 60, 'low-brass': 57, 'choir': 52, 'timpani': 47,
 }
 DRUM_CHANNEL = 9
 BRUSH_KIT = 40
@@ -378,6 +379,13 @@ def match(reach=False):
         for step, index in enumerate(figure):
             if step * spacing < 4:
                 song.note('koto', bar * 4 + step * spacing, 1.6, keys[index], 56 if step == 0 else 44)
+    quiet_line = (
+        'D5:3 Eb5:1 | D5:4 | r:2 Bb4:1 D5:1 | Eb5:4 | D5:2 Bb4:2 | G4:4 | r:1 A4:1 Bb4:1 G4:1 | A4:4'
+    )
+    if reach:
+        song.line('shakuhachi', 20, quiet_line, 58)
+        battle(song, form)
+        return song
     song.line('shakuhachi', 4, (
         'r:2 A4:1 Bb4:1 | A4:3 r:1 | r:1 G4:.5 A4:.5 Bb4:1 D5:1 | A4:4 | r:2 D5:1 Eb5:1 | D5:2 Bb4:1 A4:1 | G4:3 A4:1 | A4:3 r:1'
     ), 62)
@@ -385,29 +393,82 @@ def match(reach=False):
         'D5:.75 Bb4:.75 A4:.5 G4:2 | r:4 | A4:.75 Bb4:.75 A4:.5 D4:2 | r:2 D4:.5 G4:.5 A4:1 |'
         'Bb4:.75 D5:.75 Bb4:.5 A4:2 | r:4 | G4:.75 A4:.75 Bb4:.5 A4:2 | r:4'
     ), 66)
-    song.line('shakuhachi', 20, (
-        'D5:3 Eb5:1 | D5:4 | r:2 Bb4:1 D5:1 | Eb5:4 | D5:2 Bb4:2 | G4:4 | r:1 A4:1 Bb4:1 G4:1 | A4:4'
-    ), 58)
+    song.line('shakuhachi', 20, quiet_line, 58)
     song.line('shakuhachi', 30, 'r:1 G4:.5 A4:.5 Bb4:1 D5:1 | A4:4 | r:2 D5:1 Eb5:1 | D5:2 Bb4:1 A4:1 | G4:3 A4:1 | A4:3 r:1', 62)
     song.line('shamisen', 36, (
         'D5:.75 Bb4:.75 A4:.5 G4:2 | r:4 | A4:.75 Bb4:.75 A4:.5 D4:2 | r:4 | Bb4:.75 A4:.75 G4:.5 Eb4:2 | r:2 G4:1 A4:1'
     ), 64)
-    if reach:
-        # Last, so that every other part is played exactly as in the usual version.
-        song.part('tremolo', -31, pan=50, reverb=70)
-        strings = {'Dm': 'D4', 'Eb': 'Eb4', 'Gm': 'D4', 'Bb': 'F4', 'A': 'A4'}
-        strokes = 24
-        for bar, name in enumerate(form):
-            for step in range(strokes):
-                # One swell over every two bars.
-                swell = 1 - abs((bar % 2 + step / strokes) - 1)
-                peak = 40 if 20 <= bar < 28 else 54
-                song.note('tremolo', bar * 4 + step * 4 / strokes, 0.4, strings[name], 26 + (peak - 26) * swell)
     return song
 
 
+def battle(song, form):
+    """What turns the match into its last stand: a theme on horns, over marching cellos and big drums."""
+    song.part('tremolo', -34, pan=50, reverb=70)
+    song.part('cellos', -28, pan=78, reverb=45)
+    song.part('horns', -24.5, pan=58, reverb=80)
+    song.part('low-brass', -30, pan=70, reverb=70)
+    song.part('choir', -32, pan=64, reverb=100)
+    song.part('timpani', -30, pan=54, reverb=80)
+
+    # Root, fifth and the note a brass player leans on, low enough to stay under the theme.
+    roots = {'Dm': 'D2 A2 D3', 'Eb': 'Eb2 Bb2 Eb3', 'Gm': 'G2 D3 G3', 'Bb': 'Bb1 F2 Bb2', 'A': 'A1 E2 A2'}
+    voices = {'Dm': 'D4 A4', 'Eb': 'Eb4 Bb4', 'Gm': 'D4 Bb4', 'Bb': 'F4 Bb4', 'A': 'E4 A4'}
+    strings = {'Dm': 'D4', 'Eb': 'Eb4', 'Gm': 'D4', 'Bb': 'F4', 'A': 'A4'}
+    strokes = 24
+    for bar, name in enumerate(form):
+        low, fifth, high = (pitch(key) for key in roots[name].split())
+        start = bar * 4
+        quiet = 20 <= bar < 28
+        second = 12 <= bar < 20 or bar >= 36
+        # Eighths grouped three, three and two.
+        for step, key in enumerate((low, low, high, low, low, fifth, low, fifth)):
+            force = 46 if quiet else 66
+            song.note('cellos', start + step * 0.5, 0.36, key + (12 if low < pitch('D2') else 0),
+                      force + (16 if step in (0, 3, 6) else 0), loose=0.006)
+        for step in range(strokes):
+            # One swell over every two bars.
+            swell = 1 - abs((bar % 2 + step / strokes) - 1)
+            song.note('tremolo', start + step * 4 / strokes, 0.4, strings[name], 26 + (14 if quiet else 28) * swell)
+        if bar >= 12:
+            song.chord('choir', start, 3.95, voices[name], 48 if quiet else 62)
+        if quiet:
+            continue
+        if second:
+            for beat, length in ((0, 1.2), (1.5, 1.2), (3, 0.8)):
+                song.chord('low-brass', start + beat, length, roots[name], 74 if beat == 0 else 64)
+        elif bar % 2 == 0 or form[bar - 1] != name:
+            song.chord('low-brass', start, 3.8, roots[name], 66)
+        drum = low if low >= pitch('D2') else low + 12
+        song.note('timpani', start, 1.4, drum, 78, loose=0.006)
+        song.note('timpani', start + 1.5, 1.4, drum, 62, loose=0.006)
+        song.note('timpani', start + 3, 0.9, drum, 68, loose=0.006)
+    # A roll climbs into every new section, and from the last bar back into the first.
+    for bar in (3, 11, 19, 27, 35, 43):
+        for step in range(8):
+            song.note('taiko', bar * 4 + 2 + step * 0.25, 0.4, 'D3' if step % 4 == 0 else 'A3', 40 + step * 5, loose=0.006)
+
+    first = (
+        'D4:1.5! A4:.5 A4:2 | Bb4:.75 A4:.75 G4:.5 A4:2 | G4:1.5! Bb4:.5 Eb5:2 | D5:3 A4:1 |'
+        'D5:1.5! Bb4:.5 G4:1 Bb4:1 | A4:.75 Bb4:.75 D5:.5 F5:2 |'
+    )
+    second = (
+        'Bb4:1.5! A4:.5 G4:1 D5:1 | D5:.75 Eb5:.75 D5:.5 Bb4:2 | A4:1.5! Bb4:.5 A4:1 D4:1 | A4:3 r:1 |'
+    )
+    song.line('horns', 4, first + 'Eb5:1 D5:1 Bb4:1 G4:1 | A4:3 r:1', 80)
+    close = second + 'Bb4:1.5! D5:.5 F5:2 | Eb5:1.5 D5:.5 Bb4:1 G4:1 | A4:1 Bb4:1 A4:1 G4:1 | A4:2 r:2'
+    song.line('horns', 12, close, 82)
+    song.line('shamisen', 12, close, 70)
+    # The theme comes back with the flute above it.
+    again = first + 'Eb5:1 D5:1 Bb4:1 Eb5:1 | D5:3 r:1'
+    song.line('horns', 28, again, 86)
+    song.line('shakuhachi', 28, again, 66, transpose=12)
+    last = second + 'Bb4:1 D5:1 Eb5:2 | A4:1 Bb4:1 D5:1 Eb5:1 | D5:4 | r:4'
+    song.line('horns', 36, last, 86)
+    song.line('shamisen', 36, last, 72)
+
+
 def match_reach():
-    """The match a little faster under a koto tremolo, while a team is one point from victory."""
+    """The match a little faster and scored for battle, while a team is within one point of victory."""
     return match(reach=True)
 
 
