@@ -56,6 +56,8 @@ export function useWind(): Animated.Value | undefined {
   useIdleMotion(
     useCallback(() => {
       setBlowing(true);
+      // A loop repeats from the value it began at.
+      clock.setValue(0);
       const wind = Animated.loop(Animated.timing(clock, {
         toValue: 1, duration: TURN, easing: gusting, useNativeDriver: true, isInteraction: false,
       }));

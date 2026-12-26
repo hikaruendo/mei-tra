@@ -172,6 +172,15 @@ describe('the start tassel', () => {
       expect(petals()).toBe(false);
     });
 
+    it('begins again from the top, as a loop repeats from where it began', async () => {
+      const setValue = jest.spyOn(Animated.Value.prototype, 'setValue');
+      await render();
+      setValue.mockClear();
+      changeReduced(false);
+      expect(setValue.mock.calls).toEqual([[0], [0]]);
+      setValue.mockRestore();
+    });
+
     it.each([
       ['a pull', () => pullTassel(20)],
       ['a start without a pull', async () => press({ testID: 'home-start' })],

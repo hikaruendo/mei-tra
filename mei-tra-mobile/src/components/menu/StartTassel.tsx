@@ -53,6 +53,8 @@ export function StartTassel({ cloth, onStart }: { cloth: number; onStart: () => 
     if (used.current) return undefined;
     const move = (toValue: number, duration: number, delay = 0) =>
       Animated.timing(dip, { toValue, duration, delay, easing: Easing.inOut(Easing.quad), useNativeDriver: true });
+    // A loop repeats from the value it began at.
+    dip.setValue(0);
     const loop = Animated.loop(Animated.sequence([
       move(DIP, 380, 1600), move(0, 300), move(DIP, 380), move(0, 420),
     ]));
@@ -65,6 +67,7 @@ export function StartTassel({ cloth, onStart }: { cloth: number; onStart: () => 
   // or a keyboard, which cannot pull. On the web the browser also sends a click right
   // after a touch; the flag drops that one and then clears itself.
   const touched = useRef(false);
+  const clearing = useRef<ReturnType<typeof setTimeout>>(undefined);
   const pulling = useRef(false);
 
   const start = useCallback(() => {
@@ -76,10 +79,11 @@ export function StartTassel({ cloth, onStart }: { cloth: number; onStart: () => 
   const pan = useMemo(() => {
     const swingBack = () =>
       Animated.spring(offset, { toValue: 0, speed: 16, bounciness: 12, useNativeDriver: true }).start();
-    const letGo = () => { setTimeout(() => { touched.current = false; }, CLICK_WAIT); };
+    const letGo = () => { clearing.current = setTimeout(() => { touched.current = false; }, CLICK_WAIT); };
     return PanResponder.create({
       onStartShouldSetPanResponderCapture: () => true,
       onPanResponderGrant: () => {
+        clearTimeout(clearing.current);
         touched.current = true;
         pulling.current = false;
         offset.stopAnimation();
