@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 
 import { useTheme } from '@/theme/themed';
 
-/** Drawn by scripts/menu-icons/build.mjs, in the manner of the garden behind the home. */
+/** Drawn by scripts/menu-icons/build.mjs, as shadows on lit shoji like the home's. */
 const PICTURES = {
   dark: {
     ranking: require('../../../assets/images/menu/ranking-dark.webp'),
