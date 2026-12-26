@@ -619,7 +619,7 @@ export function GameBoard({
               <Text style={styles.roundEndText}>{t('board.roundResultsReady')}</Text>
             )}
             {isHost && !game.isSpectator ? (
-              <Button disabled={actionsDisabled} onPress={onConfirmRoundResults} testID="confirm-round-results">
+              <Button disabled={actionsDisabled} onPress={onConfirmRoundResults} sound="forward" testID="confirm-round-results">
                 {t(game.roundSettlement?.scorePending ? 'board.confirmChombo' : 'board.continueNextRound')}
               </Button>
             ) : (

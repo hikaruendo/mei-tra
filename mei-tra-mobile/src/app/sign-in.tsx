@@ -187,6 +187,7 @@ export default function SignInScreen() {
           <Button
             variant="secondary"
             onPress={handleGuest}
+            sound="forward"
             disabled={submitting}
           >
             {t('auth.playAsGuest')}
@@ -248,6 +249,7 @@ export default function SignInScreen() {
             disabled={isInvalid}
             loading={submitting}
             onPress={handleSubmit}
+            sound="forward"
           >
             {mode === 'signIn' ? t('auth.signIn') : t('auth.signUpSubmit')}
           </Button>

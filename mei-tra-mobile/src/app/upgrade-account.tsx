@@ -116,6 +116,7 @@ export default function UpgradeAccountScreen() {
                 disabled={isInvalid}
                 loading={submitting}
                 onPress={handleSubmit}
+                sound="forward"
               >
                 {t('upgrade.submit')}
               </Button>
@@ -123,6 +124,7 @@ export default function UpgradeAccountScreen() {
           )}
 
           <Button
+            sound="back"
             variant="ghost"
             disabled={submitting}
             onPress={() => {

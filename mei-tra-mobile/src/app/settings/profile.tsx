@@ -173,6 +173,7 @@ export default function ProfileSettingsScreen() {
           disabled={!nameInput.trim() || nameInput.trim() === displayName}
           loading={savingName}
           onPress={() => void handleSaveName()}
+          sound="forward"
         >
           {t('settings.save')}
         </Button>

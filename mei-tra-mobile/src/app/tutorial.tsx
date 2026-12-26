@@ -165,7 +165,7 @@ export default function TutorialScreen() {
       <Screen>
         <View style={styles.toolbar}>
           <Text style={styles.toolbarTitle}>{copy.ui.title}</Text>
-          <Button onPress={exit} style={styles.toolbarButton} variant="secondary" testID="tutorial-exit">
+          <Button onPress={exit} sound="back" style={styles.toolbarButton} variant="secondary" testID="tutorial-exit">
             {copy.ui.exit}
           </Button>
         </View>
@@ -245,7 +245,7 @@ export default function TutorialScreen() {
             <View style={styles.donePanel}>
               <Text style={styles.doneTitle}>{copy.ui.doneTitle}</Text>
               <Text style={styles.doneBody}>{copy.ui.doneBody}</Text>
-              <Button onPress={() => router.replace('/rooms')} testID="tutorial-play">
+              <Button onPress={() => router.replace('/rooms')} sound="forward" testID="tutorial-play">
                 {copy.ui.playCta}
               </Button>
               <View style={styles.doneLinks}>

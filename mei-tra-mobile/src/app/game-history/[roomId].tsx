@@ -43,7 +43,7 @@ export default function GameHistoryScreen() {
     <Screen contentStyle={styles.screen}>
       <View style={styles.header}>
         <BrandHeader subtitle={t('gameLog.subtitle')} />
-        <Button onPress={() => router.back()} style={styles.back} variant="ghost">
+        <Button onPress={() => router.back()} sound="back" style={styles.back} variant="ghost">
           {t('gameLog.back')}
         </Button>
       </View>

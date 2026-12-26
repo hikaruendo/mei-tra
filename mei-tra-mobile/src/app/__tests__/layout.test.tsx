@@ -41,6 +41,9 @@ jest.mock('@/context/GameContext', () => ({
 jest.mock('@/context/BgmContext', () => ({
   BgmProvider: (props: { children?: React.ReactNode }) => mockProvider(props),
 }));
+jest.mock('@/context/ButtonSoundContext', () => ({
+  ButtonSoundProvider: (props: { children?: React.ReactNode }) => mockProvider(props),
+}));
 jest.mock('@/context/AppearanceContext', () => ({
   AppearanceProvider: (props: { children?: React.ReactNode }) => mockProvider(props),
 }));

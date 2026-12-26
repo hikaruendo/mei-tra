@@ -302,6 +302,7 @@ export function TutorialCoach({
               {onBack ? (
                 <Button
                   onPress={onBack}
+                  sound="back"
                   variant="secondary"
                   style={styles.backButton}
                   testID="tutorial-back"
@@ -312,7 +313,7 @@ export function TutorialCoach({
               {autoplaying ? null : isAction ? (
                 <Text style={styles.hint}>{labels.actionHint}</Text>
               ) : (
-                <Button onPress={onNext} style={styles.nextButton} testID="tutorial-next">
+                <Button onPress={onNext} sound="forward" style={styles.nextButton} testID="tutorial-next">
                   {labels.next}
                 </Button>
               )}

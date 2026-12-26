@@ -221,6 +221,7 @@ export default function RoomsScreen() {
                 disabled={submitting || connectionStatus !== 'connected'}
                 loading={creatingMode === mode}
                 onPress={() => void handleCreate(mode)}
+                sound="forward"
                 style={styles.modeButton}
                 variant="ghost"
               >
@@ -304,6 +305,7 @@ export default function RoomsScreen() {
                       submitting || connectionStatus !== 'connected'
                     }
                     onPress={() => enterRoom(room.id, joinRoom)}
+                    sound="forward"
                     style={styles.roomAction}
                   >
                     {t('rooms.join')}
@@ -315,6 +317,7 @@ export default function RoomsScreen() {
                       submitting || connectionStatus !== 'connected'
                     }
                     onPress={() => enterRoom(room.id, watchRoom)}
+                    sound="forward"
                     style={styles.roomAction}
                     variant="secondary"
                   >

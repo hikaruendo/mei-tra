@@ -239,6 +239,7 @@ export function GameResultExperience({
                 <Button
                   onPress={onRegister}
                   disabled={starting}
+                  sound="forward"
                   testID="result-register"
                   variant="ghost"
                 >
@@ -251,6 +252,7 @@ export function GameResultExperience({
                     void rematch();
                   }}
                   loading={starting}
+                  sound="forward"
                   testID="result-rematch"
                 >
                   {t("result.rematch")}
@@ -258,6 +260,7 @@ export function GameResultExperience({
               ) : null}
               {onPrepareRematch ? (
                 <Button
+                  sound="forward"
                   testID="prepare-rematch"
                   variant="secondary"
                   disabled={starting}
@@ -279,6 +282,7 @@ export function GameResultExperience({
               <Button
                 onPress={onClose}
                 disabled={starting}
+                sound="back"
                 testID="result-close"
                 variant="secondary"
               >
