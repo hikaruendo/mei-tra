@@ -20,7 +20,7 @@ const ITEMS = [
 
 const MAX_WIDTH = 480;
 const SIDE_PADDING = 4;
-const ICON_SIZE = 44;
+const ICON_SIZE = 48;
 /** The longest label, 「ランキング」, in letters. */
 const LONGEST_LABEL = 5;
 
@@ -75,7 +75,7 @@ const useStyles = themedStyles(({ palette }) => StyleSheet.create({
     alignSelf: 'center',
     flexDirection: 'row',
     paddingHorizontal: SIDE_PADDING,
-    paddingTop: 8,
+    paddingTop: 6,
     paddingBottom: 8,
   },
   item: { flex: 1, minWidth: 0, minHeight: 56, alignItems: 'center', gap: 2 },
