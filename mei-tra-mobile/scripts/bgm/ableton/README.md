@@ -37,3 +37,27 @@
 
 - 形式: 48 kHz ステレオ、AAC 320 kbps、最大 -6 dBFS。先頭の無音は 1 ms 未満。
 - 書き出したあとに、末尾を無音まで下げて切り、音量をそろえた。
+
+## リーチの曲（ボス戦風）
+
+`match-reach-boss.m4a` は `../midi/match-reach.mid` を Ableton Live 12 Suite の付属音源で鳴らしたもの。セットは「Meitra Reach Boss.als」。アプリはまだこのファイルを使っていない。
+
+- 117 bpm、44小節、4,332,308 サンプル。48 kHz ステレオ、AAC 320 kbps、約 -20 LUFS。
+- 2周並べて通しで書き出し、後半を切り出した。最後の 0.04 秒は1周目の終わりの音へなめらかに移した。
+
+### 足したパートの音源
+
+| パート | 音源 | 音量 |
+| :--- | :--- | :--- |
+| horns | Ac Flugelhorn（フリューゲルホルンの録音） | +3.5 dB |
+| horns | Horns Mellow（Wavetable の合成音） | -7.5 dB |
+| horns の1オクターブ下 | Brass Strong E2（金管の録音）を Simpler で | -8.5 dB |
+| cellos | Cello Strings（Tension の合成音） | -17.5 dB |
+| cellos | Operator のノコギリ波2つ。刻みの頭をはっきりさせる | -7 dB |
+| low-brass | Brass Strong E2 を Simpler で | -11.5 dB |
+| choir | Vocal Choir Pure C4（合唱の録音）を Simpler で | -11 dB |
+| timpani | Timpani Orchestra MPC 1（ティンパニの録音）を Simpler で | -11 dB |
+
+- フレンチホルンとチェロの録音は付属音源に見つからなかったため、上の音で代えた。
+- 録音を使う音は、元の楽器と音程が合うよう約 11〜16 セント下げた（合唱は 9 セント）。
+- ほかのパートの音源と音量は、前のリーチの曲と同じ。太鼓の譜面は、前と同じく半音3つ上げて鳴らしている。
