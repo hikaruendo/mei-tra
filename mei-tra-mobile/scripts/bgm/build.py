@@ -5,7 +5,7 @@ The app plays the versions made in Ableton Live from midi/ (see assets/sounds/bg
 This script writes those MIDI files, and quick renders into preview/ for checking a score.
 
 Needs: apt install fluidsynth fluid-soundfont-gm ffmpeg; pip install mido
-Usage: python3 build.py [home lobby tutorial match match-reach]
+Usage: python3 build.py [home lobby tutorial match match-reach settlement]
        python3 build.py --midi   writes the scores to midi/, one track per part, for a DAW
 
 The last bar of every track leads back into the first. What still rings after it is mixed
@@ -411,7 +411,34 @@ def match_reach():
     return match(reach=True)
 
 
-SONGS = {'home': home, 'lobby': lobby, 'tutorial': tutorial, 'match': match, 'match-reach': match_reach}
+def settlement():
+    """Between rounds, while the scores are read: the match's scale without its pulse."""
+    song = Song(bpm=84, bars=12, seed=55)
+    song.part('strings', -31, pan=64, reverb=90)
+    song.part('bass', -31, reverb=40)
+    song.part('koto', -27, pan=46, reverb=80)
+    song.part('shakuhachi', -31, pan=74, reverb=110)
+
+    chords = {
+        'Dm': ('D2', 'D3 A3 D4', 'D4 A4 D5 A4'),
+        'Eb': ('Eb2', 'Eb3 Bb3 D4', 'Eb4 Bb4 D5 Bb4'),
+        'Gm': ('G2', 'D3 G3 Bb3', 'D4 G4 Bb4 G4'),
+        'A': ('A2', 'E3 A3 D4', 'D4 A4 Bb4 A4'),
+    }
+    form = 'Dm Dm Gm Gm Eb Eb Dm Dm Gm Eb A A'.split()
+    for bar, name in enumerate(form):
+        root, pad, run = chords[name]
+        song.note('bass', bar * 4, 3.6, root, 58)
+        song.chord('strings', bar * 4, 3.9, pad, 46)
+        for step, key in enumerate(run.split()):
+            song.note('koto', bar * 4 + step, 2.4, key, 58 if step == 0 else 44, loose=0.02)
+    song.line('shakuhachi', 2, 'r:2 D5:1 Bb4:1 | A4:3 r:1 | r:4 | r:2 Bb4:1 G4:1 | A4:4', 52)
+    song.line('shakuhachi', 8, 'r:1 G4:1 Bb4:2 | D5:2 Bb4:2 | A4:4', 50)
+    return song
+
+
+SONGS = {'home': home, 'lobby': lobby, 'tutorial': tutorial, 'match': match, 'match-reach': match_reach,
+         'settlement': settlement}
 
 if __name__ == '__main__':
     names = [name for name in sys.argv[1:] if name != '--midi'] or SONGS
