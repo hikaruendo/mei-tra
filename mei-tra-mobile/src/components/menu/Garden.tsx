@@ -5,14 +5,20 @@ import { Animated, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useIdleMotion } from '@/hooks/useIdleMotion';
 import { useTheme } from '@/theme/themed';
 
-/** Made by scripts/home-garden/build.mjs, which names the photographers. */
-const PICTURE = {
-  dark: require('../../../assets/images/home-garden-night.webp'),
-  light: require('../../../assets/images/home-garden-day.webp'),
-};
-const PETAL = {
-  far: require('../../../assets/images/petal-far.webp'),
-  near: require('../../../assets/images/petal-near.webp'),
+/** Drawn by scripts/home-garden/build.mjs. */
+const PICTURES = {
+  dark: {
+    shoji: require('../../../assets/images/home-shoji-dark.webp'),
+    garden: require('../../../assets/images/home-garden-dark.webp'),
+    far: require('../../../assets/images/home-petal-far-dark.webp'),
+    near: require('../../../assets/images/home-petal-near-dark.webp'),
+  },
+  light: {
+    shoji: require('../../../assets/images/home-shoji-light.webp'),
+    garden: require('../../../assets/images/home-garden-light.webp'),
+    far: require('../../../assets/images/home-petal-far-light.webp'),
+    near: require('../../../assets/images/home-petal-near-light.webp'),
+  },
 };
 
 /** One turn of the wind. Every petal falls a whole number of times in it, so it repeats unseen. */
@@ -72,6 +78,7 @@ export function useWind(): Animated.Value | undefined {
 /** Cherry petals in the wind: many small ones for behind the page, a few near ones for in front. */
 export function Petals({ near = false, wind }: { near?: boolean; wind: Animated.Value | undefined }) {
   const { width, height } = useWindowDimensions();
+  const picture = PICTURES[useTheme().name][near ? 'near' : 'far'];
   if (!wind) return null;
   return (
     <View aria-hidden style={styles.layer} testID={near ? 'petals-near' : 'petals-far'}>
@@ -96,7 +103,7 @@ export function Petals({ near = false, wind }: { near?: boolean; wind: Animated.
               },
             ]}
           >
-            <Image accessible={false} source={near ? PETAL.near : PETAL.far} style={{ width: size, height: size }} />
+            <Image accessible={false} source={picture} style={{ width: size, height: size }} />
           </Animated.View>
         );
       })}
@@ -104,22 +111,44 @@ export function Petals({ near = false, wind }: { near?: boolean; wind: Animated.
   );
 }
 
-/** A photo of a Japanese garden under cherry trees, at night in the dark theme. */
-export function GardenPicture() {
-  const { name } = useTheme();
+/** How much of the screen's width each door slides. A strip of it stays, as a frame. */
+const SLIDE = 0.45;
+
+/** A garden under cherry trees behind two shoji doors, which part as `open` goes from 0 to 1. */
+export function ShojiGarden({ open }: { open: Animated.Value }) {
+  const { width } = useWindowDimensions();
+  const { garden, shoji } = PICTURES[useTheme().name];
+  const slid = open.interpolate({ inputRange: [0, 0.15, 1], outputRange: [0, 0, width * SLIDE] });
+  const scale = open.interpolate({ inputRange: [0, 1], outputRange: [1.08, 1] });
   return (
-    <Image
-      accessible={false}
-      contentFit="cover"
-      contentPosition="top"
-      source={PICTURE[name]}
-      style={StyleSheet.absoluteFill}
-      testID="garden"
-    />
+    <View aria-hidden style={styles.layer} testID="shoji-garden">
+      <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ scale }] }]}>
+        <Image accessible={false} contentFit="cover" contentPosition="top" source={garden} style={StyleSheet.absoluteFill} />
+      </Animated.View>
+      {(['left', 'right'] as const).map((side) => (
+        <Animated.View
+          key={side}
+          style={[
+            styles.door,
+            { [side]: 0, transform: [{ translateX: side === 'left' ? Animated.multiply(slid, -1) : slid }] },
+          ]}
+        >
+          <Image
+            accessible={false}
+            contentFit="cover"
+            contentPosition="top"
+            source={shoji}
+            style={[styles.doorPicture, { [side]: 0, width }]}
+          />
+        </Animated.View>
+      ))}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   layer: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, overflow: 'hidden', pointerEvents: 'none' },
+  door: { position: 'absolute', top: 0, bottom: 0, width: '50%', overflow: 'hidden' },
+  doorPicture: { position: 'absolute', top: 0, bottom: 0 },
   petal: { position: 'absolute', top: 0, left: 0 },
 });

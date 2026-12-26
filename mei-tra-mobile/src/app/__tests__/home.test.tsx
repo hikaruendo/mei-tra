@@ -1,6 +1,6 @@
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
-import { AccessibilityInfo, Animated, Modal, StyleSheet } from 'react-native';
+import { AccessibilityInfo, Animated, BackHandler, StyleSheet } from 'react-native';
 
 import { CUSHION } from '@/components/menu/cushion-art';
 import HomeScreen from '../home';
@@ -57,7 +57,15 @@ beforeEach(() => {
 });
 afterEach(async () => { await act(async () => view?.unmount()); });
 
-const choiceVisible = () => view.root.findAll((node) => node.type === Modal)[0].props.visible as unknown as boolean;
+/** Whether the choice, and not the home, is what a finger and a screen reader reach. */
+const choiceVisible = () => {
+  const reached = (testID: string) => {
+    const layer = view.root.findAllByProps({ testID })[0];
+    return Boolean(layer) && !layer.props['aria-hidden'];
+  };
+  expect(reached('home-page')).toBe(!reached('start-choice'));
+  return reached('start-choice');
+};
 
 it.each([
   ['start-play', '/rooms'],
@@ -88,6 +96,52 @@ it('closes the choice without leaving, and when a room comes back', async () => 
   mockGame.currentRoom = null;
   await refresh();
   expect(choiceVisible()).toBe(false);
+});
+
+it('closes the choice with the back button of the phone, and only then takes it', async () => {
+  const listen = jest.spyOn(BackHandler, 'addEventListener');
+  await render();
+  expect(listen).not.toHaveBeenCalled();
+  press({ testID: 'home-start' });
+  const [, back] = listen.mock.lastCall!;
+  act(() => { expect(back({} as never)).toBe(true); });
+  expect(choiceVisible()).toBe(false);
+  listen.mockRestore();
+});
+
+describe('the doors', () => {
+  let timing: jest.SpyInstance;
+  let loop: jest.SpyInstance;
+  let finish: ((result: { finished: boolean }) => void) | undefined;
+  beforeEach(() => {
+    timing = jest.spyOn(Animated, 'timing').mockReturnValue({
+      start: (done?: typeof finish) => { finish = done; }, stop: jest.fn(), reset: jest.fn(),
+    } as never);
+    loop = jest.spyOn(Animated, 'loop').mockReturnValue({ start: jest.fn(), stop: jest.fn(), reset: jest.fn() });
+  });
+  afterEach(() => {
+    timing.mockRestore();
+    loop.mockRestore();
+  });
+  const slide = () => timing.mock.calls.map(([, config]) => config).filter(({ duration, toValue }) => toValue <= 1 && duration < 5000).at(-1);
+
+  it('part after Start, and keep the choice until they have closed again', async () => {
+    await render();
+    press({ testID: 'home-start' });
+    expect(slide()).toMatchObject({ toValue: 1, duration: 1100 });
+    press({ testID: 'start-close' });
+    expect(slide()).toMatchObject({ toValue: 0, duration: 700 });
+    expect(view.root.findAllByProps({ testID: 'start-choice' })).not.toHaveLength(0);
+    act(() => finish?.({ finished: true }));
+    expect(view.root.findAllByProps({ testID: 'start-choice' })).toHaveLength(0);
+  });
+
+  it('open at once when the phone asks for less motion', async () => {
+    jest.mocked(AccessibilityInfo.isReduceMotionEnabled).mockResolvedValueOnce(true).mockResolvedValueOnce(true);
+    await render();
+    press({ testID: 'home-start' });
+    expect(slide()).toMatchObject({ toValue: 1, duration: 0 });
+  });
 });
 
 const PULL_SOUND = require('../../../assets/sounds/start/pull.mp3');

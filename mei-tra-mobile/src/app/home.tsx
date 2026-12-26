@@ -1,10 +1,10 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Animated, Easing, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { CUSHION, TASSEL } from '@/components/menu/cushion-art';
-import { GardenPicture, Petals, useWind } from '@/components/menu/Garden';
+import { Petals, ShojiGarden, useWind } from '@/components/menu/Garden';
 import { MenuBar } from '@/components/menu/MenuBar';
 import { MenuGate } from '@/components/menu/MenuGate';
 import { PlayerPlate } from '@/components/menu/PlayerPlate';
@@ -25,6 +25,8 @@ import type { MobileAuthUser } from '@/types/auth';
 const REST_HEIGHT = 168;
 /** The hero's height in widths of the cloth: the cushion, then the tassel on its corner. */
 const HERO_RATIO = CUSHION.corner + TASSEL.below;
+const DOORS_OPEN = 1100;
+const DOORS_CLOSE = 700;
 
 export default function HomeScreen() {
   return <MenuGate>{(user) => <Home user={user} />}</MenuGate>;
@@ -47,15 +49,46 @@ function Home({ user }: { user: MobileAuthUser }) {
   const [choosing, setChoosing] = useState(false);
   // The home stays mounted under the room; an open choice would come back over it.
   if (choosing && activeRoomId) setChoosing(false);
-  const start = useCallback(() => setChoosing(true), []);
+  const doors = useRef(new Animated.Value(0)).current;
+  // The choice stays until the doors have closed over it.
+  const [choiceShown, setChoiceShown] = useState(false);
+  // The petals only fly when the phone allows motion.
+  const still = !wind;
+  useEffect(() => {
+    const sliding = Animated.timing(doors, {
+      toValue: choosing ? 1 : 0,
+      duration: still ? 0 : choosing ? DOORS_OPEN : DOORS_CLOSE,
+      easing: Easing.inOut(Easing.cubic),
+      useNativeDriver: true,
+    });
+    sliding.start(({ finished }) => { if (finished && !choosing) setChoiceShown(false); });
+    return () => sliding.stop();
+  }, [choosing, doors, still]);
+  const start = useCallback(() => {
+    setChoiceShown(true);
+    setChoosing(true);
+  }, []);
+  const close = useCallback(() => setChoosing(false), []);
   const open = (href: '/rooms' | '/tutorial') => {
     setChoosing(false);
     router.push(href);
   };
 
   return (
-    <Screen backdrop={<><GardenPicture /><Petals wind={wind} /></>}>
-      <View style={styles.page}>
+    <Screen backdrop={<><ShojiGarden open={doors} /><Petals wind={wind} /></>}>
+      <Animated.View
+        accessibilityElementsHidden={choosing}
+        aria-hidden={choosing}
+        importantForAccessibility={choosing ? 'no-hide-descendants' : 'auto'}
+        style={[
+          styles.page,
+          {
+            pointerEvents: choosing ? 'none' : 'auto',
+            opacity: doors.interpolate({ inputRange: [0, 0.25, 1], outputRange: [1, 0, 0] }),
+          },
+        ]}
+        testID="home-page"
+      >
         <View style={styles.feedback}>
           <FeedbackBanner
             error={recoveryNotice ? null : error}
@@ -116,13 +149,16 @@ function Home({ user }: { user: MobileAuthUser }) {
         </ScrollView>
         <Petals near wind={wind} />
         <MenuBar />
-      </View>
-      <StartChoice
-        onClose={() => setChoosing(false)}
-        onPlay={() => open('/rooms')}
-        onTutorial={() => open('/tutorial')}
-        visible={choosing}
-      />
+      </Animated.View>
+      {choosing || choiceShown ? (
+        <StartChoice
+          active={choosing}
+          doors={doors}
+          onClose={close}
+          onPlay={() => open('/rooms')}
+          onTutorial={() => open('/tutorial')}
+        />
+      ) : null}
     </Screen>
   );
 }
