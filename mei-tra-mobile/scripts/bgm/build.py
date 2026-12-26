@@ -5,7 +5,7 @@ The app plays the versions made in Ableton Live from midi/ (see assets/sounds/bg
 This script writes those MIDI files, and quick renders into preview/ for checking a score.
 
 Needs: apt install fluidsynth fluid-soundfont-gm ffmpeg; pip install mido
-Usage: python3 build.py [home lobby tutorial match]
+Usage: python3 build.py [home lobby tutorial match match-reach]
        python3 build.py --midi   writes the scores to midi/, one track per part, for a DAW
 
 The last bar of every track leads back into the first. What still rings after it is mixed
@@ -30,7 +30,7 @@ STEPS = {'C': 0, 'D': 2, 'E': 4, 'F': 5, 'G': 7, 'A': 9, 'B': 11}
 PROGRAMS = {
     'piano': 0, 'epiano': 4, 'vibes': 11, 'marimba': 12, 'guitar': 24, 'bass': 32,
     'pizzicato': 45, 'strings': 48, 'trumpet': 59, 'shakuhachi': 77, 'shamisen': 106,
-    'koto': 107, 'taiko': 116,
+    'koto': 107, 'tremolo': 107, 'taiko': 116,
 }
 DRUM_CHANNEL = 9
 BRUSH_KIT = 40
@@ -325,9 +325,9 @@ def tutorial():
     return song
 
 
-def match():
+def match(reach=False):
     """At the table: a low pulse in the miyako-bushi scale, sparse enough to think over."""
-    song = Song(bpm=108, bars=44, seed=44)
+    song = Song(bpm=117 if reach else 108, bars=44, seed=44)
     song.part('strings', -33, pan=64, reverb=85)
     song.part('bass', -30, reverb=25)
     song.part('koto', -29, pan=44, reverb=65)
@@ -392,10 +392,26 @@ def match():
     song.line('shamisen', 36, (
         'D5:.75 Bb4:.75 A4:.5 G4:2 | r:4 | A4:.75 Bb4:.75 A4:.5 D4:2 | r:4 | Bb4:.75 A4:.75 G4:.5 Eb4:2 | r:2 G4:1 A4:1'
     ), 64)
+    if reach:
+        # Last, so that every other part is played exactly as in the usual version.
+        song.part('tremolo', -31, pan=50, reverb=70)
+        strings = {'Dm': 'D4', 'Eb': 'Eb4', 'Gm': 'D4', 'Bb': 'F4', 'A': 'A4'}
+        strokes = 24
+        for bar, name in enumerate(form):
+            for step in range(strokes):
+                # One swell over every two bars.
+                swell = 1 - abs((bar % 2 + step / strokes) - 1)
+                peak = 40 if 20 <= bar < 28 else 54
+                song.note('tremolo', bar * 4 + step * 4 / strokes, 0.4, strings[name], 26 + (peak - 26) * swell)
     return song
 
 
-SONGS = {'home': home, 'lobby': lobby, 'tutorial': tutorial, 'match': match}
+def match_reach():
+    """The match a little faster under a koto tremolo, while a team is one point from victory."""
+    return match(reach=True)
+
+
+SONGS = {'home': home, 'lobby': lobby, 'tutorial': tutorial, 'match': match, 'match-reach': match_reach}
 
 if __name__ == '__main__':
     names = [name for name in sys.argv[1:] if name != '--midi'] or SONGS
