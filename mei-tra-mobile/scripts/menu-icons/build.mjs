@@ -16,9 +16,10 @@ const IMAGES = process.argv[2] ?? join(dirname(fileURLToPath(import.meta.url)), 
 /** Shown 48 points wide, on screens of up to three pixels a point. */
 const PIXELS = 144;
 
+/** The light theme takes the paper and the frame of the home's shoji (scripts/home-garden/build.mjs). */
 const COLOURS = {
   dark: { light: '#ffe2a0', edge: '#c98f3a', shadow: '#2a1710', petal: '#a8344c' },
-  light: { light: '#ffe9b8', edge: '#d9a24e', shadow: '#3a2116', petal: '#b43c56' },
+  light: { light: '#fbf6e6', edge: '#e2d9bd', shadow: '#6b4a2c', petal: '#c65a76' },
 };
 
 const PETAL = 'M0 0C-.62-.28-.66-.82-.24-1L0-.82L.24-1C.66-.82 .62-.28 0 0Z';
