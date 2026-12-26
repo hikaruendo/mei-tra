@@ -40,12 +40,12 @@ function Options({ user, goHome }: { user: MobileAuthUser; goHome: () => void })
           note={user.isAnonymous ? t('settings.guestAccount') : user.email ?? t('settings.noEmail')}
           uri={user.profile?.avatarUrl}
         />
-        <Button onPress={() => router.push('/settings/profile')} variant="secondary">
+        <Button onPress={() => router.push('/settings/profile')} sound="forward" variant="secondary">
           {t('settings.editProfile')}
         </Button>
         {user.isAnonymous ? (
           <>
-            <Button onPress={() => router.push('/upgrade-account')}>
+            <Button onPress={() => router.push('/upgrade-account')} sound="forward">
               {t('settings.upgradeCta')}
             </Button>
             <Text style={styles.hint}>{t('settings.upgradeHint')}</Text>

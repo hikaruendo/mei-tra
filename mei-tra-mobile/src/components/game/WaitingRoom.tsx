@@ -291,6 +291,7 @@ export function WaitingRoom({
             disabled={!canStart || actionsDisabled || Boolean(pendingAction)}
             loading={pendingAction === 'start'}
             onPress={() => runAction('start', onStart)}
+            sound="forward"
           >
             {t('waiting.startGame')}
           </Button>
@@ -316,6 +317,7 @@ export function WaitingRoom({
           disabled={actionsDisabled || Boolean(pendingAction)}
           loading={pendingAction === 'leave'}
           onPress={() => runAction('leave', onLeave)}
+          sound="back"
           style={styles.leaveButton}
           variant="ghost"
         >

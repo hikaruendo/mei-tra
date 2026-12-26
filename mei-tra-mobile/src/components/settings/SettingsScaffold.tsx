@@ -8,6 +8,7 @@ import {
 import { Pressable, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 
 import { MenuScaffold } from '@/components/menu/MenuScaffold';
+import { useButtonSound } from '@/hooks/useButtonSound';
 import { themedStyles } from '@/theme/themed';
 
 interface SettingsScaffoldProps extends PropsWithChildren {
@@ -82,11 +83,12 @@ export function SettingsLinkRow({
   badge,
 }: SettingsLinkRowProps) {
   const styles = useStyles();
+  const playSound = useButtonSound();
   return (
     <Pressable
       accessibilityLabel={accessibilityLabel}
       accessibilityRole="button"
-      onPress={onPress}
+      onPress={() => { playSound('forward'); onPress(); }}
       style={({ pressed }) => [styles.linkRow, pressed && styles.pressed]}
     >
       <View style={styles.linkCopy}>

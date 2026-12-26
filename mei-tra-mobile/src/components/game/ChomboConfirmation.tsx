@@ -81,7 +81,7 @@ export function ChomboConfirmation({
                 )}
               </View>
               {!revealing && (canConfirm ? (
-                <Button disabled={disabled} onPress={onConfirm} testID="confirm-round-results">{t('board.confirmChombo')}</Button>
+                <Button disabled={disabled} onPress={onConfirm} sound="forward" testID="confirm-round-results">{t('board.confirmChombo')}</Button>
               ) : (
                 <Text style={styles.waiting}>{t('board.waitingForRoundHost')}</Text>
               ))}

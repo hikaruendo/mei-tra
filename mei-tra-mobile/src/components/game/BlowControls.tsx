@@ -190,6 +190,7 @@ export function BlowControls({
       <View style={styles.actions}>
         <Button
           testID="blow-declare"
+          sound="forward"
           hitSlop={compact ? 4 : undefined}
           labelStyle={compact ? styles.compactActionLabel : undefined}
           disabled={

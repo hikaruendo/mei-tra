@@ -44,7 +44,7 @@ export function MenuFrame({ children, title, onBack, header, hideBackWithKeyboar
           </View>
           {hideBackWithKeyboard && keyboardVisible ? null : (
             <View style={styles.footer}>
-              <Button accessibilityLabel={t('settings.back')} onPress={onBack} style={styles.back} variant="secondary">
+              <Button accessibilityLabel={t('settings.back')} onPress={onBack} sound="back" style={styles.back} variant="secondary">
                 {t('settings.back')}
               </Button>
             </View>

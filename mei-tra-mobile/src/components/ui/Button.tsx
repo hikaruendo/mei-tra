@@ -9,6 +9,7 @@ import {
   type TextStyle,
 } from 'react-native';
 
+import { useButtonSound, type ButtonSound } from '@/hooks/useButtonSound';
 import { themedStyles, useTheme } from '@/theme/themed';
 import { useTextScale } from '@/context/FontSizeContext';
 import { t } from '@/i18n';
@@ -22,6 +23,8 @@ interface ButtonProps
   labelStyle?: TextStyle;
   /** A second, quieter line under the label. */
   description?: string;
+  /** Only for buttons that go on or go back. The others stay silent. */
+  sound?: ButtonSound;
 }
 
 export function Button({
@@ -32,10 +35,13 @@ export function Button({
   style,
   labelStyle,
   description,
+  sound,
+  onPress,
   ...props
 }: ButtonProps) {
   const { colors } = useTheme();
   const styles = useStyles();
+  const playSound = useButtonSound();
   const textScale = useTextScale();
   const isBusy = Boolean(loading);
   const isDisabled = Boolean(disabled || isBusy);
@@ -55,6 +61,7 @@ export function Button({
         isDisabled && styles.disabled,
         style,
       ]}
+      onPress={sound && onPress ? (event) => { playSound(sound); onPress(event); } : onPress}
       {...props}
     >
       {loading ? (

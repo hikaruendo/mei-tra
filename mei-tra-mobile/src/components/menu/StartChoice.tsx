@@ -6,6 +6,7 @@ import { CardBackFrame } from './Motifs';
 import { Button } from '@/components/ui/Button';
 import { Text } from '@/components/ui/Text';
 import { useTextScale } from '@/context/FontSizeContext';
+import { useButtonSound } from '@/hooks/useButtonSound';
 import { t } from '@/i18n';
 import { ThemeContext, themedStyles, themes } from '@/theme/themed';
 
@@ -24,6 +25,7 @@ interface StartChoiceProps {
 /** After Start: two plates in the garden behind the doors, a match or the tutorial. */
 export function StartChoice({ active, doors, opened, onPlay, onTutorial, onClose }: StartChoiceProps) {
   const styles = useStyles();
+  const playSound = useButtonSound();
   const title = useRef<ComponentRef<typeof View>>(null);
   // Larger text puts the choices one above the other instead of breaking a word.
   const minWidth = 120 * useTextScale();
@@ -73,7 +75,7 @@ export function StartChoice({ active, doors, opened, onPlay, onTutorial, onClose
                 accessibilityLabel={t(`menu.${key}`)}
                 accessibilityRole="button"
                 key={key}
-                onPress={onPress}
+                onPress={() => { playSound('forward'); onPress(); }}
                 style={({ pressed }) => [styles.card, { minWidth }, pressed && styles.lifted]}
                 testID={`start-${key}`}
               >
@@ -88,7 +90,7 @@ export function StartChoice({ active, doors, opened, onPlay, onTutorial, onClose
               </Pressable>
             ))}
           </View>
-          <Button onPress={onClose} style={styles.close} testID="start-close" variant="secondary">
+          <Button onPress={onClose} sound="back" style={styles.close} testID="start-close" variant="secondary">
             {t('menu.close')}
           </Button>
         </View>

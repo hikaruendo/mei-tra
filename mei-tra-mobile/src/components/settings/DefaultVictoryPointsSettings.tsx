@@ -50,7 +50,7 @@ export function DefaultVictoryPointsSettings() {
         onSubmitEditing={() => void save()}
         style={styles.input}
       />
-      <Button disabled={parsePointsToWinInput(value) === saved} loading={saving} onPress={() => void save()}>{t('settings.save')}</Button>
+      <Button disabled={parsePointsToWinInput(value) === saved} loading={saving} onPress={() => void save()} sound="forward">{t('settings.save')}</Button>
       {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
     </SettingsCard>
   );

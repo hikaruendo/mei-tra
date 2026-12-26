@@ -70,6 +70,7 @@ export function ModalSheet({
             </Text>
             <Button
               onPress={onClose}
+              sound="back"
               style={styles.close}
               testID="modal-sheet-close"
               variant="ghost"

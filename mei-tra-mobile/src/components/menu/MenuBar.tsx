@@ -6,6 +6,7 @@ import { ClothBand } from './Motifs';
 import { UpdateDot } from '@/components/support/UpdateDot';
 import { Text } from '@/components/ui/Text';
 import { useTextScale } from '@/context/FontSizeContext';
+import { useButtonSound } from '@/hooks/useButtonSound';
 import { useSupportUpdates } from '@/hooks/useSupportUpdates';
 import { t } from '@/i18n';
 import { themedStyles } from '@/theme/themed';
@@ -28,6 +29,7 @@ const LONGEST_LABEL = 5;
 export function MenuBar() {
   const styles = useStyles();
   const router = useRouter();
+  const playSound = useButtonSound();
   const { available, known, hasUpdates } = useSupportUpdates();
   // Hidden only once the server says the chat is off; a failed check must not take the entrance away.
   const items = ITEMS.filter(({ key }) => key !== 'chat' || available || !known);
@@ -50,7 +52,7 @@ export function MenuBar() {
               : t(`menu.items.${key}`)}
             accessibilityRole="button"
             key={key}
-            onPress={() => router.push(href)}
+            onPress={() => { playSound('forward'); router.push(href); }}
             style={({ pressed }) => [styles.item, pressed && styles.pressed]}
           >
             <View>

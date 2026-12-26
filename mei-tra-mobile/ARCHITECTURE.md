@@ -30,7 +30,8 @@ SafeAreaProvider
               SocialProvider  ← Socket.IO (/social) + チャット
                 NotificationProvider  ← Push 通知登録 + deep-link ルーティング
                   BgmProvider ← 開いている画面の BGM と、その ON/OFF (端末に保存)
-                    Stack (expo-router, locale を key にする)
+                    ButtonSoundProvider ← 進む・戻るボタンの音 (効果音の設定に従う)
+                      Stack (expo-router, locale を key にする)
 ```
 
 依存方向は上から下のみ。`NotificationProvider` は `useAuth()` と `useGame()` の両方に依存する
@@ -55,6 +56,9 @@ SafeAreaProvider
 
 BGM は `lib/bgm-track.ts` が画面と対局の状態から曲を決め、`lib/bgm-player.ts` が切り替えと繰り返しを受け持つ。
 曲は `scripts/bgm/build.py` の譜面から作る。直すときは譜面を変えて `assets/sounds/bgm` を作り直す。
+
+ボタンの音は、進む・決めるボタンに `sound="forward"`、戻る・閉じる・抜けるボタンに `sound="back"` を渡したときだけ鳴る。
+札、選択、切り替えのボタンには付けない。
 
 ---
 

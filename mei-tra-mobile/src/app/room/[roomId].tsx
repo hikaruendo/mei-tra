@@ -142,7 +142,7 @@ export default function RoomScreen() {
             ? t("room.restoring")
             : t("room.reconnecting")}
         </Text>
-        <Button variant="ghost" onPress={() => router.replace("/rooms")}>
+        <Button sound="back" variant="ghost" onPress={() => router.replace("/rooms")}>
           {t("room.backToRooms")}
         </Button>
       </Screen>
