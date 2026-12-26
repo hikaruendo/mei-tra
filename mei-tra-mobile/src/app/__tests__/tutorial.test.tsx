@@ -75,6 +75,12 @@ describe('TutorialScreen', () => {
     expect(coach?.stepLabel).toBe(`1 / ${TUTORIAL_STEPS.length}`);
   });
 
+  it('hides the board options menu, since the toolbar already has an exit', async () => {
+    const renderer = await render();
+    expect(board.hideOptionsMenu).toBe(true);
+    expect(texts(renderer)).toContain(en.ui.exit);
+  });
+
   it('goes back one step, and offers no Back on the first step', async () => {
     await render();
     expect(coach?.onBack).toBeUndefined();

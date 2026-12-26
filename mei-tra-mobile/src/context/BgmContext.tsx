@@ -16,7 +16,7 @@ import { useGame } from '@/context/GameContext';
 import { BgmPlayer } from '@/lib/bgm-player';
 import { loadBgmEnabled, storeBgmEnabled } from '@/lib/bgm-storage';
 import { bgmTrackFor, type BgmTrack } from '@/lib/bgm-track';
-import { isTeamAtReach } from '@/lib/reach';
+import { pointsLeftAtReach } from '@/lib/reach';
 
 interface BgmSetting {
   enabled: boolean;
@@ -60,7 +60,7 @@ export function BgmProvider({ children }: PropsWithChildren) {
   const track = bgmTrackFor(pathname, {
     playing: Boolean(game?.gamePhase && game.gamePhase !== 'waiting'),
     settling: game?.gamePhase === 'round-end' || Boolean(game?.roundSettlement),
-    reach: game !== null && ([0, 1] as const).some((team) => isTeamAtReach(game.teamScores, game.pointsToWin, team)),
+    reach: game !== null && ([0, 1] as const).some((team) => pointsLeftAtReach(game.teamScores, game.pointsToWin, team) !== null),
     showingResult: Boolean(gameResult),
   });
   const signedOut = !authLoading && !user;
