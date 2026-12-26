@@ -16,6 +16,10 @@ import { useGame } from '@/context/GameContext';
 import { BgmPlayer } from '@/lib/bgm-player';
 import { loadBgmEnabled, storeBgmEnabled } from '@/lib/bgm-storage';
 import { bgmTrackFor, type BgmTrack } from '@/lib/bgm-track';
+import { isTeamAtReach } from '@/lib/reach';
+
+/** The match moves a little faster while a team is one point from victory. */
+const REACH_TEMPO = 1.08;
 
 interface BgmSetting {
   enabled: boolean;
@@ -33,7 +37,7 @@ export function BgmProvider({ children }: PropsWithChildren) {
   // Undefined until the device has been read, null when it has no choice yet.
   const [choice, setChoice] = useState<boolean | null | undefined>(undefined);
   const inBackground = useRef(AppState.currentState === 'background');
-  const wanted = useRef<BgmTrack | null>(null);
+  const wanted = useRef<{ track: BgmTrack | null; tempo: number }>({ track: null, tempo: 1 });
 
   useEffect(() => {
     let active = true;
@@ -60,12 +64,16 @@ export function BgmProvider({ children }: PropsWithChildren) {
     playing: Boolean(game?.gamePhase && game.gamePhase !== 'waiting'),
     showingResult: Boolean(gameResult),
   });
+  const reach = game
+    ? isTeamAtReach(game.teamScores, game.pointsToWin, 0) || isTeamAtReach(game.teamScores, game.pointsToWin, 1)
+    : false;
+  const tempo = track === 'match' && reach ? REACH_TEMPO : 1;
   const signedOut = !authLoading && !user;
   const audible = choice ?? (choice === null && signedOut);
   useEffect(() => {
-    wanted.current = audible ? track : null;
-    if (!inBackground.current) void player.play(wanted.current);
-  }, [audible, player, track]);
+    wanted.current = { track: audible ? track : null, tempo };
+    if (!inBackground.current) void player.play(wanted.current.track, tempo);
+  }, [audible, player, tempo, track]);
 
   useEffect(() => {
     // iOS reports 'inactive' for passing overlays such as Control Center; music goes on under them.
@@ -76,7 +84,7 @@ export function BgmProvider({ children }: PropsWithChildren) {
       } else if (next === 'active') {
         inBackground.current = false;
         // Also restarts music that the system paused, such as for a call.
-        void player.play(wanted.current);
+        void player.play(wanted.current.track, wanted.current.tempo);
       }
     });
     return () => subscription.remove();

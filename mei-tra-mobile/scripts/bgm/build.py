@@ -5,8 +5,8 @@ Needs: apt install fluidsynth fluid-soundfont-gm ffmpeg; pip install mido
 Usage: python3 build.py [home lobby tutorial match]
        python3 build.py --midi   writes the scores to midi/, one track per part, for a DAW
 
-Every track ends by ringing out into silence, so the restart of the loop is not heard
-as a cut even where the player leaves a small gap.
+The last bar of every track leads back into the first. What still rings after it is mixed
+into the start, so the loop has no gap and no cut.
 """
 import random
 import re
@@ -121,16 +121,18 @@ class Song:
             gains = ''.join(f'[{index}]volume={gain:.2f}dB[p{index}];' for index, (_, gain) in enumerate(stems))
             labels = ''.join(f'[p{index}]' for index in range(len(stems)))
             mix = f'{work}/mix.wav'
+            split = f'{seconds:.6f}'
             subprocess.run([
                 'ffmpeg', '-loglevel', 'error', '-y', *inputs, '-filter_complex',
-                f'{gains}{labels}amix=inputs={len(stems)}:normalize=0,apad,atrim=0:{seconds:.3f},highpass=f=38,'
-                f'afade=t=out:st={seconds - 2.5:.3f}:d=2.3',
+                f'{gains}{labels}amix=inputs={len(stems)}:normalize=0,highpass=f=38,apad=pad_dur={seconds},asplit[a][b];'
+                f'[a]atrim=0:{split}[body];[b]atrim={split}:{2 * seconds:.6f},asetpts=PTS-STARTPTS[tail];'
+                '[body][tail]amix=inputs=2:normalize=0:duration=first',
                 '-c:a', 'pcm_f32le', mix,
             ], check=True)
             subprocess.run([
                 'ffmpeg', '-loglevel', 'error', '-y', '-i', mix,
                 '-af', f'volume={TARGET_LUFS - loudness(mix):.2f}dB,alimiter=limit=0.8:level=false',
-                '-map_metadata', '-1', '-c:a', 'libmp3lame', '-b:a', '96k', str(OUT / f'{name}.mp3'),
+                '-map_metadata', '-1', '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', str(OUT / f'{name}.m4a'),
             ], check=True)
         print(f'{name}: {seconds:.1f}s')
 
@@ -146,7 +148,7 @@ def loudness(path):
 
 def home():
     """縁側. Koto and shakuhachi over soft jazz chords, unhurried."""
-    song = Song(bpm=96, bars=28, seed=11)
+    song = Song(bpm=96, bars=26, seed=11)
     song.part('koto', -27, pan=46, reverb=70)
     song.part('guitar', -34, pan=84, reverb=55)
     song.part('strings', -36, pan=64, reverb=80)
@@ -167,19 +169,10 @@ def home():
         'Am F C G Dm Am F Em '
         'Dm G C Am F Em Dm Em '
         'Am F C G '
-        'F G Am Am'
+        'F G'
     ).split()
     for bar, name in enumerate(form):
         root, voicing, run = chords[name]
-        last = bar == len(form) - 1
-        if last:
-            break
-        if bar == len(form) - 2:
-            song.chord('koto', bar * 4, 6, 'A3 E4 A4 C5 E5 A5', 60, roll=0.16)
-            song.chord('guitar', bar * 4, 6, voicing, 44, roll=0.05)
-            song.note('bass', bar * 4, 5, root, 62)
-            song.chord('strings', bar * 4, 5, 'A3 E4', 44)
-            continue
         # The koto thins out under the melody and fills the bars around it.
         full = bar < 4 or 12 <= bar < 14 or bar >= 24
         for step, key in enumerate(run.split()):
@@ -223,7 +216,7 @@ def walk(song, bar, name, following, tones, velocity=78):
 
 def lobby():
     """Waiting for a table: a small swing band, shamisen taking the head."""
-    song = Song(bpm=138, bars=38, swing=0.14, seed=22)
+    song = Song(bpm=138, bars=36, swing=0.14, seed=22)
     song.part('bass', -28, reverb=20)
     song.part('epiano', -33, pan=82, reverb=45)
     song.part('shamisen', -27, pan=48, reverb=50)
@@ -242,11 +235,10 @@ def lobby():
     }
     head = 'Dm G Dm G F Em Dm A'.split()
     bridge = 'Gm C F Bb Em A Dm A'.split()
-    form = 'Dm G Dm A'.split() + head + head + bridge + head + ['Dm', 'Dm']
+    form = 'Dm G Dm A'.split() + head + head + bridge + head
     comping = [((0, 1.4), (2.5, 0.4)), ((1.5, 0.4), (3, 0.9)), ((0.5, 0.4), (2, 1.2)), ((1.5, 1.6),)]
-    end = len(form) - 2
-    for bar, name in enumerate(form[:end]):
-        walk(song, bar, name, form[bar + 1], tones)
+    for bar, name in enumerate(form):
+        walk(song, bar, name, form[(bar + 1) % len(form)], tones)
         if bar >= 2:
             for beat, length in comping[song.random.randrange(len(comping))]:
                 song.chord('epiano', bar * 4 + beat, length, voicings[name], 50)
@@ -258,11 +250,6 @@ def lobby():
                 song.note('drums', bar * 4 + beat, 0.2, HAT, 42)
         if bar % 4 == 3:
             song.note('drums', bar * 4 + 3.5, 0.3, SNARE, 44)
-    song.note('bass', end * 4, 5, 'D2', 84)
-    song.chord('epiano', end * 4, 5, 'F3 A3 C4 E4', 54, roll=0.03)
-    song.chord('vibes', end * 4 + 0.5, 5, 'A4 D5 E5 A5', 56, roll=0.14)
-    song.note('drums', end * 4, 3, RIDE, 44)
-
     first = (
         'r:.5 A4:.5 C5:.5 D5:1! C5:.5 A4:1 | r:1 G4:.5 A4:1.5 r:1 | r:.5 A4:.5 C5:.5 D5:1! F5:.5 D5:1 | r:4 |'
         'r:.5 C5:.5 D5:.5 F5:1! D5:.5 C5:1 | D5:.5 C5:.5 A4:1 G4:1 r:1 | r:.5 A4:.5 G4:.5 A4:.5 D4:2 | r:4'
@@ -285,7 +272,7 @@ def lobby():
 
 def tutorial():
     """Light and bouncing, with room to read over it."""
-    song = Song(bpm=118, bars=32, swing=0.06, seed=33)
+    song = Song(bpm=118, bars=30, swing=0.06, seed=33)
     song.part('pizzicato', -32, pan=58, reverb=45)
     song.part('marimba', -32, pan=86, reverb=45)
     song.part('koto', -26, pan=46, reverb=55)
@@ -299,9 +286,8 @@ def tutorial():
     }
     verse = 'C Am F G C Em F G'.split()
     middle = 'F G Em Am Dm G C C'.split()
-    form = 'C F'.split() + verse + verse[:7] + ['C'] + middle + 'F G Dm G'.split() + ['C', 'C']
-    end = len(form) - 2
-    for bar, name in enumerate(form[:end]):
+    form = 'C F'.split() + verse + verse[:7] + ['C'] + middle + 'F G Dm G'.split()
+    for bar, name in enumerate(form):
         root, voicing = chords[name]
         keys = voicing.split()
         song.note('bass', bar * 4, 0.7, root, 70)
@@ -316,10 +302,6 @@ def tutorial():
             song.note('drums', bar * 4 + step * 0.5, 0.2, SHAKER, 38 if step % 2 else 26)
         song.note('drums', bar * 4 + 1, 0.2, WOOD_HIGH, 44)
         song.note('drums', bar * 4 + 3, 0.2, WOOD_LOW, 44)
-    song.chord('koto', end * 4, 5, 'C4 G4 C5 D5 E5 G5', 64, roll=0.1)
-    song.note('bass', end * 4, 4, 'C3', 66)
-    song.chord('vibes', end * 4 + 1, 5, 'E5 G5 C6', 50, roll=0.1)
-
     tune = (
         'E5:.5 G5:.5 A5:1! G5:.5 E5:.5 D5:1 | C5:.5 D5:.5 E5:1 A4:2 | r:.5 A4:.5 C5:.5 D5:.5 E5:1 D5:1 | D5:3 r:1 |'
         'E5:.5 G5:.5 A5:1! G5:.5 E5:.5 D5:1 | E5:.5 D5:.5 B4:1 G4:2 | r:.5 A4:.5 C5:.5 D5:.5 E5:1 C5:1 |'
@@ -342,7 +324,7 @@ def tutorial():
 
 def match():
     """At the table: a low pulse in the miyako-bushi scale, sparse enough to think over."""
-    song = Song(bpm=108, bars=46, seed=44)
+    song = Song(bpm=108, bars=44, seed=44)
     song.part('strings', -33, pan=64, reverb=85)
     song.part('bass', -30, reverb=25)
     song.part('koto', -29, pan=44, reverb=65)
@@ -361,14 +343,13 @@ def match():
     section_a = 'Dm Dm Eb Dm Gm Gm Eb A'.split()
     section_b = 'Gm Gm Dm Dm Bb Eb A A'.split()
     form = ['Dm'] * 4 + section_a + section_b + ['Dm', 'Dm', 'Eb', 'Eb', 'Gm', 'Gm', 'A', 'A'] \
-        + section_a + section_b[:4] + ['Eb', 'A', 'Dm', 'Dm', 'Dm', 'Dm']
-    end = len(form) - 2
-    for bar, name in enumerate(form[:end]):
+        + section_a + section_b[:4] + ['Eb', 'A', 'Dm', 'Dm']
+    for bar, name in enumerate(form):
         root, pad, run = chords[name]
         keys = run.split()
         quiet = 20 <= bar < 28
         if bar % 2 == 0 or form[bar - 1] != name:
-            length = 7.8 if bar + 1 < end and form[bar + 1] == name and bar % 2 == 0 else 3.9
+            length = 7.8 if bar + 1 < len(form) and form[bar + 1] == name and bar % 2 == 0 else 3.9
             song.chord('strings', bar * 4, length, pad, 50)
         song.note('bass', bar * 4, 1.4, root, 74)
         if not quiet:
@@ -390,11 +371,6 @@ def match():
         for step, index in enumerate(figure):
             if step * spacing < 4:
                 song.note('koto', bar * 4 + step * spacing, 1.6, keys[index], 56 if step == 0 else 44)
-    song.chord('strings', end * 4, 5, 'D3 A3 D4', 48)
-    song.note('bass', end * 4, 5, 'D2', 70)
-    song.note('taiko', end * 4, 2, 'D3', 58)
-    song.chord('koto', end * 4 + 0.5, 5, 'D4 A4 D5 A5', 50, roll=0.2)
-
     song.line('shakuhachi', 4, (
         'r:2 A4:1 Bb4:1 | A4:3 r:1 | r:1 G4:.5 A4:.5 Bb4:1 D5:1 | A4:4 | r:2 D5:1 Eb5:1 | D5:2 Bb4:1 A4:1 | G4:3 A4:1 | A4:3 r:1'
     ), 62)

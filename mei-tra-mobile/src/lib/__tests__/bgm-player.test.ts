@@ -8,12 +8,13 @@ interface MockPlayer {
   play: jest.Mock;
   pause: jest.Mock;
   remove: jest.Mock;
+  setPlaybackRate: jest.Mock;
 }
 const mockPlayers: MockPlayer[] = [];
 jest.mock('expo-audio', () => ({
   setAudioModeAsync: jest.fn(async () => undefined),
   createAudioPlayer: jest.fn(() => {
-    const player = { loop: false, volume: 1, play: jest.fn(), pause: jest.fn(), remove: jest.fn() };
+    const player = { loop: false, volume: 1, play: jest.fn(), pause: jest.fn(), remove: jest.fn(), setPlaybackRate: jest.fn() };
     mockPlayers.push(player);
     return player;
   }),
@@ -104,4 +105,27 @@ it('survives an audio failure', async () => {
   jest.mocked(createAudioPlayer).mockImplementationOnce(() => { throw new Error('no audio'); });
   await expect(bgm.play('home')).resolves.toBeUndefined();
   jest.runAllTimers();
+});
+
+it('eases into a new tempo without restarting the track, and back', async () => {
+  await bgm.play('match');
+  jest.runAllTimers();
+  await bgm.play('match', 1.08);
+  const [match] = mockPlayers;
+  jest.advanceTimersByTime(500);
+  expect(match.setPlaybackRate).toHaveBeenLastCalledWith(1.02, 'high');
+  jest.runAllTimers();
+  expect(match.setPlaybackRate).toHaveBeenLastCalledWith(1.08, 'high');
+  expect(match.setPlaybackRate).toHaveBeenCalledTimes(4);
+  expect(match.pause).not.toHaveBeenCalled();
+  expect(createAudioPlayer).toHaveBeenCalledTimes(1);
+  await bgm.play('match', 1);
+  jest.runAllTimers();
+  expect(match.setPlaybackRate).toHaveBeenLastCalledWith(1, 'high');
+  expect(jest.getTimerCount()).toBe(0);
+});
+
+it('starts a track at the tempo it is asked for', async () => {
+  await bgm.play('match', 1.08);
+  expect(mockPlayers[0].setPlaybackRate).toHaveBeenLastCalledWith(1.08, 'high');
 });
