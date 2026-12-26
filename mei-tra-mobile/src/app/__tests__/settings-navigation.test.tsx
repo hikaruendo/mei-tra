@@ -37,6 +37,8 @@ jest.mock('@/context/LocaleContext', () => ({
 }));
 const mockSetTheme = jest.fn();
 jest.mock('@/context/AppearanceContext', () => ({ useSetTheme: () => mockSetTheme }));
+const mockSetBgm = jest.fn();
+jest.mock('@/context/BgmContext', () => ({ useBgmSetting: () => ({ enabled: true, setEnabled: mockSetBgm }) }));
 jest.mock('@/hooks/usePublicPlayerProfile', () => ({
   usePublicPlayerProfile: () => ({ profile: null, loading: false, error: null }),
 }));
@@ -193,3 +195,12 @@ it.each([ProfileSettingsScreen, PreferencesSettingsScreen, AccountSettingsScreen
     expect(mockUpdate).not.toHaveBeenCalled();
   },
 );
+
+it('switches the music on the device, without touching the profile', async () => {
+  await render(<SettingsScreen />);
+  const music = renderer.root.findAllByProps({ accessibilityLabel: t('settings.bgm') })
+    .find((node) => typeof node.props.onPress === 'function')!;
+  await act(async () => music.props.onPress());
+  expect(mockSetBgm).toHaveBeenLastCalledWith(false);
+  expect(mockUpdate).not.toHaveBeenCalled();
+});

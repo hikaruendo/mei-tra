@@ -505,6 +505,7 @@
     "theme": "Appearance",
     "theme_dark": "Dark",
     "theme_light": "Light",
+    "bgm": "Music",
     "effectsAndSound": "Effects and sound",
     "jankenToggle": "Janken intro at game start",
     "soundEffects": "Sound effects",
