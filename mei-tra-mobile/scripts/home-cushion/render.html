@@ -119,13 +119,20 @@
         return tassel;
       };
       const CORD = Number(params.get('cord'));
-      if (layer === 'cushion') {
+      if (layer !== 'tassel') {
         for (const side of [-1, 1]) hang(side * (corner - 0.02), 0.03, 0.1);
       } else {
         cushion.removeFromParent();
         // `cord` of it ends where the resting tassel begins, just under the corner.
         hang(0, -corner + 0.03 - 0.1 + CORD, CORD);
       }
+      // The shadow lies behind the start tassel and the cushion in front of it, so each
+      // is a picture of its own. The shadow runs on under the cloth, or a seam would show.
+      scene.traverse((object) => {
+        if (!object.isMesh) return;
+        if (object.material.isShadowMaterial) object.visible = layer !== 'cushion';
+        else if (layer === 'shadow') object.material.colorWrite = object.material.depthWrite = false;
+      });
       scene.traverse((object) => {
         if (!object.isDirectionalLight || !object.castShadow) return;
         const view = object.shadow.camera;

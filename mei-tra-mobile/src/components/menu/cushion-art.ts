@@ -1,9 +1,11 @@
 /**
- * What scripts/home-cushion/build.mjs measured in the two pictures it renders, in
+ * What scripts/home-cushion/build.mjs measured in the pictures it renders, in
  * widths of the cloth from its left corner to its right one.
  */
 export const CUSHION = {
   image: require('../../../assets/images/home-cushion.webp'),
+  /** In the same frame. It goes behind the start tassel, which the cushion goes in front of. */
+  shadow: require('../../../assets/images/home-cushion-shadow.webp'),
   width: 1.2132,
   height: 1.0346,
   /** From the picture's top to the cloth's lower corner, where the start tassel hangs. */

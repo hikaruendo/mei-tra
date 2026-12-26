@@ -51,7 +51,7 @@ const render = async (layer) => {
   const png = await page.locator('canvas').screenshot({ omitBackground: true });
   return { png, framing };
 };
-const [cushion, tassel] = await Promise.all([render('cushion'), render('tassel')]);
+const [cushion, shadow, tassel] = await Promise.all(['cushion', 'shadow', 'tassel'].map(render));
 await browser.close();
 server.close();
 
@@ -59,21 +59,34 @@ const { clothLeft, clothRight, clothBottom, tasselBottom } = cushion.framing;
 const cloth = clothRight - clothLeft;
 const scale = CLOTH_PIXELS / cloth;
 
-/** Crops to what is drawn, evenly around the middle, and writes the webp. */
-async function write(name, png) {
-  const { info } = await sharp(png).trim({ background: '#00000000', threshold: 2 }).toBuffer({ resolveWithObject: true });
-  const top = -info.trimOffsetTop;
-  const left = Math.min(-info.trimOffsetLeft, RENDER_SIZE + info.trimOffsetLeft - info.width);
-  const width = RENDER_SIZE - 2 * left;
-  await sharp(png)
-    .extract({ left, top, width, height: info.height })
-    .resize({ width: Math.round(width * scale) })
+/** The box around everything drawn in the pictures, even around the middle. */
+async function frameOf(...pictures) {
+  const boxes = await Promise.all(pictures.map(async ({ png }) => {
+    const { info } = await sharp(png).trim({ background: '#00000000', threshold: 2 }).toBuffer({ resolveWithObject: true });
+    const top = -info.trimOffsetTop;
+    const left = -info.trimOffsetLeft;
+    return { top, bottom: top + info.height, left: Math.min(left, RENDER_SIZE - left - info.width) };
+  }));
+  const top = Math.min(...boxes.map((box) => box.top));
+  const left = Math.min(...boxes.map((box) => box.left));
+  return { top, left, width: RENDER_SIZE - 2 * left, height: Math.max(...boxes.map((box) => box.bottom)) - top };
+}
+
+const write = (name, { png }, frame, detail = 1) =>
+  sharp(png)
+    .extract(frame)
+    .resize({ width: Math.round(frame.width * scale * detail) })
     .webp({ quality: 88, alphaQuality: 100, effort: 6 })
     .toFile(join(IMAGES, `${name}.webp`));
-  return { top, width, height: info.height };
-}
-const frame = await write('home-cushion', cushion.png);
-const pull = await write('home-tassel', tassel.png);
+
+const frame = await frameOf(cushion, shadow);
+const pull = await frameOf(tassel);
+await Promise.all([
+  write('home-cushion', cushion, frame),
+  // Soft all over, so a small picture is enough.
+  write('home-cushion-shadow', shadow, frame, 0.35),
+  write('home-tassel', tassel, pull),
+]);
 
 const share = (pixels) => Number((pixels / cloth).toFixed(4));
 console.log({
@@ -84,5 +97,4 @@ console.log({
     above: share(clothBottom - pull.top),
     below: share(tasselBottom - clothBottom),
   },
-  cushion: frame, tassel: pull, framing: cushion.framing,
 });

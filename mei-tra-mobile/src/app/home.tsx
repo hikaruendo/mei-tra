@@ -39,6 +39,7 @@ function Home({ user }: { user: MobileAuthUser }) {
   // plate clears the menu bar; its side tassels reach past the cloth and stay on screen.
   const room = (pageHeight || windowHeight - 180) - noticeHeight - REST_HEIGHT;
   const columnWidth = Math.max(240, Math.min(350, windowWidth * 0.84, room / HERO_RATIO));
+  const picture = { width: columnWidth * CUSHION.width, height: columnWidth * CUSHION.height };
   const [choosing, setChoosing] = useState(false);
   // The home stays mounted under the room; an open choice would come back over it.
   if (choosing && activeRoomId) setChoosing(false);
@@ -70,12 +71,17 @@ function Home({ user }: { user: MobileAuthUser }) {
             ) : null}
           </View>
           <View style={styles.hero}>
+            <Image
+              accessible={false}
+              contentFit="fill"
+              source={CUSHION.shadow}
+              style={[styles.shadow, picture, { marginBottom: -picture.height }]}
+            />
             <View
               style={[
                 styles.cushion,
+                picture,
                 {
-                  width: columnWidth * CUSHION.width,
-                  height: columnWidth * CUSHION.height,
                   marginBottom: columnWidth * (CUSHION.corner - CUSHION.height),
                   // Centres the logo on the cloth; below the corner there is only shadow.
                   paddingBottom: columnWidth * (CUSHION.height - CUSHION.corner),
@@ -125,6 +131,7 @@ const styles = StyleSheet.create({
   notices: { gap: 18 },
   // The pulled tassel may hang in front of the name plate.
   hero: { zIndex: 1, flexGrow: 1, justifyContent: 'center' },
+  shadow: { alignSelf: 'center' },
   // In front of the tassel, whose cord comes out from behind the cloth.
   cushion: {
     zIndex: 1,
