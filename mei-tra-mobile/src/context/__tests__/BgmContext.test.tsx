@@ -157,3 +157,14 @@ it('keeps the reach music for the round itself, after the scores have been read'
   expect(mockPlay).toHaveBeenLastCalledWith('match-reach');
   expect(mockPlay.mock.calls.filter(([track]) => track === 'match-reach')).toHaveLength(2);
 });
+
+it.each([
+  [3.5, 'match'],
+  [4, 'match-reach'],
+  [4.5, 'match-reach'],
+])('plays for a team at %s of 5 points: %s', async (total, track) => {
+  mockPathname = '/room/a';
+  mockGame = { game: game('blow', total), gameResult: null };
+  await mount();
+  expect(mockPlay).toHaveBeenLastCalledWith(track);
+});

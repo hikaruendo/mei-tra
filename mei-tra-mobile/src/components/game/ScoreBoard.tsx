@@ -7,7 +7,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { useTutorialAnchor } from '@/components/tutorial/TutorialAnchors';
 import { t } from '@/i18n';
-import { isTeamAtReach } from '@/lib/reach';
+import { pointsLeftAtReach } from '@/lib/reach';
 import { getTeamDisplayName } from '@/lib/team-labels';
 import { themedStyles, useTheme } from '@/theme/themed';
 
@@ -29,7 +29,7 @@ export function ScoreBoard({
   const renderTeam = (team: 0 | 1) => {
     const name = getTeamDisplayName(team, teamNames);
     const score = scores[team]?.total ?? 0;
-    const isReach = isTeamAtReach(scores, pointsToWin, team);
+    const pointsLeft = pointsLeftAtReach(scores, pointsToWin, team);
     const teamColor = teamColors[team];
 
     return (
@@ -50,18 +50,18 @@ export function ScoreBoard({
         </View>
         <View style={styles.scoreLine}>
           <Text
-            style={[styles.score, isReach && styles.reachScore]}
+            style={[styles.score, pointsLeft !== null && styles.reachScore]}
             testID={`scoreboard-score-${team}`}
           >
             {score}
           </Text>
-          {isReach ? (
+          {pointsLeft !== null ? (
             <Text
               numberOfLines={1}
               style={styles.reachStatus}
               testID={`scoreboard-status-${team}`}
             >
-              {t('scoreboard.onePointToWin')}
+              {t('scoreboard.pointsLeft', { points: pointsLeft })}
             </Text>
           ) : null}
         </View>

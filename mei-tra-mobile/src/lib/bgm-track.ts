@@ -4,7 +4,7 @@ interface TableState {
   playing: boolean;
   /** The round is over and its scores are up, until the host moves on. */
   settling: boolean;
-  /** A team is one point from victory. */
+  /** A team is within one point of victory. */
   reach: boolean;
   showingResult: boolean;
 }
