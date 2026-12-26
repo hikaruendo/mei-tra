@@ -187,7 +187,7 @@ const useStyles = themedStyles(({ palette }) => StyleSheet.create({
     left: 0,
     borderRadius: radius.lg,
     backgroundColor: palette.surface.felt,
-    opacity: 0.8,
+    opacity: 0.92,
   },
   label: { color: palette.text.primary, fontSize: 20, fontWeight: '800' },
   how: { color: palette.text.secondary, fontSize: 13, lineHeight: 18 },

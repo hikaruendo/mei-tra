@@ -9,26 +9,53 @@
  *
  * Usage, after `npm ci` here and in mei-tra-frontend: node scripts/home-cushion/build.mjs
  */
-import { join } from 'node:path';
+import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { createRequire } from 'node:module';
+import { dirname, extname, join, normalize } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import sharp from 'sharp';
 
-import { IMAGES, openScenes } from '../scene-page.mjs';
-
+const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..');
+// Playwright and three are the frontend's, like the scene itself.
+const { chromium } = createRequire(join(REPO, 'mei-tra-frontend/package.json'))('playwright');
+const IMAGES = join(REPO, 'mei-tra-mobile/assets/images');
 const RENDER_SIZE = 2048;
 /** The cloth's width in the pictures: 350pt, the widest the home draws it, on a 3x screen. */
 const CLOTH_PIXELS = 1050;
 /** Cord above the tassel, in the scene's units; the cloth's half-width is about 1.2. */
 const CORD = 1.2;
+const MIME = { '.html': 'text/html', '.mjs': 'text/javascript', '.js': 'text/javascript' };
 
-const scenes = await openScenes();
-const [cushion, shadow, tassel] = await Promise.all(['cushion', 'shadow', 'tassel'].map((layer) => scenes.render(
-  `home-cushion/render.html?size=${RENDER_SIZE}&layer=${layer}&cord=${CORD}`,
-  { width: RENDER_SIZE, height: RENDER_SIZE },
-)));
-await scenes.close();
+const server = createServer(async (request, response) => {
+  const file = join(REPO, normalize(new URL(request.url, 'http://x').pathname));
+  try {
+    const body = await readFile(file);
+    response.writeHead(200, { 'content-type': MIME[extname(file)] ?? 'application/octet-stream' }).end(body);
+  } catch {
+    response.writeHead(404).end();
+  }
+});
+await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 
-const { clothLeft, clothRight, clothBottom, tasselBottom } = cushion.done;
+const browser = await chromium.launch();
+const render = async (layer) => {
+  const page = await browser.newPage({ viewport: { width: RENDER_SIZE, height: RENDER_SIZE } });
+  page.on('pageerror', (error) => console.error(error));
+  await page.goto(
+    `http://127.0.0.1:${server.address().port}/mei-tra-mobile/scripts/home-cushion/render.html?size=${RENDER_SIZE}&layer=${layer}&cord=${CORD}`,
+  );
+  await page.waitForFunction(() => window.__framing, null, { timeout: 90_000 });
+  const framing = await page.evaluate(() => window.__framing);
+  const png = await page.locator('canvas').screenshot({ omitBackground: true });
+  return { png, framing };
+};
+const [cushion, shadow, tassel] = await Promise.all(['cushion', 'shadow', 'tassel'].map(render));
+await browser.close();
+server.close();
+
+const { clothLeft, clothRight, clothBottom, tasselBottom } = cushion.framing;
 const cloth = clothRight - clothLeft;
 const scale = CLOTH_PIXELS / cloth;
 
