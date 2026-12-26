@@ -22,8 +22,9 @@ const replay = async (player: AudioPlayer) => {
 
 /** Holds the players above the screens, so a sound is not cut off when its button leaves the screen. */
 export function ButtonSoundProvider({ children }: PropsWithChildren) {
-  const { user } = useAuth();
-  const enabled = user?.profile?.sound !== false;
+  const { user, loading } = useAuth();
+  // Silent until the setting is known, so players who turned the sound off never hear it.
+  const enabled = user ? user.profile?.sound === true : !loading;
   const forward = useAudioPlayer(FORWARD);
   const back = useAudioPlayer(BACK);
   // The music sets this too, but not when it is off.
