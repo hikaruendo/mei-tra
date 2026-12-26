@@ -95,6 +95,7 @@ it('goes silent on null and pauses at once on stop', async () => {
   await bgm.play('home');
   jest.advanceTimersByTime(100);
   bgm.stop();
+  expect(mockPlayers[0].volume).toBe(0);
   expect(mockPlayers[0].pause).toHaveBeenCalledTimes(2);
   expect(jest.getTimerCount()).toBe(0);
 });

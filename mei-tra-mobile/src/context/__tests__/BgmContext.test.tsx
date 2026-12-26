@@ -10,6 +10,8 @@ const mockStop = jest.fn();
 const mockRelease = jest.fn();
 let mockPathname = '/home';
 let mockGame: { game: { gamePhase: string } | null; gameResult: object | null };
+let mockAuth: { user: { profile: { sound: boolean } | null } | null; loading: boolean };
+jest.mock('@/context/AuthContext', () => ({ useAuth: () => mockAuth }));
 jest.mock('@/lib/bgm-player', () => ({
   BgmPlayer: jest.fn(() => ({ play: mockPlay, stop: mockStop, release: mockRelease })),
 }));
@@ -36,6 +38,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockPathname = '/home';
   mockGame = { game: null, gameResult: null };
+  mockAuth = { user: { profile: { sound: true } }, loading: false };
   jest.mocked(AsyncStorage.getItem).mockResolvedValue(null);
   jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
     changeAppState = listener as typeof changeAppState;
@@ -82,16 +85,48 @@ it('never starts when music was turned off, and keeps a new choice', async () =>
   expect(AsyncStorage.setItem).toHaveBeenLastCalledWith('meitra.bgm', 'off');
 });
 
-it('stops in the background and comes back, but plays on under system overlays', async () => {
+it('stays off for players who had already turned sound off', async () => {
+  mockAuth = { user: { profile: null }, loading: false };
   await mount();
-  const calls = mockPlay.mock.calls.length;
+  expect(mockPlay).not.toHaveBeenCalledWith('home');
+  mockAuth = { user: { profile: { sound: false } }, loading: false };
+  await update();
+  expect(mockPlay).not.toHaveBeenCalledWith('home');
+  expect(setting.enabled).toBe(false);
+  expect(AsyncStorage.setItem).toHaveBeenLastCalledWith('meitra.bgm', 'off');
+});
+
+it('waits for the session, then plays on the sign-in screen', async () => {
+  mockAuth = { user: null, loading: true };
+  await mount();
+  expect(mockPlay).not.toHaveBeenCalledWith('home');
+  mockAuth = { user: null, loading: false };
+  await update();
+  expect(mockPlay).toHaveBeenLastCalledWith('home');
+  expect(AsyncStorage.setItem).not.toHaveBeenCalled();
+});
+
+it('stops in the background and restarts on return, even within one render', async () => {
+  await mount();
   await act(async () => changeAppState('inactive'));
-  await act(async () => changeAppState('active'));
   expect(mockStop).not.toHaveBeenCalled();
-  expect(mockPlay).toHaveBeenCalledTimes(calls);
-  await act(async () => changeAppState('background'));
+  const calls = mockPlay.mock.calls.length;
+  await act(async () => {
+    changeAppState('background');
+    changeAppState('active');
+  });
   expect(mockStop).toHaveBeenCalledTimes(1);
-  await act(async () => changeAppState('active'));
   expect(mockPlay).toHaveBeenCalledTimes(calls + 1);
   expect(mockPlay).toHaveBeenLastCalledWith('home');
+});
+
+it('starts nothing in the background, and the current track on return', async () => {
+  await mount();
+  await act(async () => changeAppState('background'));
+  const calls = mockPlay.mock.calls.length;
+  mockPathname = '/rooms';
+  await update();
+  expect(mockPlay).toHaveBeenCalledTimes(calls);
+  await act(async () => changeAppState('active'));
+  expect(mockPlay).toHaveBeenLastCalledWith('lobby');
 });

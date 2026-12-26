@@ -45,7 +45,11 @@ export class BgmPlayer {
     this.stopFading();
     for (const [track, player] of this.players) {
       this.levels.set(track, 0);
-      this.attempt(() => player.pause());
+      this.attempt(() => {
+        // iOS resumes the player by itself on return, before the fade starts over.
+        player.volume = 0;
+        player.pause();
+      });
     }
   }
 
