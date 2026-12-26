@@ -1,8 +1,9 @@
+import { Image } from 'expo-image';
 import { useCallback, useMemo, useRef } from 'react';
 import { Animated, PanResponder, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { Tassel, TASSEL_HEIGHT, TASSEL_WIDTH } from './Tassel';
+import { TASSEL } from './cushion-art';
 import { Text } from '@/components/ui/Text';
 import { useStartSounds } from '@/hooks/useStartSounds';
 import { t } from '@/i18n';
@@ -13,8 +14,6 @@ const COMMIT = 42;
 /** Up to here the tassel follows the finger; past it the cord resists. */
 const FREE = 60;
 const LIMIT = 84;
-/** Cord above the tassel: what shows at the longest pull, and an end to hide behind the cushion. */
-const CORD = 150;
 /** The part of the row that takes the pull. Beside it the page still scrolls. */
 const GRIP_WIDTH = 96;
 /** A touch that moves less than this is a tap. */
@@ -23,8 +22,11 @@ const TAP = 6;
 const stretch = (dy: number) =>
   Math.max(0, dy < FREE ? dy : Math.min(LIMIT, FREE + (dy - FREE) * 0.3));
 
-/** The tassel under the cushion: pull it down and let go to start. A tap only shows the way. */
-export function StartTassel({ onStart }: { onStart: () => void }) {
+/**
+ * The tassel on the cushion's lower corner: pull it down and let go to start. A tap only
+ * shows the way. `cloth` is the width the cushion's cloth is drawn at.
+ */
+export function StartTassel({ cloth, onStart }: { cloth: number; onStart: () => void }) {
   const { palette } = useTheme();
   const styles = useStyles();
   const { playPull, playOpen } = useStartSounds();
@@ -79,7 +81,7 @@ export function StartTassel({ onStart }: { onStart: () => void }) {
   }, [offset, playPull, start]);
 
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, { minHeight: cloth * TASSEL.below }]}>
       <View {...pan.panHandlers} style={styles.grip}>
         <Pressable
           accessibilityHint={t('menu.startHint')}
@@ -91,12 +93,24 @@ export function StartTassel({ onStart }: { onStart: () => void }) {
           style={styles.target}
           testID="home-start"
         >
-          <Animated.View style={[styles.tassel, { transform: [{ translateY: offset }] }]} testID="start-tassel">
-            <Tassel cord={CORD} />
+          <Animated.View
+            style={[
+              styles.tassel,
+              {
+                top: -cloth * TASSEL.above,
+                width: cloth * TASSEL.width,
+                height: cloth * TASSEL.height,
+                marginLeft: (-cloth * TASSEL.width) / 2,
+                transform: [{ translateY: offset }],
+              },
+            ]}
+            testID="start-tassel"
+          >
+            <Image accessible={false} contentFit="fill" source={TASSEL.image} style={StyleSheet.absoluteFill} />
           </Animated.View>
         </Pressable>
       </View>
-      <View aria-hidden style={styles.copy}>
+      <View aria-hidden style={[styles.copy, { paddingLeft: (cloth * TASSEL.width) / 2 + 8 }]}>
         <View>
           <Text style={styles.label}>{t('menu.start')}</Text>
           <Text style={styles.how}>{t('menu.startPull')}</Text>
@@ -119,17 +133,17 @@ export function StartTassel({ onStart }: { onStart: () => void }) {
 }
 
 const useStyles = themedStyles(({ palette }) => StyleSheet.create({
-  row: { width: '100%', minHeight: TASSEL_HEIGHT + 4, justifyContent: 'center' },
+  row: { width: '100%', justifyContent: 'center' },
   grip: { position: 'absolute', top: 0, bottom: 0, left: '50%', width: GRIP_WIDTH, marginLeft: -GRIP_WIDTH / 2 },
   target: { flex: 1 },
-  tassel: { position: 'absolute', top: -CORD, left: '50%', marginLeft: -TASSEL_WIDTH / 2 },
+  // The browser would drag the picture itself away under a mouse.
+  tassel: { position: 'absolute', left: '50%', pointerEvents: 'none' },
   copy: {
     pointerEvents: 'none',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
     marginLeft: '50%',
-    paddingLeft: TASSEL_WIDTH / 2 + 16,
   },
   label: { color: palette.text.primary, fontSize: 20, fontWeight: '800' },
   how: { color: palette.text.secondary, fontSize: 13, lineHeight: 18 },

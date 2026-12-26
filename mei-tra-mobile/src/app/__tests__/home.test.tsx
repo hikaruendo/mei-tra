@@ -2,6 +2,7 @@ import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { Modal, StyleSheet } from 'react-native';
 
+import { CUSHION } from '@/components/menu/cushion-art';
 import HomeScreen from '../home';
 import { t } from '@/i18n';
 
@@ -216,14 +217,15 @@ it('gives the start tassel and the name plate the width of the cushion cloth', a
   const widthAround = (props: Record<string, unknown>) => {
     let node = view.root.findAllByProps(props)[0] as unknown as { props: { style?: unknown }; parent: typeof node | null };
     while (node.parent) {
-      const { width, aspectRatio } = (StyleSheet.flatten(node.props.style as never) ?? {}) as { width?: unknown; aspectRatio?: number };
-      if (typeof width === 'number' && width >= 240) return aspectRatio ? width * 0.877 : width;
+      const { width } = (StyleSheet.flatten(node.props.style as never) ?? {}) as { width?: unknown };
+      if (typeof width === 'number' && width >= 240) return width;
       node = node.parent;
     }
     return null;
   };
-  const cloth = widthAround({ accessibilityLabel: t('common.logo') });
-  expect(cloth).not.toBeNull();
-  expect(widthAround({ testID: 'home-start' })).toBeCloseTo(cloth!);
-  expect(widthAround({ children: 'Player' })).toBeCloseTo(cloth!);
+  const cushion = widthAround({ accessibilityLabel: t('common.logo') });
+  expect(cushion).not.toBeNull();
+  const cloth = cushion! / CUSHION.width;
+  expect(widthAround({ testID: 'home-start' })).toBeCloseTo(cloth);
+  expect(widthAround({ children: 'Player' })).toBeCloseTo(cloth);
 });
