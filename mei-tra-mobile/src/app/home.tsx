@@ -1,13 +1,15 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Animated, Easing, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import { CUSHION, TASSEL } from '@/components/menu/cushion-art';
+import { Petals, ShojiGarden, useWind } from '@/components/menu/Garden';
 import { MenuBar } from '@/components/menu/MenuBar';
 import { MenuGate } from '@/components/menu/MenuGate';
 import { PlayerPlate } from '@/components/menu/PlayerPlate';
 import { StartChoice } from '@/components/menu/StartChoice';
-import { StartSlider } from '@/components/menu/StartSlider';
+import { StartTassel } from '@/components/menu/StartTassel';
 import { GameLogNotice } from '@/components/settings/GameLogNotice';
 import { BrandHeader } from '@/components/ui/BrandHeader';
 import { ConnectionBanner } from '@/components/ui/ConnectionBanner';
@@ -16,16 +18,15 @@ import { Screen } from '@/components/ui/Screen';
 import { useGame } from '@/context/GameContext';
 import { useOpenActiveRoom } from '@/hooks/useOpenActiveRoom';
 import { displayNameOf } from '@/lib/display-name';
+import { useTheme } from '@/theme/themed';
 import type { MobileAuthUser } from '@/types/auth';
 
-// The table's cushion without its middle button, which would touch the logo, and with
-// a whole shadow: the table art is cropped through its own.
-const CUSHION = require('../../assets/images/home-cushion.webp');
-const CUSHION_RATIO = 960 / 868;
-/** How much of the picture's width the cloth itself takes; the rest is tassels and shadow. */
-const CLOTH_SHARE = 0.877;
-/** Everything on the home except the cushion and the notices, at the standard text size. */
-const REST_HEIGHT = 258;
+/** Everything on the home except the hero and the notices, at the standard text size. */
+const REST_HEIGHT = 168;
+/** The hero's height in widths of the cloth: the cushion, then the tassel on its corner. */
+const HERO_RATIO = CUSHION.corner + TASSEL.below;
+const DOORS_OPEN = 1100;
+const DOORS_CLOSE = 700;
 
 export default function HomeScreen() {
   return <MenuGate>{(user) => <Home user={user} />}</MenuGate>;
@@ -33,32 +34,76 @@ export default function HomeScreen() {
 
 function Home({ user }: { user: MobileAuthUser }) {
   const router = useRouter();
+  const { palette } = useTheme();
+  const wind = useWind();
   const { connectionStatus, error, notice, recoveryNotice, refreshRooms, clearFeedback } = useGame();
   const activeRoomId = useOpenActiveRoom();
-  const { height: windowHeight } = useWindowDimensions();
+  const { height: windowHeight, width: windowWidth } = useWindowDimensions();
   const [pageHeight, setPageHeight] = useState(0);
   const [noticeHeight, setNoticeHeight] = useState(0);
-  // The cloth, the start track and the name plate share one width. The cushion gives way
-  // first, so the plate clears the menu bar.
+  // The cloth and the name plate share one width. The cushion gives way first, so the
+  // plate clears the menu bar; its side tassels reach past the cloth and stay on screen.
   const room = (pageHeight || windowHeight - 180) - noticeHeight - REST_HEIGHT;
-  const columnWidth = Math.max(240, Math.min(350, room * CUSHION_RATIO * CLOTH_SHARE));
+  const columnWidth = Math.max(240, Math.min(350, windowWidth * 0.84, room / HERO_RATIO));
+  const picture = { width: columnWidth * CUSHION.width, height: columnWidth * CUSHION.height };
   const [choosing, setChoosing] = useState(false);
   // The home stays mounted under the room; an open choice would come back over it.
   if (choosing && activeRoomId) setChoosing(false);
-  const start = useCallback(() => setChoosing(true), []);
+  const doors = useRef(new Animated.Value(0)).current;
+  // The choice stays until the doors have closed over it.
+  const [choiceShown, setChoiceShown] = useState(false);
+  const [opened, setOpened] = useState(false);
+  // The petals only fly when the phone allows motion.
+  const still = !wind;
+  useEffect(() => {
+    const sliding = Animated.timing(doors, {
+      toValue: choosing ? 1 : 0,
+      duration: still ? 0 : choosing ? DOORS_OPEN : DOORS_CLOSE,
+      easing: Easing.inOut(Easing.cubic),
+      useNativeDriver: true,
+    });
+    sliding.start(({ finished }) => {
+      if (!finished) return;
+      if (choosing) setOpened(true);
+      else setChoiceShown(false);
+    });
+    return () => {
+      sliding.stop();
+      setOpened(false);
+    };
+  }, [choosing, doors, still]);
+  const start = useCallback(() => {
+    setChoiceShown(true);
+    setChoosing(true);
+  }, []);
+  const close = useCallback(() => setChoosing(false), []);
   const open = (href: '/rooms' | '/tutorial') => {
     setChoosing(false);
     router.push(href);
   };
 
   return (
-    <Screen>
-      <View style={styles.page}>
-        <FeedbackBanner
-          error={recoveryNotice ? null : error}
-          notice={recoveryNotice ?? notice}
-          onDismiss={clearFeedback}
-        />
+    <Screen backdrop={<><ShojiGarden open={doors} /><Petals wind={wind} /></>}>
+      <Animated.View
+        accessibilityElementsHidden={choosing}
+        aria-hidden={choosing}
+        importantForAccessibility={choosing ? 'no-hide-descendants' : 'auto'}
+        style={[
+          styles.page,
+          {
+            pointerEvents: choosing ? 'none' : 'auto',
+            opacity: doors.interpolate({ inputRange: [0, 0.25, 1], outputRange: [1, 0, 0] }),
+          },
+        ]}
+        testID="home-page"
+      >
+        <View style={styles.feedback}>
+          <FeedbackBanner
+            error={recoveryNotice ? null : error}
+            notice={recoveryNotice ?? notice}
+            onDismiss={clearFeedback}
+          />
+        </View>
         <ScrollView
           contentContainerStyle={styles.content}
           onLayout={({ nativeEvent }) => setPageHeight(nativeEvent.layout.height)}
@@ -69,15 +114,33 @@ function Home({ user }: { user: MobileAuthUser }) {
           >
             {!activeRoomId && <GameLogNotice />}
             {connectionStatus !== 'connected' ? (
-              <ConnectionBanner onRetry={refreshRooms} status={connectionStatus} />
+              <View style={{ borderRadius: 12, backgroundColor: palette.surface.felt }}>
+                <ConnectionBanner onRetry={refreshRooms} status={connectionStatus} />
+              </View>
             ) : null}
           </View>
           <View style={styles.hero}>
-            <View style={[styles.cushion, { width: columnWidth / CLOTH_SHARE }]}>
+            <Image
+              accessible={false}
+              contentFit="fill"
+              source={CUSHION.shadow}
+              style={[styles.shadow, picture, { marginBottom: -picture.height }]}
+            />
+            <View
+              style={[
+                styles.cushion,
+                picture,
+                {
+                  marginBottom: columnWidth * (CUSHION.corner - CUSHION.height),
+                  // Centres the logo on the cloth; below the corner there is only shadow.
+                  paddingBottom: columnWidth * (CUSHION.height - CUSHION.corner),
+                },
+              ]}
+            >
               <Image
                 accessible={false}
                 contentFit="contain"
-                source={CUSHION}
+                source={CUSHION.image}
                 style={StyleSheet.absoluteFill}
               />
               <View style={styles.logo}>
@@ -85,27 +148,34 @@ function Home({ user }: { user: MobileAuthUser }) {
               </View>
             </View>
             <View style={[styles.column, { width: columnWidth }]}>
-              <StartSlider onStart={start} />
+              <StartTassel cloth={columnWidth} onStart={start} />
             </View>
           </View>
           <View style={[styles.column, { width: columnWidth }]}>
             <PlayerPlate name={displayNameOf(user)} uri={user.profile?.avatarUrl} />
           </View>
         </ScrollView>
+        <Petals near wind={wind} />
         <MenuBar />
-      </View>
-      <StartChoice
-        onClose={() => setChoosing(false)}
-        onPlay={() => open('/rooms')}
-        onTutorial={() => open('/tutorial')}
-        visible={choosing}
-      />
+      </Animated.View>
+      {choosing || choiceShown ? (
+        <StartChoice
+          active={choosing}
+          doors={doors}
+          opened={opened}
+          onClose={close}
+          onPlay={() => open('/rooms')}
+          onTutorial={() => open('/tutorial')}
+        />
+      ) : null}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   page: { flex: 1 },
+  // No petal crosses a message.
+  feedback: { zIndex: 1 },
   content: {
     flexGrow: 1,
     width: '100%',
@@ -115,13 +185,17 @@ const styles = StyleSheet.create({
     padding: 16,
   },
   notices: { gap: 18 },
-  hero: { flexGrow: 1, justifyContent: 'center', gap: 12 },
+  // The pulled tassel may hang in front of the name plate.
+  hero: { zIndex: 1, flexGrow: 1, justifyContent: 'center' },
+  shadow: { alignSelf: 'center' },
+  // In front of the tassel, whose cord comes out from behind the cloth.
   cushion: {
+    zIndex: 1,
+    pointerEvents: 'none',
     alignSelf: 'center',
     alignItems: 'center',
     justifyContent: 'center',
-    aspectRatio: CUSHION_RATIO,
   },
   column: { maxWidth: '100%', alignSelf: 'center' },
-  logo: { width: '72%' },
+  logo: { width: '58%' },
 });

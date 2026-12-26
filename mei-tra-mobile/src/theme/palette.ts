@@ -49,7 +49,7 @@ export const darkPalette = {
     weave: raw.brass500,
   },
 
-  /** Drawn brass objects (the star, the cards on the plates), lit from the left. Mode-stable. */
+  /** Drawn brass objects (the tassel, the cards on the plates), lit from the left. Mode-stable. */
   brass: {
     lit: raw.brass300,
     base: raw.brass500,

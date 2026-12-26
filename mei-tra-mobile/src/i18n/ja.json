@@ -846,6 +846,7 @@
   },
   "menu": {
     "start": "開始",
+    "startPull": "下に引く",
     "startHint": "対局かチュートリアルを選びます",
     "startChoice": "どちらを始めますか？",
     "tutorial": "チュートリアル",
@@ -865,8 +866,8 @@
     "options": "オプション",
     "showMore": "更に表示する",
     "viewRecord": "戦績",
-    "playDescription": "部屋を作るか参加して\n対戦します",
-    "tutorialDescription": "1ラウンド遊びながら\nルールを覚えます",
+    "playDescription": "部屋を作るか\n参加して対戦します",
+    "tutorialDescription": "1ラウンド遊んで\nルールを覚えます",
     "close": "閉じる",
     "modeDifference": {
       "title": "簡単モードとプロモードの違い",

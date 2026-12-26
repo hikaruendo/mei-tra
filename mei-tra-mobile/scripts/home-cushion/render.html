@@ -1,0 +1,171 @@
+<!doctype html>
+<!-- Served and screenshotted by build.mjs. `?layer=` picks what is drawn. -->
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      html, body { margin: 0; background: transparent; }
+      canvas { display: block; }
+    </style>
+    <script type="importmap">{ "imports": { "three": "/mei-tra-frontend/node_modules/three/build/three.module.js" } }</script>
+  </head>
+  <body>
+    <script type="module">
+      import * as THREE from 'three';
+      import { buildZabuton, PALETTE, seamRing } from '/mei-tra-frontend/scripts/table-art/zabuton-scene.mjs';
+
+      const params = new URLSearchParams(location.search);
+      const size = Number(params.get('size'));
+      const layer = params.get('layer');
+
+      const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+      renderer.setPixelRatio(1);
+      renderer.setSize(size, size, false);
+      renderer.setClearColor(0x000000, 0);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFShadowMap;
+      renderer.toneMapping = THREE.NoToneMapping;
+      document.body.appendChild(renderer.domElement);
+
+      // The table's cushion, light and camera, stepped back so the tassels fit.
+      const elevation = THREE.MathUtils.degToRad(67);
+      const { scene, camera, cushion } = buildZabuton(THREE, { elevation, canvasSize: size, distance: 17 });
+      // Its centre knot would touch the logo, and its corners get whole tassels below.
+      for (const part of [...cushion.children]) {
+        if (['CylinderGeometry', 'SphereGeometry'].includes(part.geometry.type)) cushion.remove(part);
+      }
+      cushion.rotation.z = Math.PI / 4;
+      cushion.updateMatrixWorld(true);
+
+      const silk = new THREE.MeshStandardMaterial({ color: PALETTE.pipingCore, roughness: 0.42, metalness: 0.45 });
+      const silkDark = new THREE.MeshStandardMaterial({ color: PALETTE.pipingDark, roughness: 0.5, metalness: 0.5 });
+      const cloth = new THREE.MeshStandardMaterial({ color: PALETTE.cloth, roughness: 0.8, metalness: 0.02 });
+
+      let seed = 7;
+      const random = () => {
+        seed = (seed * 16807) % 2147483647;
+        return seed / 2147483647;
+      };
+      const mesh = (geometry, material, parent) => {
+        const part = new THREE.Mesh(geometry, material);
+        part.castShadow = true;
+        part.receiveShadow = true;
+        parent.add(part);
+        return part;
+      };
+
+      /** 房: hangs along -y from the origin, on `cord` of twisted cord. */
+      function buildTassel(cord) {
+        const tassel = new THREE.Group();
+        const end = -cord;
+        for (const phase of [0, Math.PI]) {
+          const points = [];
+          const steps = Math.ceil(cord * 90);
+          for (let i = 0; i <= steps; i += 1) {
+            const y = -(i / steps) * cord;
+            const turn = y * 42 + phase;
+            points.push(new THREE.Vector3(Math.cos(turn) * 0.015, y, Math.sin(turn) * 0.015));
+          }
+          mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), steps * 2, 0.017, 8), silk, tassel);
+        }
+        // The knot, wound from the same cord.
+        mesh(new THREE.SphereGeometry(0.05, 24, 16), silkDark, tassel).position.y = end - 0.04;
+        for (let i = 0; i < 5; i += 1) {
+          const lift = (i - 2) / 2.6;
+          const ring = mesh(new THREE.TorusGeometry(0.056 * Math.sqrt(1 - lift * lift), 0.014, 10, 32), silk, tassel);
+          ring.position.y = end - 0.04 + lift * 0.056;
+          ring.rotation.set(Math.PI / 2 + 0.25, 0, 0);
+        }
+        // The head: threads drawn over a core and bound with the cushion's own red.
+        const neck = end - 0.2;
+        const strand = (points, radius, material) =>
+          mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 14, radius, 6), material, tassel);
+        for (let i = 0; i < 40; i += 1) {
+          const turn = (i / 40) * Math.PI * 2;
+          const at = (r, y) => new THREE.Vector3(Math.cos(turn) * r, y, Math.sin(turn) * r);
+          strand([at(0.02, end - 0.085), at(0.062, end - 0.11), at(0.074, end - 0.15), at(0.062, neck)], 0.0075, silk);
+        }
+        mesh(new THREE.CylinderGeometry(0.058, 0.058, 0.13, 24), silkDark, tassel).position.y = end - 0.14;
+        for (let i = 0; i < 3; i += 1) {
+          const ring = mesh(new THREE.TorusGeometry(0.063, 0.012, 10, 40), cloth, tassel);
+          ring.position.y = neck - i * 0.018;
+          ring.rotation.x = Math.PI / 2;
+        }
+        // The skirt, in three rounds of threads so no gap shows through.
+        for (const [count, reach, material] of [[46, 0.6, silkDark], [70, 0.85, silk], [84, 1, silk]]) {
+          for (let i = 0; i < count; i += 1) {
+            const turn = ((i + random() * 0.6) / count) * Math.PI * 2;
+            const flare = reach * (0.108 + random() * 0.012);
+            const drop = neck - 0.46 - random() * 0.012;
+            const at = (r, y, sway = 0) => new THREE.Vector3(Math.cos(turn + sway) * r, y, Math.sin(turn + sway) * r);
+            const sway = (random() - 0.5) * 0.12;
+            strand(
+              [at(0.05 * reach, neck - 0.02), at(0.082 * reach, neck - 0.12), at(flare * 0.93, neck - 0.3, sway), at(flare, drop, sway)],
+              0.0068,
+              material,
+            );
+          }
+        }
+        return tassel;
+      }
+
+      const corner = Math.max(...seamRing(THREE).map((point) => point.length()));
+      const tassels = new THREE.Group();
+      cushion.parent.add(tassels);
+      const hang = (x, y, cord, scale = 1) => {
+        const tassel = buildTassel(cord);
+        tassel.position.set(x, y, -0.05);
+        tassel.scale.setScalar(scale);
+        tassels.add(tassel);
+        return tassel;
+      };
+      // Only the one to pull is full size.
+      const SMALL = 0.55;
+      const CORD = Number(params.get('cord'));
+      if (layer !== 'tassel') {
+        // Left out of the shadow: theirs would fall apart from them, as loose spots.
+        for (const side of layer === 'shadow' ? [] : [-1, 1]) hang(side * (corner + 0.01), -0.01, 0.1, SMALL).position.z = 0.12;
+        // The top corner's falls straight over the cloth, clear of its swell.
+        const [swell] = new THREE.Raycaster(new THREE.Vector3(0, corner - 0.45, 5), new THREE.Vector3(0, 0, -1))
+          .intersectObject(cushion, true);
+        const front = swell.point.z + 0.1;
+        // Lowered by as much as the tilted camera lifts what stands forward.
+        hang(0, corner - 0.02 - front / Math.tan(elevation), 0.1, SMALL).position.z = front;
+        cushion.traverse((part) => { part.receiveShadow = true; });
+      } else {
+        cushion.removeFromParent();
+        // `cord` of it ends where the resting tassel begins, just under the corner.
+        hang(0, -corner + 0.03 - 0.1 + CORD, CORD);
+      }
+      // The shadow lies behind the start tassel and the cushion in front of it, so each
+      // is a picture of its own. The shadow runs on under the cloth, or a seam would show.
+      scene.traverse((object) => {
+        if (!object.isMesh) return;
+        if (object.material.isShadowMaterial) object.visible = layer !== 'cushion';
+        else if (layer === 'shadow') object.material.colorWrite = object.material.depthWrite = false;
+      });
+      scene.traverse((object) => {
+        if (!object.isDirectionalLight || !object.castShadow) return;
+        const view = object.shadow.camera;
+        view.left = view.bottom = -3.2;
+        view.right = view.top = 3.2;
+        view.updateProjectionMatrix();
+        object.shadow.mapSize.set(2048, 2048);
+        object.shadow.radius = 9;
+      });
+      renderer.render(scene, camera);
+
+      const toPixel = (x, y, z = -0.05) => {
+        const point = new THREE.Vector3(x, y, z).project(camera);
+        return [((point.x + 1) / 2) * size, ((1 - point.y) / 2) * size];
+      };
+      window.__framing = {
+        clothLeft: toPixel(-corner, 0)[0],
+        clothRight: toPixel(corner, 0)[0],
+        clothTop: toPixel(0, corner)[1],
+        clothBottom: toPixel(0, -corner)[1],
+        tasselBottom: toPixel(0, -corner + 0.03 - 0.1 - 0.68)[1],
+      };
+    </script>
+  </body>
+</html>
