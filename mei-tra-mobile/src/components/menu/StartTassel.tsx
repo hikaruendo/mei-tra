@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { useCallback, useMemo, useRef } from 'react';
 import { Animated, Easing, PanResponder, Pressable, StyleSheet, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Defs, Ellipse, Path, RadialGradient, Stop } from 'react-native-svg';
 
 import { TASSEL } from './cushion-art';
 import { Text } from '@/components/ui/Text';
@@ -16,24 +16,25 @@ const COMMIT = 42;
 /** Up to here the tassel follows the finger; past it the cord resists. */
 const FREE = 60;
 const LIMIT = 84;
-/** The part of the row that takes the pull. Beside it the page still scrolls. */
-const GRIP_WIDTH = 96;
+/** Room under the tassel for the arrows that hang below it. */
+export const ARROWS = 38;
 /** A touch that moves less than this is a tap. */
 const TAP = 6;
 /** How long after a touch a busy browser may still send its click. */
 const CLICK_WAIT = 400;
 
 /** How far the tassel dips on its own to show that it can be pulled. */
-const DIP = 14;
+const DIP = 20;
 
 const stretch = (dy: number) =>
   Math.max(0, dy < FREE ? dy : Math.min(LIMIT, FREE + (dy - FREE) * 0.3));
 
 /**
  * The tassel on the cushion's lower corner: pull it down and let go to start. A tap only
- * shows the way. `cloth` is the width the cushion's cloth is drawn at.
+ * shows the way. `cloth` is the width the cushion's cloth is drawn at. The whole row takes
+ * the pull, and so does the cushion for `reach` above it; the page cannot scroll from there.
  */
-export function StartTassel({ cloth, onStart }: { cloth: number; onStart: () => void }) {
+export function StartTassel({ cloth, reach, onStart }: { cloth: number; reach: number; onStart: () => void }) {
   const { palette } = useTheme();
   const styles = useStyles();
   const { playPull, playOpen } = useStartSounds();
@@ -56,7 +57,7 @@ export function StartTassel({ cloth, onStart }: { cloth: number; onStart: () => 
     // A loop repeats from the value it began at.
     dip.setValue(0);
     const loop = Animated.loop(Animated.sequence([
-      move(DIP, 380, 1600), move(0, 300), move(DIP, 380), move(0, 420),
+      move(DIP, 380, 1100), move(0, 300), move(DIP, 380), move(0, 420),
     ]));
     loop.start();
     return loop;
@@ -114,8 +115,11 @@ export function StartTassel({ cloth, onStart }: { cloth: number; onStart: () => 
     });
   }, [markUsed, offset, playPull, start]);
 
+  const hang = { transform: [{ translateY: Animated.add(offset, dip) }] };
+  const glow = { width: cloth * 0.62, height: cloth * 0.56 };
+
   return (
-    <View style={[styles.row, { minHeight: cloth * TASSEL.below }]}>
+    <View style={[styles.row, { marginTop: -reach, paddingTop: reach, minHeight: reach + cloth * TASSEL.below + ARROWS }]}>
       <View {...pan.panHandlers} style={styles.grip}>
         <Pressable
           accessibilityHint={t('menu.startHint')}
@@ -129,40 +133,74 @@ export function StartTassel({ cloth, onStart }: { cloth: number; onStart: () => 
         >
           <Animated.View
             style={[
-              styles.tassel,
+              styles.hung,
+              glow,
               {
-                top: -cloth * TASSEL.above,
+                top: reach + cloth * TASSEL.below * 0.55 - glow.height / 2,
+                marginLeft: -glow.width / 2,
+                opacity: dip.interpolate({ inputRange: [0, DIP], outputRange: [0.7, 1] }),
+              },
+            ]}
+          >
+            <Svg height="100%" preserveAspectRatio="none" viewBox="0 0 100 100" width="100%">
+              <Defs>
+                <RadialGradient cx="50%" cy="50%" id="start-glow" r="50%">
+                  <Stop offset="0" stopColor={palette.brass.lit} stopOpacity={0.95} />
+                  <Stop offset="0.4" stopColor={palette.brass.lit} stopOpacity={0.6} />
+                  <Stop offset="1" stopColor={palette.brass.lit} stopOpacity={0} />
+                </RadialGradient>
+              </Defs>
+              <Ellipse cx={50} cy={50} fill="url(#start-glow)" rx={50} ry={50} />
+            </Svg>
+          </Animated.View>
+          <Animated.View
+            style={[
+              styles.hung,
+              {
+                top: reach - cloth * TASSEL.above,
                 width: cloth * TASSEL.width,
                 height: cloth * TASSEL.height,
                 marginLeft: (-cloth * TASSEL.width) / 2,
-                transform: [{ translateY: Animated.add(offset, dip) }],
               },
+              hang,
             ]}
             testID="start-tassel"
           >
             <Image accessible={false} contentFit="fill" source={TASSEL.image} style={StyleSheet.absoluteFill} />
+          </Animated.View>
+          <Animated.View
+            style={[
+              styles.hung,
+              styles.arrows,
+              {
+                top: reach + cloth * TASSEL.below + 2,
+                // Gone once the finger follows them.
+                opacity: offset.interpolate({ inputRange: [0, COMMIT], outputRange: [1, 0], extrapolate: 'clamp' }),
+              },
+              hang,
+            ]}
+          >
+            <Svg height={34} viewBox="0 0 40 34" width={40}>
+              {[palette.brass.shade, palette.brass.lit].map((stroke, line) => (
+                <Path
+                  d="M6 5L20 15L34 5M6 18L20 28L34 18"
+                  fill="none"
+                  key={stroke}
+                  stroke={stroke}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={line ? 5 : 9}
+                />
+              ))}
+            </Svg>
           </Animated.View>
         </Pressable>
       </View>
       <View aria-hidden style={[styles.copy, { paddingLeft: (cloth * TASSEL.width) / 2 + 2 }]}>
         <View style={styles.sign}>
           <View style={styles.veil} />
-          <View>
-            <Text style={styles.label}>{t('menu.start')}</Text>
-            <Text style={styles.how}>{t('menu.startPull')}</Text>
-          </View>
-          <Animated.View style={{ transform: [{ translateY: dip }] }}>
-            <Svg height={28} viewBox="0 0 21 28" width={21}>
-              <Path
-                d="M3 4L10.5 12L18 4M3 16L10.5 24L18 16"
-                fill="none"
-                stroke={palette.accent.base}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={3}
-              />
-            </Svg>
-          </Animated.View>
+          <Text style={styles.label}>{t('menu.start')}</Text>
+          <Text style={styles.how}>{t('menu.startPull')}</Text>
         </View>
       </View>
     </View>
@@ -171,13 +209,14 @@ export function StartTassel({ cloth, onStart }: { cloth: number; onStart: () => 
 
 const useStyles = themedStyles(({ palette }) => StyleSheet.create({
   row: { width: '100%', justifyContent: 'center' },
-  grip: { position: 'absolute', top: 0, bottom: 0, left: '50%', width: GRIP_WIDTH, marginLeft: -GRIP_WIDTH / 2 },
+  grip: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
   target: { flex: 1 },
   // The browser would drag the picture itself away under a mouse.
-  tassel: { position: 'absolute', left: '50%', pointerEvents: 'none' },
+  hung: { position: 'absolute', left: '50%', pointerEvents: 'none' },
+  arrows: { marginLeft: -20 },
   // Large text may reach past the cushion's width.
   copy: { pointerEvents: 'none', alignItems: 'flex-start', marginLeft: '50%', marginRight: -32 },
-  sign: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 10, paddingVertical: 6 },
+  sign: { marginBottom: ARROWS, paddingHorizontal: 12, paddingVertical: 7 },
   // Keeps the words readable on the garden.
   veil: {
     position: 'absolute',
@@ -190,5 +229,5 @@ const useStyles = themedStyles(({ palette }) => StyleSheet.create({
     opacity: 0.92,
   },
   label: { color: palette.text.primary, fontSize: 20, fontWeight: '800' },
-  how: { color: palette.text.secondary, fontSize: 13, lineHeight: 18 },
+  how: { color: palette.accent.strong, fontSize: 15, fontWeight: '700', lineHeight: 21 },
 }));
