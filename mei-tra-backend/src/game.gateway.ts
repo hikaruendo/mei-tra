@@ -2047,20 +2047,24 @@ export class GameGateway
       const actorId = this.getActorId(client);
       const result = await this.roomGameActionQueueService.run(
         data.roomId,
-        () =>
-          this.selectNegriUseCase.execute({
+        async () => {
+          const actionStartedAt = Date.now();
+          const result = await this.selectNegriUseCase.execute({
             roomId: data.roomId,
             actorId,
             card: data.card,
-          }),
+          });
+          if (result.success) {
+            this.dispatchEvents(result.events);
+            await this.reportChomboForCom(data.roomId, actionStartedAt);
+          }
+          return result;
+        },
       );
 
       if (!result.success) {
         client.emit('error-message', result.error ?? 'Failed to select Negri');
-        return;
       }
-
-      this.dispatchEvents(result.events);
     } catch (error) {
       console.error('Error in handleSelectNegri:', error);
       client.emit('error-message', 'Failed to select Negri');
@@ -2107,6 +2111,29 @@ export class GameGateway
     } catch (error) {
       this.logger.error('Error in handleReportChombo:', error);
       client.emit('error-message', 'Failed to report chombo');
+    }
+  }
+
+  /**
+   * Lets a COM point out the chombo a lone human just made. Runs inside the
+   * action's queue slot, so no COM move or field completion gets in between.
+   * A failure is only logged: the action itself has already been saved.
+   */
+  private async reportChomboForCom(
+    roomId: string,
+    actionStartedAt: number,
+  ): Promise<boolean> {
+    try {
+      const result = await this.reportChomboUseCase.executeForCom(
+        roomId,
+        actionStartedAt,
+      );
+      if (!result?.success) return false;
+      await this.processFieldCompletionResult(roomId, result);
+      return true;
+    } catch (error) {
+      this.logger.error(`COM chombo report failed in room ${roomId}`, error);
+      return false;
     }
   }
 
@@ -2273,22 +2300,30 @@ export class GameGateway
 
     try {
       const actorId = this.getActorId(client);
-      const result = await this.roomGameActionQueueService.run(
-        data.roomId,
-        () =>
-          this.playCardUseCase.execute({
+      const { result, reportedByCom } =
+        await this.roomGameActionQueueService.run(data.roomId, async () => {
+          const actionStartedAt = Date.now();
+          const result = await this.playCardUseCase.execute({
             roomId: data.roomId,
             actorId,
             card: data.card,
-          }),
-      );
+          });
+          if (!result.success) return { result, reportedByCom: false };
+          this.dispatchEvents(result.events);
+          return {
+            result,
+            reportedByCom: await this.reportChomboForCom(
+              data.roomId,
+              actionStartedAt,
+            ),
+          };
+        });
 
       if (!result.success) {
         client.emit('error-message', result.error ?? 'Failed to play card');
         return;
       }
-
-      this.dispatchEvents(result.events);
+      if (reportedByCom) return;
 
       if (result.completeFieldTrigger) {
         this.scheduleFieldCompletion(result.completeFieldTrigger);

@@ -350,6 +350,8 @@ broken 関連や反則は `ChomboService` や `reveal-broken-hand` のフロー�
 
 ホストの `confirm-round-results` を受けた `ConfirmRoundResultsUseCase` は、`confirmRoundSettlement()` で5点を一度だけ加算します。目標点に達すれば `game-over`、達しなければ `startNextRound()` で次のラウンドへ進みます。確認待ちはゲーム状態の一部として永続化され、再接続やバックエンド再起動後も未加点の判定を再表示します。確認の保存に失敗した場合はDBから状態を再読込します。COMホストはチョンボの確認を自動で飛ばしません。
 
+人間が 1 人だけのプロモードの対局では、その人の違反を COM が指摘します。`play-card` と `select-negri` を保存した直後に、同じ順番待ちの中で `ReportChomboUseCase.executeForCom` を呼び、相手チームの COM を指摘者にして人間の指摘と同じ処理をします。ネグリ忘れは、置かないまま 5 トリック目以降のカードを出すまで指摘しません。ほかの人間がいた間の古い違反は対象にしません。条件は `findChomboReportedByCom`（`src/domain/chombo-candidates.ts`）にあります。ほかに人間がいる対局では、COM は指摘しません。
+
 `declare-open` で通らないオープンをすると、server はオープンした席の相手チームに 5 点を加え、`open-declared`（`valid: false` と、点が入った `awardedTeam`）を送ります。これはチョンボではないので、違反の候補は残しません。game history には `open_failed` として記録し、そのあとは chombo の指摘と同じく `completeRoundAfterChombo` でラウンドを終えます。通ったオープンは記録せず、10 章の `completeRound()` で終えます。
 
 開発環境では、web の「チョンボ」メニューにある「チョンボのテスト」から `dev-chombo-scenario` を送ると、プロモードの対局を各チョンボの直前の場面に組み直せます。オープンが通らない手札の場面（`failed-open`）も同じ一覧にあります。`DevChomboScenarioUseCase` が手札・場・吹き・ネグリを組み直し、`new-round-started` と `update-turn` で全員に送ります。`NODE_ENV=production` では受け付けません。

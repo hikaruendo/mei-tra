@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "hash": "91a16a1758a1cb68b5da24afc2574bbf6907babeee4327746feede7dc65d6e35",
+  "hash": "858afcd332fd274128bef77d0a65ca3aa7ff611d9fa61f10f0ab6271e5802ab9",
   "documents": {
     "ja": {
       "quickstart": "クイックスタート",
@@ -153,7 +153,7 @@
         "lastTanzenDesc": "最後から2枚目までに JOKER（タンツェン）を出さなかった場合の違反。手札が JOKER 1枚になった時点で指摘できます",
         "lastTanzenExample": "手札2枚のときに JOKER 以外を出す → 残りが JOKER 1枚になった時点で指摘できる",
         "reportSystem": "違反の指摘",
-        "reportSystemDesc": "指摘できるのは相手チームのプレイヤーだけで、違反と同じラウンドのプレイ中に限ります。指摘するとどちらかのチームに5点が入り、そのラウンドは終わります。次のラウンドへはホストの確認後に進みます",
+        "reportSystemDesc": "指摘できるのは相手チームのプレイヤーだけで、違反と同じラウンドのプレイ中に限ります。指摘するとどちらかのチームに5点が入り、そのラウンドは終わります。次のラウンドへはホストの確認後に進みます。人間が自分だけの対局では、違反するとすぐに COM が指摘します（ネグリ忘れだけは、置かないまま5トリック目のカードを出したとき）",
         "reportSystemExample": "正しい指摘 → 指摘したチームに5点 / 違反がない指摘 → 指摘されたチームに5点"
       },
       "strategy": {
@@ -338,7 +338,7 @@
         "lastTanzenDesc": "Not playing the Joker (tanzen) by your second-to-last card. It is reportable as soon as the Joker is your only card.",
         "lastTanzenExample": "Playing another card with two cards left → Reportable once the Joker is your only card",
         "reportSystem": "Reporting Violations",
-        "reportSystemDesc": "Only players on the opposing team can report, and only during play in the same round. Every report gives 5 points to one of the teams and ends the round. The host confirms before the next round begins.",
+        "reportSystemDesc": "Only players on the opposing team can report, and only during play in the same round. Every report gives 5 points to one of the teams and ends the round. The host confirms before the next round begins. When you are the only human, COM reports your fouls right away; a forgotten Negri is reported once you play to the fifth trick without placing it.",
         "reportSystemExample": "Correct report → Reporting team gets 5 points / Report with no violation → Reported team gets 5 points"
       },
       "strategy": {
