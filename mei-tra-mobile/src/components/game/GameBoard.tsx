@@ -93,6 +93,8 @@ interface GameBoardProps {
   onSelectBaseSuit: (suit: string) => void;
   onReplaceWithCOM: (seatId: string) => void;
   onLeave: () => void;
+  /** For a host screen with its own way out, such as the tutorial. */
+  hideOptionsMenu?: boolean;
   actionsDisabled?: boolean;
   history?: GameHistoryData;
   roomId?: string;
@@ -128,6 +130,7 @@ export function GameBoard({
   onSelectBaseSuit,
   onReplaceWithCOM,
   onLeave,
+  hideOptionsMenu = false,
   actionsDisabled = false,
   history,
   roomId,
@@ -573,21 +576,23 @@ export function GameBoard({
           scores={game.teamScores}
           teamNames={game.teamNames}
         />
-        <LiquidGlassSurface
-          fallbackStyle={styles.optionsButtonFallback}
-          interactive
-          style={styles.optionsButtonSurface}
-          testID="game-options-trigger-surface"
-        >
-          <Pressable
-            hitSlop={6}
-            onPress={() => { if (!chomboPending) setShowOptions(true); }}
-            style={styles.optionsButton}
-            testID="game-options-trigger"
+        {!hideOptionsMenu ? (
+          <LiquidGlassSurface
+            fallbackStyle={styles.optionsButtonFallback}
+            interactive
+            style={styles.optionsButtonSurface}
+            testID="game-options-trigger-surface"
           >
-            <Text style={styles.optionsButtonText}>···</Text>
-          </Pressable>
-        </LiquidGlassSurface>
+            <Pressable
+              hitSlop={6}
+              onPress={() => { if (!chomboPending) setShowOptions(true); }}
+              style={styles.optionsButton}
+              testID="game-options-trigger"
+            >
+              <Text style={styles.optionsButtonText}>···</Text>
+            </Pressable>
+          </LiquidGlassSurface>
+        ) : null}
       </View>
 
       <BoardContent fitted={game.gamePhase === 'play'} dragging={handDragActive}>
