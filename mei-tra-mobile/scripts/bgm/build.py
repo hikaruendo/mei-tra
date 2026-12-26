@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Writes the four background tracks in assets/sounds/bgm from the scores below.
+"""The scores of the four background tracks.
+
+The app plays the versions made in Ableton Live from midi/ (see assets/sounds/bgm/README.md).
+This script writes those MIDI files, and quick renders into preview/ for checking a score.
 
 Needs: apt install fluidsynth fluid-soundfont-gm ffmpeg; pip install mido
 Usage: python3 build.py [home lobby tutorial match]
@@ -18,7 +21,7 @@ from pathlib import Path
 import mido
 
 SOUNDFONT = '/usr/share/sounds/sf2/FluidR3_GM.sf2'
-OUT = Path(__file__).resolve().parents[2] / 'assets' / 'sounds' / 'bgm'
+OUT = Path(__file__).resolve().parent / 'preview'
 MIDI = Path(__file__).resolve().parent / 'midi'
 TARGET_LUFS = -20
 TICKS = 480
