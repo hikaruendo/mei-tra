@@ -83,7 +83,7 @@ interface GameBoardProps {
   onCardSelection?: () => void;
   onCancel?: () => void;
   onHandReorder?: () => void;
-  onChomboCue?: () => void;
+  onChomboCue?: (correct: boolean) => void;
   onChomboPresent?: () => void;
   onChomboDismiss?: () => void;
   onPlayCard: (card: string) => void;

@@ -77,3 +77,15 @@ it('英語でも演出は種類のみ、判定後に指摘者・対象者を表�
   expect(details()).toBe('あかり reported ひかる for Negri forget.');
   act(() => tree.unmount());
 });
+
+it.each([
+  ['chombo-correct', true],
+  ['chombo-incorrect', false],
+] as const)('%s の音を鳴らす', async (kind, correct) => {
+  let tree!: Tree;
+  await act(async () => { tree = TestRenderer.create(<ChomboConfirmation {...defaults} settlement={{ ...settlement, kind }} />) as unknown as Tree; });
+  await act(async () => jest.advanceTimersByTime(CHOMBO_CONFIRMATION_DELAY_MS));
+  expect(defaults.onCue).toHaveBeenCalledTimes(1);
+  expect(defaults.onCue).toHaveBeenCalledWith(correct);
+  act(() => tree.unmount());
+});

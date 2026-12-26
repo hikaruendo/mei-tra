@@ -118,10 +118,11 @@ describe('WebSoundEffectsPlayer', () => {
     await flushAudioSetup();
     soundPlayer.play('handReorder');
     soundPlayer.play('negri');
-    soundPlayer.play('chomboReveal');
-    expect(sourceStart).toHaveBeenCalledTimes(3);
+    soundPlayer.play('chomboCorrect');
+    soundPlayer.play('chomboIncorrect');
+    expect(sourceStart).toHaveBeenCalledTimes(4);
     const gains = (context.createGain as jest.Mock).mock.results.map(result => result.value.gain.value);
-    expect(gains).toEqual([0.42, 0.5, 0.6]);
+    expect(gains).toEqual([0.42, 0.5, 0.75, 0.75]);
     const sources = createBufferSource.mock.results.map(result => result.value.buffer);
     expect(sources[0]).not.toBe(sources[1]);
   });
@@ -160,7 +161,7 @@ describe('WebSoundEffectsPlayer', () => {
         createAudioContext: () => context,
       });
       expect(() => player?.start()).not.toThrow();
-      expect(browserFetch).toHaveBeenCalledTimes(10);
+      expect(browserFetch).toHaveBeenCalledTimes(11);
     } finally {
       Object.defineProperty(window, 'fetch', {
         configurable: true,
@@ -215,7 +216,7 @@ describe('WebSoundEffectsPlayer', () => {
     player.start();
     await flushAudioSetup();
 
-    expect(fetchImpl).toHaveBeenCalledTimes(10);
+    expect(fetchImpl).toHaveBeenCalledTimes(11);
     expect(context.decodeAudioData).not.toHaveBeenCalled();
   });
 
@@ -244,7 +245,7 @@ describe('WebSoundEffectsPlayer', () => {
     player.play('shuffle');
     player.play('victory');
 
-    expect(context.decodeAudioData).toHaveBeenCalledTimes(9);
+    expect(context.decodeAudioData).toHaveBeenCalledTimes(10);
     expect(sourceStart).toHaveBeenCalledTimes(4);
   });
 });

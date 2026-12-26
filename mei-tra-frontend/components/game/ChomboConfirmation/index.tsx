@@ -15,7 +15,7 @@ interface Props {
   players: readonly { seatId: string; name: string }[];
   canConfirm: boolean;
   onConfirm: () => void;
-  onCue: () => void;
+  onCue: (correct: boolean) => void;
 }
 
 export function ChomboConfirmation({ scope, phase, settlement, teamNames, players, canConfirm, onConfirm, onCue }: Props) {
@@ -34,7 +34,11 @@ export function ChomboConfirmation({ scope, phase, settlement, teamNames, player
   const visible = key !== null && presentation.key === key && presentation.phase !== 'idle';
   const revealing = presentation.phase === 'claim';
 
-  useEffect(() => announcement.present(key, onCue, setPresentation), [announcement, key, onCue]);
+  const correct = settlement?.kind === 'chombo-correct';
+  useEffect(
+    () => announcement.present(key, () => onCue(correct), setPresentation),
+    [announcement, key, onCue, correct],
+  );
   useEffect(() => {
     if (!visible) return;
     const element = dialog.current;

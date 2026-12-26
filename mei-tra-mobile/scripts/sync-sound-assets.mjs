@@ -17,7 +17,8 @@ const FILES = [
   'victory.mp3',
   'defeat.mp3',
   'result-neutral.mp3',
-  'chombo-reveal.mp3',
+  'chombo-correct.mp3',
+  'chombo-incorrect.mp3',
 ];
 const checkOnly = process.argv.includes('--check');
 
