@@ -8,13 +8,13 @@ interface MockPlayer {
   play: jest.Mock;
   pause: jest.Mock;
   remove: jest.Mock;
-  setPlaybackRate: jest.Mock;
+  seekTo: jest.Mock;
 }
 const mockPlayers: MockPlayer[] = [];
 jest.mock('expo-audio', () => ({
   setAudioModeAsync: jest.fn(async () => undefined),
   createAudioPlayer: jest.fn(() => {
-    const player = { loop: false, volume: 1, play: jest.fn(), pause: jest.fn(), remove: jest.fn(), setPlaybackRate: jest.fn() };
+    const player = { loop: false, volume: 1, play: jest.fn(), pause: jest.fn(), remove: jest.fn(), seekTo: jest.fn(async () => undefined) };
     mockPlayers.push(player);
     return player;
   }),
@@ -107,25 +107,23 @@ it('survives an audio failure', async () => {
   jest.runAllTimers();
 });
 
-it('eases into a new tempo without restarting the track, and back', async () => {
+it('opens every round with the first bar, and lets the lobby pick up where it was', async () => {
   await bgm.play('match');
   jest.runAllTimers();
-  await bgm.play('match', 1.08);
+  await bgm.play('settlement');
+  jest.runAllTimers();
   const [match] = mockPlayers;
-  jest.advanceTimersByTime(500);
-  expect(match.setPlaybackRate).toHaveBeenLastCalledWith(1.02, 'high');
+  expect(match.seekTo).not.toHaveBeenCalled();
+  await bgm.play('match');
+  expect(match.seekTo).toHaveBeenCalledWith(0);
   jest.runAllTimers();
-  expect(match.setPlaybackRate).toHaveBeenLastCalledWith(1.08, 'high');
-  expect(match.setPlaybackRate).toHaveBeenCalledTimes(4);
-  expect(match.pause).not.toHaveBeenCalled();
-  expect(createAudioPlayer).toHaveBeenCalledTimes(1);
-  await bgm.play('match', 1);
+  await bgm.play('match');
+  expect(match.seekTo).toHaveBeenCalledTimes(1);
+  await bgm.play('lobby');
   jest.runAllTimers();
-  expect(match.setPlaybackRate).toHaveBeenLastCalledWith(1, 'high');
-  expect(jest.getTimerCount()).toBe(0);
-});
-
-it('starts a track at the tempo it is asked for', async () => {
-  await bgm.play('match', 1.08);
-  expect(mockPlayers[0].setPlaybackRate).toHaveBeenLastCalledWith(1.08, 'high');
+  await bgm.play('home');
+  jest.runAllTimers();
+  await bgm.play('lobby');
+  expect(mockPlayers[2].play).toHaveBeenCalledTimes(2);
+  expect(mockPlayers[2].seekTo).not.toHaveBeenCalled();
 });

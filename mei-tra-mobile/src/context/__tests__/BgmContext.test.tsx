@@ -9,7 +9,7 @@ const mockPlay = jest.fn();
 const mockStop = jest.fn();
 const mockRelease = jest.fn();
 let mockPathname = '/home';
-let mockGame: { game: { gamePhase: string; pointsToWin: number; teamScores: Record<number, { play: number; total: number }> } | null; gameResult: object | null };
+let mockGame: { game: { gamePhase: string; roundSettlement?: object; pointsToWin: number; teamScores: Record<number, { play: number; total: number }> } | null; gameResult: object | null };
 let mockAuth: { user: { profile: { sound: boolean } | null } | null; loading: boolean };
 jest.mock('@/context/AuthContext', () => ({ useAuth: () => mockAuth }));
 jest.mock('@/lib/bgm-player', () => ({
@@ -55,46 +55,46 @@ afterEach(async () => {
 
 it('follows the player from the home to the end of a match', async () => {
   await mount();
-  expect(mockPlay).toHaveBeenLastCalledWith('home', 1);
+  expect(mockPlay).toHaveBeenLastCalledWith('home');
   mockPathname = '/rooms';
   await update();
-  expect(mockPlay).toHaveBeenLastCalledWith('lobby', 1);
+  expect(mockPlay).toHaveBeenLastCalledWith('lobby');
   mockPathname = '/room/a';
   mockGame = { game: game('waiting'), gameResult: null };
   await update();
-  expect(mockPlay).toHaveBeenLastCalledWith('lobby', 1);
+  expect(mockPlay).toHaveBeenLastCalledWith('lobby');
   mockGame = { game: game('blow'), gameResult: null };
   await update();
-  expect(mockPlay).toHaveBeenLastCalledWith('match', 1);
+  expect(mockPlay).toHaveBeenLastCalledWith('match');
   const calls = mockPlay.mock.calls.length;
   mockGame = { game: game('play'), gameResult: null };
   await update();
   expect(mockPlay).toHaveBeenCalledTimes(calls);
   mockGame = { game: game('play'), gameResult: {} };
   await update();
-  expect(mockPlay).toHaveBeenLastCalledWith(null, 1);
+  expect(mockPlay).toHaveBeenLastCalledWith(null);
 });
 
 it('never starts when music was turned off, and keeps a new choice', async () => {
   jest.mocked(AsyncStorage.getItem).mockResolvedValue('off');
   await mount();
-  expect(mockPlay).not.toHaveBeenCalledWith('home', expect.anything());
+  expect(mockPlay).not.toHaveBeenCalledWith('home');
   expect(setting.enabled).toBe(false);
   await act(async () => setting.setEnabled(true));
-  expect(mockPlay).toHaveBeenLastCalledWith('home', 1);
+  expect(mockPlay).toHaveBeenLastCalledWith('home');
   expect(AsyncStorage.setItem).toHaveBeenLastCalledWith('meitra.bgm', 'on');
   await act(async () => setting.setEnabled(false));
-  expect(mockPlay).toHaveBeenLastCalledWith(null, 1);
+  expect(mockPlay).toHaveBeenLastCalledWith(null);
   expect(AsyncStorage.setItem).toHaveBeenLastCalledWith('meitra.bgm', 'off');
 });
 
 it('stays off for players who had already turned sound off', async () => {
   mockAuth = { user: { profile: null }, loading: false };
   await mount();
-  expect(mockPlay).not.toHaveBeenCalledWith('home', expect.anything());
+  expect(mockPlay).not.toHaveBeenCalledWith('home');
   mockAuth = { user: { profile: { sound: false } }, loading: false };
   await update();
-  expect(mockPlay).not.toHaveBeenCalledWith('home', expect.anything());
+  expect(mockPlay).not.toHaveBeenCalledWith('home');
   expect(setting.enabled).toBe(false);
   expect(AsyncStorage.setItem).toHaveBeenLastCalledWith('meitra.bgm', 'off');
 });
@@ -102,10 +102,10 @@ it('stays off for players who had already turned sound off', async () => {
 it('waits for the session, then plays on the sign-in screen', async () => {
   mockAuth = { user: null, loading: true };
   await mount();
-  expect(mockPlay).not.toHaveBeenCalledWith('home', expect.anything());
+  expect(mockPlay).not.toHaveBeenCalledWith('home');
   mockAuth = { user: null, loading: false };
   await update();
-  expect(mockPlay).toHaveBeenLastCalledWith('home', 1);
+  expect(mockPlay).toHaveBeenLastCalledWith('home');
   expect(AsyncStorage.setItem).not.toHaveBeenCalled();
 });
 
@@ -120,7 +120,7 @@ it('stops in the background and restarts on return, even within one render', asy
   });
   expect(mockStop).toHaveBeenCalledTimes(1);
   expect(mockPlay).toHaveBeenCalledTimes(calls + 1);
-  expect(mockPlay).toHaveBeenLastCalledWith('home', 1);
+  expect(mockPlay).toHaveBeenLastCalledWith('home');
 });
 
 it('starts nothing in the background, and the current track on return', async () => {
@@ -131,18 +131,29 @@ it('starts nothing in the background, and the current track on return', async ()
   await update();
   expect(mockPlay).toHaveBeenCalledTimes(calls);
   await act(async () => changeAppState('active'));
-  expect(mockPlay).toHaveBeenLastCalledWith('lobby', 1);
+  expect(mockPlay).toHaveBeenLastCalledWith('lobby');
 });
 
-it('speeds the match up while either team is one point from victory', async () => {
+it('keeps the reach music for the round itself, after the scores have been read', async () => {
   mockPathname = '/room/a';
   mockGame = { game: game('play', 3, 2), gameResult: null };
   await mount();
-  expect(mockPlay).toHaveBeenLastCalledWith('match', 1);
+  expect(mockPlay).toHaveBeenLastCalledWith('match');
+  // The scores arrive just before the phase changes.
+  mockGame = { game: { ...game('play', 3, 4), roundSettlement: {} }, gameResult: null };
+  await update();
+  expect(mockPlay).toHaveBeenLastCalledWith('settlement');
+  mockGame = { game: { ...game('round-end', 3, 4), roundSettlement: {} }, gameResult: null };
+  await update();
+  expect(mockPlay).toHaveBeenLastCalledWith('settlement');
   mockGame = { game: game('blow', 3, 4), gameResult: null };
   await update();
-  expect(mockPlay).toHaveBeenLastCalledWith('match', 1.08);
-  mockPathname = '/home';
+  expect(mockPlay).toHaveBeenLastCalledWith('match-reach');
+  mockGame = { game: { ...game('round-end', 4, 4), roundSettlement: {} }, gameResult: null };
   await update();
-  expect(mockPlay).toHaveBeenLastCalledWith('home', 1);
+  expect(mockPlay).toHaveBeenLastCalledWith('settlement');
+  mockGame = { game: game('blow', 4, 4), gameResult: null };
+  await update();
+  expect(mockPlay).toHaveBeenLastCalledWith('match-reach');
+  expect(mockPlay.mock.calls.filter(([track]) => track === 'match-reach')).toHaveLength(2);
 });
