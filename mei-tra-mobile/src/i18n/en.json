@@ -318,7 +318,7 @@
   },
   "scoreboard": {
     "firstTo": "First to {points}",
-    "onePointToWin": "1 to win",
+    "pointsLeft": "{points} to win",
     "accessibilityLabel": "{team0} {score0} points, {team1} {score1} points, first to {target}"
   },
   "room": {

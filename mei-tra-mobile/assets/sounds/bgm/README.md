@@ -18,5 +18,5 @@ The sound is made from that MIDI in Ableton Live 12 Suite with its bundled instr
   Live does not carry over what was ringing before the export range. The last 0.04 s fades into
   the end of the first pass, which leads into the first sample without a step.
 - Format: 48 kHz stereo, 128 kbps AAC, levelled to -20 LUFS (settlement -22)
-- `match-reach` is the match with a koto tremolo, for rounds played while a team is one point
-  from victory. `settlement` plays between rounds, while the scores are up.
+- `match-reach` is the match with a koto tremolo, for rounds played while a team is within one
+  point of victory. `settlement` plays between rounds, while the scores are up.

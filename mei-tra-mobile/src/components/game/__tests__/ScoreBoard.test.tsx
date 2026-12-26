@@ -51,7 +51,12 @@ describe('ScoreBoard', () => {
     expect(renderer.root.findAllByProps({ children: '3/5' })).toHaveLength(0);
   });
 
-  it('marks only a team exactly one point from victory as reach', () => {
+  it.each([
+    [3.5, null],
+    [4, 'あと1点'],
+    [4.5, 'あと0.5点'],
+    [5, null],
+  ])('shows a team at %s of 5 points as %s', (total, status) => {
     let renderer!: RendererHandle;
 
     act(() => {
@@ -59,20 +64,15 @@ describe('ScoreBoard', () => {
         <ScoreBoard
           pointsToWin={5}
           scores={{
-            0: { play: 0, total: 4 },
-            1: { play: 0, total: 5 },
+            0: { play: 0, total },
+            1: { play: 0, total: 0 },
           }}
         />,
       ) as unknown as RendererHandle;
     });
 
-    expect(
-      renderer.root.findByProps({ testID: 'scoreboard-status-0' }).props
-        .children,
-    ).toBe('あと1点');
-    expect(
-      renderer.root.findAllByProps({ testID: 'scoreboard-status-1' }),
-    ).toHaveLength(0);
+    const shown = renderer.root.findAllByProps({ testID: 'scoreboard-status-0' });
+    expect(shown[0]?.props.children ?? null).toBe(status);
   });
 
   it('keeps long team names to one line', () => {
