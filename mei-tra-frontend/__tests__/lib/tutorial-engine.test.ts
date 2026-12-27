@@ -184,6 +184,10 @@ describe('tutorial script', () => {
     }
   });
 
+  it('calls a taken group of cards 組 in Japanese, as the game table does', () => {
+    for (const step of Object.values(ja.steps)) expect(step).not.toMatch(/フィールド|トリック/);
+  });
+
   it('points at the strip of a hand card that the next card leaves showing', () => {
     const at = (left: number) => ({ top: 500, left, width: 80, height: 120 });
     const hand = [at(100), at(125), at(150)];
