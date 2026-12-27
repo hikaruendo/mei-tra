@@ -196,6 +196,12 @@ describe('tutorial script', () => {
     expect(en.steps.trumpOrder).toMatch(/hearts are called Herz, diamonds Daiya and spades Zuppe/);
   });
 
+  it('uses ヘル and ズッペ everywhere outside the step that explains the names', () => {
+    const { trumpOrder, ...otherSteps } = ja.steps;
+    expect(trumpOrder).toMatch(/ハート.*スペード/);
+    expect(JSON.stringify({ ...ja, steps: otherSteps })).not.toMatch(/スペード|ハート/);
+  });
+
   it('points at the strip of a hand card that the next card leaves showing', () => {
     const at = (left: number) => ({ top: 500, left, width: 80, height: 120 });
     const hand = [at(100), at(125), at(150)];
