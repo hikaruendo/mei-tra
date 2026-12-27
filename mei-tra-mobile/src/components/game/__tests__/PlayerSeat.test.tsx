@@ -100,6 +100,39 @@ describe('PlayerSeat layout', () => {
     await act(async () => renderer.unmount());
   });
 
+  it.each([
+    ['off turn', false, false],
+    ['on turn', true, false],
+    ['disconnected', false, true],
+  ])('is as tall %s, so the field below keeps its size', async (_label, isTurn, isDisconnected) => {
+    let renderer!: { root: { findByProps: (props: Record<string, unknown>) => { props: { style: Parameters<typeof flattenStyle>[0] } } }; unmount: () => void };
+    await act(async () => {
+      renderer = TestRenderer.create(
+        <PlayerSeat
+          avatarSize={56}
+          isDisconnected={isDisconnected}
+          isTurn={isTurn}
+          player={{
+            socketId: 'socket-2',
+            seatId: asSeatId('seat-2'),
+            name: 'Player 2',
+            team: 1,
+            handCount: 1,
+            isHost: false,
+            isCOM: false,
+            hasRequiredBroken: false,
+          }}
+        />,
+      ) as unknown as typeof renderer;
+    });
+    const { borderWidth, padding } = flattenStyle(
+      renderer.root.findByProps({ testID: 'player-seat-seat-2' }).props.style,
+    ) as { borderWidth: number; padding: number };
+    expect(borderWidth + padding).toBe(5);
+
+    await act(async () => renderer.unmount());
+  });
+
   it('marks a disconnected seat with a border and a label, not by fading it', async () => {
     let renderer!: {
       root: {
