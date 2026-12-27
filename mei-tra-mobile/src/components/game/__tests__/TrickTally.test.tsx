@@ -30,12 +30,13 @@ describe('TrickTally', () => {
     await act(async () => renderer.unmount());
   });
 
-  it('reads out the team name with the count and keeps a long name to one line', async () => {
+  it('shows the team colour instead of a long name, and still reads the name out', async () => {
     const name = 'とても長い赤チーム名';
     const renderer = await render({ counts: { 0: 1, 1: 2 }, teamNames: { 0: name, 1: '黒組' } });
 
     expect(renderer.root.findByProps({ testID: 'trick-tally-0' }).props.accessibilityLabel).toBe(`${name} 1 組`);
-    expect(renderer.root.findByProps({ children: name }).props.numberOfLines).toBe(1);
+    expect(renderer.root.findByProps({ children: '赤' })).toBeTruthy();
+    expect(() => renderer.root.findByProps({ children: name })).toThrow();
     await act(async () => renderer.unmount());
   });
 

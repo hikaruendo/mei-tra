@@ -14,7 +14,12 @@ interface TrickTallyProps {
   teamNames?: TeamNames;
 }
 
-/** Tricks each team has won this round, shown once per team instead of on every seat. */
+/**
+ * Tricks each team has won this round, shown once per team instead of on every seat.
+ * Teams go by colour here even when the room has named them: two long names cut
+ * short can look the same, and they push the tally onto a second line, which
+ * shrinks the field. The score bar above pairs each name with its colour.
+ */
 export function TrickTally({ counts, teamNames }: TrickTallyProps) {
   const { teamColors } = useTheme();
   const styles = useStyles();
@@ -23,20 +28,19 @@ export function TrickTally({ counts, teamNames }: TrickTallyProps) {
   return (
     <View collapsable={false} ref={anchorRef} style={styles.container} testID="trick-tally">
       {TEAMS.map((team) => {
-        const name = getTeamDisplayName(team, teamNames);
         const count = counts[team] ?? 0;
         const units = t('board.trickUnit');
         const unit = count === 1 ? t('board.trickUnitOne') : units;
         return (
           <View
-            accessibilityLabel={`${name} ${count} ${unit}`}
+            accessibilityLabel={`${getTeamDisplayName(team, teamNames)} ${count} ${unit}`}
             accessible
             key={team}
             style={[styles.team, { borderColor: teamColors[team] }]}
             testID={`trick-tally-${team}`}
           >
             <Text numberOfLines={1} style={[styles.name, { color: teamColors[team] }]}>
-              {name}
+              {getTeamDisplayName(team)}
             </Text>
             <Text style={styles.count} testID={`trick-tally-count-${team}`}>
               {count}
@@ -60,8 +64,8 @@ export function TrickTally({ counts, teamNames }: TrickTallyProps) {
 
 const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   container: {
-    // Takes the space left beside the trump, or a line of its own when long
-    // names or large text do not fit there.
+    // Takes the space left beside the trump, or a line of its own when large
+    // text does not fit there.
     flexShrink: 1,
     maxWidth: '100%',
     marginLeft: 'auto',
