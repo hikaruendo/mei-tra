@@ -184,8 +184,9 @@ describe('tutorial script', () => {
     }
   });
 
-  it('calls a taken group of cards 組 in Japanese, as the game table does', () => {
+  it('uses one word for four cards taken together: 組 in Japanese, trick in English', () => {
     for (const step of Object.values(ja.steps)) expect(step).not.toMatch(/フィールド|トリック/);
+    for (const step of Object.values(en.steps)) expect(step).not.toMatch(/\bfields?\b|\bsets\b/i);
   });
 
   it('points at the strip of a hand card that the next card leaves showing', () => {
