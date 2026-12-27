@@ -43,7 +43,7 @@
     "rightDeclares": "Sakura declared \"Daiya, 6 tricks\".",
     "partnerPasses": "Your partner Ken passed.",
     "leftDeclares": "Mio declared \"Herz, 6 tricks\". The number is the same, but Herz is stronger than Daiya, so it beats Sakura's declaration.",
-    "yourBlowHand": "Your turn. You hold the JOKER and the J, A, K and 6 of ♠. With Zuppe as trump, spades become the trump suit.",
+    "yourBlowHand": "Your turn. You hold the JOKER and the J, A, K and 6 of ♠. Your spades are strong, so making Zuppe trump gives you the advantage.",
     "declare": "To beat Herz 6, raise to 7 and declare \"Zuppe, 7 tricks\". Choose Zuppe as the trump and 7 as the number, then press Declare.",
     "blowWon": "Everyone has had a turn, and your \"Zuppe, 7 tricks\" is the highest declaration. Zuppe is trump. The winner of the declaration adds the face-down Agari to their hand. This time the Agari is the Q♠.",
     "strength": "The JOKER is the strongest card. Next come the J of the trump suit (the main Jack) and the other J of the same color (the sub Jack). After them come the trump A, K, Q and so on.",
