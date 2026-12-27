@@ -220,15 +220,16 @@ $z-index-tooltip: 50;
   --mt-btn-primary-bg-hover: linear-gradient(180deg, #e0c784 0%, #c9a34e 100%);
   --mt-btn-primary-text: #12352a;
 
-  // Room creation modes: a bright everyday action and a dark pro action.
-  --mt-room-normal-bg: var(--mt-raw-pale-100);
-  --mt-room-normal-bg-hover: var(--mt-raw-pale-200);
-  --mt-room-normal-text: var(--mt-raw-ink-900);
-  --mt-room-normal-border: var(--mt-raw-pale-100);
-  --mt-room-pro-bg: var(--mt-raw-ink-900);
-  --mt-room-pro-bg-hover: var(--mt-raw-ink-700);
-  --mt-room-pro-text: var(--mt-raw-ivory);
-  --mt-room-pro-border: var(--mt-raw-ink-700);
+  // Room creation modes: green for easy, brass for pro, the same fills as the
+  // mobile app (status.success / accent.base).
+  --mt-room-normal-bg: #6fb98f;
+  --mt-room-normal-bg-hover: #8acba5;
+  --mt-room-normal-text: var(--mt-raw-felt-900);
+  --mt-room-normal-border: var(--mt-room-normal-bg);
+  --mt-room-pro-bg: var(--mt-raw-brass-500);
+  --mt-room-pro-bg-hover: var(--mt-raw-brass-300);
+  --mt-room-pro-text: var(--mt-raw-felt-800);
+  --mt-room-pro-border: var(--mt-room-pro-bg);
 
   --mt-danger: #c0362c;
   --mt-success: #6fb98f;
@@ -305,9 +306,15 @@ html[data-theme='light'] {
   --mt-btn-primary-bg-hover: linear-gradient(180deg, #c9a34e 0%, #a9863b 100%);
   --mt-btn-primary-text: #f4f0e3;
 
-  // Keep the bright button distinct from the pale panel in daylight mode.
-  --mt-room-normal-border: var(--mt-raw-ink-900);
-  --mt-room-pro-border: var(--mt-raw-ink-700);
+  // Deep enough for pale text to reach 4.5:1, as on mobile.
+  --mt-room-normal-bg: #183f29;
+  --mt-room-normal-bg-hover: #24563a;
+  --mt-room-normal-text: var(--mt-raw-pale-100);
+  --mt-room-normal-border: var(--mt-room-normal-bg);
+  --mt-room-pro-bg: #826527;
+  --mt-room-pro-bg-hover: #6d5524;
+  --mt-room-pro-text: var(--mt-raw-pale-100);
+  --mt-room-pro-border: var(--mt-room-pro-bg);
 
   --mt-danger: #9e2a22;
   --mt-success: #3b7a57;

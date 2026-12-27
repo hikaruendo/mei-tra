@@ -28,6 +28,8 @@ export const colorsOf = (palette: Palette) => ({
   onAccent: palette.text.onAccent,
   /** Text on a danger fill. */
   onDanger: palette.text.onDanger,
+  /** Text on a success fill. */
+  onSuccess: palette.text.onSuccess,
   /** Text straight on `overlay`, with no panel under it. */
   onScrim: palette.text.onScrim,
   onScrimMuted: palette.text.onScrimMuted,
