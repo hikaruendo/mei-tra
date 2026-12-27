@@ -105,6 +105,11 @@ export class WatchRoomUseCase implements IWatchRoomUseCase {
         statePlayers.map((player) => [player.seatId, [...player.hand]]),
       ),
       isSpectator: true,
+      comSeatOwnerIds: allowsRoomAction(room, 'join')
+        ? room.players
+            .filter((player) => player.isCOM)
+            .map((player) => player.userId ?? null)
+        : [],
       negriCard: state.playState?.negriCard ?? null,
       negriSeatId: state.playState?.negriSeatId
         ? asSeatId(state.playState.negriSeatId)

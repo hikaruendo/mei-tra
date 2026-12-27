@@ -274,11 +274,14 @@ function reducer(state: MobileState, action: Action): MobileState {
       const game = state.pendingGamePatches
         ? { ...action.game, ...state.pendingGamePatches }
         : action.game;
+      // Spectators get a snapshot after every move, which would hide a failed join.
+      const stillWatching = game.isSpectator && state.game?.isSpectator
+        && state.game.roomId === game.roomId;
       return {
         ...state,
         game,
         pendingGamePatches: null,
-        error: null,
+        error: stillWatching ? state.error : null,
         notice: settleNegriPrompt(state.notice, game),
         gameResult: game.gameOver ? state.gameResult : null,
         closedRoomId: null,

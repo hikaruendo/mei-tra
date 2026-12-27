@@ -175,6 +175,26 @@ describe('WatchRoomUseCase', () => {
     },
   );
 
+  it('tells spectators which COM seats are free and which are held', async () => {
+    const roomValue = room();
+    const [p1, p2, p3, p4] = roomValue.players;
+    roomValue.players = [
+      p1,
+      { ...p2, isCOM: true, userId: 'absent-user' },
+      { ...p3, isCOM: true, userId: undefined },
+      p4,
+    ];
+
+    const playing = await createUseCase(roomValue).buildSnapshot('room-1');
+    expect(playing?.comSeatOwnerIds).toEqual(['absent-user', null]);
+
+    const finished = await createUseCase({
+      ...roomValue,
+      status: RoomStatus.FINISHED,
+    }).buildSnapshot('room-1');
+    expect(finished?.comSeatOwnerIds).toEqual([]);
+  });
+
   it('rejects rooms that do not allow spectators', async () => {
     const roomValue = room({
       settings: {

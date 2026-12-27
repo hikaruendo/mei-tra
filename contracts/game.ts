@@ -96,6 +96,11 @@ export interface GameStatePayload {
   /** 観戦者のスナップショットにだけ付く、全席の手札。 */
   spectatorHands?: Partial<Record<SeatId, string[]>>;
   isSpectator?: boolean;
+  /**
+   * 観戦者のスナップショットにだけ付く、COM の席ごとの持ち主の userId。
+   * null は誰でも座れる席。参加できない部屋では空になる。
+   */
+  comSeatOwnerIds?: (string | null)[];
   negriCard: string | null;
   negriSeatId: SeatId | null;
   revealedAgari?: string | null;

@@ -122,6 +122,8 @@ export default function Home() {
     currentMatchId = null,
     isHost = false,
     isSpectator = false,
+    joinWatchedGame,
+    isJoiningGame = false,
     teamNames,
     startGame,
     prepareRematch,
@@ -271,6 +273,8 @@ export default function Home() {
                   currentMatchId={currentMatchId}
                   isHost={isHost}
                   isSpectator={isSpectator}
+                  onJoin={joinWatchedGame}
+                  joinDisabled={!isConnected || isJoiningGame}
                   teamNames={teamNames}
                   idleSeatIds={idleSeatIds}
                   disconnectedSeatIds={disconnectedSeatIds}

@@ -27,8 +27,10 @@ jest.mock('@/hooks/useGameHistory', () => ({
   useGameHistory: (...args: unknown[]) => mockUseGameHistory(...args),
 }));
 jest.mock('@/i18n', () => ({ t: (key: string) => key }));
-jest.mock('@/components/game/GameBoard', () => ({ GameBoard: () => {
+const mockGameBoard = jest.fn();
+jest.mock('@/components/game/GameBoard', () => ({ GameBoard: (props: { onJoin?: () => Promise<unknown> }) => {
   const { Text } = jest.requireActual('react-native');
+  mockGameBoard(props);
   return <Text>game board</Text>;
 } }));
 jest.mock('@/components/game/GameResultExperience', () => ({
@@ -76,6 +78,29 @@ describe('RoomScreen after a finished spectator game', () => {
       notice: null,
       recoveryNotice: null,
     };
+  });
+
+  it.each([
+    ['a free COM seat', [null, 'user-9'], true],
+    ['their own held seat', ['user-1'], true],
+    ['only seats held for others', ['user-9'], false],
+    ['a server that does not send the owners', undefined, false],
+  ])('lets a spectator join with %s', async (_name, comSeatOwnerIds, joinable) => {
+    const joinRoom = jest.fn();
+    mockGame = {
+      ...mockGame,
+      joinRoom,
+      game: { roomId: 'room-1', gamePhase: 'play', isSpectator: true, comSeatOwnerIds },
+    };
+    await act(async () => {
+      TestRenderer.create(<RoomScreen />);
+    });
+    const { onJoin } = mockGameBoard.mock.calls.at(-1)![0];
+    expect(Boolean(onJoin)).toBe(joinable);
+    if (joinable) {
+      await onJoin();
+      expect(joinRoom).toHaveBeenCalledWith('room-1');
+    }
   });
 
   it('reads the history of the current match only, including after a rematch', async () => {

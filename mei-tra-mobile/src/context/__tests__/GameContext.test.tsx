@@ -766,6 +766,30 @@ describe('GameProvider realtime resync safety', () => {
     await screen.unmount();
   });
 
+  it('keeps showing a failed join while a spectator goes on watching', async () => {
+    const screen = await renderProvider();
+    const watching: GameStatePayload = {
+      ...createGameState(),
+      youSeatId: null,
+      isSpectator: true,
+    };
+
+    await act(async () => {
+      mockSocket.trigger('game-state', watching);
+      mockSocket.trigger('error-message', 'Failed to join room');
+      mockSocket.trigger('game-state', watching);
+      await flushPromises();
+    });
+    expect(screen.latestGame.error).toBeTruthy();
+
+    await act(async () => {
+      mockSocket.trigger('game-state', createGameState());
+      await flushPromises();
+    });
+    expect(screen.latestGame.error).toBeNull();
+    await screen.unmount();
+  });
+
   it('preserves the final snapshot result when back-to-lobby arrives before a render', async () => {
     const screen = await renderProvider();
     const finalState: GameStatePayload = {

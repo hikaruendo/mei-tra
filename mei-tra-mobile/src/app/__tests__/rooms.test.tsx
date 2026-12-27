@@ -174,6 +174,24 @@ describe('RoomsScreen', () => {
     expect(count('rooms.watch')).toBe(2);
   });
 
+  it('hides join when every COM seat is held for someone else', async () => {
+    const heldFor = (userId?: string) => ({
+      ...playingRoom('room-1'),
+      players: [
+        roomPlayer({ userId: 'user-9' }),
+        roomPlayer({ seatId: asSeatId('seat-2'), userId, isCOM: true }),
+      ],
+    });
+    mockGame.rooms = [heldFor('user-8')];
+    await render();
+    expect(count('rooms.join')).toBe(0);
+    expect(count('rooms.watch')).toBe(1);
+
+    mockGame.rooms = [heldFor('user-1')];
+    await render();
+    expect(count('rooms.join')).toBe(1);
+  });
+
   it('labels the stacked creation and room-list sections', async () => {
     const renderer = await render();
 

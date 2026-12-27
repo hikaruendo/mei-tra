@@ -55,6 +55,10 @@
       "types": "./drag-action.ts",
       "default": "./drag-action.ts"
     },
+    "./joinable-seat": {
+      "types": "./joinable-seat.ts",
+      "default": "./joinable-seat.ts"
+    },
     "./leaderboard-standing": {
       "types": "./leaderboard-standing.ts",
       "default": "./leaderboard-standing.ts"

@@ -1,3 +1,4 @@
+import { canTakeComSeat } from '@meitra/game-client/joinable-seat';
 import { defaultPointsToWin, parsePointsToWinInput } from '@meitra/game-client/room-preferences';
 import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { useTranslations } from 'next-intl';
@@ -301,10 +302,13 @@ export const RoomList: React.FC<RoomListProps> = ({
                 </div>
                 {(() => {
                   const isPlayingRoom = room.status === RoomStatus.PLAYING;
-                  const hasComSeat = displayPlayers.some((p) => p.isCOM === true);
+                  const hasOpenComSeat = canTakeComSeat(
+                    displayPlayers.filter((p) => p.isCOM).map((p) => p.userId),
+                    user?.id,
+                  );
                   const canJoin =
                     (!isPlayingRoom && actualPlayerCount < room.settings.maxPlayers) ||
-                    (isPlayingRoom && hasComSeat);
+                    (isPlayingRoom && hasOpenComSeat);
                   const canWatch =
                     isPlayingRoom && room.settings.allowSpectators;
                   return currentRoom?.id !== room.id && (

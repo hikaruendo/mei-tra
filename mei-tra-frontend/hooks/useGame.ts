@@ -1,3 +1,4 @@
+import { canTakeComSeat } from '@meitra/game-client/joinable-seat';
 import { resolveWaitingRoomSync } from '@meitra/game-client/room-sync';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useTranslations } from 'next-intl';
@@ -122,6 +123,8 @@ const reconnectRecoveryMessageKeys: Record<
   sessionInvalid: 'reconnectRecovery.sessionInvalid',
   stateInconsistent: 'reconnectRecovery.stateInconsistent',
 };
+
+const JOIN_GAME_TIMEOUT_MS = 10_000;
 
 const dedupeCompletedFields = (fields: CompletedField[]): CompletedField[] => {
   const seen = new Set<string>();
@@ -405,6 +408,9 @@ export const useGame = () => {
   const [currentHostSeatId, setCurrentHostSeatId] = useState<string | null>(null);
   const [isHost, setIsHost] = useState(false);
   const [isSpectator, setIsSpectator] = useState(false);
+  const [comSeatOwnerIds, setComSeatOwnerIds] =
+    useState<GameStatePayload['comSeatOwnerIds']>(undefined);
+  const [isJoiningGame, setIsJoiningGame] = useState(false);
   const [pointsToWin, setPointsToWin] = useState<number>(0);
   const [gameMode, setGameMode] = useState<GameMode>('normal');
   const [teamNames, setTeamNames] = useState<TeamNames | undefined>();
@@ -449,6 +455,7 @@ export const useGame = () => {
     setCurrentSeatId(null);
     setIsHost(false);
     setIsSpectator(false);
+    setComSeatOwnerIds(undefined);
     setIdleSeatIds([]);
     setDisconnectedSeatIds([]);
     playersRef.current = [];
@@ -892,6 +899,7 @@ export const useGame = () => {
         setTeamScores(toUiTeamScores(teamScores));
         setRoundSettlement(payload.roundSettlement ?? null);
         setIsSpectator(Boolean(isSpectator));
+        setComSeatOwnerIds(payload.comSeatOwnerIds);
         setNegriCard(negriCard);
         setCompletedFields(toUiCompletedFields(fields));
         setNegriSeatId(negriSeatId);
@@ -937,6 +945,7 @@ export const useGame = () => {
           setCurrentSeatId(joinedSeatId);
           setCurrentRoomId(data.roomId);
           setIsHost(data.isHost);
+          sessionStorage.setItem('roomId', data.roomId);
         }
 
         if (joinedSeatId === currentSeatId) {
@@ -1667,6 +1676,29 @@ export const useGame = () => {
     }
   };
 
+  const joinWatchedGame = useCallback(() => {
+    if (!socket?.connected || !currentRoomId) return;
+    setIsJoiningGame(true);
+    socket
+      .timeout(JOIN_GAME_TIMEOUT_MS)
+      .emit(
+        'join-room',
+        { roomId: currentRoomId },
+        (error: Error | null, response?: { success: boolean }) => {
+          setIsJoiningGame(false);
+          if (error) {
+            setNotification({
+              message: translateServerError('Failed to join room'),
+              type: 'error',
+            });
+          }
+          // Any other failure also arrives as an error-message event.
+          if (error || !response?.success) return;
+          trackEvent({ name: 'room_join' });
+        },
+      );
+  }, [socket, currentRoomId, setNotification, translateServerError]);
+
   const closeGameResult = useCallback(() => {
     setGameResult(null);
     resetRoomState();
@@ -1739,6 +1771,11 @@ export const useGame = () => {
     currentRoomId,
     isHost,
     isSpectator,
+    joinWatchedGame:
+      isSpectator && canTakeComSeat(comSeatOwnerIds, user?.id)
+        ? joinWatchedGame
+        : undefined,
+    isJoiningGame,
     teamNames,
     startGame,
     prepareRematch,
