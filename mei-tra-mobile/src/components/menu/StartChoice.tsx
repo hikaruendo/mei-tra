@@ -12,6 +12,9 @@ import { ThemeContext, themedStyles, themes } from '@/theme/themed';
 
 /** How far a holding finger may wander, in points: over the whole screen. */
 const ANYWHERE = 2000;
+/** Quicker than the usual half second, and still longer than most taps. */
+const HOLD_DELAY = 200;
+const FADE = 150;
 
 interface StartChoiceProps {
   /** False while the doors close over it. */
@@ -44,13 +47,14 @@ export function StartChoice({ active, doors, opened, onPlay, onTutorial, onClose
   const hold = {
     accessible: false,
     focusable: false,
+    delayLongPress: HOLD_DELAY,
     onLongPress: () => setViewing(true),
     onPressOut: () => setViewing(false),
     pressRetentionOffset: ANYWHERE,
   };
 
   useEffect(() => {
-    const fade = Animated.timing(shown, { toValue: viewing ? 0 : 1, duration: 220, useNativeDriver: true });
+    const fade = Animated.timing(shown, { toValue: viewing ? 0 : 1, duration: FADE, useNativeDriver: true });
     fade.start();
     return () => fade.stop();
   }, [shown, viewing]);
