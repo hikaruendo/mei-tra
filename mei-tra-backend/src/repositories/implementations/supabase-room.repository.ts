@@ -7,6 +7,7 @@ import type { RoomLifecycleSnapshot } from '../../types/room.types';
 import { Injectable, Logger } from '@nestjs/common';
 import { SupabaseService } from '../../database/supabase.service';
 import { toJsonObject } from '../../database/json-value';
+import { RoomCache } from '../room-cache';
 import { IRoomRepository } from '../interfaces/room.repository.interface';
 import {
   Room,
@@ -59,7 +60,10 @@ interface CreatedRoomWithHostSeat {
 export class SupabaseRoomRepository implements IRoomRepository {
   private readonly logger = new Logger(SupabaseRoomRepository.name);
 
-  constructor(private readonly supabaseService: SupabaseService) {}
+  constructor(
+    private readonly supabaseService: SupabaseService,
+    private readonly roomCache: RoomCache,
+  ) {}
 
   private get supabase() {
     return this.supabaseService.client;
@@ -110,7 +114,11 @@ export class SupabaseRoomRepository implements IRoomRepository {
     ]);
   }
 
-  async findById(roomId: string): Promise<Room | null> {
+  findById(roomId: string): Promise<Room | null> {
+    return this.roomCache.getOrLoad(roomId, () => this.readById(roomId));
+  }
+
+  private async readById(roomId: string): Promise<Room | null> {
     try {
       const { data: roomData, error: roomError } = await this.supabase
         .from('rooms')
@@ -169,6 +177,7 @@ export class SupabaseRoomRepository implements IRoomRepository {
       .eq('status', RoomStatus.FINISHED)
       .select()
       .maybeSingle();
+    this.roomCache.invalidate(roomId);
     if (error) throw new Error(`Failed to prepare rematch: ${error.message}`);
     if (!data) return null;
     const players = await this.fetchPlayersByRoomIds([roomId]);
@@ -195,6 +204,7 @@ export class SupabaseRoomRepository implements IRoomRepository {
         .eq('id', roomId)
         .select()
         .single();
+      this.roomCache.invalidate(roomId);
 
       if (error) {
         throw new Error(`Failed to update room: ${error.message}`);
@@ -215,6 +225,7 @@ export class SupabaseRoomRepository implements IRoomRepository {
         .from('rooms')
         .delete()
         .eq('id', roomId);
+      this.roomCache.invalidate(roomId);
 
       if (error) {
         throw new Error(`Failed to delete room: ${error.message}`);
@@ -427,6 +438,7 @@ export class SupabaseRoomRepository implements IRoomRepository {
         .from('rooms')
         .update({ last_activity_at: new Date().toISOString() })
         .eq('id', roomId);
+      this.roomCache.invalidate(roomId);
 
       if (error) {
         throw new Error(`Failed to update last activity: ${error.message}`);
@@ -446,6 +458,7 @@ export class SupabaseRoomRepository implements IRoomRepository {
         .delete()
         .lt('last_activity_at', expiryDate.toISOString())
         .select('id');
+      this.roomCache.invalidateAll();
 
       if (error) {
         throw new Error(`Failed to delete expired rooms: ${error.message}`);

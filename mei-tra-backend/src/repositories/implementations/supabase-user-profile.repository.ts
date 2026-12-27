@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-argument */
 import { Injectable, Logger } from '@nestjs/common';
 import { SupabaseService } from '../../database/supabase.service';
+import { RoomCache } from '../room-cache';
 import {
   AccountDeletionBlocker,
   AccountDeletionCleanupResult,
@@ -37,7 +38,10 @@ export class SupabaseUserProfileRepository
 {
   private readonly logger = new Logger(SupabaseUserProfileRepository.name);
 
-  constructor(private readonly supabaseService: SupabaseService) {}
+  constructor(
+    private readonly supabaseService: SupabaseService,
+    private readonly roomCache: RoomCache,
+  ) {}
 
   private get supabase() {
     // Return typed client, but cast for database operations due to strict typing issues
@@ -345,6 +349,7 @@ export class SupabaseUserProfileRepository
         'anonymize_account_references',
         { p_user_id: userId },
       );
+      this.roomCache.invalidateAll();
 
       if (error) {
         throw error;

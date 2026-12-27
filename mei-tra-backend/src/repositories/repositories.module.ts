@@ -10,11 +10,13 @@ import { SupabaseGameHistoryRepository } from './implementations/supabase-game-h
 import { SupabaseRoomMembershipRepository } from './implementations/supabase-room-membership.repository';
 import { SupabaseLeaderboardRepository } from './implementations/supabase-leaderboard.repository';
 import { SupabaseService } from '../database/supabase.service';
+import { RoomCache } from './room-cache';
 import { SupabaseSupportRepository } from './implementations/supabase-support.repository';
 
 @Module({
   imports: [DatabaseModule],
   providers: [
+    RoomCache,
     {
       provide: 'SUPABASE_CLIENT',
       useFactory: (supabaseService: SupabaseService) => supabaseService.client,
