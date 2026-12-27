@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-argument */
 import { Injectable, Logger } from '@nestjs/common';
 import { SupabaseService } from '../../database/supabase.service';
-import { RoomCache } from '../room-cache';
+import { ANY_ROOM, RoomCache } from '../room-cache';
 import {
   AccountDeletionBlocker,
   AccountDeletionCleanupResult,
@@ -345,11 +345,14 @@ export class SupabaseUserProfileRepository
     userId: string,
   ): Promise<AccountDeletionCleanupResult> {
     try {
-      const { data, error } = await this.supabase.rpc(
-        'anonymize_account_references',
-        { p_user_id: userId },
+      const { data, error } = await this.roomCache.write<{
+        data: unknown;
+        error: Error | null;
+      }>(ANY_ROOM, () =>
+        this.supabase.rpc('anonymize_account_references', {
+          p_user_id: userId,
+        }),
       );
-      this.roomCache.invalidateAll();
 
       if (error) {
         throw error;

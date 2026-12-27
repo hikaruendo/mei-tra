@@ -137,7 +137,7 @@ Webのアップロードは次の経路を通ります。
 
 ### 部屋の読み取りの使い回し
 
-対局中の操作は同じ部屋を何度も読むので、`SupabaseRoomRepository.findById()`は読んだ部屋を`RoomCache`に置いて使い回します。`rooms`・`room_players`を書き換えるリポジトリのメソッドは、成否にかかわらず`invalidate()`を呼びます。書き換える経路を足すときも同じです。手の保存（`atomic_update_game_state()`）では、部屋の行が変わらない対局中だけ残します。
+対局中の操作は同じ部屋を何度も読むので、`SupabaseRoomRepository.findById()`は読んだ部屋を`RoomCache`に置いて使い回します。`rooms`・`room_players`を書き換えるリポジトリのメソッドは、`RoomCache.write()`を通します。書き換え中と、失敗して結果が確かでない間は、毎回DBを読みます。書き換える経路を足すときも同じです。手の保存（`atomic_update_game_state()`）では、部屋の行が変わらない対局中だけ残します。
 
 backendは1台で動かす前提です。外からDBを直接変えた場合は、最長30秒で読み直します。`ROOM_CACHE_TTL_MS=0`で使い回しを止められます。
 

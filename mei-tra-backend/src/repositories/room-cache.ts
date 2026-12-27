@@ -3,6 +3,8 @@ import type { Room } from '../types/room.types';
 
 const DEFAULT_TTL_MS = 30_000;
 
+export const ANY_ROOM = '*';
+
 interface CachedRoom {
   room: Room;
   expiresAt: number;
@@ -11,14 +13,16 @@ interface CachedRoom {
 /**
  * Rooms already read from the database, shared by the repositories.
  *
- * Every repository method that writes `rooms` or `room_players` must call
- * `invalidate`, also when the write fails, because it may still have been
- * committed. The time limit only covers changes made outside this process,
- * such as the daily SQL cleanup. ROOM_CACHE_TTL_MS=0 turns the cache off.
+ * Every repository method that writes `rooms` or `room_players` must do it
+ * through `write`. The time limit only covers changes made outside this
+ * process, such as the daily SQL cleanup. ROOM_CACHE_TTL_MS=0 turns the cache
+ * off.
  */
 @Injectable()
 export class RoomCache {
   private readonly rooms = new Map<string, CachedRoom>();
+  private readonly writing = new Map<string, number>();
+  private readonly uncertainUntil = new Map<string, number>();
   private readonly ttlMs = readTtlMs();
   private generation = 0;
 
@@ -38,9 +42,8 @@ export class RoomCache {
 
     const generation = this.generation;
     const room = await load();
-    // A write that finished during the read may be missing from its result.
-    if (room && this.ttlMs > 0 && generation === this.generation) {
-      this.dropExpired();
+    // A write that ran during the read may be missing from its result.
+    if (room && generation === this.generation && this.canStore(roomId)) {
       this.rooms.set(roomId, {
         room: structuredClone(room),
         expiresAt: Date.now() + this.ttlMs,
@@ -49,20 +52,54 @@ export class RoomCache {
     return room;
   }
 
-  invalidate(roomId: string): void {
-    this.generation += 1;
-    this.rooms.delete(roomId);
+  /**
+   * Runs a write that changes the room, or any room for ANY_ROOM. Until it
+   * answers, reads go to the database, which may already have committed it.
+   */
+  async write<T extends { error: unknown }>(
+    roomId: string,
+    run: () => PromiseLike<T>,
+  ): Promise<T> {
+    this.writing.set(roomId, (this.writing.get(roomId) ?? 0) + 1);
+    this.invalidate(roomId);
+    let answered = false;
+    try {
+      const result = await run();
+      answered = !result.error;
+      return result;
+    } finally {
+      const remaining = (this.writing.get(roomId) ?? 1) - 1;
+      if (remaining > 0) this.writing.set(roomId, remaining);
+      else this.writing.delete(roomId);
+      this.invalidate(roomId);
+      // After a lost connection the database can still commit it later.
+      if (!answered) this.uncertainUntil.set(roomId, Date.now() + this.ttlMs);
+    }
   }
 
-  invalidateAll(): void {
+  invalidate(roomId: string): void {
     this.generation += 1;
-    this.rooms.clear();
+    if (roomId === ANY_ROOM) this.rooms.clear();
+    else this.rooms.delete(roomId);
+  }
+
+  private canStore(roomId: string): boolean {
+    this.dropExpired();
+    return (
+      this.ttlMs > 0 &&
+      [roomId, ANY_ROOM].every(
+        (key) => !this.writing.has(key) && !this.uncertainUntil.has(key),
+      )
+    );
   }
 
   private dropExpired(): void {
     const now = Date.now();
     for (const [roomId, cached] of this.rooms) {
       if (cached.expiresAt <= now) this.rooms.delete(roomId);
+    }
+    for (const [roomId, until] of this.uncertainUntil) {
+      if (until <= now) this.uncertainUntil.delete(roomId);
     }
   }
 }

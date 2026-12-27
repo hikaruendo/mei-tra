@@ -5,7 +5,7 @@ import type { Room } from '../types/room.types';
 import { SupabaseGameStateRepository } from './implementations/supabase-game-state.repository';
 import { SupabaseRoomRepository } from './implementations/supabase-room.repository';
 import { SupabaseUserProfileRepository } from './implementations/supabase-user-profile.repository';
-import { RoomCache } from './room-cache';
+import { ANY_ROOM, RoomCache } from './room-cache';
 
 const roomId = '00000000-0000-4000-8000-000000000001';
 const hostSeatId = '00000000-0000-4000-8000-000000000011';
@@ -304,18 +304,60 @@ describe('RoomCache', () => {
     jest.useRealTimers();
   });
 
-  it('does not keep a read that a write overtook', async () => {
-    const cache = new RoomCache();
-    let finishRead!: (value: Room) => void;
-    const reading = cache.getOrLoad(
-      roomId,
-      () => new Promise((resolve) => (finishRead = resolve)),
-    );
-    cache.invalidate(roomId);
-    finishRead(room);
-    await reading;
+  const load = (value: Room) => () => Promise.resolve(value);
+  const after = { id: roomId, name: 'after' } as Room;
 
+  it('reads the database while a seat change is being saved', async () => {
+    const cache = new RoomCache();
+    await cache.getOrLoad(roomId, load(room));
+    let answer!: (value: { error: null }) => void;
+    const writing = cache.write(
+      roomId,
+      () => new Promise<{ error: null }>((resolve) => (answer = resolve)),
+    );
+
+    // Committed, but the answer has not arrived yet.
+    await expect(cache.getOrLoad(roomId, load(after))).resolves.toEqual(after);
     expect(cache.get(roomId)).toBeNull();
+
+    answer({ error: null });
+    await writing;
+    await cache.getOrLoad(roomId, load(after));
+    expect(cache.get(roomId)).toEqual(after);
+  });
+
+  it.each([roomId, ANY_ROOM])(
+    'does not keep a read that a write to %s overtook',
+    async (target) => {
+      const cache = new RoomCache();
+      let finishRead!: (value: Room) => void;
+      const reading = cache.getOrLoad(
+        roomId,
+        () => new Promise((resolve) => (finishRead = resolve)),
+      );
+      await cache.write(target, () => Promise.resolve({ error: null }));
+      finishRead(room);
+      await reading;
+
+      expect(cache.get(roomId)).toBeNull();
+    },
+  );
+
+  it.each<[string, () => Promise<{ error: unknown }>]>([
+    ['returns an error', () => Promise.resolve({ error: 'connection lost' })],
+    ['throws', () => Promise.reject(new Error('connection lost'))],
+  ])('keeps reading for a while after a write %s', async (_label, run) => {
+    jest.useFakeTimers();
+    const cache = new RoomCache();
+    await cache.write(roomId, run).catch(() => undefined);
+
+    // The write may still be committed after this read.
+    await cache.getOrLoad(roomId, load(room));
+    await expect(cache.getOrLoad(roomId, load(after))).resolves.toEqual(after);
+
+    jest.advanceTimersByTime(30_000);
+    await cache.getOrLoad(roomId, load(after));
+    expect(cache.get(roomId)).toEqual(after);
   });
 
   it('does not remember that a room was missing', async () => {
