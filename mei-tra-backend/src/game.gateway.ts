@@ -1029,7 +1029,7 @@ export class GameGateway
       );
 
       if (!result) {
-        return { success: false, error: 'No longer watching this room' };
+        return { success: false, error: 'Failed to join room' };
       }
 
       if (!result.success || !result.data) {

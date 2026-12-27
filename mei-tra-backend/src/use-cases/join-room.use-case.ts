@@ -210,6 +210,9 @@ export class JoinRoomUseCase implements IJoinRoomUseCase {
         negriSeatId: state.playState?.negriSeatId
           ? asSeatId(state.playState.negriSeatId)
           : null,
+        revealedHands: state.playState?.revealedHands ?? {},
+        openDeclared: state.playState?.openDeclared ?? false,
+        openResolved: state.playState?.openResolved ?? false,
         fields: state.playState?.fields,
         roomId,
         pointsToWin: room.settings.pointsToWin,

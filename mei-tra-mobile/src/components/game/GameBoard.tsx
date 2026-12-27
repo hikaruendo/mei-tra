@@ -477,7 +477,7 @@ export function GameBoard({
   };
 
   const handleLeave = () => {
-    if (actionsDisabled || leaving) return;
+    if (actionsDisabled || leaving || joining) return;
     setLeaving(true);
     onLeave();
     timeoutRef.current = setTimeout(() => setLeaving(false), 1800);
@@ -1063,7 +1063,7 @@ export function GameBoard({
               </Button>
             ) : null}
             <Button
-              disabled={actionsDisabled || leaving}
+              disabled={actionsDisabled || leaving || joining}
               loading={leaving}
               onPress={() => {
                 setShowOptions(false);

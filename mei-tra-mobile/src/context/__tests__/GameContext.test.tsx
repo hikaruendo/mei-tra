@@ -775,12 +775,22 @@ describe('GameProvider realtime resync safety', () => {
     };
 
     await act(async () => {
+      mockSocket.trigger('connect');
+      await flushPromises();
       mockSocket.trigger('game-state', watching);
-      mockSocket.trigger('error-message', 'Failed to join room');
+      mockSocket.trigger('error-message', 'Something else');
       mockSocket.trigger('game-state', watching);
       await flushPromises();
     });
-    expect(screen.latestGame.error).toBeTruthy();
+    expect(screen.latestGame.error).toBeNull();
+
+    mockAckResponses.set('join-room', { success: false, error: 'Failed to join room' });
+    await act(async () => {
+      await screen.latestGame.joinRoom('room-1');
+      mockSocket.trigger('game-state', watching);
+      await flushPromises();
+    });
+    expect(screen.latestGame.error).toEqual({ key: 'serverErrors.failedToJoinRoom' });
 
     await act(async () => {
       mockSocket.trigger('game-state', createGameState());

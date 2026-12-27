@@ -1,6 +1,7 @@
 import { JoinRoomUseCase } from '../join-room.use-case';
 import type { IRoomService } from '../../services/interfaces/room-service.interface';
 import { RoomStatus } from '../../types/room.types';
+import type { AuthenticatedUser } from '../../types/user.types';
 import { asSeatId } from '../../types/identity.types';
 import type { RoundSettlement } from '@contracts/game';
 
@@ -15,6 +16,29 @@ const settlement: RoundSettlement = {
   calculatedPoints: -3,
   awardedTeam: 1,
   pointsAwarded: 3,
+};
+
+const authenticatedUser: AuthenticatedUser = {
+  id: 'user-1',
+  email: 'test@example.test',
+  isAnonymous: false,
+  profile: {
+    id: 'user-1',
+    username: 'player',
+    displayName: 'Player',
+    createdAt: new Date(),
+    updatedAt: new Date(),
+    lastSeenAt: new Date(),
+    gamesPlayed: 0,
+    gamesWon: 0,
+    totalScore: 0,
+    preferences: {
+      notifications: true,
+      sound: false,
+      theme: 'dark',
+      fontSize: 'standard',
+    },
+  },
 };
 
 describe('JoinRoomUseCase round-end recovery', () => {
@@ -64,28 +88,7 @@ describe('JoinRoomUseCase round-end recovery', () => {
       const response = await new JoinRoomUseCase(roomService).execute({
         socketId: 'new-socket',
         targetRoomId: room.id,
-        authenticatedUser: {
-          id: 'user-1',
-          email: 'test@example.test',
-          isAnonymous: false,
-          profile: {
-            id: 'user-1',
-            username: 'player',
-            displayName: 'Player',
-            createdAt: new Date(),
-            updatedAt: new Date(),
-            lastSeenAt: new Date(),
-            gamesPlayed: 0,
-            gamesWon: 0,
-            totalScore: 0,
-            preferences: {
-              notifications: true,
-              sound: false,
-              theme: 'dark',
-              fontSize: 'standard',
-            },
-          },
-        },
+        authenticatedUser,
       });
       expect(response.success).toBe(true);
       expect(response.data?.resumeGame?.gameState).toMatchObject({
@@ -96,4 +99,63 @@ describe('JoinRoomUseCase round-end recovery', () => {
       });
     },
   );
+});
+
+describe('JoinRoomUseCase joining during play', () => {
+  const join = async () => {
+    const player = (id: string, userId: string) => ({
+      seatId: asSeatId(id),
+      userId,
+      name: id,
+      team: 0,
+      hand: [],
+      isCOM: false,
+    });
+    const players = [player('seat-1', 'user-1'), player('seat-2', 'user-2')];
+    const state = {
+      matchId: 'match-1',
+      gamePhase: 'play',
+      currentSeatId: asSeatId('seat-2'),
+      players,
+      blowState: {
+        currentHighestDeclaration: { seatId: asSeatId('seat-2') },
+        declarations: [],
+        currentBlowIndex: 0,
+      },
+      playState: {
+        fields: [],
+        negriCard: 'Q♠',
+        revealedHands: { 'seat-2': ['K♠'] },
+        openDeclared: true,
+        openResolved: true,
+      },
+      teamScores: { 0: { play: 0, total: 0 }, 1: { play: 0, total: 0 } },
+    };
+    const room = {
+      id: 'room-1',
+      hostSeatId: asSeatId('seat-1'),
+      status: RoomStatus.PLAYING,
+      players,
+      settings: { gameMode: 'pro', pointsToWin: 5 },
+    };
+    const response = await new JoinRoomUseCase({
+      joinRoom: jest.fn().mockResolvedValue(true),
+      getRoom: jest.fn().mockResolvedValue(room),
+      listRooms: jest.fn().mockResolvedValue([room]),
+      getRoomGameState: jest.fn().mockResolvedValue({ getState: () => state }),
+    } as unknown as IRoomService).execute({
+      socketId: 'new-socket',
+      targetRoomId: room.id,
+      authenticatedUser,
+    });
+    return response.data?.resumeGame?.gameState;
+  };
+
+  it('includes hands that are already open', async () => {
+    expect(await join()).toMatchObject({
+      revealedHands: { 'seat-2': ['K♠'] },
+      openDeclared: true,
+      openResolved: true,
+    });
+  });
 });
