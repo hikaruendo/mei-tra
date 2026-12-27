@@ -82,6 +82,16 @@ describe('tutorial script', () => {
     expect(opened.whoseTurn).toBe(tutorialSeatId('right'));
   });
 
+  it('explains the card strengths, which depend on the trump, once the blow has decided it', () => {
+    const indexOf = (id: string) => TUTORIAL_STEPS.findIndex((step) => step.id === id);
+    expect(indexOf('strength')).toBe(indexOf('blowWon') + 1);
+    expect(buildTutorialTable({ stepIndex: indexOf('strength'), autoplayed: 0 }, names).trump).toBe('zuppe');
+    for (const step of TUTORIAL_STEPS.slice(0, indexOf('blowIntro'))) {
+      expect(ja.steps[step.id as keyof typeof ja.steps]).not.toMatch(/キリ|切り札/);
+      expect(en.steps[step.id as keyof typeof en.steps]).not.toMatch(/\btrump\b/);
+    }
+  });
+
   it('goes back to the previous step with its COM moves played', () => {
     const at = (stepIndex: number, finished = false) => ({
       progress: { stepIndex, autoplayed: 0 },
