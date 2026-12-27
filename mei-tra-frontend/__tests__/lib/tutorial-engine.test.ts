@@ -189,6 +189,13 @@ describe('tutorial script', () => {
     for (const step of Object.values(en.steps)) expect(step).not.toMatch(/\bfields?\b|\bsets\b/i);
   });
 
+  it('explains the special suit names before a player declares one', () => {
+    const ids = TUTORIAL_STEPS.map((step) => step.id);
+    expect(ids.indexOf('trumpOrder')).toBeLessThan(ids.indexOf('rightDeclares'));
+    expect(ja.steps.trumpOrder).toMatch(/ハートを「ヘル」、スペードを「ズッペ」/);
+    expect(en.steps.trumpOrder).toMatch(/hearts are called Herz, diamonds Daiya and spades Zuppe/);
+  });
+
   it('points at the strip of a hand card that the next card leaves showing', () => {
     const at = (left: number) => ({ top: 500, left, width: 80, height: 120 });
     const hand = [at(100), at(125), at(150)];

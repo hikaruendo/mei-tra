@@ -39,7 +39,7 @@
     "hand": "This is your hand. Each player gets 10 cards from a 41-card deck: 5 to A in every suit plus the JOKER. The one card left over stays face down as the Agari.",
     "blowIntro": "After the deal, a declaration decides the trump. Each player, in turn, either declares or passes once.",
     "blowRule": "A declaration names a trump suit and how many tricks your team will take (6 or more). To beat the previous declaration, raise the number of tricks, or keep the number and pick a stronger trump.",
-    "trumpOrder": "Trumps rank Tra > Herz (♥) > Daiya (♦) > Club (♣) > Zuppe (♠). Tra means playing without a trump suit.",
+    "trumpOrder": "When you declare a trump in this game, hearts are called Herz, diamonds Daiya and spades Zuppe. Trumps rank Tra > Herz (♥) > Daiya (♦) > Club (♣) > Zuppe (♠). Tra means playing without a trump suit.",
     "rightDeclares": "Sakura declared \"Daiya, 6 tricks\".",
     "partnerPasses": "Your partner Ken passed.",
     "leftDeclares": "Mio declared \"Herz, 6 tricks\". The number is the same, but Herz is stronger than Daiya, so it beats Sakura's declaration.",
