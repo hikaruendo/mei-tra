@@ -49,6 +49,7 @@ import { Button } from '@/components/ui/Button';
 import { LiquidGlassSurface } from '@/components/ui/LiquidGlassSurface';
 import { ModalSheet } from '@/components/ui/ModalSheet';
 import { isCardPlayable } from '@/lib/cards';
+import { canCallFourJacksAfterAgari } from '@meitra/game-client/broken-hand';
 import { isFieldOpenForPlay } from '@meitra/game-client/card-legality';
 import { confirmAction } from '@/lib/confirm-action';
 import {
@@ -307,7 +308,18 @@ export function GameBoard({
   }, [game.fields]);
   const highest = game.blowState.currentHighestDeclaration;
   const isProMode = game.gameMode === 'pro';
+  const hasFourJacksAfterAgari = canCallFourJacksAfterAgari({
+    gamePhase: game.gamePhase,
+    hasRequiredBroken: self?.hasRequiredBroken,
+    isDeclarationWinner: highest?.seatId === game.youSeatId,
+    negriCard: game.negriCard,
+    completedFieldCount: game.fields.length,
+    fieldCardCount: game.currentField?.cards.length ?? 0,
+  });
+  // Normal mode redeals this hand by itself, so there is no move to make.
+  const awaitsRedeal = !isProMode && hasFourJacksAfterAgari;
   const mustSelectNegri =
+    !awaitsRedeal &&
     !isProMode &&
     !game.isSpectator &&
     game.gamePhase === 'play' &&
@@ -315,7 +327,8 @@ export function GameBoard({
     !game.negriCard;
   const isMyTurn =
     !game.isSpectator && game.currentTurnSeatId === game.youSeatId;
-  const canPlayNow = isMyTurn && isFieldOpenForPlay(game.currentField);
+  const canPlayNow =
+    !awaitsRedeal && isMyTurn && isFieldOpenForPlay(game.currentField);
   const canPlaceProNegri =
     isProMode &&
     !game.isSpectator &&
@@ -393,11 +406,14 @@ export function GameBoard({
     game.blowState.actionHistory.some(
       (action) => action.seatId === self?.seatId,
     );
-  const canRevealBrokenHand =
+  const canRevealInBlow =
     game.gamePhase === 'blow' &&
-    isMyTurn &&
     !hasActedInBlow &&
     Boolean(self?.hasBroken || (isProMode && self?.hasRequiredBroken));
+  const canRevealBrokenHand =
+    isMyTurn &&
+    (canRevealInBlow ||
+      (isProMode && hasFourJacksAfterAgari));
   const currentTrump = game.blowState.currentTrump;
   const needsBaseSuit =
     !game.isSpectator &&

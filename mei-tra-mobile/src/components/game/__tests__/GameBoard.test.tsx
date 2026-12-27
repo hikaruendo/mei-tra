@@ -1172,6 +1172,7 @@ describe('GameBoard broken hand action', () => {
       isPasser?: boolean;
     } = { hasRequiredBroken: true },
     blowState: Partial<MobileGameSnapshot['blowState']> = {},
+    overrides: Partial<MobileGameSnapshot> = {},
   ) => {
     let renderer!: {
       root: { findAllByProps: (props: Record<string, unknown>) => unknown[] };
@@ -1186,6 +1187,7 @@ describe('GameBoard broken hand action', () => {
             gamePhase: 'blow',
             blowState: { ...game.blowState, ...blowState },
             players: [{ ...game.players[0], ...selfFlags }],
+            ...overrides,
           }}
           isHost
           onDeclare={jest.fn()}
@@ -1250,6 +1252,65 @@ describe('GameBoard broken hand action', () => {
     ).toHaveLength(0);
     act(() => normalBoard.unmount());
   });
+
+  it('offers the reveal in pro mode when the agari completes four jacks', () => {
+    const onRevealBrokenHand = jest.fn();
+    const highest = {
+      seatId: asSeatId('player-1'),
+      trumpType: 'herz' as const,
+      numberOfPairs: 6,
+      timestamp: 1,
+    };
+    const offered = (
+      gameMode: GameMode,
+      overrides: Partial<MobileGameSnapshot> = {},
+    ) => {
+      const board = renderBlowBoard(
+        gameMode,
+        onRevealBrokenHand,
+        { hasRequiredBroken: true },
+        { currentHighestDeclaration: highest, declarations: [highest] },
+        { gamePhase: 'play', ...overrides },
+      );
+      const count = board.root.findAllByProps({
+        onPress: onRevealBrokenHand,
+      }).length;
+      act(() => board.unmount());
+      return count > 0;
+    };
+
+    expect(offered('pro')).toBe(true);
+    expect(offered('normal')).toBe(false);
+    expect(offered('pro', { negriCard: 'J♠' })).toBe(false);
+  });
+
+  it.each([
+    [true, false],
+    [false, true],
+  ])(
+    'asks for a Negri in normal mode with four jacks=%s: %s',
+    (hasRequiredBroken, asked) => {
+      const highest = {
+        seatId: asSeatId('player-1'),
+        trumpType: 'herz' as const,
+        numberOfPairs: 6,
+        timestamp: 1,
+      };
+      const board = renderBlowBoard(
+        'normal',
+        jest.fn(),
+        { hasRequiredBroken },
+        { currentHighestDeclaration: highest, declarations: [highest] },
+        { gamePhase: 'play' },
+      );
+      expect(
+        board.root.findAllByProps({
+          children: 'ネグリにするカードを選んでください',
+        }).length > 0,
+      ).toBe(asked);
+      act(() => board.unmount());
+    },
+  );
 
   it.each(['normal', 'pro'] as const)(
     'offers the broken hand action only for a broken hand in %s mode',

@@ -12,6 +12,11 @@ import {
   buildPlayerSyncEvents,
   resolvePlayerByActorId,
 } from './helpers/player-resolution.helper';
+import {
+  canRevealFourJacksAfterAgari,
+  getBrokenHandRevealPendingError,
+  REQUIRED_BROKEN_HAND_REVEAL_ERROR,
+} from './helpers/broken-hand.helper';
 import { asSeatId } from '../types/identity.types';
 import { setCurrentSeat } from '../domain/current-turn';
 import { appendChomboCandidate } from '../domain/chombo-candidates';
@@ -47,6 +52,14 @@ export class SelectNegriUseCase implements ISelectNegriUseCase {
       }
       if (!state.playState) {
         return { success: false, error: 'Play state is unavailable' };
+      }
+
+      const pendingError = await getBrokenHandRevealPendingError(roomGameState);
+      if (pendingError) {
+        return { success: false, error: pendingError };
+      }
+      if (!isProMode && canRevealFourJacksAfterAgari(state, player)) {
+        return { success: false, error: REQUIRED_BROKEN_HAND_REVEAL_ERROR };
       }
 
       if (!isProMode && !roomGameState.isPlayerTurn(player.seatId)) {
@@ -110,6 +123,18 @@ export class SelectNegriUseCase implements ISelectNegriUseCase {
             !violation.reportedBySeatId
           ),
       );
+
+      // Setting a jack aside would hide that the hand held all four.
+      if (isProMode && !player.isCOM) {
+        state.playState.chomboViolations = appendChomboCandidate(
+          state.playState.chomboViolations,
+          this.chomboService?.checkViolations(
+            asSeatId(player.seatId),
+            'check-four-jack',
+            { player, hasBroken: player.hasBroken },
+          ),
+        );
+      }
 
       player.hand = player.hand.filter((c) => c !== card);
       // Setting the other card aside can leave only the Joker, which misses the

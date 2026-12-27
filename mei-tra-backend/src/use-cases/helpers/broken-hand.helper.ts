@@ -44,7 +44,7 @@ export async function getBrokenHandRevealPendingError(
   now: number = Date.now(),
 ): Promise<string | null> {
   const state = stateStore.getState();
-  if (state.gamePhase !== 'blow') {
+  if (state.gamePhase !== 'blow' && state.gamePhase !== 'play') {
     return null;
   }
 
@@ -61,6 +61,26 @@ export async function getBrokenHandRevealPendingError(
   }
 
   return BROKEN_HAND_REVEAL_PENDING_ERROR;
+}
+
+/**
+ * The declaration winner holds four jacks with the agari in hand and has not
+ * set the negri aside or played yet: the last moment to call for a redeal.
+ */
+export function canRevealFourJacksAfterAgari(
+  state: Pick<GameState, 'gamePhase' | 'blowState' | 'playState'>,
+  player: Pick<DomainPlayer, 'seatId' | 'hasRequiredBroken'>,
+): boolean {
+  const { playState } = state;
+  return Boolean(
+    state.gamePhase === 'play' &&
+      player.hasRequiredBroken &&
+      state.blowState.currentHighestDeclaration?.seatId === player.seatId &&
+      playState &&
+      !playState.negriCard &&
+      playState.fields.length === 0 &&
+      !playState.currentField?.cards.length,
+  );
 }
 
 // Pro mode leaves a four-jack hand to the player: keeping it is a chombo the

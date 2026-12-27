@@ -25,6 +25,7 @@ import {
   isPointInRect,
   type CardDropAction,
 } from '@meitra/game-client/drag-action';
+import { canCallFourJacksAfterAgari } from '@meitra/game-client/broken-hand';
 import { isFieldOpenForPlay } from '@meitra/game-client/card-legality';
 import { withoutPendingHandCard } from '@meitra/game-client/pending-hand-card';
 import { useCardValidation } from './hooks/useCardValidation';
@@ -175,8 +176,19 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
 
   const isCurrentPlayer = currentSeatId === player.seatId;
   const canActAsCurrentPlayer = isCurrentPlayer && !isSpectator;
-  const canPlayNow = whoseTurn === currentSeatId && isFieldOpenForPlay(currentField);
   const isWinningPlayer = currentHighestDeclaration?.seatId === player.seatId;
+  const hasFourJacksAfterAgari = canCallFourJacksAfterAgari({
+    gamePhase,
+    hasRequiredBroken: player.hasRequiredBroken,
+    isDeclarationWinner: isWinningPlayer,
+    negriCard,
+    completedFieldCount,
+    fieldCardCount: currentField?.cards.length ?? 0,
+  });
+  // Normal mode redeals this hand by itself, so there is no move to make.
+  const awaitsRedeal = gameMode === 'normal' && hasFourJacksAfterAgari;
+  const canPlayNow =
+    !awaitsRedeal && whoseTurn === currentSeatId && isFieldOpenForPlay(currentField);
   const playerDeclaration = isWinningPlayer && currentHighestDeclaration?.trumpType
     ? {
       trumpType: currentHighestDeclaration.trumpType,
@@ -184,11 +196,19 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
     }
     : null;
   const shouldSelectNegri =
-    gameMode === 'normal' && gamePhase === 'play' && canActAsCurrentPlayer && isWinningPlayer && !negriCard;
+    gameMode === 'normal' && gamePhase === 'play' && canActAsCurrentPlayer && isWinningPlayer && !negriCard &&
+    !awaitsRedeal;
   const canPlaceProNegri =
     gameMode === 'pro' && gamePhase === 'play' && canActAsCurrentPlayer &&
     isWinningPlayer && !negriCard &&
     completedFieldCount < PRO_NEGRI_MAX_FIELDS;
+  const canRevealInBlow =
+    gamePhase === 'blow' && !hasActedInBlow &&
+    (player.hasBroken || (gameMode === 'pro' && player.hasRequiredBroken));
+  const canRevealBrokenHand = canActAsCurrentPlayer && (
+    canRevealInBlow ||
+    (gameMode === 'pro' && hasFourJacksAfterAgari)
+  );
   const showAgariPanel = Boolean(isCurrentPlayer && agariCard && isWinningPlayer);
   const showDeclarationAgari = position === 'bottom' && showAgariPanel;
   const showHandStatusPanels = position === 'bottom' && shouldSelectNegri;
@@ -262,8 +282,11 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
 
   useEffect(() => {
     // Pro mode lets the player keep four jacks, so it only reveals on request.
+    // The declaration winner's fourth jack came from the agari, just before the
+    // play phase arrives, and the server reveals that hand by itself.
     if (
       gamePhase !== 'blow' ||
+      isWinningPlayer ||
       gameMode === 'pro' ||
       !canActAsCurrentPlayer ||
       !player.hasRequiredBroken
@@ -283,6 +306,7 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
     gameMode,
     gameActions,
     canActAsCurrentPlayer,
+    isWinningPlayer,
     player.hasRequiredBroken,
     player.seatId,
   ]);
@@ -805,7 +829,7 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
           {tStatus('reconnecting')}
         </span>
       )}
-      {gamePhase === 'blow' && canActAsCurrentPlayer && !hasActedInBlow && (player.hasBroken || (gameMode === 'pro' && player.hasRequiredBroken)) && (
+      {canRevealBrokenHand && (
         <button
           className={styles.brokenButton}
           onClick={() => gameActions.revealBrokenHand(player.seatId)}

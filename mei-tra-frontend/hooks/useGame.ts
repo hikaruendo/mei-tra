@@ -1222,11 +1222,16 @@ export const useGame = () => {
         if (payload.roomId !== currentRoomId) {
           return;
         }
-        const { negriCard: placedNegri } = applyGameServerEvent({ type: 'reveal-agari', payload });
+        const { negriCard: placedNegri, players: revealedPlayers } =
+          applyGameServerEvent({ type: 'reveal-agari', payload });
+        // Four jacks are redealt by the server, so there is no Negri to choose.
+        const awaitsRedeal = revealedPlayers.some(
+          ({ seatId, hasRequiredBroken }) => seatId === payload.seatId && hasRequiredBroken,
+        );
         // Pro mode shows no prompt: a declarer who forgets the Negri can be
         // reported for it. payload.message is fixed English, so the prompt
         // comes from the translations.
-        if (gameMode !== 'pro' && !placedNegri) {
+        if (gameMode !== 'pro' && !placedNegri && !awaitsRedeal) {
           setNotification({ message: t('negriPrompt'), type: 'success' });
         }
       },

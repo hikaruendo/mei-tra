@@ -175,7 +175,6 @@ export class DeclareBlowUseCase implements IDeclareBlowUseCase {
           room,
           state,
           blowService: this.blowService,
-          cardService: this.cardService,
           gameEventLogService: this.gameEventLogService,
         });
 

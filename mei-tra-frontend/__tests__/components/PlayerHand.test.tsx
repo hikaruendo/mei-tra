@@ -698,6 +698,24 @@ describe('PlayerHand', () => {
     expect(revealBrokenHand).toHaveBeenCalledWith('player-1');
   });
 
+  it('leaves four jacks completed by the agari to the server in normal mode', () => {
+    const revealBrokenHand = gameActions.revealBrokenHand as jest.Mock;
+    revealBrokenHand.mockClear();
+
+    renderPlayerHand({
+      player: { ...otherPlayer, seatId: 'player-1', hasRequiredBroken: true },
+      position: 'bottom',
+      gamePhase: 'blow',
+      whoseTurn: 'player-1',
+      isCurrentTurn: true,
+      currentSeatId: 'player-1',
+      currentHighestDeclaration: { seatId: 'player-1' },
+      gameMode: 'normal',
+    });
+
+    expect(revealBrokenHand).not.toHaveBeenCalled();
+  });
+
   it('leaves a four-jack hand to the player in pro mode', () => {
     const revealBrokenHand = gameActions.revealBrokenHand as jest.Mock;
     revealBrokenHand.mockClear();
@@ -781,6 +799,44 @@ describe('PlayerHand', () => {
     expect(
       screen.queryByRole('button', { name: 'revealBroken' }),
     ).not.toBeInTheDocument();
+  });
+
+  it('offers the reveal in pro mode when the agari completes four jacks', () => {
+    const winner = {
+      player: { ...otherPlayer, seatId: 'player-1', hasRequiredBroken: true },
+      position: 'bottom',
+      gamePhase: 'play',
+      whoseTurn: 'player-1',
+      isCurrentTurn: true,
+      currentSeatId: 'player-1',
+      currentHighestDeclaration: { seatId: 'player-1' },
+      hasActedInBlow: true,
+      gameMode: 'pro',
+    } as const;
+    const button = () => screen.queryByRole('button', { name: 'revealBroken' });
+    const { rerender } = renderPlayerHand(winner);
+    expect(button()).toBeInTheDocument();
+
+    rerender(buildPlayerHand({ ...winner, gameMode: 'normal' }));
+    expect(button()).not.toBeInTheDocument();
+    expect(screen.queryByText('Please select your Negri')).not.toBeInTheDocument();
+    rerender(buildPlayerHand({
+      ...winner,
+      gameMode: 'normal',
+      player: { ...winner.player, hasRequiredBroken: false },
+    }));
+    expect(screen.getByText('Please select your Negri')).toBeInTheDocument();
+    rerender(buildPlayerHand({ ...winner, negriCard: 'J♠' }));
+    expect(button()).not.toBeInTheDocument();
+    rerender(buildPlayerHand({ ...winner, completedFieldCount: 1 }));
+    expect(button()).not.toBeInTheDocument();
+    rerender(
+      buildPlayerHand({
+        ...winner,
+        currentHighestDeclaration: { seatId: 'player-2' },
+      }),
+    );
+    expect(button()).not.toBeInTheDocument();
   });
 
   it('greys out an illegal card in normal mode and refuses to select it', () => {

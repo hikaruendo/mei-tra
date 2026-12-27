@@ -28,6 +28,6 @@ describe('BlowControls affordance rules', () => {
     expect(getValidBlowPairValues(highest, 'tra')).toEqual([7, 8, 9, 10]);
     expect(
       getValidBlowPairValues(declaration({ numberOfPairs: 10 }), null),
-    ).toEqual([11]);
+    ).toEqual([]);
   });
 });

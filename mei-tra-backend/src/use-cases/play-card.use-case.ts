@@ -18,6 +18,11 @@ import {
   resolvePlayerByActorId,
   resolvePlayersWithOwnHands,
 } from './helpers/player-resolution.helper';
+import {
+  canRevealFourJacksAfterAgari,
+  getBrokenHandRevealPendingError,
+  REQUIRED_BROKEN_HAND_REVEAL_ERROR,
+} from './helpers/broken-hand.helper';
 import { IPlayService } from '../services/interfaces/play-service.interface';
 import { asSeatId } from '../types/identity.types';
 import { resolveCurrentPlayer } from '../domain/current-turn';
@@ -98,6 +103,17 @@ export class PlayCardUseCase implements IPlayCardUseCase {
           success: false,
           error: 'Play state is unavailable',
         };
+      }
+
+      const pendingError = await getBrokenHandRevealPendingError(roomGameState);
+      if (pendingError) {
+        return { success: false, error: pendingError };
+      }
+      if (
+        room?.settings.gameMode !== 'pro' &&
+        canRevealFourJacksAfterAgari(state, player)
+      ) {
+        return { success: false, error: REQUIRED_BROKEN_HAND_REVEAL_ERROR };
       }
 
       const integrityField = state.playState.currentField;

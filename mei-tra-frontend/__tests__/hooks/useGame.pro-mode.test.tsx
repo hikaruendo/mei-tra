@@ -105,6 +105,24 @@ describe('useGame Negri prompt', () => {
     expect(result.current.notification?.message).toBe(message);
   });
 
+  it('shows no Negri prompt when the agari completes four jacks', () => {
+    const { result } = renderHook(() => useGame());
+    act(() => mockHandlers.get('game-state')?.({
+      ...beforeNegri,
+      gameMode: 'normal',
+      players: beforeNegri.players.map((player) => ({ ...player, hasRequiredBroken: player.seatId === 'viewer' })),
+    }));
+    act(() => mockHandlers.get('reveal-agari')?.({
+      roomId: 'pro-room',
+      agari: 'J♠',
+      message: 'Select a card from your hand as Negri',
+      seatId: asSeatId('viewer'),
+    }));
+
+    expect(result.current.revealedAgari).toBe('J♠');
+    expect(result.current.notification).toBeNull();
+  });
+
   it('drops the prompt once the Negri is set aside, and ignores a later reveal', () => {
     const { result } = renderHook(() => useGame());
     const reveal = {
