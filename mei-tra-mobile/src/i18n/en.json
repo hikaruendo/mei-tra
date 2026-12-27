@@ -336,6 +336,8 @@
     "cardsBody": "The deck uses 5, 6, 7, 8, 9, 10, J, Q, K, A and the JOKER. Normal strength runs A, K, Q, J, 10, 9, 8, 7, 6, 5, while the JOKER is the strongest card.",
     "bidTitle": "Bid",
     "bidBody": "After the deal, each team bids the number of tricks it expects to take. The minimum bid is 6. Trump strength is Tra (5), Hearts (4), Diamonds (3), Clubs (2), then Spades (1).",
+    "bidOrderTitle": "First and last bidder",
+    "bidOrderBody": "The first bidder opens the bidding, and the last bidder speaks last. Starting with the first bidder, each player bids or passes once, moving counterclockwise (to the right). In the first round, the winner of rock-paper-scissors bids last, and the player to their right bids first.\n\nAfter each round, both roles move one seat counterclockwise. They also move one seat when a broken hand or four jacks leads to a new deal. If everyone passes, the cards are dealt again and the roles stay where they are.",
     "jackTitle": "JOKER and jacks",
     "jackBody": "The JOKER is always the strongest card. The Primary Jack is the jack of the trump suit, and the Secondary Jack is the jack of the other suit of the same colour. Tra changes the usual jack treatment.",
     "playTitle": "Playing cards",
