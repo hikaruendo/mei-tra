@@ -958,7 +958,7 @@ export function GameBoard({
       ) : null}
 
       {game.paused ? (
-        <View style={styles.pausedOverlay}>
+        <View style={styles.pausedOverlay} testID="paused-overlay">
           <Text style={styles.pausedTitle}>{t('board.pausedTitle')}</Text>
           <Text style={styles.pausedText}>{t('board.pausedText')}</Text>
           {isHost ? (
@@ -1516,6 +1516,8 @@ const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   },
   pausedOverlay: {
     ...StyleSheet.absoluteFill,
+    // Above headerRow, so a paused game covers the score and the menu too.
+    zIndex: 20,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
