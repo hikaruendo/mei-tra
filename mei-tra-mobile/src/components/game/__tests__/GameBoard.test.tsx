@@ -1721,4 +1721,67 @@ describe('GameBoard large-card layout', () => {
     expect(flattenStyle(renderer.root.findByProps({ testID: 'field-self-info' }).props.style as ViewStyle)).toMatchObject({ bottom: 0 });
     await act(async () => renderer.unmount());
   });
+
+  it.each([
+    ['base-suit-selector', null],
+    ['base-suit-badge', '♥'],
+  ] as const)('lays the %s over the field without taking height from it', async (testID, baseSuit) => {
+    let renderer!: Renderer;
+    await act(async () => {
+      renderer = TestRenderer.create(<GameBoard
+        game={{
+          ...game,
+          currentTurnSeatId: game.youSeatId,
+          currentField: { ...game.currentField!, cards: ['JOKER'], playedBySeatIds: [game.youSeatId!], baseCard: 'JOKER', baseSuit },
+        } as typeof game}
+        isHost onDeclare={jest.fn()} onLeave={jest.fn()} onPass={jest.fn()} onPlayCard={jest.fn()}
+        onReplaceWithCOM={jest.fn()} onSelectBaseSuit={jest.fn()} onSelectNegri={jest.fn()}
+      />) as unknown as Renderer;
+    });
+    const overlay = renderer.root.findByProps({ testID });
+    expect(ancestors(overlay)).toContain('field-stage');
+    expect(flattenStyle(overlay.props.style as ViewStyle)).toMatchObject({ position: 'absolute' });
+    await act(async () => renderer.unmount());
+  });
+
+  it('holds the hand height when the last card is gone', async () => {
+    const heights: unknown[] = [];
+    for (const ownHand of [game.ownHand, []]) {
+      let renderer!: Renderer;
+      await act(async () => {
+        renderer = TestRenderer.create(<GameBoard game={{ ...game, ownHand }} isHost onDeclare={jest.fn()}
+          onLeave={jest.fn()} onPass={jest.fn()} onPlayCard={jest.fn()} onReplaceWithCOM={jest.fn()}
+          onSelectBaseSuit={jest.fn()} onSelectNegri={jest.fn()}
+        />) as unknown as Renderer;
+      });
+      const reserve = renderer.root.findByProps({ testID: 'hand-height-reserve' });
+      heights.push(flattenStyle(reserve.props.style as ViewStyle).height);
+      await act(async () => renderer.unmount());
+    }
+    expect(heights).toEqual([105, 105]);
+  });
+
+  it('holds the height of the Negri row for the declarer before the Negri is set and while a card is selected', async () => {
+    let renderer!: Renderer;
+    await act(async () => {
+      renderer = TestRenderer.create(<GameBoard
+        game={{
+          ...game,
+          negriCard: null,
+          blowState: { ...game.blowState, currentHighestDeclaration: { seatId: game.youSeatId!, trumpType: 'herz', numberOfPairs: 7, timestamp: 1 } },
+        } as typeof game}
+        isHost onDeclare={jest.fn()} onLeave={jest.fn()} onPass={jest.fn()} onPlayCard={jest.fn()}
+        onReplaceWithCOM={jest.fn()} onSelectBaseSuit={jest.fn()} onSelectNegri={jest.fn()}
+      />) as unknown as Renderer;
+    });
+    const rowHeight = () => flattenStyle(
+      renderer.root.findByProps({ testID: 'hand-instruction-row' }).props.style as ViewStyle,
+    ).minHeight;
+    expect(rowHeight()).toBe(42);
+    const fan = renderer.root.findByType(HandFan) as unknown as { props: { onSelectCard?: (card: string) => void } };
+    await act(async () => fan.props.onSelectCard?.(game.ownHand[0]));
+    expect(renderer.root.findByProps({ testID: 'selected-card-actions' })).toBeDefined();
+    expect(rowHeight()).toBe(42);
+    await act(async () => renderer.unmount());
+  });
 });

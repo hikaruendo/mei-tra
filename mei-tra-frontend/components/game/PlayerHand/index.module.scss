@@ -491,7 +491,8 @@
 .currentTurn .takenCount {
   color: var(--mt-text-secondary);
   background: var(--mt-surface-raised);
-  border: 1px solid var(--mt-border-hairline);
+  /* A border would make the seat taller on its turn. */
+  box-shadow: inset 0 0 0 1px var(--mt-border-hairline);
 }
 
 .playerName{
@@ -994,6 +995,33 @@
       bottom: 2.6rem;
       left: 0;
     }
+  }
+}
+
+// The field takes the height the hands leave, so each hand area keeps the height
+// it has with cards in it, and the thicker turn ring is drawn outside the box.
+// Phones size the field by width instead.
+@media (min-width: 769px) {
+  .currentTurn {
+    border-width: 1px !important;
+    box-shadow:
+      0 0 0 1px var(--mt-turn-ring),
+      0 0 8px var(--mt-turn-ring-glow) !important;
+  }
+
+  .playerPosition.bottom .handContainer::before {
+    content: '';
+    flex: none;
+    width: 0;
+    height: calc(var(--player-hand-card-scaled-width) * 1.5);
+  }
+
+  :global(html[data-font-size='xlarge']) .playerPosition.bottom .handContainer::before {
+    height: calc(var(--large-hand-width) * 1.5);
+  }
+
+  .otherPlayerHandContainer {
+    min-height: calc(0.3rem + 1.55rem * 1.5 * var(--mt-card-scale));
   }
 }
 
