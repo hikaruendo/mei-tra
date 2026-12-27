@@ -7,6 +7,7 @@ import {
   getStrengthOrder,
   getTrumpDisplay,
 } from '@/lib/utils/trumpDisplay';
+import { SuitMarks } from '@/components/game/SuitMarks';
 import styles from './StrengthOrderDock.module.scss';
 
 const SUIT_KEYS: Record<TrumpType, string> = {
@@ -82,7 +83,7 @@ export function StrengthOrderDock({
           </div>
           <div className={styles.content}>
             {sectionTitle && (
-              <div className={styles.sectionTitle}>{sectionTitle}</div>
+              <div className={styles.sectionTitle}><SuitMarks>{sectionTitle}</SuitMarks></div>
             )}
             <div className={styles.section}>
               <div className={styles.strengthLabel}>{tJack('strengthOrder')}</div>
@@ -101,7 +102,7 @@ export function StrengthOrderDock({
                   return (
                     <span key={`${item.type}-${i}`} className={styles.strengthItem}>
                       {i > 0 && ' > '}
-                      {label}
+                      <SuitMarks>{label}</SuitMarks>
                     </span>
                   );
                 })}

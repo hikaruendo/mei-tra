@@ -30,6 +30,7 @@ import { AccessibilityInfo, Modal, Pressable, ScrollView, StyleSheet, useWindowD
 import { BlowControls } from '@/components/game/BlowControls';
 import { GameHistory } from '@/components/game/GameHistory';
 import { PlayerSeat } from '@/components/game/PlayerSeat';
+import { SuitMarks } from '@/components/game/SuitMarks';
 import { PlayerIdentity } from '@/components/game/PlayerIdentity';
 import { PLAYER_SEAT_WIDTH, playerAvatarSize } from '@/theme/players';
 import { StartPlayerJanken } from '@/components/game/StartPlayerJanken';
@@ -603,7 +604,7 @@ export function GameBoard({
           ) : null}
           {highest ? (
             <Text style={styles.trumpBadge}>
-              {trumpLabel(highest.trumpType)} {highest.numberOfPairs}
+              <SuitMarks>{`${trumpLabel(highest.trumpType)} ${highest.numberOfPairs}`}</SuitMarks>
             </Text>
           ) : null}
         </View>
@@ -631,7 +632,7 @@ export function GameBoard({
         {!isProMode && showStrength && currentTrump ? (
           <View style={styles.strengthPanel}>
             <Text style={styles.strengthOrder}>
-              {getStrengthOrderLabel(currentTrump)}
+              <SuitMarks>{getStrengthOrderLabel(currentTrump)}</SuitMarks>
             </Text>
           </View>
         ) : null}
@@ -780,9 +781,9 @@ export function GameBoard({
             </View>
             {game.currentField?.baseSuit ? (
               <Text style={styles.baseSuit}>
-                {t('board.baseSuit', {
-                  suit: game.currentField.baseSuit,
-                })}
+                <SuitMarks>
+                  {t('board.baseSuit', { suit: game.currentField.baseSuit })}
+                </SuitMarks>
               </Text>
             ) : null}
             {needsBaseSuit ? (
@@ -801,7 +802,7 @@ export function GameBoard({
                       style={styles.suitButton}
                       variant="secondary"
                     >
-                      {suit}
+                      <SuitMarks>{suit}</SuitMarks>
                     </Button>
                   ))}
                 </View>

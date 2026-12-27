@@ -50,8 +50,8 @@ describe('BlowControls', () => {
           />,
         ) as unknown as RendererHandle;
       });
-      expect(renderer.root.findByProps({ testID: 'blow-trump-herz' }).props).toMatchObject({ children: herz });
-      expect(renderer.root.findByProps({ testID: 'blow-trump-zuppe' }).props).toMatchObject({ children: zuppe });
+      expect(renderer.root.findByProps({ testID: 'blow-trump-herz' }).props).toMatchObject({ children: { props: { children: herz } } });
+      expect(renderer.root.findByProps({ testID: 'blow-trump-zuppe' }).props).toMatchObject({ children: { props: { children: zuppe } } });
     } finally {
       setLocale(initial);
     }

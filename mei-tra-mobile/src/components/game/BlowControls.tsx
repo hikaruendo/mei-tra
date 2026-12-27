@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PropsWithChildren } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { SuitMarks } from '@/components/game/SuitMarks';
 import { Button } from '@/components/ui/Button';
 import { LiquidGlassSurface } from '@/components/ui/LiquidGlassSurface';
 import { ModalSheet } from '@/components/ui/ModalSheet';
@@ -125,7 +126,7 @@ export function BlowControls({
       </View>
       {!compact ? (
         <Text style={styles.highest}>
-          {t('blow.highest', { label: declarationLabel(highest) })}
+          <SuitMarks>{t('blow.highest', { label: declarationLabel(highest) })}</SuitMarks>
         </Text>
       ) : null}
 
@@ -150,7 +151,7 @@ export function BlowControls({
             onPress={() => setSelectedTrump(trump)}
             style={compact ? styles.compactOptionButton : styles.optionButton}
           >
-            {trumpLabel(trump)}
+            {selectedTrump === trump ? trumpLabel(trump) : <SuitMarks>{trumpLabel(trump)}</SuitMarks>}
           </Button>
         ))}
       </View>
@@ -254,12 +255,14 @@ export function BlowControls({
                       action.type === 'pass' && styles.historyPass,
                     ]}
                   >
-                    {action.type === 'pass'
-                      ? t('blow.pass')
-                      : t('blow.historyEntry', {
-                          trump: trumpLabel(action.trumpType),
-                          pairs: action.numberOfPairs ?? 0,
-                        })}
+                    <SuitMarks>
+                      {action.type === 'pass'
+                        ? t('blow.pass')
+                        : t('blow.historyEntry', {
+                            trump: trumpLabel(action.trumpType),
+                            pairs: action.numberOfPairs ?? 0,
+                          })}
+                    </SuitMarks>
                   </Text>
                 </View>
               );
