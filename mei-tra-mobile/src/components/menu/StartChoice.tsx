@@ -1,4 +1,4 @@
-import { type ComponentRef, useEffect, useRef } from 'react';
+import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, BackHandler, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { ChoiceArt, ChoiceField } from './ChoiceArt';
@@ -9,6 +9,9 @@ import { useTextScale } from '@/context/FontSizeContext';
 import { useButtonSound } from '@/hooks/useButtonSound';
 import { t } from '@/i18n';
 import { ThemeContext, themedStyles, themes } from '@/theme/themed';
+
+/** How far a holding finger may wander, in points: over the whole screen. */
+const ANYWHERE = 2000;
 
 interface StartChoiceProps {
   /** False while the doors close over it. */
@@ -22,7 +25,10 @@ interface StartChoiceProps {
   onClose: () => void;
 }
 
-/** After Start: two plates in the garden behind the doors, a match or the tutorial. */
+/**
+ * After Start: two plates in the garden behind the doors, a match or the tutorial.
+ * Holding a finger anywhere but on a button clears them off the garden until it lifts.
+ */
 export function StartChoice({ active, doors, opened, onPlay, onTutorial, onClose }: StartChoiceProps) {
   const styles = useStyles();
   const playSound = useButtonSound();
@@ -33,6 +39,21 @@ export function StartChoice({ active, doors, opened, onPlay, onTutorial, onClose
     { key: 'play', onPress: onPlay },
     { key: 'tutorial', onPress: onTutorial },
   ] as const;
+  const [viewing, setViewing] = useState(false);
+  const shown = useRef(new Animated.Value(1)).current;
+  const hold = {
+    accessible: false,
+    focusable: false,
+    onLongPress: () => setViewing(true),
+    onPressOut: () => setViewing(false),
+    pressRetentionOffset: ANYWHERE,
+  };
+
+  useEffect(() => {
+    const fade = Animated.timing(shown, { toValue: viewing ? 0 : 1, duration: 220, useNativeDriver: true });
+    fade.start();
+    return () => fade.stop();
+  }, [shown, viewing]);
 
   useEffect(() => {
     if (!active) return undefined;
@@ -62,38 +83,42 @@ export function StartChoice({ active, doors, opened, onPlay, onTutorial, onClose
       ]}
       testID="start-choice"
     >
-      <ScrollView contentContainerStyle={styles.center}>
-        <Pressable accessible={false} onPress={onClose} style={StyleSheet.absoluteFill} testID="start-backdrop" />
-        <View style={styles.content}>
-          <View accessible accessibilityRole="header" ref={title} style={styles.sign}>
-            <Text style={styles.title}>{t('menu.startChoice')}</Text>
-          </View>
-          <View style={styles.choices}>
-            {choices.map(({ key, onPress }) => (
-              <Pressable
-                accessibilityHint={t(`menu.${key}Description`)}
-                accessibilityLabel={t(`menu.${key}`)}
-                accessibilityRole="button"
-                key={key}
-                onPress={() => { playSound('forward'); onPress(); }}
-                style={({ pressed }) => [styles.card, { minWidth }, pressed && styles.lifted]}
-                testID={`start-${key}`}
-              >
-                <ChoiceField kind={key} />
-                <ChoiceArt kind={key} />
-                {/* The plates are dark in both themes, so their frame is too. */}
-                <ThemeContext.Provider value={themes.dark}>
-                  <CardBackFrame />
-                </ThemeContext.Provider>
-                <Text style={styles.label}>{t(`menu.${key}`)}</Text>
-                <Text style={styles.description}>{t(`menu.${key}Description`)}</Text>
-              </Pressable>
-            ))}
-          </View>
-          <Button onPress={onClose} sound="back" style={styles.close} testID="start-close" variant="secondary">
-            {t('menu.close')}
-          </Button>
-        </View>
+      {/* A scroll would take the finger away from the garden. */}
+      <ScrollView contentContainerStyle={styles.center} scrollEnabled={!viewing} testID="start-scroll">
+        <Pressable {...hold} onPress={onClose} style={StyleSheet.absoluteFill} testID="start-backdrop" />
+        {/* Between the buttons a tap does nothing, as it is most likely a miss. */}
+        <Pressable {...hold} testID="start-content">
+          <Animated.View style={[styles.content, { opacity: shown }]} testID="start-buttons">
+            <View accessible accessibilityRole="header" ref={title} style={styles.sign}>
+              <Text style={styles.title}>{t('menu.startChoice')}</Text>
+            </View>
+            <View style={styles.choices}>
+              {choices.map(({ key, onPress }) => (
+                <Pressable
+                  accessibilityHint={t(`menu.${key}Description`)}
+                  accessibilityLabel={t(`menu.${key}`)}
+                  accessibilityRole="button"
+                  key={key}
+                  onPress={() => { playSound('forward'); onPress(); }}
+                  style={({ pressed }) => [styles.card, { minWidth }, pressed && styles.lifted]}
+                  testID={`start-${key}`}
+                >
+                  <ChoiceField kind={key} />
+                  <ChoiceArt kind={key} />
+                  {/* The plates are dark in both themes, so their frame is too. */}
+                  <ThemeContext.Provider value={themes.dark}>
+                    <CardBackFrame />
+                  </ThemeContext.Provider>
+                  <Text style={styles.label}>{t(`menu.${key}`)}</Text>
+                  <Text style={styles.description}>{t(`menu.${key}Description`)}</Text>
+                </Pressable>
+              ))}
+            </View>
+            <Button onPress={onClose} sound="back" style={styles.close} testID="start-close" variant="secondary">
+              {t('menu.close')}
+            </Button>
+          </Animated.View>
+        </Pressable>
       </ScrollView>
     </Animated.View>
   );

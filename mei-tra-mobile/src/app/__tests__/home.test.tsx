@@ -111,6 +111,38 @@ it('closes the choice with the back button of the phone, and only then takes it'
   listen.mockRestore();
 });
 
+describe('holding a finger on the garden behind the choice', () => {
+  const node = (testID: string) => view.root.findAll(({ props }) => props.testID === testID && 'onLongPress' in props)[0]
+    .props as unknown as { onLongPress: () => void; onPressOut: () => void; onPress?: () => void };
+  const scrolls = () => (view.root.findAllByProps({ testID: 'start-scroll' })[0].props as unknown as { scrollEnabled: boolean }).scrollEnabled;
+  let timing: jest.SpyInstance;
+  const fade = () => timing.mock.calls.map(([, config]) => config).filter(({ duration }) => duration === 220).at(-1);
+  beforeEach(() => { timing = jest.spyOn(Animated, 'timing'); });
+  afterEach(() => { timing.mockRestore(); });
+
+  it.each(['start-backdrop', 'start-content'])('clears the buttons until it lifts (%s)', async (testID) => {
+    await render();
+    press({ testID: 'home-start' });
+    act(() => node(testID).onLongPress());
+    expect(fade()).toMatchObject({ toValue: 0 });
+    // A scroll would end the hold.
+    expect(scrolls()).toBe(false);
+    act(() => node(testID).onPressOut());
+    expect(fade()).toMatchObject({ toValue: 1 });
+    expect(scrolls()).toBe(true);
+    expect(choiceVisible()).toBe(true);
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it('still closes on a tap outside the buttons, and not on one between them', async () => {
+    await render();
+    press({ testID: 'home-start' });
+    expect(node('start-content').onPress).toBeUndefined();
+    press({ testID: 'start-backdrop' });
+    expect(choiceVisible()).toBe(false);
+  });
+});
+
 describe('the doors', () => {
   let timing: jest.SpyInstance;
   let loop: jest.SpyInstance;
