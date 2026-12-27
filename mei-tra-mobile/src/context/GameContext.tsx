@@ -1173,9 +1173,11 @@ export function GameProvider({ children }: PropsWithChildren) {
       dispatch({ type: 'patchGame', patch: { paused: true } });
       dispatch({ type: 'notice', message });
     });
-    socket.on('game-resumed', ({ message }) => {
+    // Sent only when joining a game in progress. Its text is English, so the
+    // app shows its own.
+    socket.on('game-resumed', () => {
       dispatch({ type: 'patchGame', patch: { paused: false } });
-      dispatch({ type: 'notice', message });
+      dispatch({ type: 'notice', message: { key: 'game.joinedActiveGame' } });
     });
     socket.on('error-message', (message: string) => {
       pendingNegriCardRef.current = null;
