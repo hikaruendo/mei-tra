@@ -35,7 +35,7 @@
     "welcome": "Welcome to Meitra (Meisen Trump).\nIn this tutorial you learn the rules by playing one round at a real table.",
     "teams": "Four players form two teams. Ken, sitting across from you, is your partner.",
     "opponents": "Mio on your left and Sakura on your right are the other team.",
-    "goal": "In each field, all four players play one card, and whoever plays the strongest card takes the field. Over 10 fields, teams compete for how many sets they take.",
+    "goal": "All four players play one card each, and whoever plays the strongest card takes all four. One such contest is called a \"field\", and taking one counts as one set. Over 10 fields, teams compete for how many sets they take.",
     "hand": "This is your hand. Each player gets 10 cards from a 41-card deck: 5 to A in every suit plus the JOKER. The one card left over stays face down as the Agari.",
     "blowIntro": "After the deal, a declaration decides the trump. Each player, in turn, either declares or passes once.",
     "blowRule": "A declaration names a trump suit and how many sets your team will take (6 or more). To beat the previous declaration, raise the number of sets, or keep the number and pick a stronger trump.",
