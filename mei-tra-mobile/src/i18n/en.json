@@ -319,7 +319,8 @@
   "scoreboard": {
     "firstTo": "First to {points}",
     "pointsLeft": "{points} to win",
-    "accessibilityLabel": "{team0} {score0} points, {team1} {score1} points, first to {target}"
+    "accessibilityLabel": "{team0} {score0} points, {team1} {score1} points, first to {target}",
+    "showNames": "Shows the full team names"
   },
   "room": {
     "restoring": "Restoring room information",

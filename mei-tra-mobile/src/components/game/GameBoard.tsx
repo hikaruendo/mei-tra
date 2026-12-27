@@ -569,7 +569,7 @@ export function GameBoard({
           : isMyTurn) && styles.selfCardTurn,
       ]}
     >
-      <PlayerIdentity player={self} avatarSize={avatarSize} teamNames={game.teamNames} />
+      <PlayerIdentity player={self} avatarSize={avatarSize} />
       {/* ハイライトで実測済みのドロップ先の大きさを変えない。 */}
       {handDragActive && handDropPreview === 'negri' ? (
         <View
@@ -695,7 +695,6 @@ export function GameBoard({
                 revealedHand={game.revealedHands?.[player.seatId]}
                 dealAnimationCue={dealAnimationCue}
                 reducedMotion={reducedMotion}
-                teamNames={game.teamNames}
               />
             );
             const posStyle =
@@ -1194,6 +1193,8 @@ const useStyles = themedStyles(({ colors }) => StyleSheet.create({
     backgroundColor: colors.background,
   },
   headerRow: {
+    // Keeps the full team names, which open below the score, above the board.
+    zIndex: 10,
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.backgroundElevated,
