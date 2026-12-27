@@ -494,13 +494,15 @@ COM が current player の場合、`ComAutoPlayRecoveryService` が通常 1.5 �
 局面が変わっていれば、手番で探索します。探索の時間は `COM_SEARCH_TIME_MS` で
 変えられます（既定 250ms）。
 
-COM は:
+COM は、blow では宣言か pass を、play では札を選びます。negri が未設定なら先に
+negri を選びます。
 
-- blow では基本 pass
-- play では best card を選択
-- negri 未設定なら先に negri 選択
-
-を行います。
+つよい COM は、席ごとに性格が違います（`domain/com/com-personality.ts`）。強気、
+キリ温存、堅実、気まぐれの 4 つを `matchId` から席に配るので、対局の間は変わらず、
+次の対局で配り直します。性格は、探索で平均点がほぼ同じだった手からの選び方と、
+定石を外す確率を変えます。味方の宣言に被せる条件と、探索の中の仮想の対局は
+変えません。`COM_PERSONALITY_ENABLED=false` にすると、全席が最善手だけを選びます。
+強さは `npm run com:arena -- --a bold --b search` で比べます。
 
 ## 13. social chat の並走
 

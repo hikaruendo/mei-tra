@@ -34,7 +34,12 @@ function decide(request: ComSearchRequest): ComSearchChoice {
   if (!player) throw new Error(`Seat ${request.seatId} is not in the game`);
   const strategy = new SearchComStrategy(
     { ...services, rollout },
-    { timeMs, mode: request.mode, seed: request.seed },
+    {
+      timeMs,
+      mode: request.mode,
+      seed: request.seed,
+      personality: request.personality,
+    },
   );
   const choice = choose(strategy, request, player);
   return { ...choice, samples: strategy.samplesScored };
