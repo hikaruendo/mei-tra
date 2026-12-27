@@ -19,17 +19,10 @@ import { t } from '@/i18n';
 
 const TRUMP_ORDER: TrumpType[] = ['zuppe', 'club', 'daiya', 'herz', 'tra'];
 
-const trumpOptions: { value: TrumpType; label: string }[] = TRUMP_ORDER.map(
-  (value) => ({ value, label: trumpLabel(value) }),
-);
-
 const declarationLabel = (declaration: BlowDeclarationContract | null) => {
   if (!declaration) return t('blow.noDeclaration');
-  const trump = trumpOptions.find(
-    (option) => option.value === declaration.trumpType,
-  );
   return t('blow.declarationSummary', {
-    trump: trump?.label ?? declaration.trumpType,
+    trump: trumpLabel(declaration.trumpType),
     pairs: declaration.numberOfPairs,
   });
 };
@@ -143,21 +136,21 @@ export function BlowControls({
         testID="blow-trump-options"
         style={[styles.trumpOptions, compact && styles.compactOptions]}
       >
-        {trumpOptions.map((option) => (
+        {TRUMP_ORDER.map((trump) => (
           <Button
-            key={option.value}
-            testID={`blow-trump-${option.value}`}
+            key={trump}
+            testID={`blow-trump-${trump}`}
             accessibilityLabel={
-              compact ? `${t('blow.selectTrump')}: ${option.label}` : undefined
+              compact ? `${t('blow.selectTrump')}: ${trumpLabel(trump)}` : undefined
             }
             hitSlop={compact ? 4 : undefined}
             labelStyle={compact ? styles.compactLabel : undefined}
-            variant={selectedTrump === option.value ? 'primary' : 'ghost'}
+            variant={selectedTrump === trump ? 'primary' : 'ghost'}
             disabled={actionsDisabled || !isMyTurn || Boolean(pendingAction)}
-            onPress={() => setSelectedTrump(option.value)}
+            onPress={() => setSelectedTrump(trump)}
             style={compact ? styles.compactOptionButton : styles.optionButton}
           >
-            {option.label}
+            {trumpLabel(trump)}
           </Button>
         ))}
       </View>
@@ -245,9 +238,6 @@ export function BlowControls({
                 highest?.seatId === action.seatId &&
                 highest?.trumpType === action.trumpType &&
                 highest?.numberOfPairs === action.numberOfPairs;
-              const trump = action.trumpType
-                ? trumpOptions.find((o) => o.value === action.trumpType)
-                : null;
               return (
                 <View
                   key={index}
@@ -267,7 +257,7 @@ export function BlowControls({
                     {action.type === 'pass'
                       ? t('blow.pass')
                       : t('blow.historyEntry', {
-                          trump: trump?.label ?? action.trumpType ?? '',
+                          trump: trumpLabel(action.trumpType),
                           pairs: action.numberOfPairs ?? 0,
                         })}
                   </Text>

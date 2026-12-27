@@ -192,14 +192,19 @@ describe('tutorial script', () => {
   it('explains the special suit names before a player declares one', () => {
     const ids = TUTORIAL_STEPS.map((step) => step.id);
     expect(ids.indexOf('trumpOrder')).toBeLessThan(ids.indexOf('rightDeclares'));
-    expect(ja.steps.trumpOrder).toMatch(/ハートを「ヘル」、スペードを「ズッペ」/);
-    expect(en.steps.trumpOrder).toMatch(/hearts are called Herz, diamonds Daiya and spades Zuppe/);
+    expect(ja.steps.trumpOrder).toMatch(/ハートを「ヘル（♥）」、スペードを「ズッペ（♠）」/);
+    expect(en.steps.trumpOrder).toMatch(/hearts are called Herz \(♥\), diamonds Daiya \(♦\) and spades Zuppe \(♠\)/);
   });
 
   it('uses ヘル and ズッペ everywhere outside the step that explains the names', () => {
     const { trumpOrder, ...otherSteps } = ja.steps;
     expect(trumpOrder).toMatch(/ハート.*スペード/);
     expect(JSON.stringify({ ...ja, steps: otherSteps })).not.toMatch(/スペード|ハート/);
+  });
+
+  it('shows the suit mark next to every suit name', () => {
+    expect(JSON.stringify(ja)).not.toMatch(/ヘル(?!（♥）)|ダイヤ(?!（♦）)|クラブ(?!（♣）)|ズッペ(?!（♠）)/);
+    expect(JSON.stringify(en)).not.toMatch(/Herz(?! \(♥\))|Daiya(?! \(♦\))|Zuppe(?! \(♠\))/);
   });
 
   it('points at the strip of a hand card that the next card leaves showing', () => {

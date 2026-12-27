@@ -5,6 +5,7 @@ import { Modal, ScrollView, type StyleProp, type ViewStyle } from 'react-native'
 import TestRenderer, { act } from 'react-test-renderer';
 
 import { BlowControls } from '../BlowControls';
+import { getLocale, setLocale } from '@/i18n';
 import { flattenStyle } from '@/test-utils/flatten-style';
 
 const player = {
@@ -27,6 +28,34 @@ interface RendererHandle {
 
 describe('BlowControls', () => {
   afterEach(() => jest.useRealTimers());
+
+  it.each([
+    ['ja', 'ヘル (♥)', 'ズッペ (♠)'],
+    ['en', 'Herz (♥)', 'Zuppe (♠)'],
+  ] as const)('labels the trumps in the app language chosen after startup (%s)', (locale, herz, zuppe) => {
+    const initial = getLocale();
+    setLocale(locale);
+    try {
+      let renderer!: RendererHandle;
+      act(() => {
+        renderer = TestRenderer.create(
+          <BlowControls
+            actionHistory={[{ type: 'declare', seatId: player.seatId, trumpType: 'zuppe', numberOfPairs: 7, timestamp: 1 }]}
+            currentSeatId={player.seatId}
+            currentTurn={player.seatId}
+            highest={null}
+            onDeclare={jest.fn()}
+            onPass={jest.fn()}
+            players={[player]}
+          />,
+        ) as unknown as RendererHandle;
+      });
+      expect(renderer.root.findByProps({ testID: 'blow-trump-herz' }).props).toMatchObject({ children: herz });
+      expect(renderer.root.findByProps({ testID: 'blow-trump-zuppe' }).props).toMatchObject({ children: zuppe });
+    } finally {
+      setLocale(initial);
+    }
+  });
 
   it.each([false, true])('shows every trump option in a wrapping grid with usable touch targets (compact=%s)', (compact) => {
     let renderer!: RendererHandle;
