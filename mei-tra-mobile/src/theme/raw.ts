@@ -42,13 +42,6 @@ export const raw = {
   alert500: '#d93a2b',
   alert600: '#b3271b',
 
-  // Wakatake (young bamboo) and fuji (wisteria): the two room modes. Neither is
-  // a suit, a team or a status colour.
-  wakatake300: '#9ad9b4',
-  wakatake800: '#1f6142',
-  fuji300: '#cdb8f0',
-  fuji800: '#583b8a',
-
   // Ground colour of assets/table/zabuton-nishijin.webp.
   cloth700: '#6b231c',
   cloth500: '#9c332a',

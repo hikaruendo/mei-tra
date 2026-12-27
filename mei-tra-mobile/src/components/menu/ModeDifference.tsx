@@ -36,11 +36,11 @@ export function ModeDifference() {
 const useStyles = themedStyles(({ palette }) => StyleSheet.create({
   topic: { gap: 8, paddingTop: 14, borderTopWidth: 1, borderTopColor: palette.border.hairline },
   topicTitle: { color: palette.text.primary, fontSize: 16, fontWeight: '800' },
-  mode: { gap: 6, padding: 12, borderLeftWidth: 4, borderRadius: 6 },
-  normal: { borderLeftColor: palette.mode.normal.base, backgroundColor: palette.mode.normal.subtle },
-  pro: { borderLeftColor: palette.mode.pro.base, backgroundColor: palette.mode.pro.subtle },
+  mode: { gap: 6, padding: 12, borderRadius: 6 },
+  normal: { backgroundColor: palette.status.successSubtle },
+  pro: { backgroundColor: palette.accent.subtle },
   modeName: { alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 4, overflow: 'hidden', fontSize: 13, fontWeight: '800' },
-  normalName: { color: palette.mode.normal.onBase, backgroundColor: palette.mode.normal.base },
-  proName: { color: palette.mode.pro.onBase, backgroundColor: palette.mode.pro.base },
+  normalName: { color: palette.text.onSuccess, backgroundColor: palette.status.success },
+  proName: { color: palette.text.onAccent, backgroundColor: palette.accent.base },
   body: { color: palette.text.primary, fontSize: 15, lineHeight: 23 },
 }));

@@ -84,6 +84,7 @@ export const darkPalette = {
     danger: '#c0362c',
     dangerSubtle: 'rgba(192, 54, 44, 0.16)',
     success: '#6fb98f',
+    successSubtle: 'rgba(111, 185, 143, 0.16)',
     warning: '#e0c784',
     /**
      * The operator changed the status of the player's inquiry. The turn
@@ -137,17 +138,6 @@ export const darkPalette = {
     daiya: '#6fa0d6',
     club: '#86be6e',
     zuppe: '#c9c1b0',
-  },
-
-  /**
-   * The two modes a room can be created in, told apart where they are compared.
-   * Equal in weight: neither is a warning. `base` is the filled label and the
-   * edge, `onBase` the text on that fill, `subtle` the ground of the panel.
-   * Mobile only; the web has no such comparison.
-   */
-  mode: {
-    normal: { base: raw.wakatake300, onBase: raw.felt900, subtle: 'rgba(154, 217, 180, 0.14)' },
-    pro: { base: raw.fuji300, onBase: raw.felt900, subtle: 'rgba(205, 184, 240, 0.16)' },
   },
 
   overlay: {
@@ -213,6 +203,7 @@ export const lightPalette: Palette = {
     danger: raw.cardRedDark,
     dangerSubtle: 'rgba(158, 42, 34, 0.14)',
     success: '#183f29',
+    successSubtle: 'rgba(24, 63, 41, 0.14)',
     warning: '#453615',
     updateDot: raw.alert600,
     dangerText: '#70180f',
@@ -226,10 +217,5 @@ export const lightPalette: Palette = {
     daiya: '#2f5c8a',
     club: '#3e6b2e',
     zuppe: '#4a4436',
-  },
-
-  mode: {
-    normal: { base: raw.wakatake800, onBase: raw.pale100, subtle: 'rgba(31, 97, 66, 0.12)' },
-    pro: { base: raw.fuji800, onBase: raw.pale100, subtle: 'rgba(88, 59, 138, 0.12)' },
   },
 };
