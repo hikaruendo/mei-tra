@@ -41,6 +41,7 @@ import { HandFan } from '@/components/game/HandFan';
 import { MiniCard } from '@/components/game/MiniCard';
 import { NegriCard } from '@/components/game/NegriCard';
 import { computeFieldCardWidth, useFieldMatSize } from '@/hooks/useFieldMatSize';
+import { useTextScale } from '@/context/FontSizeContext';
 import { useHandFanMetrics } from '@/hooks/useHandFanMetrics';
 import { ScoreBoard } from '@/components/game/ScoreBoard';
 import { ChatPanel } from '@/components/social/ChatPanel';
@@ -264,6 +265,7 @@ export function GameBoard({
   );
   // 手札には情報枠を含めず、実測した横幅から扇の内側の余白を引く。
   const fanAvailableWidth = (handAreaWidth || windowWidth - 20) - HAND_FAN_HORIZONTAL_PADDING * 2;
+  const textScale = useTextScale();
   const handScale = Math.min(1, (boardHeight || windowHeight) / 620);
   // One card is drawn at the largest size. Holding that height keeps the field
   // the same size as the hand runs down to nothing.
@@ -850,10 +852,11 @@ export function GameBoard({
             testID="full-width-hand"
             onLayout={(event) => setHandAreaWidth(event.nativeEvent.layout.width)}
           >
+            {/* 手番で出入りする1行分の高さを空けておき、場の大きさを変えない。 */}
             <View
               style={[
                 styles.handInstructionRow,
-                game.gamePhase === 'play' && styles.playInstructionRow,
+                game.gamePhase === 'play' && { minHeight: styles.instruction.lineHeight * textScale },
                 game.gamePhase === 'play' && holdsSpecialCards && styles.specialCardsRow,
               ]}
               testID="hand-instruction-row"
@@ -1426,11 +1429,6 @@ const useStyles = themedStyles(({ colors }) => StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     minHeight: 28,
-  },
-  // One line of `instruction`, which comes and goes with the turn. Holding the
-  // height keeps the field the same size.
-  playInstructionRow: {
-    minHeight: 14,
   },
   specialCardsRow: {
     minHeight: MINI_CARD_DIMENSIONS.large.height,

@@ -999,7 +999,7 @@
 }
 
 // The field takes the height the hands leave, so each hand area keeps the height
-// it has with cards in it, and the thicker turn ring is drawn outside the box.
+// it has with cards in it, and the thicker rings are drawn outside the box.
 // Phones size the field by width instead.
 @media (min-width: 769px) {
   .currentTurn {
@@ -1007,6 +1007,13 @@
     box-shadow:
       0 0 0 1px var(--mt-turn-ring),
       0 0 8px var(--mt-turn-ring-glow) !important;
+  }
+
+  .spectatorPerspective {
+    border-width: 1px;
+    box-shadow:
+      0 0 0 1px var(--mt-accent),
+      0 0 10px var(--mt-accent-subtle);
   }
 
   .playerPosition.bottom .handContainer::before {

@@ -15,6 +15,7 @@ import { HandFan } from '@/components/game/HandFan';
 import { CompletedTrickPiles } from '@/components/game/CompletedTrickPiles';
 import { NegriCard } from '@/components/game/NegriCard';
 
+import { FontSizeContext } from '@/context/FontSizeContext';
 import { GameBoard } from '../GameBoard';
 import { ScoreBoard } from '@/components/game/ScoreBoard';
 import { flattenStyle } from '@/test-utils/flatten-style';
@@ -1760,6 +1761,22 @@ describe('GameBoard large-card layout', () => {
     }
     expect(heights).toEqual([105, 105]);
   });
+
+  it.each([['standard', 14], ['xlarge', 14 * 1.35]] as const)(
+    'holds one line of the turn hint at the %s text size while it is hidden',
+    async (preset, height) => {
+      let renderer!: Renderer;
+      await act(async () => {
+        renderer = TestRenderer.create(<FontSizeContext.Provider value={preset}><GameBoard
+          game={{ ...game, negriCard: null }}
+          isHost onDeclare={jest.fn()} onLeave={jest.fn()} onPass={jest.fn()} onPlayCard={jest.fn()}
+          onReplaceWithCOM={jest.fn()} onSelectBaseSuit={jest.fn()} onSelectNegri={jest.fn()}
+        /></FontSizeContext.Provider>) as unknown as Renderer;
+      });
+      const row = renderer.root.findByProps({ testID: 'hand-instruction-row' });
+      expect(flattenStyle(row.props.style as ViewStyle).minHeight).toBeCloseTo(height);
+    },
+  );
 
   it('holds the height of the Negri row for the declarer before the Negri is set and while a card is selected', async () => {
     let renderer!: Renderer;
