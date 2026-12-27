@@ -42,6 +42,7 @@ import { MiniCard } from '@/components/game/MiniCard';
 import { NegriCard } from '@/components/game/NegriCard';
 import { computeFieldCardWidth, useFieldMatSize } from '@/hooks/useFieldMatSize';
 import { useHandFanMetrics } from '@/hooks/useHandFanMetrics';
+import { TrickTally } from '@/components/game/TrickTally';
 import { ScoreBoard } from '@/components/game/ScoreBoard';
 import { ChatPanel } from '@/components/social/ChatPanel';
 import { useTutorialAnchorRefs } from '@/components/tutorial/TutorialAnchors';
@@ -557,7 +558,7 @@ export function GameBoard({
           : isMyTurn) && styles.selfCardTurn,
       ]}
     >
-      <PlayerIdentity player={self} avatarSize={avatarSize} teamNames={game.teamNames} teamFieldCounts={teamFieldCounts} />
+      <PlayerIdentity player={self} avatarSize={avatarSize} teamNames={game.teamNames} />
       {/* ハイライトで実測済みのドロップ先の大きさを変えない。 */}
       {handDragActive && handDropPreview === 'negri' ? (
         <View
@@ -606,6 +607,9 @@ export function GameBoard({
             <Text style={styles.trumpBadge}>
               <SuitMarks>{`${trumpLabel(highest.trumpType)} ${highest.numberOfPairs}`}</SuitMarks>
             </Text>
+          ) : null}
+          {game.gamePhase === 'play' || game.gamePhase === 'round-end' ? (
+            <TrickTally counts={teamFieldCounts} teamNames={game.teamNames} />
           ) : null}
         </View>
 
@@ -680,7 +684,6 @@ export function GameBoard({
                 revealedHand={game.revealedHands?.[player.seatId]}
                 dealAnimationCue={dealAnimationCue}
                 reducedMotion={reducedMotion}
-                teamFieldCounts={teamFieldCounts}
                 teamNames={game.teamNames}
               />
             );
@@ -1187,6 +1190,7 @@ const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   },
   topBar: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 8,
   },

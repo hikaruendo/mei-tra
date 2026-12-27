@@ -4,7 +4,6 @@ import { StyleSheet, View } from 'react-native';
 
 import { PlayerAvatar } from '@/components/game/PlayerAvatar';
 import { Text } from '@/components/ui/Text';
-import { t } from '@/i18n';
 import { getTeamDisplayName } from '@/lib/team-labels';
 import { themedStyles, useTheme } from '@/theme/themed';
 import type { MobilePlayer } from '@/types/game';
@@ -13,11 +12,10 @@ interface PlayerIdentityProps extends PropsWithChildren {
   player: MobilePlayer;
   avatarSize: number;
   teamNames?: TeamNames;
-  teamFieldCounts?: Record<number, number>;
 }
 
 /** 自席・相手席で画像とプレイヤー情報の配置を揃える。 */
-export function PlayerIdentity({ player, avatarSize, teamNames, teamFieldCounts, children }: PlayerIdentityProps) {
+export function PlayerIdentity({ player, avatarSize, teamNames, children }: PlayerIdentityProps) {
   const { teamColors } = useTheme();
   const styles = useStyles();
   return (
@@ -31,11 +29,6 @@ export function PlayerIdentity({ player, avatarSize, teamNames, teamFieldCounts,
                 {getTeamDisplayName(player.team, teamNames)}
               </Text>
             </View>
-            {teamFieldCounts ? (
-              <Text numberOfLines={1} style={styles.fieldCount}>
-                {t('seat.fieldsWonShort', { count: teamFieldCounts[player.team] ?? 0 })}
-              </Text>
-            ) : null}
           </View>
           {children}
         </View>
@@ -60,5 +53,4 @@ const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   teamMeta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 2 },
   teamBadge: { flexShrink: 0, maxWidth: '100%', paddingHorizontal: 3, paddingVertical: 1, borderRadius: 4, backgroundColor: colors.panelStrong, borderWidth: 1 },
   teamBadgeText: { fontSize: 9, fontWeight: '700' },
-  fieldCount: { color: colors.textMuted, fontSize: 8 },
 }));

@@ -618,7 +618,6 @@
     "a11ySelf": ", you",
     "winningBid": "Bid: {declaration}",
     "passed": "Pass",
-    "fieldsWonShort": "{count} tricks",
     "fieldsWon": "{count} tricks won",
     "negri": "Negri",
     "agariShort": "Agari",
@@ -723,6 +722,8 @@
     "gameLog": "Game log",
     "leave": "Leave",
     "close": "Close",
+    "trickUnitOne": "trick",
+    "trickUnit": "tricks",
     "revealTrick": "Reveal trick {index}",
     "hideTrick": "Turn trick {index} back over",
     "confirmChombo": "OK"

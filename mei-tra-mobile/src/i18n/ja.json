@@ -618,7 +618,6 @@
     "a11ySelf": "、あなた",
     "winningBid": "宣言: {declaration}",
     "passed": "パス",
-    "fieldsWonShort": "{count}組",
     "fieldsWon": "取得 {count}場",
     "negri": "ネグリ",
     "agariShort": "アゲ",
@@ -723,6 +722,8 @@
     "gameLog": "対局ログ",
     "leave": "退出",
     "close": "閉じる",
+    "trickUnitOne": "組",
+    "trickUnit": "組",
     "revealTrick": "取得組 {index} を表にする",
     "hideTrick": "取得組 {index} を裏に戻す",
     "confirmChombo": "OK"

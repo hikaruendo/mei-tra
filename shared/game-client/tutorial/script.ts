@@ -62,6 +62,8 @@ export type TutorialTarget =
   /** The buttons that name the base suit after a leading JOKER. */
   | { kind: 'baseSuit' }
   | { kind: 'score' }
+  /** How many tricks each team has taken. The web shows it on the seats, mobile above the table. */
+  | { kind: 'takenCount' }
   | { kind: 'settlement' };
 
 export interface TutorialStep {
@@ -150,7 +152,7 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
   {
     id: 'takenCount',
     enter: [collect('you')],
-    target: { kind: 'seat', seat: 'you' },
+    target: { kind: 'takenCount' },
   },
   {
     id: 'playLowSpade',
