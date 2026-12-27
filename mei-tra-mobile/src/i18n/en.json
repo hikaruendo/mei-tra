@@ -873,7 +873,12 @@
     "close": "Close",
     "modeDifference": {
       "title": "Easy mode and Pro mode",
-      "intro": "Bidding, card strength and scoring are the same in both. The difference is who catches a broken rule: the app, or the players.",
+      "intro": "Bidding, card strength and scoring are the same in both.",
+      "summary": {
+        "title": "The main difference",
+        "normal": "The app stops you from breaking a rule.",
+        "pro": "Nothing stops you. Players spot broken rules and report them."
+      },
       "hints": {
         "title": "Hints",
         "normal": "Cards you cannot play are dimmed, and the menu can show the card ranking.",
@@ -907,12 +912,12 @@
       "chombo": {
         "title": "Reporting a chombo",
         "normal": "None.",
-        "pro": "Fouls are not shown. If you spot one by the other team, report it from “Chombo”. If you are right your team gets 5 points; if not, the other team does. Either way the round ends. COM players never foul. When you are the only human, COM reports your fouls right away; a forgotten Negri is reported once you play to the fifth trick without placing it."
+        "pro": "Fouls are not shown. If you spot one by the other team, report it from “Chombo”.\nIf you are right your team gets 5 points; if not, the other team does. Either way the round ends.\nCOM players never foul. When you are the only human, COM reports your fouls right away; a forgotten Negri is reported once you play to the fifth trick without placing it."
       },
       "open": {
         "title": "Open",
         "normal": "None.",
-        "pro": "On your turn you can show your hand to everyone and claim every remaining field. If it holds, they all count for your team; if not, the other team gets 5 points. Either way the round ends."
+        "pro": "On your turn you can show your hand to everyone and claim every remaining field.\nIf it holds, they all count for your team; if not, the other team gets 5 points. Either way the round ends."
       }
     }
   }

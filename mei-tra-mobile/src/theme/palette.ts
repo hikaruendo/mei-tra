@@ -139,6 +139,17 @@ export const darkPalette = {
     zuppe: '#c9c1b0',
   },
 
+  /**
+   * The two modes a room can be created in, told apart where they are compared.
+   * Equal in weight: neither is a warning. `base` is the filled label and the
+   * edge, `onBase` the text on that fill, `subtle` the ground of the panel.
+   * Mobile only; the web has no such comparison.
+   */
+  mode: {
+    normal: { base: raw.wakatake300, onBase: raw.felt900, subtle: 'rgba(154, 217, 180, 0.14)' },
+    pro: { base: raw.fuji300, onBase: raw.felt900, subtle: 'rgba(205, 184, 240, 0.16)' },
+  },
+
   overlay: {
     scrim: 'rgba(0, 0, 0, 0.7)',
     modalScrim: 'rgba(0, 0, 0, 0.38)',
@@ -215,5 +226,10 @@ export const lightPalette: Palette = {
     daiya: '#2f5c8a',
     club: '#3e6b2e',
     zuppe: '#4a4436',
+  },
+
+  mode: {
+    normal: { base: raw.wakatake800, onBase: raw.pale100, subtle: 'rgba(31, 97, 66, 0.12)' },
+    pro: { base: raw.fuji800, onBase: raw.pale100, subtle: 'rgba(88, 59, 138, 0.12)' },
   },
 };

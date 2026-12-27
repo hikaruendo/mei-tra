@@ -24,6 +24,10 @@ describe.each(Object.values(themes))('$name', ({ palette }) => {
     expect(contrast(text.onAccent, accent.base)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(text.onDanger, status.danger)).toBeGreaterThanOrEqual(4.3);
     expect(contrast(text.onSuccess, status.success)).toBeGreaterThanOrEqual(4.5);
+    for (const { base, onBase } of Object.values(palette.mode)) {
+      expect(contrast(onBase, base)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(base, surface.raised)).toBeGreaterThanOrEqual(3);
+    }
     expect(contrast(text.onCloth, palette.cloth.base)).toBeGreaterThanOrEqual(4.5);
   });
 
