@@ -1,4 +1,5 @@
 import type { ReconnectionFailureCode } from '@contracts/game';
+import { negriViewForSeat } from '../adapters/negri-visibility';
 import { hideBrokenFlagsExceptSeat } from '../adapters/broken-flag-visibility';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { IRoomService } from '../services/interfaces/room-service.interface';
@@ -471,10 +472,7 @@ export class ReconnectionUseCase {
         teamScores: state.teamScores,
         roundSettlement: state.roundSettlement ?? null,
         youSeatId: asSeatId(player.seatId),
-        negriCard: state.playState?.negriCard ?? null,
-        negriSeatId: state.playState?.negriSeatId
-          ? asSeatId(state.playState.negriSeatId)
-          : null,
+        ...negriViewForSeat(state.playState ?? null, asSeatId(player.seatId)),
         revealedAgari:
           state.gamePhase === 'play' &&
           !state.playState?.negriCard &&

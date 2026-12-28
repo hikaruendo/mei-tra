@@ -179,6 +179,25 @@ describe('GameGateway own-hand delivery', () => {
       },
     );
 
+    it('sends an own copy only to that person inside the room', () => {
+      const received = receivedBy([
+        {
+          scope: 'room',
+          roomId: 'room-1',
+          event: 'play-setup-complete',
+          payload: { negriCard: 'hidden' },
+          ownCopy: { userId: 'user-a', payload: { negriCard: '6♥' } },
+        },
+      ]);
+
+      expect(received).toEqual({
+        a1: [{ negriCard: '6♥' }],
+        aLobby: [],
+        b1: [{ negriCard: 'hidden' }],
+        c1: [{ negriCard: 'hidden' }],
+      });
+    });
+
     it('keeps an excluded socket out even when it owns a flag', () => {
       const received = receivedBy([
         {

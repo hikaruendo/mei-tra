@@ -333,6 +333,8 @@ backend では `buildPlayerSyncEvents` が部屋向けのイベントと `hand-u
 
 `players` の `hasBroken` と `hasRequiredBroken` は、手札がブロークンか4ジャックかを表すので、本人の分だけが届きます。部屋へ送るときは `GameGateway` の `emitToRoom` が、その席の本人の接続には本人の印だけを残した `players` を、ほかの接続には全席を false にした `players` を送ります。`game-state` は作るときに `hideBrokenFlagsExceptSeat` で隠します。`players` を含む payload を `dispatchEvents` を通さずに直接 emit しないでください。
 
+伏せたネグリの `negriCard` も、置いた本人にだけ札が届きます。ほかの席には、札の代わりに `HIDDEN_NEGRI_CARD`（`'hidden'`）が届きます。画面は `negriCard` に値があるかどうかで裏向きの札を出すので、`null` にはしません。部屋へのイベントは `GatewayEvent` の `ownCopy` に本人用の payload を入れて送り、`game-state` は作るときに `negriViewForSeat` で隠します。全員の手札を見られる観戦者の `game-state` には、札をそのまま載せます。
+
 ### 8.4 Joker と base suit
 
 current field の最初が `JOKER` で `baseSuit` 未設定の場合、通常の turn progression と少し違う処理が入ります。base suit を選べるのは JOKER を打った席だけで、選ぶまで手番は進みません。この判定は `awaitsBaseSuitFrom()`（`src/domain/base-suit.ts`）が持ち、人の `SelectBaseSuitUseCase` と COM の `ComAutoPlayUseCase` の両方が使います。

@@ -550,8 +550,8 @@ describe('JoinRoomGatewayEffectsService', () => {
               0: { play: 0, total: 0 },
               1: { play: 0, total: 0 },
             },
-            negriCard: null,
-            negriSeatId: null,
+            negriCard: 'C',
+            negriSeatId: asSeatId('other-seat'),
             fields: [],
             roomId: 'room-1',
             pointsToWin: 10,
@@ -583,7 +583,12 @@ describe('JoinRoomGatewayEffectsService', () => {
       ]),
     );
     expect((gameStateEvent?.payload as any).yourHand).toEqual(['A']);
+    expect(gameStateEvent?.payload).toMatchObject({
+      negriCard: 'hidden',
+      negriSeatId: 'other-seat',
+    });
     expect(JSON.stringify(gameStateEvent?.payload)).not.toContain('"B"');
+    expect(JSON.stringify(gameStateEvent?.payload)).not.toContain('"C"');
   });
 
   it('builds socket-scoped room entry events', async () => {

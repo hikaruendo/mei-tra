@@ -320,23 +320,32 @@ export class GameGateway
   }
 
   /**
-   * A roster says who holds a broken hand or four jacks, which only the person
-   * in that seat may know. The sockets of such a person in this room get their
-   * own copy; everyone else gets one with the flags hidden.
+   * A roster says who holds a broken hand or four jacks, and an event can carry
+   * its own copy for one person (a face-down Negri). Only that person may know,
+   * so their sockets in this room get their copy and everyone else gets one
+   * with it hidden.
    */
   private emitToRoom(
     roomId: string,
     eventName: string,
     payload: unknown,
-    excludeSocketId?: string,
+    {
+      excludeSocketId,
+      ownCopy: eventCopy,
+    }: Pick<GatewayEvent, 'excludeSocketId' | 'ownCopy'> = {},
   ): void {
-    const { rooms } = hasBrokenFlags(payload)
-      ? this.server.sockets.adapter
-      : { rooms: null };
+    const ownerIds = new Set([
+      ...flaggedUserIdsIn(payload),
+      ...(eventCopy ? [eventCopy.userId] : []),
+    ]);
     const ownCopies = new Map<string, unknown>();
-    if (rooms) {
-      for (const userId of flaggedUserIdsIn(payload)) {
-        const ownCopy = hideOthersBrokenFlags(payload, userId);
+    if (ownerIds.size > 0) {
+      const { rooms } = this.server.sockets.adapter;
+      for (const userId of ownerIds) {
+        const ownCopy = hideOthersBrokenFlags(
+          userId === eventCopy?.userId ? eventCopy.payload : payload,
+          userId,
+        );
         for (const socketId of rooms.get(userRoomName(userId)) ?? []) {
           if (
             socketId !== excludeSocketId &&
@@ -397,12 +406,7 @@ export class GameGateway
         switch (event.scope) {
           case 'room':
             if (event.roomId) {
-              this.emitToRoom(
-                event.roomId,
-                event.event,
-                payload,
-                event.excludeSocketId,
-              );
+              this.emitToRoom(event.roomId, event.event, payload, event);
               if (
                 event.event === 'update-turn' &&
                 typeof event.payload === 'string'

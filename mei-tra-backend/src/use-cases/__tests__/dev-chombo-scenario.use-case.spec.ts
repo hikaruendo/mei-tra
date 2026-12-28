@@ -86,6 +86,24 @@ describe('DevChomboScenarioUseCase', () => {
         expect(placedCards.sort()).toEqual(fixture.cards.generateDeck().sort());
         expect(state.gamePhase).toBe('play');
         expect(state.currentSeatId).toBe('winner');
+
+        const negri = state.playState?.negriCard ?? null;
+        const newRound = result.events?.find(
+          (event) => event.event === 'new-round-started',
+        );
+        expect(newRound?.payload).toMatchObject({
+          negriCard: negri && 'hidden',
+        });
+        expect(newRound?.ownCopy).toEqual(
+          negri
+            ? {
+                userId: state.playState?.negriSeatId,
+                payload: expect.objectContaining({
+                  negriCard: negri,
+                }) as object,
+              }
+            : undefined,
+        );
       } finally {
         await fixture.module.close();
       }
