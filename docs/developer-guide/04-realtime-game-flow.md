@@ -331,6 +331,8 @@ UI 側は `card-played` を受けて current field と players を更新し、�
 
 backend では `buildPlayerSyncEvents` が部屋向けのイベントと `hand-updated` を一緒に作ります。`players` を直接 payload に入れる use case は、`buildOwnHandEvents` で `hand-updated` を足します。
 
+`players` の `hasBroken` と `hasRequiredBroken` は、手札がブロークンか4ジャックかを表すので、本人の分だけが届きます。部屋へ送るときは `GameGateway` の `emitToRoom` が、その席の本人の接続には本人の印だけを残した `players` を、ほかの接続には全席を false にした `players` を送ります。`game-state` は作るときに `hideBrokenFlagsExceptSeat` で隠します。`players` を含む payload を `dispatchEvents` を通さずに直接 emit しないでください。
+
 ### 8.4 Joker と base suit
 
 current field の最初が `JOKER` で `baseSuit` 未設定の場合、通常の turn progression と少し違う処理が入ります。base suit を選べるのは JOKER を打った席だけで、選ぶまで手番は進みません。この判定は `awaitsBaseSuitFrom()`（`src/domain/base-suit.ts`）が持ち、人の `SelectBaseSuitUseCase` と COM の `ComAutoPlayUseCase` の両方が使います。

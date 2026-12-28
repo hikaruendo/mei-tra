@@ -437,8 +437,8 @@ describe('ReconnectionUseCase', () => {
             team: 0,
             hand: ['A♠'],
             isPasser: false,
-            hasBroken: false,
-            hasRequiredBroken: false,
+            hasBroken: true,
+            hasRequiredBroken: true,
           },
           {
             seatId: asSeatId('player-2'),
@@ -446,8 +446,8 @@ describe('ReconnectionUseCase', () => {
             team: 1,
             hand: ['K♠'],
             isPasser: false,
-            hasBroken: false,
-            hasRequiredBroken: false,
+            hasBroken: true,
+            hasRequiredBroken: true,
           },
         ],
         gamePhase: 'play',
@@ -550,8 +550,18 @@ describe('ReconnectionUseCase', () => {
     expect(snapshot?.gameState.revealedAgari).toBe('J♠');
     expect(snapshot?.gameState.players).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ seatId: 'seat-1', handCount: 1 }),
-        expect.objectContaining({ seatId: 'player-2', handCount: 1 }),
+        expect.objectContaining({
+          seatId: 'seat-1',
+          handCount: 1,
+          hasBroken: true,
+          hasRequiredBroken: true,
+        }),
+        expect.objectContaining({
+          seatId: 'player-2',
+          handCount: 1,
+          hasBroken: false,
+          hasRequiredBroken: false,
+        }),
       ]),
     );
     expect(snapshot?.gameState.yourHand).toEqual(['A♠']);

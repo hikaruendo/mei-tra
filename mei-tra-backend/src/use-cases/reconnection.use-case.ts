@@ -1,4 +1,5 @@
 import type { ReconnectionFailureCode } from '@contracts/game';
+import { hideBrokenFlagsExceptSeat } from '../adapters/broken-flag-visibility';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { IRoomService } from '../services/interfaces/room-service.interface';
 import { IGameStateService } from '../services/interfaces/game-state-service.interface';
@@ -452,9 +453,12 @@ export class ReconnectionUseCase {
       currentTurnSeatId: currentTurnSeatId ? asSeatId(currentTurnSeatId) : null,
       gameState: {
         matchId: state.matchId ?? undefined,
-        players: resolveTransportPlayers(roomGameState, state.players, {
-          roomPlayers: room.players,
-        }),
+        players: hideBrokenFlagsExceptSeat(
+          resolveTransportPlayers(roomGameState, state.players, {
+            roomPlayers: room.players,
+          }),
+          asSeatId(player.seatId),
+        ),
         yourHand: [...player.hand],
         gamePhase: state.gamePhase || 'waiting',
         currentField: state.playState?.currentField

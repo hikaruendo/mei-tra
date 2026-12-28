@@ -487,6 +487,8 @@ describe('JoinRoomGatewayEffectsService', () => {
               handCount: player.hand.length,
               team: player.team,
               isPasser: player.isPasser,
+              hasBroken: player.hasBroken,
+              hasRequiredBroken: player.hasRequiredBroken,
               userId: player.seatId === 'actual-seat' ? 'user-1' : undefined,
             }),
           ),
@@ -519,6 +521,8 @@ describe('JoinRoomGatewayEffectsService', () => {
                 hand: ['A'],
                 team: 0 as const,
                 isPasser: false,
+                hasBroken: true,
+                hasRequiredBroken: true,
               },
               {
                 seatId: asSeatId('other-seat'),
@@ -526,6 +530,8 @@ describe('JoinRoomGatewayEffectsService', () => {
                 hand: ['B'],
                 team: 1 as const,
                 isPasser: false,
+                hasBroken: true,
+                hasRequiredBroken: true,
               },
             ],
             gamePhase: 'play',
@@ -565,10 +571,14 @@ describe('JoinRoomGatewayEffectsService', () => {
         expect.objectContaining({
           seatId: asSeatId('actual-seat'),
           handCount: 1,
+          hasBroken: true,
+          hasRequiredBroken: true,
         }),
         expect.objectContaining({
           seatId: asSeatId('other-seat'),
           handCount: 1,
+          hasBroken: false,
+          hasRequiredBroken: false,
         }),
       ]),
     );

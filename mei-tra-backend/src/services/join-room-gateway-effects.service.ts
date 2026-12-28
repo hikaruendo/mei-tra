@@ -1,3 +1,4 @@
+import { hideBrokenFlagsExceptSeat } from '../adapters/broken-flag-visibility';
 import { allowsRoomAction } from '../domain/room-lifecycle';
 import type {
   GamePlayerJoinedPayload,
@@ -221,12 +222,15 @@ export class JoinRoomGatewayEffectsService {
         fields: (joinData.resumeGame.gameState.fields ?? []).map(
           toCompletedFieldContract,
         ),
-        players: resolveTransportPlayers(
-          roomGameState,
-          joinData.resumeGame.gameState.players,
-          {
-            roomPlayers: room.players,
-          },
+        players: hideBrokenFlagsExceptSeat(
+          resolveTransportPlayers(
+            roomGameState,
+            joinData.resumeGame.gameState.players,
+            {
+              roomPlayers: room.players,
+            },
+          ),
+          resumeSelfSeatId,
         ),
         ...(joinerHand ? { yourHand: [...joinerHand] } : {}),
         blowState: toBlowStateContract(joinData.resumeGame.gameState.blowState),

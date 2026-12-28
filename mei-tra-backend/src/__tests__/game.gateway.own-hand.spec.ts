@@ -82,6 +82,135 @@ describe('GameGateway own-hand delivery', () => {
     ]);
   });
 
+  describe('broken and four-jack flags', () => {
+    const seat = (id: string, extra: object = {}) => ({
+      seatId: `seat-${id}`,
+      userId: `user-${id}`,
+      isCOM: false,
+      hasBroken: false,
+      hasRequiredBroken: false,
+      ...extra,
+    });
+    const sockets: Record<string, { user: string; rooms: string[] }> = {
+      a1: { user: 'user-a', rooms: ['room-1'] },
+      aLobby: { user: 'user-a', rooms: [] },
+      b1: { user: 'user-b', rooms: ['room-1'] },
+      c1: { user: 'user-c', rooms: ['room-1'] },
+    };
+    const roster = [
+      seat('a', { hasRequiredBroken: true }),
+      seat('b', { hasBroken: true }),
+      seat('c'),
+      seat('d', { userId: undefined, isCOM: true, hasRequiredBroken: true }),
+    ];
+
+    /** Every payload each socket receives, resolved like Socket.IO rooms. */
+    function receivedBy(events: GatewayEvent[]) {
+      const { gateway } = createGateway();
+      const rooms = new Map<string, Set<string>>();
+      const join = (room: string, id: string) =>
+        rooms.set(room, (rooms.get(room) ?? new Set()).add(id));
+      const received: Record<string, unknown[]> = {};
+      for (const [id, { user, rooms: joined }] of Object.entries(sockets)) {
+        [id, userRoomName(user), ...joined].forEach((room) => join(room, id));
+        received[id] = [];
+      }
+      const target = (room: string, except: string[]) => ({
+        emit: (_event: string, payload: unknown) =>
+          rooms.get(room)?.forEach((id) => {
+            if (!except.includes(id)) received[id].push(payload);
+          }),
+        except: (ids: string | string[]) => target(room, [ids].flat()),
+      });
+      gateway.server = {
+        to: (room: string) => target(room, []),
+        sockets: {
+          adapter: { rooms },
+          sockets: new Map(
+            Object.entries(sockets).map(([id, { user }]) => [
+              id,
+              { data: { user: { id: user } } },
+            ]),
+          ),
+        },
+      };
+      gateway.dispatchEvents(events);
+      return received;
+    }
+
+    const flaggedSeats = (players: unknown) =>
+      (players as ReturnType<typeof seat>[])
+        .filter((player) => player.hasBroken || player.hasRequiredBroken)
+        .map((player) => player.seatId);
+
+    it.each([
+      ['update-players', roster, (payload: never) => [payload]],
+      [
+        'broken',
+        { nextSeatId: 'seat-a', players: roster },
+        (payload: { players: unknown }) => [payload.players],
+      ],
+      [
+        'room-sync',
+        { room: { id: 'room-1', players: roster }, players: roster },
+        (payload: { players: unknown; room: { players: unknown } }) => [
+          payload.players,
+          payload.room.players,
+        ],
+      ],
+    ])(
+      'sends each person in the room only their own flag in %s',
+      (event, payload, rostersOf) => {
+        const received = receivedBy([
+          { scope: 'room', roomId: 'room-1', event, payload },
+        ]);
+        const seen = (id: string) =>
+          received[id].map((entry) =>
+            (rostersOf as (value: unknown) => unknown[])(entry).map(
+              flaggedSeats,
+            ),
+          );
+        const copies = rostersOf(payload as never).length;
+
+        expect(seen('a1')).toEqual([Array(copies).fill(['seat-a'])]);
+        expect(seen('b1')).toEqual([Array(copies).fill(['seat-b'])]);
+        expect(seen('c1')).toEqual([Array(copies).fill([])]);
+        expect(received.aLobby).toEqual([]);
+      },
+    );
+
+    it('keeps an excluded socket out even when it owns a flag', () => {
+      const received = receivedBy([
+        {
+          scope: 'room',
+          roomId: 'room-1',
+          excludeSocketId: 'a1',
+          event: 'update-players',
+          payload: roster,
+        },
+      ]);
+
+      expect(received.a1).toEqual([]);
+      expect(received.b1).toHaveLength(1);
+      expect(received.c1.map(flaggedSeats)).toEqual([[]]);
+    });
+
+    it('hides the flags of other seats from a roster sent to one socket', () => {
+      const send = (socketId: string) =>
+        receivedBy([
+          {
+            scope: 'socket',
+            socketId,
+            event: 'update-players',
+            payload: roster,
+          },
+        ])[socketId].map(flaggedSeats);
+
+      expect(send('a1')).toEqual([['seat-a']]);
+      expect(send('c1')).toEqual([[]]);
+    });
+  });
+
   it('drops a delayed hand of the previous match when a new game starts', () => {
     jest.useFakeTimers();
     const { gateway, sent } = createGateway();
