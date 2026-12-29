@@ -53,7 +53,7 @@
     "followRule": "The others must play a card of the base suit if they have one. If they have none, they may play any card.",
     "playMainJack": "Play the main Jack, the J♠. Only the JOKER is stronger. Select the J♠ and press Play.",
     "field1Result": "All three had spades, so they played spades. The J♠ is the strongest, so you take this trick.",
-    "takenCount": "Tricks you take are placed in front of you. Each seat also shows how many tricks its team has taken.",
+    "takenCount": "Tricks you take are placed in front of you. The table also shows how many tricks each team has taken.",
     "playLowSpade": "Whoever takes a trick plays the first card of the next one. This time, play a low spade: the 6♠.",
     "subJack": "Ken played the J♣. It looks like a club, but while Zuppe (♠) is trump it is the sub Jack and counts as a spade. Only the JOKER and the main Jack are stronger, so Ken took this trick. Tricks your partner takes count for your team too.",
     "diamondLed": "Ken played the 6♦ and Mio played the A♦. The base suit is diamonds.",

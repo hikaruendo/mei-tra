@@ -3,13 +3,17 @@ import type {
   TeamNames,
   TransportTeamScores,
 } from '@meitra/contracts/game';
-import { StyleSheet, View } from 'react-native';
+import { useCallback, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useTutorialAnchor } from '@/components/tutorial/TutorialAnchors';
+import { useScreenTapDismiss } from '@/components/ui/ScreenTapBoundary';
 import { t } from '@/i18n';
 import { pointsLeftAtReach } from '@/lib/reach';
 import { getTeamDisplayName } from '@/lib/team-labels';
 import { themedStyles, useTheme } from '@/theme/themed';
+
+const TEAMS = [0, 1] as const;
 
 interface ScoreBoardProps {
   scores: TransportTeamScores;
@@ -26,6 +30,11 @@ export function ScoreBoard({
   const styles = useStyles();
   const anchorRef = useTutorialAnchor('score');
   const target = Math.max(pointsToWin, 1);
+  const [showsNames, setShowsNames] = useState(false);
+  const hideNames = useCallback(() => setShowsNames(false), []);
+  useScreenTapDismiss(showsNames ? hideNames : null);
+  // "Red" and "Black" always fit, so there is nothing more to show for them.
+  const hasOwnNames = TEAMS.some((team) => teamNames?.[team]?.trim());
   const renderTeam = (team: 0 | 1) => {
     const name = getTeamDisplayName(team, teamNames);
     const score = scores[team]?.total ?? 0;
@@ -69,21 +78,15 @@ export function ScoreBoard({
     );
   };
 
-  return (
-    <View
-      accessibilityLabel={t('scoreboard.accessibilityLabel', {
-        team0: getTeamDisplayName(0, teamNames),
-        score0: scores[0]?.total ?? 0,
-        team1: getTeamDisplayName(1, teamNames),
-        score1: scores[1]?.total ?? 0,
-        target,
-      })}
-      accessible
-      collapsable={false}
-      ref={anchorRef}
-      style={styles.container}
-      testID="scoreboard"
-    >
+  const label = t('scoreboard.accessibilityLabel', {
+    team0: getTeamDisplayName(0, teamNames),
+    score0: scores[0]?.total ?? 0,
+    team1: getTeamDisplayName(1, teamNames),
+    score1: scores[1]?.total ?? 0,
+    target,
+  });
+  const content = (
+    <>
       {renderTeam(0)}
       <View style={styles.target} testID="scoreboard-target">
         <Text style={styles.targetText} testID="scoreboard-target-text">
@@ -91,11 +94,95 @@ export function ScoreBoard({
         </Text>
       </View>
       {renderTeam(1)}
+    </>
+  );
+
+  return (
+    <View collapsable={false} ref={anchorRef} style={styles.wrapper}>
+      {hasOwnNames ? (
+        <Pressable
+          accessibilityHint={t('scoreboard.showNames')}
+          accessibilityLabel={label}
+          accessibilityRole="button"
+          hitSlop={{ top: 8, bottom: 6 }}
+          onPress={() => setShowsNames((shown) => !shown)}
+          style={styles.container}
+          testID="scoreboard"
+        >
+          {content}
+        </Pressable>
+      ) : (
+        <View accessibilityLabel={label} accessible style={styles.container} testID="scoreboard">
+          {content}
+        </View>
+      )}
+      {hasOwnNames && showsNames ? (
+        <View
+          // The score bar already reads the full names out.
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          pointerEvents="none"
+          style={styles.names}
+          testID="scoreboard-names"
+        >
+          {TEAMS.map((team) => (
+            <View key={team} style={styles.nameRow}>
+              <Text style={[styles.nameColor, { borderColor: teamColors[team], color: teamColors[team] }]}>
+                {getTeamDisplayName(team)}
+              </Text>
+              <Text style={styles.fullName} testID={`scoreboard-full-name-${team}`}>
+                {getTeamDisplayName(team, teamNames)}
+              </Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
     </View>
   );
 }
 
 const useStyles = themedStyles(({ colors }) => StyleSheet.create({
+  wrapper: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: 'row',
+  },
+  names: {
+    // Lies over the board, so opening it does not move the field.
+    position: 'absolute',
+    top: '100%',
+    left: 6,
+    maxWidth: '100%',
+    marginTop: 4,
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.gold,
+    backgroundColor: colors.backgroundElevated,
+  },
+  nameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  nameColor: {
+    flexShrink: 0,
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    borderRadius: 4,
+    borderWidth: 1,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  fullName: {
+    flexShrink: 1,
+    minWidth: 0,
+    color: colors.text,
+    fontSize: 14,
+    fontWeight: '700',
+  },
   container: {
     flex: 1,
     minWidth: 0,
