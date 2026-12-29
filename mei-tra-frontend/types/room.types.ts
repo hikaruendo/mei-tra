@@ -19,6 +19,7 @@ export interface Room {
   createdAt: Date;
   updatedAt: Date;
   lastActivityAt: Date;
+  joinSeatOwnerIds?: RoomContract['joinSeatOwnerIds'];
 }
 
 export interface RoomPlayer extends Player {
@@ -85,6 +86,7 @@ export function fromRoomContract(room: RoomContract): Room {
     createdAt: new Date(room.createdAt),
     updatedAt: new Date(room.updatedAt),
     lastActivityAt: new Date(room.lastActivityAt),
+    joinSeatOwnerIds: room.joinSeatOwnerIds,
   };
 }
 

@@ -1,7 +1,8 @@
-import { canTakeComSeat } from '@meitra/game-client/joinable-seat';
+import { canJoinPlayingRoom } from '@meitra/game-client/joinable-seat';
 import { defaultPointsToWin, parsePointsToWinInput } from '@meitra/game-client/room-preferences';
 import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { useTranslations } from 'next-intl';
+import { useServerErrorText } from '@/hooks/useServerErrorText';
 import { Link } from '@/i18n/routing';
 import { useRoom } from '@/hooks/useRoom';
 import { useBackendStatus } from '@/hooks/useBackendStatus';
@@ -55,6 +56,7 @@ export const RoomList: React.FC<RoomListProps> = ({
   onRoomEntered,
 }) => {
   const t = useTranslations();
+  const serverErrorText = useServerErrorText();
   const { user } = useAuth();
   const memoizedUsers = useMemo(() => users, [users]);
   const {
@@ -246,7 +248,7 @@ export const RoomList: React.FC<RoomListProps> = ({
         )}
         {effectiveIsConnecting && <div className={styles.connecting}>{t('room.connecting')}</div>}
         {!effectiveIsConnected && !effectiveIsConnecting && <div className={styles.error}>{t('room.notConnected')}</div>}
-        {error && <div className={styles.error}>{error}</div>}
+        {error && <div className={styles.error}>{serverErrorText(error)}</div>}
       </section>
 
       <section className={`${styles.panel} ${styles.listPanel}`} aria-labelledby="room-list-title">
@@ -302,13 +304,9 @@ export const RoomList: React.FC<RoomListProps> = ({
                 </div>
                 {(() => {
                   const isPlayingRoom = room.status === RoomStatus.PLAYING;
-                  const hasOpenComSeat = canTakeComSeat(
-                    displayPlayers.filter((p) => p.isCOM).map((p) => p.userId),
-                    user?.id,
-                  );
                   const canJoin =
                     (!isPlayingRoom && actualPlayerCount < room.settings.maxPlayers) ||
-                    (isPlayingRoom && hasOpenComSeat);
+                    (isPlayingRoom && canJoinPlayingRoom(room, user?.id));
                   const canWatch =
                     isPlayingRoom && room.settings.allowSpectators;
                   return currentRoom?.id !== room.id && (

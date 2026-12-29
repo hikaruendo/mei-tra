@@ -66,6 +66,8 @@ export interface RoomContract {
   createdAt: string;
   updatedAt: string;
   lastActivityAt: string;
+  /** 対局中の部屋の一覧にだけ付く。意味は GameStatePayload の同名の項目と同じ。 */
+  joinSeatOwnerIds?: (string | null)[];
 }
 
 export interface RoomSyncPayload {

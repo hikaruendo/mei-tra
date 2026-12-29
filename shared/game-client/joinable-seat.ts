@@ -1,12 +1,25 @@
-/**
- * COM の席に座れるか。owner の無い席は誰でも座れる。owner のある席は、離れた人が
- * 戻るために取ってある席で、その本人だけが座れる。
- */
-export function canTakeComSeat(
-  comSeatOwnerIds: readonly (string | null | undefined)[] | undefined,
+/** 「参加」を出すか。null は誰でも、userId はその本人だけが押せる席。 */
+export function canTakeSeat(
+  joinSeatOwnerIds: readonly (string | null | undefined)[] | undefined,
   viewerUserId: string | null | undefined,
 ): boolean {
   return Boolean(
-    comSeatOwnerIds?.some((ownerId) => !ownerId || ownerId === viewerUserId),
+    joinSeatOwnerIds?.some((ownerId) => !ownerId || ownerId === viewerUserId),
+  );
+}
+
+/** 一覧の対局中の部屋に「参加」を出すか。 */
+export function canJoinPlayingRoom(
+  room: {
+    joinSeatOwnerIds?: readonly (string | null)[];
+    players: readonly { isCOM?: boolean; userId?: string | null }[];
+  },
+  viewerUserId: string | null | undefined,
+): boolean {
+  return canTakeSeat(
+    // joinSeatOwnerIds を送らない古い backend では、COM の席の持ち主から決める。
+    room.joinSeatOwnerIds ??
+      room.players.filter((player) => player.isCOM).map((player) => player.userId),
+    viewerUserId,
   );
 }

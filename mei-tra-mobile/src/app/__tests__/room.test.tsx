@@ -85,12 +85,12 @@ describe('RoomScreen after a finished spectator game', () => {
     ['their own held seat', ['user-1'], true],
     ['only seats held for others', ['user-9'], false],
     ['a server that does not send the owners', undefined, false],
-  ])('lets a spectator join with %s', async (_name, comSeatOwnerIds, joinable) => {
+  ])('lets a spectator join with %s', async (_name, joinSeatOwnerIds, joinable) => {
     const joinRoom = jest.fn();
     mockGame = {
       ...mockGame,
       joinRoom,
-      game: { roomId: 'room-1', gamePhase: 'play', isSpectator: true, comSeatOwnerIds },
+      game: { roomId: 'room-1', gamePhase: 'play', isSpectator: true, joinSeatOwnerIds },
     };
     await act(async () => {
       TestRenderer.create(<RoomScreen />);

@@ -61,6 +61,7 @@ export function toRoomContract(
     createdAt: toIsoString(room.createdAt),
     updatedAt: toIsoString(room.updatedAt),
     lastActivityAt: toIsoString(room.lastActivityAt),
+    ...(room.joinSeatOwnerIds && { joinSeatOwnerIds: room.joinSeatOwnerIds }),
   };
 }
 

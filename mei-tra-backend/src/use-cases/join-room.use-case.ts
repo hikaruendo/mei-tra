@@ -1,4 +1,5 @@
 import { allowsRoomAction } from '../domain/room-lifecycle';
+import { isOnlyWaitingForReturn } from '../domain/absent-owner';
 import { Injectable, Logger, Inject } from '@nestjs/common';
 import { IRoomService } from '../services/interfaces/room-service.interface';
 import {
@@ -48,7 +49,9 @@ export class JoinRoomUseCase implements IJoinRoomUseCase {
         );
         return {
           success: false,
-          errorMessage: 'Failed to join room',
+          errorMessage: (await this.isOnlyWaitingForReturn(targetRoomId))
+            ? 'Only the disconnected player can return to this seat for the first 2 minutes'
+            : 'Failed to join room',
           normalizedUser,
           previousRoomNotification,
         };
@@ -112,6 +115,15 @@ export class JoinRoomUseCase implements IJoinRoomUseCase {
         errorMessage: 'Internal server error',
       };
     }
+  }
+
+  private async isOnlyWaitingForReturn(roomId: string): Promise<boolean> {
+    const room = await this.roomService.getRoom(roomId);
+    if (!room || !allowsRoomAction(room, 'run-game')) return false;
+    const gameState = await this.roomService.getRoomGameState(roomId);
+    return isOnlyWaitingForReturn(room.players, (seatId) =>
+      gameState.getPlayerConnectionState(seatId),
+    );
   }
 
   private normalizeUser(request: JoinRoomRequest): SessionUser | null {

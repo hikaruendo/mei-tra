@@ -75,9 +75,9 @@ describe('useGame pro-mode reconnect', () => {
     ['their own held seat', ['viewer'], true],
     ['only seats held for others', ['other'], false],
     ['a server that does not send the owners', undefined, false],
-  ])('lets a spectator join with %s', (_name, comSeatOwnerIds, joinable) => {
+  ])('lets a spectator join with %s', (_name, joinSeatOwnerIds, joinable) => {
     const { result } = renderHook(() => useGame());
-    act(() => mockHandlers.get('game-state')?.({ ...snapshot(true), comSeatOwnerIds }));
+    act(() => mockHandlers.get('game-state')?.({ ...snapshot(true), joinSeatOwnerIds }));
     expect(Boolean(result.current.joinWatchedGame)).toBe(joinable);
   });
 
@@ -85,7 +85,7 @@ describe('useGame pro-mode reconnect', () => {
     const emit = jest.fn();
     mockSocket.timeout.mockReturnValue({ emit });
     const { result } = renderHook(() => useGame());
-    act(() => mockHandlers.get('game-state')?.({ ...snapshot(true), comSeatOwnerIds: [null] }));
+    act(() => mockHandlers.get('game-state')?.({ ...snapshot(true), joinSeatOwnerIds: [null] }));
 
     act(() => result.current.joinWatchedGame?.());
     expect(emit).toHaveBeenCalledWith('join-room', { roomId: 'pro-room' }, expect.any(Function));

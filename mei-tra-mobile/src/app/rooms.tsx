@@ -1,4 +1,4 @@
-import { canTakeComSeat } from '@meitra/game-client/joinable-seat';
+import { canJoinPlayingRoom } from '@meitra/game-client/joinable-seat';
 import { parsePointsToWinInput } from '@meitra/game-client/room-preferences';
 import { Text, TextInput } from '@/components/ui/Text';
 import { Redirect, useRouter } from 'expo-router';
@@ -252,16 +252,12 @@ export default function RoomsScreen() {
               ) === index,
           );
           const humans = players.filter((player) => !player.isCOM);
-          const hasOpenComSeat = canTakeComSeat(
-            players.filter((player) => player.isCOM).map((player) => player.userId),
-            user.id,
-          );
           const isActiveRoom = room.id === activeRoomId;
           const canJoin =
             !isActiveRoom &&
             ((room.status !== 'playing' &&
               humans.length < room.settings.maxPlayers) ||
-              (room.status === 'playing' && hasOpenComSeat));
+              (room.status === 'playing' && canJoinPlayingRoom(room, user.id)));
           const canWatch =
             !isActiveRoom &&
             room.status === 'playing' &&

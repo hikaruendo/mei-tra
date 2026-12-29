@@ -159,3 +159,48 @@ describe('JoinRoomUseCase joining during play', () => {
     });
   });
 });
+
+describe('JoinRoomUseCase refused while a disconnected player may still return', () => {
+  const refuse = async (
+    seats: { isCOM: boolean; userId?: string }[],
+    disconnected?: string,
+  ) => {
+    const room = {
+      id: 'room-1',
+      status: RoomStatus.PLAYING,
+      players: seats.map((seat, index) => ({
+        ...seat,
+        seatId: asSeatId(`seat-${index}`),
+      })),
+    };
+    const response = await new JoinRoomUseCase({
+      joinRoom: jest.fn().mockResolvedValue(false),
+      getRoom: jest.fn().mockResolvedValue(room),
+      getRoomGameState: jest.fn().mockResolvedValue({
+        getPlayerConnectionState: (seatId: string) => ({
+          socketId: seatId === disconnected ? '' : `socket-${seatId}`,
+        }),
+      }),
+    } as unknown as IRoomService).execute({
+      socketId: 'new-socket',
+      targetRoomId: room.id,
+      authenticatedUser,
+    });
+    return response.errorMessage;
+  };
+  const human = { isCOM: false, userId: 'a' };
+  const waiting =
+    'Only the disconnected player can return to this seat for the first 2 minutes';
+
+  it('says who may return', async () => {
+    expect(await refuse([human, human], 'seat-1')).toBe(waiting);
+  });
+
+  it('keeps the general message otherwise', async () => {
+    expect(await refuse([human, human])).toBe('Failed to join room');
+    // Another seat was open, so the wait is not why the join failed.
+    expect(await refuse([human, human, { isCOM: true }], 'seat-1')).toBe(
+      'Failed to join room',
+    );
+  });
+});

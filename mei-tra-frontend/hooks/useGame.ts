@@ -1,4 +1,4 @@
-import { canTakeComSeat } from '@meitra/game-client/joinable-seat';
+import { canTakeSeat } from '@meitra/game-client/joinable-seat';
 import { resolveWaitingRoomSync } from '@meitra/game-client/room-sync';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useTranslations } from 'next-intl';
@@ -77,7 +77,7 @@ import {
   type GameServerEvent,
 } from '@meitra/game-client/game-event-reducer';
 import { completedFieldKey } from '@meitra/game-client/completed-field';
-import { serverErrorTranslation } from '@meitra/game-client/server-errors';
+import { useServerErrorText } from './useServerErrorText';
 import { PENDING_HAND_CARD_TIMEOUT_MS } from '@meitra/game-client/pending-hand-card';
 import { resolveSelfSeatId } from '../lib/utils/playerIdentity';
 import {
@@ -238,7 +238,6 @@ const mergePlayersPreservingIdentity = (
 export const useGame = () => {
   const tStatus = useTranslations('playerStatus');
   const t = useTranslations('game');
-  const tServerErrors = useTranslations('serverErrors');
   const { socket, isConnected, isConnecting } = useSocket();
   const { user } = useAuth();
   const preferences = normalizeUserPreferences(user?.profile?.preferences);
@@ -408,8 +407,8 @@ export const useGame = () => {
   const [currentHostSeatId, setCurrentHostSeatId] = useState<string | null>(null);
   const [isHost, setIsHost] = useState(false);
   const [isSpectator, setIsSpectator] = useState(false);
-  const [comSeatOwnerIds, setComSeatOwnerIds] =
-    useState<GameStatePayload['comSeatOwnerIds']>(undefined);
+  const [joinSeatOwnerIds, setJoinSeatOwnerIds] =
+    useState<GameStatePayload['joinSeatOwnerIds']>(undefined);
   const [isJoiningGame, setIsJoiningGame] = useState(false);
   const [pointsToWin, setPointsToWin] = useState<number>(0);
   const [gameMode, setGameMode] = useState<GameMode>('normal');
@@ -455,7 +454,7 @@ export const useGame = () => {
     setCurrentSeatId(null);
     setIsHost(false);
     setIsSpectator(false);
-    setComSeatOwnerIds(undefined);
+    setJoinSeatOwnerIds(undefined);
     setIdleSeatIds([]);
     setDisconnectedSeatIds([]);
     playersRef.current = [];
@@ -491,17 +490,7 @@ export const useGame = () => {
 
   // The server sends its errors as English text; show the translation when the
   // message is one this app knows.
-  const translateServerError = useCallback(
-    (message: string) => {
-      const translation = serverErrorTranslation(message);
-      if (!translation) return message;
-      return tServerErrors(
-        translation.key as 'internalServerError',
-        translation.params,
-      );
-    },
-    [tServerErrors],
-  );
+  const translateServerError = useServerErrorText();
 
   const syncDisconnectedSeatIdsFromPlayers = useCallback(
     (nextPlayers: Array<Pick<Player, 'seatId' | 'isCOM' | 'socketId'>>) => {
@@ -899,7 +888,7 @@ export const useGame = () => {
         setTeamScores(toUiTeamScores(teamScores));
         setRoundSettlement(payload.roundSettlement ?? null);
         setIsSpectator(Boolean(isSpectator));
-        setComSeatOwnerIds(payload.comSeatOwnerIds);
+        setJoinSeatOwnerIds(payload.joinSeatOwnerIds);
         setNegriCard(negriCard);
         setCompletedFields(toUiCompletedFields(fields));
         setNegriSeatId(negriSeatId);
@@ -1772,7 +1761,7 @@ export const useGame = () => {
     isHost,
     isSpectator,
     joinWatchedGame:
-      isSpectator && canTakeComSeat(comSeatOwnerIds, user?.id)
+      isSpectator && canTakeSeat(joinSeatOwnerIds, user?.id)
         ? joinWatchedGame
         : undefined,
     isJoiningGame,

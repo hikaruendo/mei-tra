@@ -740,6 +740,10 @@ export class GameGateway
         reconnectToken: result.reconnectToken,
       });
     this.dispatchEvents(activeReconnectEvents);
+    if (allowsRoomAction(result.room, 'run-game')) {
+      // Their seat no longer waits for them, so the lobby may stop offering it.
+      this.emitRoomsListToAll(result.roomsList);
+    }
     if (result.currentTurnSeatId) {
       void this.startTurnAckMonitor(roomId, result.currentTurnSeatId);
     }

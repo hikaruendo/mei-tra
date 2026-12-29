@@ -1,7 +1,7 @@
 import { useModalDismissGate } from '@/hooks/useModalDismissGate';
 import { Text } from '@/components/ui/Text';
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
-import { canTakeComSeat } from "@meitra/game-client/joinable-seat";
+import { canTakeSeat } from "@meitra/game-client/joinable-seat";
 import { useCallback, useEffect, useRef } from "react";
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
@@ -191,7 +191,7 @@ export default function RoomScreen() {
             onDeclare={declareBlow}
             onConfirmRoundResults={confirmRoundResults}
             onJoin={
-              game.isSpectator && canTakeComSeat(game.comSeatOwnerIds, user.id)
+              game.isSpectator && canTakeSeat(game.joinSeatOwnerIds, user.id)
                 ? () => joinRoom(game.roomId)
                 : undefined
             }

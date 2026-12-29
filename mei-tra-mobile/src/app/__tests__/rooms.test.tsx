@@ -174,6 +174,17 @@ describe('RoomsScreen', () => {
     expect(count('rooms.watch')).toBe(2);
   });
 
+  it.each([
+    ['a seat anyone may ask for', [null], 1],
+    ['a seat only this player may take back', ['user-1'], 1],
+    ['a seat only someone else may take back', ['user-8'], 0],
+    ['no seat', [], 0],
+  ])('goes by what the server offers: %s', async (_name, joinSeatOwnerIds, joins) => {
+    mockGame.rooms = [{ ...playingRoom('room-1'), joinSeatOwnerIds }];
+    await render();
+    expect(count('rooms.join')).toBe(joins);
+  });
+
   it('hides join when every COM seat is held for someone else', async () => {
     const heldFor = (userId?: string) => ({
       ...playingRoom('room-1'),
