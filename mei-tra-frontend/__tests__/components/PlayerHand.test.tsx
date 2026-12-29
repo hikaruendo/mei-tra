@@ -986,6 +986,15 @@ describe('PlayerHand', () => {
         expect(gameActions.selectNegri).toHaveBeenCalledWith('S-2');
       });
 
+      it('does not take a card that is only tapped where it overlaps the frame', () => {
+        renderPlayerHand(normalTurn);
+        screen.getByTestId('negri-frame').getBoundingClientRect = () => frameRect;
+        ['pointerdown', 'pointermove', 'pointerup'].forEach((type) =>
+          fireEvent(handCard(), new MouseEvent(type, { bubbles: true, clientX: 310, clientY: 20 })));
+
+        expect(gameActions.selectNegri).not.toHaveBeenCalled();
+      });
+
       it('takes a card dragged by mouse', () => {
         renderPlayerHand(normalTurn);
         const dataTransfer = { setData: jest.fn(), getData: () => 'S-2' };
@@ -994,6 +1003,8 @@ describe('PlayerHand', () => {
         expect(screen.getByTestId('negri-frame')).toHaveAttribute('data-over');
         fireEvent.drop(screen.getByTestId('negri-frame'), { dataTransfer });
         expect(gameActions.selectNegri).toHaveBeenCalledWith('S-2');
+        // No dragend: the submitted card has left the hand by then.
+        expect(handCard()).not.toHaveClass('dragging');
       });
     });
 

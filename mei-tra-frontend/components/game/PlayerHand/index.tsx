@@ -486,12 +486,16 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
     return frame !== undefined && isPointInRect(point, negriDropRect(frame));
   };
 
+  // A chosen card is lifted towards the frame, so a tap on it can end there.
+  const isDraggedOverNegri = (event: React.PointerEvent<HTMLDivElement>) =>
+    suppressClickRef.current && isOverNegriFrame({ x: event.clientX, y: event.clientY });
+
   const updatePointerDropPlacement = (event: React.PointerEvent<HTMLDivElement>) => {
     if (!draggingCard) {
       return;
     }
 
-    const overNegri = isOverNegriFrame({ x: event.clientX, y: event.clientY });
+    const overNegri = isDraggedOverNegri(event);
     setDropAction(overNegri ? 'negri' : null);
     setDropPlacement(
       overNegri
@@ -510,7 +514,7 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
       event.currentTarget.releasePointerCapture(event.pointerId);
     }
 
-    if (draggingCard && event && isOverNegriFrame({ x: event.clientX, y: event.clientY })) {
+    if (draggingCard && event && isDraggedOverNegri(event)) {
       submitHandCard(draggingCard, 'negri');
     } else if (draggingCard && dropPlacement) {
       reorderDisplayHand(draggingCard, dropPlacement.card, dropPlacement.side);
@@ -642,7 +646,7 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
           onDragEnd={handleDndEnd}
         >
         <div
-          className={`${styles.handContainer} ${activeDragCard ? styles.holdingCard : ''}`}
+          className={`${styles.handContainer} ${activeDragCard ? styles.holdingCard : ''} ${showNegriFrame ? styles.placingNegri : ''}`}
           onPointerMove={(event) => {
             if (canActAsCurrentPlayer && gameMode !== 'pro') {
               const deltaY = dragStartYRef.current === null ? 0 : event.clientY - dragStartYRef.current;
@@ -953,8 +957,16 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
               onDragLeave={() => setDropAction(null)}
               onDrop={(event) => {
                 event.preventDefault();
-                setDropAction(null);
                 if (draggingCard) submitHandCard(draggingCard, 'negri');
+                // The submitted card leaves the hand, so its own dragend may
+                // never arrive.
+                nativeDragRef.current = false;
+                dragStartXRef.current = null;
+                dragStartYRef.current = null;
+                setDropAction(null);
+                setDraggingCard(null);
+                setDragOffset({ x: 0, y: 0 });
+                setDropPlacement(null);
               }}
             >
               {showNegriGuide && !activeDragCard && !draggingCard && !selectedNegriCard && (

@@ -66,6 +66,11 @@
   touch-action: pan-y;
 }
 
+/* The Negri frame sits above the hand, so an upward drag must not scroll. */
+.placingNegri .card {
+  touch-action: none;
+}
+
 /* CardFace clips its own artwork so drop markers can extend beyond the card. */
 
 .cardFaceDown{
