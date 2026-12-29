@@ -43,6 +43,7 @@ import { NegriCard } from '@/components/game/NegriCard';
 import { computeFieldCardWidth, useFieldMatSize } from '@/hooks/useFieldMatSize';
 import { useTextScale } from '@/context/FontSizeContext';
 import { useHandFanMetrics } from '@/hooks/useHandFanMetrics';
+import { TrickTally } from '@/components/game/TrickTally';
 import { ScoreBoard } from '@/components/game/ScoreBoard';
 import { ChatPanel } from '@/components/social/ChatPanel';
 import { useTutorialAnchorRefs } from '@/components/tutorial/TutorialAnchors';
@@ -568,7 +569,7 @@ export function GameBoard({
           : isMyTurn) && styles.selfCardTurn,
       ]}
     >
-      <PlayerIdentity player={self} avatarSize={avatarSize} teamNames={game.teamNames} teamFieldCounts={teamFieldCounts} />
+      <PlayerIdentity player={self} avatarSize={avatarSize} />
       {/* ハイライトで実測済みのドロップ先の大きさを変えない。 */}
       {handDragActive && handDropPreview === 'negri' ? (
         <View
@@ -617,6 +618,9 @@ export function GameBoard({
             <Text style={styles.trumpBadge}>
               <SuitMarks>{`${trumpLabel(highest.trumpType)} ${highest.numberOfPairs}`}</SuitMarks>
             </Text>
+          ) : null}
+          {game.gamePhase === 'play' || game.gamePhase === 'round-end' ? (
+            <TrickTally counts={teamFieldCounts} teamNames={game.teamNames} />
           ) : null}
         </View>
 
@@ -691,8 +695,6 @@ export function GameBoard({
                 revealedHand={game.revealedHands?.[player.seatId]}
                 dealAnimationCue={dealAnimationCue}
                 reducedMotion={reducedMotion}
-                teamFieldCounts={teamFieldCounts}
-                teamNames={game.teamNames}
               />
             );
             const posStyle =
@@ -956,7 +958,7 @@ export function GameBoard({
       ) : null}
 
       {game.paused ? (
-        <View style={styles.pausedOverlay}>
+        <View style={styles.pausedOverlay} testID="paused-overlay">
           <Text style={styles.pausedTitle}>{t('board.pausedTitle')}</Text>
           <Text style={styles.pausedText}>{t('board.pausedText')}</Text>
           {isHost ? (
@@ -1191,6 +1193,8 @@ const useStyles = themedStyles(({ colors }) => StyleSheet.create({
     backgroundColor: colors.background,
   },
   headerRow: {
+    // Keeps the full team names, which open below the score, above the board.
+    zIndex: 10,
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.backgroundElevated,
@@ -1210,6 +1214,7 @@ const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   },
   topBar: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 8,
   },
@@ -1511,6 +1516,8 @@ const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   },
   pausedOverlay: {
     ...StyleSheet.absoluteFill,
+    // Above headerRow, so a paused game covers the score and the menu too.
+    zIndex: 20,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,

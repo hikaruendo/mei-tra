@@ -17,7 +17,7 @@ import { t } from '@/i18n';
 interface ButtonProps
   extends PropsWithChildren,
     Omit<PressableProps, 'children' | 'style'> {
-  variant?: 'primary' | 'secondary' | 'danger' | 'ghost';
+  variant?: 'primary' | 'success' | 'secondary' | 'danger' | 'ghost';
   loading?: boolean;
   style?: ViewStyle;
   labelStyle?: TextStyle;
@@ -45,8 +45,13 @@ export function Button({
   const textScale = useTextScale();
   const isBusy = Boolean(loading);
   const isDisabled = Boolean(disabled || isBusy);
-  const activityColor =
-    variant === 'primary' ? colors.onAccent : variant === 'danger' ? colors.onDanger : colors.text;
+  const filledInk = {
+    primary: colors.onAccent,
+    success: colors.onSuccess,
+    danger: colors.onDanger,
+    secondary: undefined,
+    ghost: undefined,
+  }[variant];
 
   return (
     <Pressable
@@ -65,13 +70,13 @@ export function Button({
       {...props}
     >
       {loading ? (
-        <ActivityIndicator accessibilityLabel={t('a11y.processing')} color={activityColor} />
+        <ActivityIndicator accessibilityLabel={t('a11y.processing')} color={filledInk ?? colors.text} />
       ) : (
-        <Text style={[styles.label, variant === 'primary' && styles.primaryLabel, variant === 'danger' && styles.dangerLabel, labelStyle]}>
+        <Text style={[styles.label, filledInk && { color: filledInk }, labelStyle]}>
           {children}
         </Text>
       )}
-      {description ? <Text style={styles.description}>{description}</Text> : null}
+      {description ? <Text style={[styles.description, filledInk && { color: filledInk }]}>{description}</Text> : null}
     </Pressable>
   );
 }
@@ -91,6 +96,10 @@ const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   },
   largeTextSpacing: {
     paddingVertical: 4,
+  },
+  success: {
+    backgroundColor: colors.success,
+    borderColor: colors.success,
   },
   secondary: {
     backgroundColor: colors.panelStrong,
@@ -121,11 +130,5 @@ const useStyles = themedStyles(({ colors }) => StyleSheet.create({
     fontSize: 13,
     lineHeight: 19,
     textAlign: 'center',
-  },
-  primaryLabel: {
-    color: colors.onAccent,
-  },
-  dangerLabel: {
-    color: colors.onDanger,
   },
 }));
