@@ -368,6 +368,7 @@ export const GameTable: React.FC<GameTableProps> = ({
                 )
               }
               revealedHand={revealedHands[player_.seatId]}
+              openDeclared={openDeclared}
               faceUpHand={faceUpHandFor(player_.seatId)}
               completedFields={teamCompletedFields}
               completedFieldCount={completedFields.length}

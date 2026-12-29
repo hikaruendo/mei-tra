@@ -25,7 +25,10 @@ import {
   isPointInRect,
   type CardDropAction,
 } from '@meitra/game-client/drag-action';
-import { canCallFourJacksAfterAgari } from '@meitra/game-client/broken-hand';
+import {
+  BROKEN_HAND_REDEAL_WAIT_MS,
+  canCallFourJacksAfterAgari,
+} from '@meitra/game-client/broken-hand';
 import { isFieldOpenForPlay } from '@meitra/game-client/card-legality';
 import { withoutPendingHandCard } from '@meitra/game-client/pending-hand-card';
 import { useCardValidation } from './hooks/useCardValidation';
@@ -69,6 +72,7 @@ interface PlayerHandProps {
   currentHighestDeclaration?: Pick<BlowDeclaration, 'seatId'> & Partial<Pick<BlowDeclaration, 'trumpType' | 'numberOfPairs'>>;
   hasActedInBlow?: boolean;
   revealedHand?: string[];
+  openDeclared?: boolean;
   /** 表向きに出す手札。自分の席か、観戦者が選んだ席にだけ渡る。 */
   faceUpHand?: string[];
   completedFields: CompletedField[];
@@ -108,6 +112,7 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
   currentHighestDeclaration,
   hasActedInBlow = false,
   revealedHand,
+  openDeclared = false,
   faceUpHand: hand = EMPTY_HAND,
   completedFields,
   completedFieldCount = 0,
@@ -167,6 +172,7 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
     number | null
   >(null);
   const autoRevealAttemptedRef = useRef(false);
+  const [redealWaitExpired, setRedealWaitExpired] = useState(false);
   const handCardMetrics = HAND_CARD_METRICS;
   const { isValidCardPlay } = useCardValidation(hand, currentField, currentTrump);
   // Pro mode deliberately lets an illegal card go out; the server records it as
@@ -205,7 +211,13 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
   const canRevealInBlow =
     gamePhase === 'blow' && !hasActedInBlow &&
     (player.hasBroken || (gameMode === 'pro' && player.hasRequiredBroken));
-  const canRevealBrokenHand = canActAsCurrentPlayer && (
+  const isRedealPending =
+    canActAsCurrentPlayer &&
+    Boolean(revealedHand) &&
+    !openDeclared &&
+    !redealWaitExpired &&
+    (canRevealInBlow || hasFourJacksAfterAgari);
+  const canRevealBrokenHand = canActAsCurrentPlayer && !isRedealPending && (
     canRevealInBlow ||
     (gameMode === 'pro' && hasFourJacksAfterAgari)
   );
@@ -227,6 +239,17 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
   const teamLabel = getTeamDisplayName(player.team, teamNames, (team) =>
     tGameInfo(team === 0 ? 'teamRed' : 'teamBlack'),
   );
+
+  const hasRevealedHand = Boolean(revealedHand);
+  useEffect(() => {
+    setRedealWaitExpired(false);
+    if (!hasRevealedHand) return;
+    const timer = setTimeout(
+      () => setRedealWaitExpired(true),
+      BROKEN_HAND_REDEAL_WAIT_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [hasRevealedHand]);
 
   const fieldCardsKey = currentField?.cards.join(',') ?? '';
 
@@ -836,6 +859,11 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
         >
           {t('revealBroken')}
         </button>
+      )}
+      {isRedealPending && (
+        <span className={styles.redealPending} role="status">
+          {t('redealPending')}
+        </span>
       )}
     </>
   );

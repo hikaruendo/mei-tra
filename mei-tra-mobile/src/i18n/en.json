@@ -706,6 +706,7 @@
     "continueNextRound": "Next round",
     "waitingForRoundHost": "Waiting for the host to confirm",
     "revealBroken": "Replace broken hand",
+    "redealPending": "Hand revealed. Redealing soon",
     "baseSuit": "Lead suit: {suit}",
     "selectBaseSuit": "Choose the lead suit",
     "spectatingHand": "{name}'s hand (spectating)",

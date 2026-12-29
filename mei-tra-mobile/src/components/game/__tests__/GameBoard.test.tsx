@@ -1284,6 +1284,50 @@ describe('GameBoard broken hand action', () => {
     expect(offered('pro', { negriCard: 'J♠' })).toBe(false);
   });
 
+  it.each(['blow', 'play'] as const)(
+    'replaces the button with a redeal notice after a reveal in the %s phase',
+    (gamePhase) => {
+      jest.useFakeTimers();
+      try {
+        const onRevealBrokenHand = jest.fn();
+        const highest = {
+          seatId: asSeatId('player-1'),
+          trumpType: 'herz' as const,
+          numberOfPairs: 6,
+          timestamp: 1,
+        };
+        const board = renderBlowBoard(
+          'pro',
+          onRevealBrokenHand,
+          { hasRequiredBroken: true },
+          gamePhase === 'play'
+            ? { currentHighestDeclaration: highest, declarations: [highest] }
+            : {},
+          {
+            gamePhase,
+            revealedHands: {
+              [asSeatId('player-1')]: ['J♠', 'J♣', 'J♥', 'J♦'],
+            },
+          },
+        );
+        const shown = (props: Record<string, unknown>) =>
+          board.root.findAllByProps(props).length > 0;
+        expect(shown({ onPress: onRevealBrokenHand })).toBe(false);
+        expect(shown({ testID: 'redeal-pending' })).toBe(true);
+
+        // The server gave up on the redeal, so the reveal has to come back.
+        act(() => {
+          jest.advanceTimersByTime(10_000);
+        });
+        expect(shown({ onPress: onRevealBrokenHand })).toBe(true);
+        expect(shown({ testID: 'redeal-pending' })).toBe(false);
+        act(() => board.unmount());
+      } finally {
+        jest.useRealTimers();
+      }
+    },
+  );
+
   it.each([
     [true, false],
     [false, true],

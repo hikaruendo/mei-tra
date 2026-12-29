@@ -706,6 +706,7 @@
     "continueNextRound": "次のラウンド",
     "waitingForRoundHost": "ホストの確認を待っています",
     "revealBroken": "ブロークン手札交換",
+    "redealPending": "公開しました。まもなく配り直します",
     "baseSuit": "台札のスーツ: {suit}",
     "selectBaseSuit": "台札のスーツを選択",
     "spectatingHand": "{name} の手札（観戦中）",

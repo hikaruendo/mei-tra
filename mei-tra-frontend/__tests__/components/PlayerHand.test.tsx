@@ -839,6 +839,58 @@ describe('PlayerHand', () => {
     expect(button()).not.toBeInTheDocument();
   });
 
+  it.each([
+    ['the dealt hand', { gamePhase: 'blow' }],
+    [
+      'the agari',
+      {
+        gamePhase: 'play',
+        currentHighestDeclaration: { seatId: 'player-1' },
+        hasActedInBlow: true,
+      },
+    ],
+  ] as const)(
+    'replaces the button with a redeal notice after revealing four jacks from %s',
+    (_, scene) => {
+      jest.useFakeTimers();
+      try {
+        const revealed = {
+          player: { ...otherPlayer, seatId: 'player-1', hasRequiredBroken: true },
+          position: 'bottom',
+          whoseTurn: 'player-1',
+          isCurrentTurn: true,
+          currentSeatId: 'player-1',
+          gameMode: 'pro',
+          revealedHand: ['J♠', 'J♣', 'J♥', 'J♦'],
+          ...scene,
+        } as const;
+        const button = () =>
+          screen.queryByRole('button', { name: 'revealBroken' });
+        const notice = () => screen.queryByText('redealPending');
+        const { rerender } = renderPlayerHand(revealed);
+        expect(button()).not.toBeInTheDocument();
+        expect(notice()).toBeInTheDocument();
+
+        rerender(buildPlayerHand({ ...revealed, isSpectator: true }));
+        expect(notice()).not.toBeInTheDocument();
+
+        // An open declaration shows the same hand without any redeal.
+        rerender(buildPlayerHand({ ...revealed, openDeclared: true }));
+        expect(notice()).not.toBeInTheDocument();
+
+        // The server gave up on the redeal, so the reveal has to come back.
+        rerender(buildPlayerHand(revealed));
+        act(() => {
+          jest.advanceTimersByTime(10_000);
+        });
+        expect(notice()).not.toBeInTheDocument();
+        expect(button()).toBeInTheDocument();
+      } finally {
+        jest.useRealTimers();
+      }
+    },
+  );
+
   it('greys out an illegal card in normal mode and refuses to select it', () => {
     const onCardSelection = jest.fn();
     renderPlayerHand({ ...followSuitTurn, gameMode: 'normal', onCardSelection });

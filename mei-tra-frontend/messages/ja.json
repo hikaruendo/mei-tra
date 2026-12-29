@@ -761,6 +761,7 @@
     "selectNegriWithAgari": "このカードがアガリです。ネグリを選択してください",
     "agari": "アガリ",
     "revealBroken": "ブロークン手札交換",
+    "redealPending": "公開しました。\nまもなく配り直します",
     "negri": "ネグリ",
     "setsTaken": "組取得",
     "takenCount": "{count}組",

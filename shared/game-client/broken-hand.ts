@@ -26,3 +26,10 @@ export const canCallFourJacksAfterAgari = ({
   !negriCard &&
   completedFieldCount === 0 &&
   fieldCardCount === 0;
+
+/**
+ * How long a revealed hand counts as waiting for its redeal. The server redeals
+ * after about five seconds and drops a reveal it could not finish after ten, so
+ * past this the reveal has to be offered again.
+ */
+export const BROKEN_HAND_REDEAL_WAIT_MS = 10_000;
