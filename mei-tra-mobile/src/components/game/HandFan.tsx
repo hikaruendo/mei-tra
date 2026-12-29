@@ -27,6 +27,7 @@ import {
 import { t } from '@/i18n';
 import { themedStyles } from '@/theme/themed';
 import {
+  cardHeight,
   HAND_FAN_ROTATION_DEG,
   HAND_FAN_SELECTED_LIFT,
   HAND_FAN_SPREAD_LIFT,
@@ -62,6 +63,8 @@ interface HandFanProps {
   cards: string[];
   cardWidth: number;
   cardMargin: number;
+  /** The fan stays as tall as a card this wide, even with no cards left. */
+  reservedCardWidth?: number;
   seatId: string;
   selectedCard: string | null;
   dealAnimationCue?: DealAnimationCue | null;
@@ -94,6 +97,7 @@ export function HandFan({
   cards,
   cardWidth,
   cardMargin,
+  reservedCardWidth = cardWidth,
   seatId,
   selectedCard,
   dealAnimationCue = null,
@@ -222,6 +226,11 @@ export function HandFan({
 
   return (
     <View style={[styles.fanContainer, !onSelectCard && styles.nonSelectableFan]}>
+      <View
+        pointerEvents="none"
+        style={{ height: cardHeight(reservedCardWidth) }}
+        testID="hand-height-reserve"
+      />
       {order.map((card, index) => {
         const half = Math.max((total - 1) / 2, 1);
         const norm = (index - (total - 1) / 2) / half;

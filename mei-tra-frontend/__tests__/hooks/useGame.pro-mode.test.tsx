@@ -128,6 +128,19 @@ describe('useGame pro-mode reconnect', () => {
   });
 });
 
+describe('useGame joining a game in progress', () => {
+  beforeEach(() => { mockHandlers.clear(); sessionStorage.clear(); });
+
+  it("shows the app's own words, not the server's English", () => {
+    const { result } = renderHook(() => useGame());
+    act(() => mockHandlers.get('game-resumed')?.({ message: 'Joined active game.' }));
+
+    expect(result.current.notification).toMatchObject({
+      message: 'joinedActiveGame', type: 'success',
+    });
+  });
+});
+
 describe('useGame Negri prompt', () => {
   beforeEach(() => { mockHandlers.clear(); sessionStorage.clear(); });
   const beforeNegri = { ...snapshot(false), negriCard: null, negriSeatId: null };

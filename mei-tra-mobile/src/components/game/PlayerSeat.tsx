@@ -8,6 +8,7 @@ import { PlayingCard } from '@/components/game/PlayingCard';
 import { MiniCard } from '@/components/game/MiniCard';
 import { NegriCard } from '@/components/game/NegriCard';
 import { DealtCard } from '@/components/game/DealtCard';
+import { SuitMarks } from '@/components/game/SuitMarks';
 import { TurnClock } from '@/components/game/TurnClock';
 import { PlayerIdentity } from '@/components/game/PlayerIdentity';
 import { cardStackMargin } from '@/theme/cards';
@@ -112,7 +113,7 @@ export function PlayerSeat({
       {isBlowWinner && declaration ? (
         <View style={styles.declarationBadge}>
           <Text style={styles.declarationBadgeText}>
-            {t('seat.winningBid', { declaration })}
+            <SuitMarks>{t('seat.winningBid', { declaration })}</SuitMarks>
           </Text>
         </View>
       ) : hasPassed ? (
@@ -209,12 +210,15 @@ const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   turn: {
     borderColor: colors.turnRing,
     borderWidth: 2,
+    // Gives back what the wider border takes, so the field below keeps its size.
+    padding: 3,
   },
   // A disconnected or idle seat keeps its text at full strength; the border
   // and the status label below the name say what is wrong.
   unresponsive: {
     borderColor: colors.warning,
     borderWidth: 2,
+    padding: 3,
   },
   statusBadge: {
     color: colors.warning,

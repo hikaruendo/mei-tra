@@ -304,6 +304,7 @@
     },
     "yourTurn": "Your turn",
     "waiting": "Waiting...",
+    "joinedActiveGame": "You joined a game in progress",
     "redealAllPass": "Redealt because everyone passed",
     "negriPrompt": "Select a card from your hand as Negri",
     "redealBroken": "Redealt because of a broken hand",

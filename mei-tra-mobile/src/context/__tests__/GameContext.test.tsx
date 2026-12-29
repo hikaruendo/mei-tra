@@ -493,6 +493,18 @@ describe('GameProvider realtime resync safety', () => {
     await screen.unmount();
   });
 
+  it("announces joining a game in progress in the app's own words", async () => {
+    const screen = await renderProvider();
+
+    await act(async () => {
+      mockSocket.trigger('game-resumed', { message: 'Joined active game.' });
+      await flushPromises();
+    });
+
+    expect(screen.latestGame.notice).toEqual({ key: 'game.joinedActiveGame' });
+    await screen.unmount();
+  });
+
   it('shows a chombo notice even when an error was never dismissed', async () => {
     const screen = await renderProvider();
 
