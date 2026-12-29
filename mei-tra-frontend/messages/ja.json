@@ -595,6 +595,7 @@
     "playStateIsUnavailable": "プレイの状態を確認できません",
     "roomNotFound": "部屋が見つかりません",
     "roomPlayerNotFound": "部屋の参加者が見つかりません",
+    "seatIsWaitingForDisconnectedPlayer": "通信が切れてから2分間は、切れた本人だけがこの席に戻れます。少し待ってからもう一度お試しください",
     "selectedCardIsNotInHand": "そのカードは手札にありません",
     "spectatorsAreNotAllowed": "この部屋は観戦できません",
     "spectatorsCannotModeratePlayers": "観戦中はプレイヤーを操作できません",

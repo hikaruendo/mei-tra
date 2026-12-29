@@ -122,6 +122,8 @@ export default function Home() {
     currentMatchId = null,
     isHost = false,
     isSpectator = false,
+    joinWatchedGame,
+    isJoiningGame = false,
     teamNames,
     startGame,
     prepareRematch,
@@ -165,6 +167,8 @@ export default function Home() {
   }
 
   const handleLeaveRoom = () => {
+    // The server refuses a leave while it is seating this spectator.
+    if (isJoiningGame) return;
     if (socket && currentRoomId && isSpectator) {
       socket.emit('leave-watch-room', { roomId: currentRoomId });
       return;
@@ -176,6 +180,7 @@ export default function Home() {
   };
 
   const handleResultClose = () => {
+    if (isJoiningGame) return;
     handleLeaveRoom();
     closeGameResult();
   };
@@ -201,8 +206,8 @@ export default function Home() {
             waitingForHost={!isHost && !isSpectator}
             onClose={handleResultClose}
             onRegister={user?.isAnonymous ? () => {
-              handleLeaveRoom();
-              closeGameResult();
+              if (isJoiningGame) return;
+              handleResultClose();
               setIsUpgradeModalOpen(true);
             } : undefined}
           />
@@ -271,6 +276,8 @@ export default function Home() {
                   currentMatchId={currentMatchId}
                   isHost={isHost}
                   isSpectator={isSpectator}
+                  onJoin={joinWatchedGame}
+                  joinDisabled={!isConnected || isJoiningGame}
                   teamNames={teamNames}
                   idleSeatIds={idleSeatIds}
                   disconnectedSeatIds={disconnectedSeatIds}

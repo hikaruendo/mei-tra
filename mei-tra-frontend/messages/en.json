@@ -595,6 +595,7 @@
     "playStateIsUnavailable": "Play state is unavailable",
     "roomNotFound": "Room not found",
     "roomPlayerNotFound": "Room player not found",
+    "seatIsWaitingForDisconnectedPlayer": "For the first 2 minutes after a disconnect, only that player can return to the seat. Please try again shortly.",
     "selectedCardIsNotInHand": "Selected card is not in hand",
     "spectatorsAreNotAllowed": "Spectators are not allowed",
     "spectatorsCannotModeratePlayers": "Spectators cannot moderate players",

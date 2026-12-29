@@ -70,6 +70,50 @@ describe('useGame pro-mode reconnect', () => {
     expect(result.current.teamScores?.[1].total).toBe(5);
   });
 
+  it.each([
+    ['a free COM seat', [null, 'other'], true],
+    ['their own held seat', ['viewer'], true],
+    ['only seats held for others', ['other'], false],
+    ['a server that does not send the owners', undefined, false],
+  ])('lets a spectator join with %s', (_name, joinSeatOwnerIds, joinable) => {
+    const { result } = renderHook(() => useGame());
+    act(() => mockHandlers.get('game-state')?.({ ...snapshot(true), joinSeatOwnerIds }));
+    expect(Boolean(result.current.joinWatchedGame)).toBe(joinable);
+  });
+
+  it('keeps a spectator watching when the join fails, and seats them when it succeeds', () => {
+    const emit = jest.fn();
+    mockSocket.timeout.mockReturnValue({ emit });
+    const { result } = renderHook(() => useGame());
+    act(() => mockHandlers.get('game-state')?.({ ...snapshot(true), joinSeatOwnerIds: [null] }));
+
+    act(() => result.current.joinWatchedGame?.());
+    expect(emit).toHaveBeenCalledWith('join-room', { roomId: 'pro-room' }, expect.any(Function));
+    expect(result.current.isJoiningGame).toBe(true);
+    act(() => emit.mock.calls[0][2](null, { success: false }));
+    expect(result.current.isJoiningGame).toBe(false);
+    expect(result.current.isSpectator).toBe(true);
+    expect(sessionStorage.getItem('roomId')).toBeNull();
+
+    act(() => result.current.joinWatchedGame?.());
+    act(() => emit.mock.calls[1][2](new Error('timeout')));
+    expect(result.current.notification?.type).toBe('error');
+    // The seat can still arrive after the acknowledgement timed out.
+    act(() => {
+      mockHandlers.get('game-player-joined')?.({
+        seatId: 'seat-1',
+        roomId: 'pro-room',
+        isHost: false,
+        roomStatus: 'playing',
+        isSelf: true,
+      });
+      mockHandlers.get('game-state')?.(snapshot(false));
+    });
+    expect(result.current.joinWatchedGame).toBeUndefined();
+    expect(result.current.isSpectator).toBe(false);
+    expect(sessionStorage.getItem('roomId')).toBe('pro-room');
+  });
+
   it('clears the previous public hand when the next snapshot has no reveal', () => {
     const { result } = renderHook(() => useGame());
     act(() => mockHandlers.get('game-state')?.(snapshot(false)));
