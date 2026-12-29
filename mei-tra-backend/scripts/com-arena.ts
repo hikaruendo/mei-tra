@@ -7,10 +7,20 @@
  *
  *   npm run com:arena -- --deals 200 --a search:1000 --b search:250
  *
+ * A personality's name plays the search with it: bold, trump-saver, steady,
+ * whimsical. `search` has none.
+ *
+ *   npm run com:arena -- --deals 200 --a bold --b search
+ *
  * --json prints the report as one JSON line, with each side's deal counts
  * per search, to add up runs made in parallel with different seeds.
  */
 import { ArenaSide, runArena } from '../src/domain/com/arena';
+import {
+  COM_PERSONALITIES,
+  ComPersonality,
+  NO_PERSONALITY,
+} from '../src/domain/com/com-personality';
 import { SearchComStrategy } from '../src/domain/com/search-strategy';
 import { ComStrategyService } from '../src/services/com-strategy.service';
 import type { DomainPlayer, GameState } from '../src/types/game.types';
@@ -19,7 +29,11 @@ import type { DomainPlayer, GameState } from '../src/types/game.types';
  * Records into `counts` how many deals the search scored for each decision
  * made with 9 cards or more in hand; a slower search scores fewer.
  */
-function searching(timeMs: number, counts: number[]): ArenaSide['create'] {
+function searching(
+  timeMs: number,
+  counts: number[],
+  personality: ComPersonality,
+): ArenaSide['create'] {
   return (s) => {
     const strategy = new SearchComStrategy(
       {
@@ -30,7 +44,7 @@ function searching(timeMs: number, counts: number[]): ArenaSide['create'] {
           s.blowService,
         ),
       },
-      { timeMs },
+      { timeMs, personality },
     );
     strategy.choosePlayCard = (state: GameState, player: DomainPlayer) => {
       strategy.samplesScored = null;
@@ -51,7 +65,14 @@ const STRATEGIES: Record<
 > = {
   rule: () => (s) =>
     new ComStrategyService(s.cardService, s.playService, s.blowService),
-  search: (timeMs, counts) => searching(timeMs, counts),
+  search: (timeMs, counts) => searching(timeMs, counts, NO_PERSONALITY),
+  ...Object.fromEntries(
+    COM_PERSONALITIES.map((personality) => [
+      personality.name,
+      (timeMs: number, counts: number[]) =>
+        searching(timeMs, counts, personality),
+    ]),
+  ),
 };
 
 function option(name: string, fallback: string): string {

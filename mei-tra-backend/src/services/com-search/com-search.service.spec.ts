@@ -2,6 +2,10 @@ import { EventEmitter } from 'node:events';
 import { join } from 'node:path';
 import { Worker } from 'node:worker_threads';
 import { createSimulatorServices } from '../../domain/com/arena';
+import {
+  comPersonalityFor,
+  NO_PERSONALITY,
+} from '../../domain/com/com-personality';
 import { FULL_DECK } from '../../domain/com/deck';
 import { seededRandom, shuffled } from '../../domain/com/random';
 import type {
@@ -188,6 +192,7 @@ describe('ComSearchService', () => {
         wantedBy: Date.now() - 1,
         deadline: Date.now() - 1,
         seed: 1,
+        personality: NO_PERSONALITY,
       });
       replies.push(await reply);
     } finally {
@@ -259,6 +264,20 @@ describe('ComSearchService', () => {
         service.answer(2 * i + 1, state.players[0].hand[0]);
         expect((await choice).card).toBe(state.players[0].hand[0]);
       }
+    });
+
+    it("asks with the seat's personality", () => {
+      const state = playStartState();
+      for (const seatId of seats) {
+        service.prepare('play', state, seatId, 'normal', 1_500);
+      }
+      expect(service.requests.map(({ personality }) => personality)).toEqual(
+        seats.map((seatId) => comPersonalityFor(state, seatId)),
+      );
+      expect(
+        new Set(service.requests.map(({ personality }) => personality.name))
+          .size,
+      ).toBe(4);
     });
 
     it('searches again on the turn when the search ahead failed', async () => {

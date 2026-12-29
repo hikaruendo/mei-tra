@@ -1,5 +1,6 @@
 import type {
   ChomboViolationType,
+  ComPersonalityName,
   DevChomboScenarioType,
   PlayerContract,
 } from '@contracts/game';
@@ -51,6 +52,7 @@ export interface Player extends ConnectionUser {
   isHost?: boolean;
   isPasser?: boolean;
   isCOM?: boolean;
+  comPersonality?: ComPersonalityName;
   hasBroken?: boolean;
   hasRequiredBroken?: boolean;
 }
@@ -135,6 +137,7 @@ export function fromPlayerContract(player: PlayerContract): Player {
     isHost: player.isHost,
     isPasser: player.isPasser,
     isCOM: player.isCOM,
+    comPersonality: player.comPersonality,
     hasBroken: player.hasBroken ?? false,
     hasRequiredBroken: player.hasRequiredBroken ?? false,
   };

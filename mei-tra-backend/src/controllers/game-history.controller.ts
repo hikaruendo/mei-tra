@@ -55,6 +55,11 @@ interface RoomParticipantContext {
   teamNames: Room['settings']['teamNames'];
 }
 
+/** Not a deleted account, which has no user id either. */
+function isUnnumberedCom(participant: GameParticipant): boolean {
+  return !participant.userId && participant.playerName === 'COM';
+}
+
 @Controller('game-history')
 export class GameHistoryController {
   constructor(
@@ -210,6 +215,13 @@ export class GameHistoryController {
       throw new ForbiddenException('Cannot access another user game history');
     }
 
+    // A match records every COM as 'COM', so take the name its seat still has.
+    const comNames = new Map<string, string>(
+      room.players
+        .filter((player) => player.isCOM)
+        .map((player) => [player.seatId, player.name]),
+    );
+
     return {
       participant: participants[0] ?? null,
       playerNames: Object.fromEntries([
@@ -219,7 +231,9 @@ export class GameHistoryController {
         ]),
         ...gameParticipants.map((participant): [string, string] => [
           participant.seatId,
-          participant.playerName,
+          (isUnnumberedCom(participant)
+            ? comNames.get(participant.seatId)
+            : undefined) ?? participant.playerName,
         ]),
       ]),
       playerNamesByUserId: Object.fromEntries([

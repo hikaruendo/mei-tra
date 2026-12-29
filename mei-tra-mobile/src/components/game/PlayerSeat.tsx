@@ -15,6 +15,7 @@ import { themedStyles } from '@/theme/themed';
 import { PLAYER_SEAT_WIDTH } from '@/theme/players';
 import type { MobilePlayer } from '@/types/game';
 import { t } from '@/i18n';
+import { comPersonalityLabel } from '@/lib/com-personality';
 
 const SEAT_CARD_ROW_SIZE = 5;
 const SEAT_CARD_WIDTH = 18;
@@ -66,6 +67,7 @@ export function PlayerSeat({
         ? t('seat.currentTurn')
         : t('seat.waitingTurn');
 
+  const personality = comPersonalityLabel(player);
   const faceDownCount = player.handCount;
   const hiddenCardWidth = Math.min(HIDDEN_CARD_WIDTH, hiddenHandWidth || HIDDEN_CARD_WIDTH);
   // 小数座標の丸めで端がはみ出さないよう、1pxの余裕を残す。
@@ -89,7 +91,9 @@ export function PlayerSeat({
   return (
     <Pressable
       accessibilityLabel={t('seat.a11yLabel', {
-        name: player.name,
+        name: personality
+          ? `${player.name} (${personality.name}: ${personality.description})`
+          : player.name,
         self: isSelf ? t('seat.a11ySelf') : '',
         status: statusLabel,
         count: player.handCount,

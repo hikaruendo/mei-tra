@@ -1,5 +1,6 @@
 import type { GameMode } from '@contracts/room';
 import type { ComBlowAction } from '../interfaces/com-strategy-service.interface';
+import type { ComPersonality } from '../../domain/com/com-personality';
 import type { GameState } from '../../types/game.types';
 import type { SeatId } from '../../types/identity.types';
 
@@ -18,6 +19,8 @@ export interface ComSearchRequest {
   /** Date.now() time after which the caller no longer waits for the answer. */
   deadline: number;
   seed: number;
+  /** How the seat leans among choices of about the same value. */
+  personality: ComPersonality;
 }
 
 export interface ComSearchChoice {
