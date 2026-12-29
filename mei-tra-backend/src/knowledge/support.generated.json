@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "hash": "858afcd332fd274128bef77d0a65ca3aa7ff611d9fa61f10f0ab6271e5802ab9",
+  "hash": "341b5cc5a39da52d23ff6c85e1cb18a632243e55faa483b4aa64d291b814adee",
   "documents": {
     "ja": {
       "quickstart": "クイックスタート",
@@ -32,6 +32,10 @@
         "basicRule": "基本宣言ルール",
         "basicRuleDesc": "最低6組の宣言が必須。組数とキリの組み合わせで宣言",
         "basicRuleExample": "「ハート7組」「ダイヤ6組」「ノートラ8組」など",
+        "order": "吹き始めと吹き上げ",
+        "orderDesc": "最初に宣言する人を「吹き始め」、最後に宣言する人を「吹き上げ」と呼びます。吹き始めから反時計回り（右隣の人）に、1人ずつ宣言かパスをします。最初のラウンドは、じゃんけんに勝った人が吹き上げで、その右隣の人が吹き始めです。",
+        "orderMove": "吹き始めの移り方",
+        "orderMoveDesc": "1ラウンド終わるごとに、吹き始めも吹き上げも反時計回りに1人ずつ移ります。ブロークンや4ジャックで配り直したときも1人移ります。全員がパスして配り直したときは移りません。",
         "hierarchy": "キリの強さ順",
         "hierarchyNote": "同じ組数では、より強いキリの宣言が上位となります",
         "higherDeclaration": "上位宣言の条件",
@@ -217,6 +221,10 @@
         "basicRule": "Basic Declaration Rules",
         "basicRuleDesc": "A minimum bid of 6 sets is required. You declare a combination of set count and suit.",
         "basicRuleExample": "Examples: 'Heart 7 sets,' 'Diamond 6 sets,' 'Tra 8 sets'",
+        "order": "First and Last Bidder",
+        "orderDesc": "The first bidder opens the bidding, and the last bidder speaks last. Starting with the first bidder, each player bids or passes once, moving counterclockwise (to the right). In the first round, the winner of rock-paper-scissors bids last, and the player to their right bids first.",
+        "orderMove": "How the Order Moves",
+        "orderMoveDesc": "After each round, both roles move one seat counterclockwise. They also move one seat when a broken hand or four jacks leads to a new deal. If everyone passes, the cards are dealt again and the roles stay where they are.",
         "hierarchy": "Trump Suit Hierarchy",
         "hierarchyNote": "With the same number of sets, the declaration with the stronger trump suit takes priority.",
         "higherDeclaration": "Higher Declaration Conditions",

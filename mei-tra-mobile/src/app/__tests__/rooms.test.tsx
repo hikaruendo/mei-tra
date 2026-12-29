@@ -6,7 +6,6 @@ import TestRenderer, { act } from 'react-test-renderer';
 import { TextInput, type ViewStyle } from 'react-native';
 
 import RoomsScreen from '../rooms';
-import { darkPalette as palette } from '@/theme/palette';
 
 jest.mock('@react-native-async-storage/async-storage', () => ({ getItem: jest.fn().mockResolvedValue(null), setItem: jest.fn().mockResolvedValue(undefined) }));
 
@@ -215,8 +214,8 @@ describe('RoomsScreen', () => {
   });
 
   it.each([
-    ['rooms.createNormal', 'normal', 'ghost'],
-    ['rooms.createPro', 'pro', 'ghost'],
+    ['rooms.createNormal', 'normal', 'success'],
+    ['rooms.createPro', 'pro', 'primary'],
   ])('creates the selected room type via %s', async (label, mode, variant) => {
     const renderer = await render();
     const inputs = renderer.root.findAllByType(TextInput);
@@ -279,16 +278,13 @@ describe('RoomsScreen', () => {
     expect(badges).toHaveLength(1);
   });
 
-  it('gives both modes the same plate, each with its description on the button', async () => {
+  it('fills the modes green and brass on one shape, each with its description on the button', async () => {
     await render();
 
     const normal = mockButtons.find((button) => button.label === 'rooms.createNormal');
     const pro = mockButtons.find((button) => button.label === 'rooms.createPro');
-    expect(normal?.style).toMatchObject({
-      backgroundColor: palette.surface.raised2,
-      borderColor: palette.accent.base,
-    });
-    expect([pro?.style, pro?.variant]).toEqual([normal?.style, normal?.variant]);
+    expect([normal?.variant, pro?.variant]).toEqual(['success', 'primary']);
+    expect(pro?.style).toEqual(normal?.style);
     expect(normal?.description).toBe('rooms.createNormalDescription');
     expect(pro?.description).toBe('rooms.createProDescription');
   });

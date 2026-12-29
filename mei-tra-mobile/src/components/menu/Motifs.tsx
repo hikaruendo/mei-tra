@@ -43,12 +43,12 @@ export function ClothBand() {
   );
 }
 
-/** The inner line and four studs from the back of Meitra's own cards. */
-export function CardBackFrame() {
+/** The inner line and four studs from the back of Meitra's own cards. `ink` draws them on a filled plate. */
+export function CardBackFrame({ ink }: { ink?: string }) {
   const styles = useStyles();
   return (
-    <View {...decorative} style={styles.innerLine}>
-      {STUDS.map((position, index) => <View key={index} style={[styles.stud, position]} />)}
+    <View {...decorative} style={[styles.innerLine, ink && { borderColor: ink }]}>
+      {STUDS.map((position, index) => <View key={index} style={[styles.stud, position, ink && { backgroundColor: ink }]} />)}
     </View>
   );
 }

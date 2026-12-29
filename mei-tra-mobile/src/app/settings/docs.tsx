@@ -14,6 +14,7 @@ const sectionKeys = [
   'overview',
   'cards',
   'bid',
+  'bidOrder',
   'jack',
   'play',
   'broken',
