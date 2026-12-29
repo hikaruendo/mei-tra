@@ -31,7 +31,7 @@ export default function Home() {
   const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState(false);
   const gameState = useGame();
   useBgmTable({
-    playing: Boolean(gameState?.gameStarted && gameState.gamePhase),
+    playing: Boolean((gameState?.gameStarted || gameState?.paused) && gameState.gamePhase),
     settling: gameState?.gamePhase === 'round-end' || Boolean(gameState?.roundSettlement),
     reach: Boolean(gameState?.teamScores && isAnyTeamAtReach(gameState.teamScores, gameState.pointsToWin ?? 0)),
     showingResult: Boolean(gameState?.gameResult),

@@ -16,7 +16,6 @@ describe('bgmTrackFor', () => {
     ['/ja/rooms', 'signed-in', NO_TABLE, 'lobby'],
     ['/en/tutorial', 'signed-out', NO_TABLE, 'tutorial'],
     ['/ja/leaderboard', 'signed-in', NO_TABLE, 'home'],
-    ['/ja/auth/reset-password', 'signed-in', NO_TABLE, null],
   ] as const)('%s, %s: %o -> %s', (path, session, table, track) => {
     expect(bgmTrackFor(path, session, table)).toBe(track);
   });

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
 import { usePathname, useRouter, Link } from '@/i18n/routing';
-import { useBgmSetting } from '@/contexts/BgmContext';
+import { useBgmSwitch } from '@/contexts/BgmContext';
 import { useAuth } from '@/hooks/useAuth';
 import { FONT_SIZE_PRESETS, FONT_SIZE_PRESET_ORDER } from '@/lib/preferences';
 import { FontSizePreset } from '@/types/user.types';
@@ -59,7 +59,7 @@ export function Navigation({ gameStarted = false, inRoom = false }: NavigationPr
     setThemePreference,
     themePreference,
   } = useAuth();
-  const { enabled: bgmEnabled, setEnabled: setBgmEnabled } = useBgmSetting();
+  const { enabled: bgmEnabled, setEnabled: setBgmEnabled } = useBgmSwitch();
   const BgmIcon = bgmEnabled ? MusicIcon : MusicOffIcon;
   const bgmTitle = `${t('bgmLabel')}: ${t(bgmEnabled ? 'bgmOn' : 'bgmOff')}`;
 

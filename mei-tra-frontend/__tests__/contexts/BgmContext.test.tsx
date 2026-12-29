@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { StrictMode } from 'react';
-import { BgmProvider, useBgmSetting, useBgmTable } from '@/contexts/BgmContext';
+import { BgmProvider, useBgmSwitch, useBgmTable } from '@/contexts/BgmContext';
 
 const mockPlayer = { attach: jest.fn(() => jest.fn()), play: jest.fn(), unlock: jest.fn() };
 let mockAuth: { user: unknown; loading: boolean };
@@ -13,7 +13,7 @@ jest.mock('next/navigation', () => ({ usePathname: () => mockPathname }));
 const player = (sound?: boolean) => ({ user: { id: 'u1', profile: { preferences: { sound } } }, loading: false });
 
 function Switch() {
-  const { enabled, setEnabled } = useBgmSetting();
+  const { enabled, setEnabled } = useBgmSwitch();
   return <button onClick={() => setEnabled(!enabled)}>{enabled ? 'on' : 'off'}</button>;
 }
 
@@ -70,5 +70,19 @@ it('follows the table, and forgets it when the page closes', () => {
   rerender(app(<Table reach />));
   expect(mockPlayer.play).toHaveBeenLastCalledWith('match-reach');
   act(() => rerender(app()));
+  expect(mockPlayer.play).toHaveBeenLastCalledWith('lobby');
+});
+
+it('is silent on a page without the switch', () => {
+  render(<BgmProvider><p>login prompt</p></BgmProvider>);
+  expect(mockPlayer.play).toHaveBeenCalled();
+  expect(mockPlayer.play).not.toHaveBeenCalledWith('lobby');
+});
+
+it('shows off, and turns on with one press, when the profile never loads', () => {
+  mockAuth = { user: { id: 'u1', profile: null }, loading: false };
+  render(app());
+  expect(mockPlayer.play).toHaveBeenLastCalledWith(null);
+  fireEvent.click(screen.getByText('off'));
   expect(mockPlayer.play).toHaveBeenLastCalledWith('lobby');
 });

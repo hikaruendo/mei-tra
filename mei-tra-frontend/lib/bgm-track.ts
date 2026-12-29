@@ -28,8 +28,6 @@ export function bgmTrackFor(
   table: BgmTable,
 ): BgmTrack | null {
   const path = pathname.replace(/^\/(?:ja|en)(?=\/|$)/, '') || '/';
-  // This page has no header, so music there could not be turned off.
-  if (path === '/auth/reset-password') return null;
   if (path === '/tutorial') return 'tutorial';
   if (path === '/rooms') return 'lobby';
   if (path !== '/') return 'home';

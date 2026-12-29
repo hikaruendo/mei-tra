@@ -150,6 +150,17 @@ it('goes quiet in a hidden tab and catches up with the screen on return', async 
   expect(context.sources[1].track).toBe('match');
 });
 
+it('comes back after a tab switch that is faster than the browser\'s own suspend', async () => {
+  player.play('lobby');
+  await click();
+  context.suspend.mockImplementationOnce(async () => undefined);
+  context.resume.mockClear();
+  setVisibility('hidden');
+  setVisibility('visible');
+  expect(context.state).toBe('running');
+  expect(context.resume).toHaveBeenCalled();
+});
+
 it('survives a failed download and retries later, not on every click', async () => {
   fetchImpl.mockResolvedValueOnce({ ok: false });
   player.play('home');

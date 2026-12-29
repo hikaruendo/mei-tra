@@ -24,7 +24,7 @@ const setBgmEnabledMock = jest.fn();
 let mockBgmEnabled = true;
 
 jest.mock('@/contexts/BgmContext', () => ({
-  useBgmSetting: () => ({ enabled: mockBgmEnabled, setEnabled: setBgmEnabledMock }),
+  useBgmSwitch: () => ({ enabled: mockBgmEnabled, setEnabled: setBgmEnabledMock }),
 }));
 
 jest.mock('@/i18n/routing', () => ({

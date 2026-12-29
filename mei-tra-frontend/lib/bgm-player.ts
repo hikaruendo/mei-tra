@@ -171,8 +171,8 @@ export class WebBgmPlayer {
   }
 
   private resume(): void {
-    // iOS also reports 'interrupted', such as after a phone call.
-    if (this.context && this.context.state !== 'running') void this.context.resume().catch(() => undefined);
+    // Asked for even while the state reads 'running', because a suspend may still be on its way.
+    void this.context?.resume().catch(() => undefined);
   }
 
   private release(): void {
