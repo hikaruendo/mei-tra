@@ -265,7 +265,7 @@ export class RoomService implements IRoomService, OnModuleDestroy {
         reservation.membership.transitionId,
       );
       const gameState = this.gameStateFactory.createGameState();
-      gameState.setRoomId(createdRoom.id);
+      gameState.setRoomId(createdRoom.id, createdRoom.settings.comStrength);
       await gameState.loadState(createdRoom.id);
       this.roomGameStates.set(createdRoom.id, gameState);
       return createdRoom;
@@ -619,7 +619,7 @@ export class RoomService implements IRoomService, OnModuleDestroy {
       }
 
       gameState = this.gameStateFactory.createGameState();
-      gameState.setRoomId(roomId);
+      gameState.setRoomId(roomId, room.settings.comStrength);
       await gameState.loadState(roomId);
       this.roomGameStates.set(roomId, gameState);
     }

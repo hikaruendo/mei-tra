@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { PlayerAvatar } from '@/components/game/PlayerAvatar';
 import { Text } from '@/components/ui/Text';
 import { t } from '@/i18n';
+import { comPersonalityLabel } from '@/lib/com-personality';
 import { getTeamDisplayName } from '@/lib/team-labels';
 import { themedStyles, useTheme } from '@/theme/themed';
 import type { MobilePlayer } from '@/types/game';
@@ -20,6 +21,7 @@ interface PlayerIdentityProps extends PropsWithChildren {
 export function PlayerIdentity({ player, avatarSize, teamNames, teamFieldCounts, children }: PlayerIdentityProps) {
   const { teamColors } = useTheme();
   const styles = useStyles();
+  const personality = comPersonalityLabel(player);
   return (
     <View style={styles.container} testID={`player-identity-${player.seatId}`}>
       <View style={styles.row} testID={`player-info-row-${player.seatId}`}>
@@ -48,6 +50,11 @@ export function PlayerIdentity({ player, avatarSize, teamNames, teamFieldCounts,
       >
         {player.name}
       </Text>
+      {personality ? (
+        <Text numberOfLines={1} style={styles.personality} testID={`com-personality-${player.seatId}`}>
+          {personality.name}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -57,6 +64,7 @@ const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 2, width: '100%' },
   details: { flex: 1, minWidth: 0, gap: 2 },
   name: { alignSelf: 'stretch', minWidth: 0, color: colors.text, fontSize: 10, fontWeight: '700', textAlign: 'center' },
+  personality: { alignSelf: 'stretch', color: colors.textMuted, fontSize: 9, fontWeight: '700', textAlign: 'center' },
   teamMeta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 2 },
   teamBadge: { flexShrink: 0, maxWidth: '100%', paddingHorizontal: 3, paddingVertical: 1, borderRadius: 4, backgroundColor: colors.panelStrong, borderWidth: 1 },
   teamBadgeText: { fontSize: 9, fontWeight: '700' },

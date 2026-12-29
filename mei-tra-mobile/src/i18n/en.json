@@ -624,6 +624,24 @@
     "agariShort": "Agari",
     "switchPerspective": "Tap to switch perspective"
   },
+  "comPersonality": {
+    "bold": {
+      "name": "Bold",
+      "description": "Declares on weaker hands and may open at 7 pairs or more"
+    },
+    "trump-saver": {
+      "name": "Saver",
+      "description": "Keeps trumps in hand and tends to lead other cards"
+    },
+    "steady": {
+      "name": "Steady",
+      "description": "Declares only on good hands and plays by the book"
+    },
+    "whimsical": {
+      "name": "Quirky",
+      "description": "Picks a different one of the equally good moves each time"
+    }
+  },
   "waiting": {
     "seats": "{current}/{max} seats · ",
     "emptySeat": "Empty seat",

@@ -960,6 +960,24 @@
       "settings": "基本設定\n4人2チーム / 対面がパートナー / 勝利点数はルーム設定で変更可能 / 最低6組の宣言"
     }
   },
+  "comPersonality": {
+    "bold": {
+      "name": "強気",
+      "description": "弱めの手でも宣言し、7組以上からも吹きます"
+    },
+    "trump-saver": {
+      "name": "キリ温存",
+      "description": "キリを手元に残し、キリ以外の札から出しがちです"
+    },
+    "steady": {
+      "name": "堅実",
+      "description": "良い手のときだけ宣言し、定石どおりに打ちます"
+    },
+    "whimsical": {
+      "name": "気まぐれ",
+      "description": "同じくらい良い手の中から、そのつど違う手を選びます"
+    }
+  },
   "playerStatus": {
     "disconnected": "切断中",
     "reconnecting": "再接続待ち",

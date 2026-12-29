@@ -69,11 +69,7 @@ export const PreGameTable: React.FC<PreGameTableProps> = ({
     ? getConsistentTableOrderWithSelfBottom(players, currentSeatId)
     : new Array(4).fill(undefined);
 
-  const slots: Player[] = ordered.map((p, idx) => {
-    if (!p) return createEmptySlot(idx);
-    if (p.isCOM && !p.isReady) return { ...p, name: 'COM' };
-    return p;
-  });
+  const slots: Player[] = ordered.map((p, idx) => p ?? createEmptySlot(idx));
 
   const getTeamLabel = (team: Player['team']) =>
     getTeamDisplayName(team, teamNames, (fallbackTeam) =>

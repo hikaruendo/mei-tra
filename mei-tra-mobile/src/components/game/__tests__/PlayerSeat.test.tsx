@@ -7,6 +7,7 @@ import { NegriCard } from '../NegriCard';
 import { PlayerSeat } from '../PlayerSeat';
 import { PlayerAvatar } from '../PlayerAvatar';
 import { PlayingCard } from '../PlayingCard';
+import { comPersonalityLabel } from '@/lib/com-personality';
 import { flattenStyle } from '@/test-utils/flatten-style';
 
 jest.mock('@/components/game/PlayerAvatar', () => ({
@@ -57,6 +58,30 @@ describe('PlayerSeat layout', () => {
         expect(right).toBeLessThanOrEqual(width + 0.001);
       }
     }
+    await act(async () => renderer.unmount());
+  });
+
+  it('shows a COM personality under its name and reads it out, but not on a person', async () => {
+    type Node = { props: { accessibilityLabel?: string; children?: unknown } };
+    const seatId = asSeatId('com-seat');
+    const seat = (isCOM: boolean) => (
+      <PlayerSeat avatarSize={56} isTurn={false} player={{
+        socketId: '', seatId, name: 'COM 2', team: 1, handCount: 3, isCOM, comPersonality: 'steady',
+      }} />
+    );
+    const label = comPersonalityLabel({ isCOM: true, comPersonality: 'steady' })!;
+    let renderer!: {
+      root: { findByProps: (props: Record<string, unknown>) => Node; findAllByProps: (props: Record<string, unknown>) => Node[] };
+      update: (element: React.ReactElement) => void;
+      unmount: () => void;
+    };
+    await act(async () => { renderer = TestRenderer.create(seat(true)) as unknown as typeof renderer; });
+    expect(renderer.root.findAllByProps({ testID: 'com-personality-com-seat' })[0].props.children).toBe(label.name);
+    expect(renderer.root.findAllByProps({ testID: 'player-seat-com-seat' })[0].props.accessibilityLabel).toContain(label.description);
+
+    await act(async () => renderer.update(seat(false)));
+    expect(renderer.root.findAllByProps({ testID: 'com-personality-com-seat' })).toHaveLength(0);
+    expect(renderer.root.findAllByProps({ testID: 'player-seat-com-seat' })[0].props.accessibilityLabel).not.toContain(label.name);
     await act(async () => renderer.unmount());
   });
 

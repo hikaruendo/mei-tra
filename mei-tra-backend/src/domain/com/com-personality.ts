@@ -1,3 +1,4 @@
+import type { ComPersonalityName } from '@contracts/game';
 import type { GameState } from '../../types/game.types';
 import type { SeatId } from '../../types/identity.types';
 import { seededRandom, shuffled } from './random';
@@ -8,7 +9,7 @@ import { seededRandom, shuffled } from './random';
  * the deals the search imagines are still played out without one.
  */
 export interface ComPersonality {
-  name: 'none' | 'bold' | 'trump-saver' | 'steady' | 'whimsical';
+  name: 'none' | ComPersonalityName;
   /** A declaration this close to the best one may be made instead. */
   blowCloseness: number;
   /** A card this close to the best one may be played instead. */

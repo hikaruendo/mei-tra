@@ -502,6 +502,11 @@ negri を選びます。
 次の対局で配り直します。性格は、探索で平均点がほぼ同じだった手からの選び方と、
 定石を外す確率を変えます。味方の宣言に被せる条件と、探索の中の仮想の対局は
 変えません。`COM_PERSONALITY_ENABLED=false` にすると、全席が最善手だけを選びます。
+性格の名前は `PlayerContract.comPersonality` で対局中だけ送り、Web とモバイルが席の
+名前の下に出します。
+
+COM の名前は、部屋の中で空いている一番小さい番号の「COM 1」「COM 2」…です
+（`domain/com/com-name.ts`）。人の席を COM が引き継ぐときも同じ決め方です。
 強さは `npm run com:arena -- --a bold --b search` で比べます。
 
 ## 13. social chat の並走
