@@ -7,6 +7,7 @@ import { useGameHistory } from '@/hooks/useGameHistory';
 import { Link } from '@/i18n/routing';
 import { GameHistoryHands } from '@/components/game/GameHistoryHands';
 import { CardFace } from '@/components/game/CardFace';
+import { SuitMarks } from '@/components/game/SuitMarks';
 import type {
   GameHistoryReplayActionType,
   GameHistoryReplayDetailItem,
@@ -686,13 +687,13 @@ export function GameHistoryDock({
           </div>
         </div>
         <div className={styles.eventSummary}>
-          {formatEventSummary(event)}
+          <SuitMarks>{formatEventSummary(event)}</SuitMarks>
         </div>
         {eventDetails.length > 0 ? (
           <div className={styles.eventDetails}>
             {eventDetails.map((detail) => (
               <span key={`${event.id}-${detail}`} className={styles.detailChip}>
-                {detail}
+                <SuitMarks>{detail}</SuitMarks>
               </span>
             ))}
           </div>
@@ -951,7 +952,7 @@ export function GameHistoryDock({
                               key={`${round.roundNumber}-summary-${highlight}`}
                               className={styles.badge}
                             >
-                              {highlight}
+                              <SuitMarks>{highlight}</SuitMarks>
                             </span>
                           ))}
                         </div>
@@ -961,7 +962,7 @@ export function GameHistoryDock({
                           <div className={styles.breakdown}>
                             {roundHighlights.map((highlight) => (
                               <span key={`${round.roundNumber}-${highlight}`} className={styles.badge}>
-                                {highlight}
+                                <SuitMarks>{highlight}</SuitMarks>
                               </span>
                             ))}
                           </div>
@@ -990,7 +991,7 @@ export function GameHistoryDock({
                     <tr key={row.roundNumber}>
                       <th scope="row">{row.roundNumber}</th>
                       <td>{row.blower}</td>
-                      <td>{row.declaration}</td>
+                      <td><SuitMarks>{row.declaration}</SuitMarks></td>
                       <td>
                         {row.scores.length > 0 ? (
                           <div className={styles.roundTeamScores}>

@@ -12,7 +12,7 @@ const contrast = (a: string, b: string) => {
 };
 
 describe.each(Object.values(themes))('$name', ({ palette }) => {
-  const { surface, text, accent, status, turn, team } = palette;
+  const { surface, text, accent, status, turn, team, suitText } = palette;
 
   it.each(Object.entries(surface))('文字の役割は %s の上で 4.5:1 以上になる', (_, ground) => {
     for (const ink of [text.primary, text.secondary, accent.text, accent.strong, status.dangerText, status.success, status.warning]) {
@@ -25,6 +25,10 @@ describe.each(Object.values(themes))('$name', ({ palette }) => {
     expect(contrast(text.onDanger, status.danger)).toBeGreaterThanOrEqual(4.3);
     expect(contrast(text.onSuccess, status.success)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(text.onCloth, palette.cloth.base)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(Object.entries(surface))('赤いスートのマークは %s の上で見分けられる', (_, ground) => {
+    expect(contrast(suitText.red, ground)).toBeGreaterThanOrEqual(3);
   });
 
   it('チームの色は囲みの上で読め、手番の輪は見分けられる', () => {

@@ -82,6 +82,16 @@ describe('tutorial script', () => {
     expect(opened.whoseTurn).toBe(tutorialSeatId('right'));
   });
 
+  it('explains the card strengths, which depend on the trump, once the blow has decided it', () => {
+    const indexOf = (id: string) => TUTORIAL_STEPS.findIndex((step) => step.id === id);
+    expect(indexOf('strength')).toBe(indexOf('blowWon') + 1);
+    expect(buildTutorialTable({ stepIndex: indexOf('strength'), autoplayed: 0 }, names).trump).toBe('zuppe');
+    for (const step of TUTORIAL_STEPS.slice(0, indexOf('blowIntro'))) {
+      expect(ja.steps[step.id as keyof typeof ja.steps]).not.toMatch(/キリ|切り札/);
+      expect(en.steps[step.id as keyof typeof en.steps]).not.toMatch(/\btrump\b/);
+    }
+  });
+
   it('goes back to the previous step with its COM moves played', () => {
     const at = (stepIndex: number, finished = false) => ({
       progress: { stepIndex, autoplayed: 0 },
@@ -172,6 +182,29 @@ describe('tutorial script', () => {
       expect(Object.keys(copy.steps).sort()).toEqual([...ids].sort());
       expect(Object.keys(copy.ui).sort()).toEqual(Object.keys(ja.ui).sort());
     }
+  });
+
+  it('uses one word for four cards taken together: 組 in Japanese, trick in English', () => {
+    for (const step of Object.values(ja.steps)) expect(step).not.toMatch(/フィールド|トリック/);
+    for (const step of Object.values(en.steps)) expect(step).not.toMatch(/\bfields?\b|\bsets\b/i);
+  });
+
+  it('explains the special suit names before a player declares one', () => {
+    const ids = TUTORIAL_STEPS.map((step) => step.id);
+    expect(ids.indexOf('trumpOrder')).toBeLessThan(ids.indexOf('rightDeclares'));
+    expect(ja.steps.trumpOrder).toMatch(/ハートを「ヘル（♥）」、スペードを「ズッペ（♠）」/);
+    expect(en.steps.trumpOrder).toMatch(/hearts are called Herz \(♥\), diamonds Daiya \(♦\) and spades Zuppe \(♠\)/);
+  });
+
+  it('uses ヘル and ズッペ everywhere outside the step that explains the names', () => {
+    const { trumpOrder, ...otherSteps } = ja.steps;
+    expect(trumpOrder).toMatch(/ハート.*スペード/);
+    expect(JSON.stringify({ ...ja, steps: otherSteps })).not.toMatch(/スペード|ハート/);
+  });
+
+  it('shows the suit mark next to every suit name', () => {
+    expect(JSON.stringify(ja)).not.toMatch(/ヘル(?!（♥）)|ダイヤ(?!（♦）)|クラブ(?!（♣）)|ズッペ(?!（♠）)/);
+    expect(JSON.stringify(en)).not.toMatch(/Herz(?! \(♥\))|Daiya(?! \(♦\))|Zuppe(?! \(♠\))/);
   });
 
   it('points at the strip of a hand card that the next card leaves showing', () => {
