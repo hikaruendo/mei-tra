@@ -936,6 +936,7 @@
 }
 
 .negriFrame {
+  position: relative;
   box-sizing: border-box;
   width: var(--mt-taken-card-width);
   height: var(--mt-taken-card-height);
@@ -954,10 +955,11 @@
   animation: none;
 }
 
+.negriFrameReady {
+  cursor: pointer;
+}
+
 .negriGuide {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
   min-width: 0;
   color: var(--mt-text-primary);
   font-size: typography.scale(0.82rem);
@@ -965,33 +967,43 @@
   line-height: 1.25;
 }
 
-.negriGuideArrow {
-  flex: none;
-  width: 1.6rem;
-  height: 1.6rem;
-  fill: none;
-  stroke: var(--mt-accent);
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 3;
-  animation: negri-guide-arrow 0.9s ease-in-out infinite;
+.negriGuideCard {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  opacity: 0;
+  pointer-events: none;
+  animation: negri-guide-card 2.4s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .negriFrameGuided,
-  .negriGuideArrow {
+  .negriGuideCard {
     animation: none;
   }
 }
 
-@keyframes negri-guide-arrow {
-  0%,
-  100% {
-    transform: translateX(-0.2rem);
+@keyframes negri-guide-card {
+  0% {
+    opacity: 0;
+    transform: translate(var(--guide-from-x), var(--guide-from-y)) scale(1.5);
   }
 
-  50% {
-    transform: translateX(0.2rem);
+  15% {
+    opacity: 1;
+    transform: translate(var(--guide-from-x), calc(var(--guide-from-y) - 1rem)) scale(1.5);
+  }
+
+  60%,
+  80% {
+    opacity: 1;
+    transform: none;
+  }
+
+  95%,
+  100% {
+    opacity: 0;
+    transform: none;
   }
 }
 
@@ -1007,18 +1019,6 @@
   min-width: 0;
   min-height: 0;
   padding: 0.2rem 0 2.6rem;
-}
-
-.handStatusPanels {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.45rem;
-}
-
-.playerPosition.bottom .handStatusPanels {
-  max-width: 100%;
-  margin: 0;
 }
 
 .playerPosition.bottom .card {
@@ -1427,19 +1427,6 @@
     min-height: calc(9.6rem * var(--mt-card-scale));
     /* The cards read this column's width as 100cqi to fit the hand into it. */
     container-type: inline-size;
-  }
-
-  .playerPosition.bottom .handStatusPanels {
-    gap: 0.35rem;
-    margin: 0 0 0.35rem;
-  }
-
-  .playerPosition.bottom .handStatusPanels .statusPanel {
-    margin-top: 0;
-  }
-
-  .playerPosition.bottom .handStatusPanels .agariStatusPanel {
-    margin-left: 0;
   }
 
   .playerPosition.bottom .declarationAgariPanel {

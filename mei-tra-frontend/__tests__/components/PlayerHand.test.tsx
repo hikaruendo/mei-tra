@@ -14,8 +14,6 @@ jest.mock('next-intl', () => ({
         cards: 'cards',
         negri: 'Negri',
         negriGuide: 'Place your Negri here',
-        selectNegri: 'Please select your Negri',
-        selectNegriWithAgari: 'This card is Agari. Select your Negri.',
       },
       gameInfo: {
         teamRed: 'Red team',
@@ -252,23 +250,6 @@ describe('PlayerHand', () => {
     ).toBeInTheDocument();
   });
 
-  it('shows the Agari card while selecting Negri', () => {
-    renderPlayerHand({
-      agariCard: 'H-A',
-      currentHighestDeclaration: { seatId: 'player-2' },
-      currentSeatId: 'player-2',
-      whoseTurn: 'player-2',
-      player: {
-        ...otherPlayer,
-        hand: ['H-A', 'S-2'],
-      },
-    });
-
-    expect(screen.getAllByText('Agari').length).toBeGreaterThan(0);
-    expect(screen.getByText('Please select your Negri')).toBeInTheDocument();
-    expect(screen.getAllByText('H-A').length).toBeGreaterThan(0);
-  });
-
   it('keeps bottom-player status displays in a dedicated zone above the hand', () => {
     renderPlayerHand({
       position: 'bottom',
@@ -286,7 +267,7 @@ describe('PlayerHand', () => {
     expect(screen.getByText('Agari').closest('.ownSpecialCards')).toBeInTheDocument();
     expect(screen.getByText('Agari').closest('.playerInfo')).toHaveClass('hasBottomStatus');
     expect(
-      screen.getByText('Please select your Negri').closest('.bottomStatusZone'),
+      screen.getByText('Place your Negri here').closest('.bottomStatusZone'),
     ).toBeInTheDocument();
   });
 
@@ -820,13 +801,13 @@ describe('PlayerHand', () => {
 
     rerender(buildPlayerHand({ ...winner, gameMode: 'normal' }));
     expect(button()).not.toBeInTheDocument();
-    expect(screen.queryByText('Please select your Negri')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('negri-frame')).not.toBeInTheDocument();
     rerender(buildPlayerHand({
       ...winner,
       gameMode: 'normal',
       player: { ...winner.player, hasRequiredBroken: false },
     }));
-    expect(screen.getByText('Please select your Negri')).toBeInTheDocument();
+    expect(screen.getByTestId('negri-frame')).toBeInTheDocument();
     rerender(buildPlayerHand({ ...winner, negriCard: 'J♠' }));
     expect(button()).not.toBeInTheDocument();
     rerender(buildPlayerHand({ ...winner, completedFieldCount: 1 }));
@@ -945,12 +926,75 @@ describe('PlayerHand', () => {
     } as const;
     const GUIDE = 'Place your Negri here';
 
-    it('sits left of the Agari, with the guide pointing at it', () => {
-      renderPlayerHand(owesNegri);
+    it.each(['normal', 'pro'] as const)('sits left of the Agari, with the guide beside it, in %s mode', (gameMode) => {
+      renderPlayerHand({ ...owesNegri, gameMode });
 
       const row = screen.getByTestId('own-special-cards');
       expect(row).toContainElement(screen.getByTestId('negri-frame'));
       expect(row.textContent).toMatch(/Place your Negri here.*Negri.*Agari/);
+    });
+
+    it.each(['normal', 'pro'] as const)('guides only the first Negri of a match in %s mode', (gameMode) => {
+      const turn = { ...owesNegri, gameMode, currentMatchId: `match-${gameMode}` };
+      const { rerender } = renderPlayerHand(turn);
+      expect(screen.getByText(GUIDE)).toBeInTheDocument();
+      expect(screen.getByTestId('negri-guide-card')).toBeInTheDocument();
+
+      rerender(buildPlayerHand({ ...turn, negriCard: 'S-2', negriSeatId: 'player-2' }));
+      rerender(buildPlayerHand(turn));
+      expect(screen.getByTestId('negri-frame')).toBeInTheDocument();
+      expect(screen.queryByText(GUIDE)).not.toBeInTheDocument();
+      expect(screen.queryByTestId('negri-guide-card')).not.toBeInTheDocument();
+
+      rerender(buildPlayerHand({ ...turn, currentMatchId: 'another-match' }));
+      expect(screen.getByText(GUIDE)).toBeInTheDocument();
+    });
+
+    describe('in normal mode', () => {
+      const normalTurn = { ...owesNegri, gameMode: 'normal' } as const;
+      const frameRect = { left: 300, top: 0, width: 32, height: 42, right: 332, bottom: 42, x: 300, y: 0, toJSON: () => ({}) };
+      const handCard = () => document.querySelector<HTMLElement>('[data-hand-card="S-2"]')!;
+
+      beforeEach(() => jest.mocked(gameActions.selectNegri).mockClear());
+
+      it('takes the chosen card on a tap', () => {
+        renderPlayerHand(normalTurn);
+        fireEvent.click(screen.getByTestId('negri-frame'));
+        expect(gameActions.selectNegri).not.toHaveBeenCalled();
+
+        fireEvent.click(handCard());
+        fireEvent.click(screen.getByTestId('negri-frame'));
+        expect(gameActions.selectNegri).toHaveBeenCalledWith('S-2');
+      });
+
+      it('takes a card dragged by touch, and only over the frame', () => {
+        renderPlayerHand(normalTurn);
+        screen.getByTestId('negri-frame').getBoundingClientRect = () => frameRect;
+        const dragTo = (clientX: number, clientY: number) => {
+          // jsdom's pointer events carry no coordinates; mouse events do.
+          const pointer = (type: string, x: number, y: number) =>
+            fireEvent(handCard(), new MouseEvent(type, { bubbles: true, clientX: x, clientY: y }));
+          pointer('pointerdown', 100, 200);
+          pointer('pointermove', clientX, clientY);
+          pointer('pointerup', clientX, clientY);
+        };
+
+        dragTo(100, 20);
+        expect(gameActions.selectNegri).not.toHaveBeenCalled();
+        dragTo(310, 20);
+        expect(gameActions.selectNegri).toHaveBeenCalledTimes(1);
+        expect(gameActions.selectNegri).toHaveBeenCalledWith('S-2');
+      });
+
+      it('takes a card dragged by mouse', () => {
+        renderPlayerHand(normalTurn);
+        const dataTransfer = { setData: jest.fn(), getData: () => 'S-2' };
+        fireEvent.dragStart(handCard(), { dataTransfer });
+        fireEvent.dragOver(screen.getByTestId('negri-frame'), { dataTransfer });
+        expect(screen.getByTestId('negri-frame')).toHaveAttribute('data-over');
+        fireEvent.drop(screen.getByTestId('negri-frame'), { dataTransfer });
+        expect(gameActions.selectNegri).toHaveBeenCalledWith('S-2');
+      });
     });
 
     it('gives way to the face-down Negri once it is placed', () => {
@@ -978,7 +1022,6 @@ describe('PlayerHand', () => {
       ['a spectator', { isSpectator: true }],
       ['another seat', { currentSeatId: 'player-1' }],
       ['a seat that lost the bid', { currentHighestDeclaration: { seatId: 'player-1' } }],
-      ['normal mode, which has its own prompt', { gameMode: 'normal' }],
     ])('is not shown to %s', (_who, overrides) => {
       renderPlayerHand({ ...owesNegri, ...overrides } as PlayerHandOverrides);
 

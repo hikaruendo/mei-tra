@@ -1215,23 +1215,12 @@ export const useGame = () => {
         applyGameServerEvent({ type: 'round-cancelled', payload });
       },
       'reveal-agari': (payload: RevealAgariPayload) => {
-        // Sent to every connection of the user, so a tab outside this game
-        // must not show the prompt.
+        // Sent to every connection of the user, including a tab outside this game.
         if (payload.roomId !== currentRoomId) {
           return;
         }
-        const { negriCard: placedNegri, players: revealedPlayers } =
-          applyGameServerEvent({ type: 'reveal-agari', payload });
-        // Four jacks are redealt by the server, so there is no Negri to choose.
-        const awaitsRedeal = revealedPlayers.some(
-          ({ seatId, hasRequiredBroken }) => seatId === payload.seatId && hasRequiredBroken,
-        );
-        // Pro mode shows no prompt: a declarer who forgets the Negri can be
-        // reported for it. payload.message is fixed English, so the prompt
-        // comes from the translations.
-        if (gameMode !== 'pro' && !placedNegri && !awaitsRedeal) {
-          setNotification({ message: t('negriPrompt'), type: 'success' });
-        }
+        // The Negri frame above the hand asks for the Negri, so no notice is shown.
+        applyGameServerEvent({ type: 'reveal-agari', payload });
       },
       'play-setup-complete': (payload: PlaySetupCompletePayload) => {
         const pendingNegriCard = pendingNegriCardRef.current;
@@ -1240,9 +1229,6 @@ export const useGame = () => {
           playSoundEffect(soundEffectForGameEvent('play-setup-complete'));
         }
         applyGameServerEvent({ type: 'play-setup-complete', payload });
-        setNotificationState((current) =>
-          current?.message === t('negriPrompt') ? null : current,
-        );
       },
       'card-played': (payload: CardPlayedPayload) => {
         playSoundEffect(soundEffectForGameEvent('card-played'));

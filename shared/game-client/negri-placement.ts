@@ -29,10 +29,10 @@ export const canPlaceNegriInPro = ({
   completedFieldCount < PRO_NEGRI_MAX_FIELDS;
 
 /**
- * Whether to point the bid winner at the empty Negri frame. Every round starts
- * with the guide, and the first card played ends it; the frame itself stays. A
- * hand with four jacks has to be shown for a redeal, and placing the Negri from
- * it is a chombo, so the guide must not ask for that.
+ * Whether this round may still guide the bid winner to the empty Negri frame.
+ * The first card played ends the guide; the frame itself stays. A hand with
+ * four jacks has to be shown for a redeal, and placing the Negri from it is a
+ * chombo, so the guide must not ask for that.
  */
 export const showsNegriGuide = ({
   canPlaceNegri,

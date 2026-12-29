@@ -44,7 +44,7 @@ import { PlayingCard } from '@/components/game/PlayingCard';
 import { HandFan } from '@/components/game/HandFan';
 import { MiniCard } from '@/components/game/MiniCard';
 import { NegriCard } from '@/components/game/NegriCard';
-import { NegriGuide } from '@/components/game/NegriGuide';
+import { NegriGuide, NegriGuideCard } from '@/components/game/NegriGuide';
 import { computeFieldCardWidth, useFieldMatSize } from '@/hooks/useFieldMatSize';
 import { useTextScale } from '@/context/FontSizeContext';
 import { useHandFanMetrics } from '@/hooks/useHandFanMetrics';
@@ -63,6 +63,7 @@ import {
 } from '@meitra/game-client/broken-hand';
 import { isFieldOpenForPlay } from '@meitra/game-client/card-legality';
 import { confirmAction } from '@/lib/confirm-action';
+import { hasPlacedNegriInMatch, rememberNegriInMatch } from '@/lib/negri-guide';
 import {
   getCardSeatPosition,
   getSeatOrderWithSelfBottom,
@@ -70,7 +71,7 @@ import {
 import { getStrengthOrderLabel } from '@/lib/trump-display';
 import { trumpLabel } from '@/lib/trump-labels';
 import { themedStyles } from '@/theme/themed';
-import { fieldCardOffsets, HAND_FAN_HORIZONTAL_PADDING, MINI_CARD_DIMENSIONS } from '@/theme/cards';
+import { cardHeight, fieldCardOffsets, HAND_FAN_HORIZONTAL_PADDING, MINI_CARD_DIMENSIONS } from '@/theme/cards';
 import type { MobileFirstTurnReveal } from '@/context/GameContext';
 import type { MobileGameSnapshot, MobilePlayer } from '@/types/game';
 import { t } from '@/i18n';
@@ -365,12 +366,22 @@ export function GameBoard({
     negriCard: game.negriCard,
     completedFieldCount: game.fields.length,
   });
-  const showNegriGuide = !pendingHandCard && showsNegriGuide({
-    canPlaceNegri: canPlaceProNegri,
-    mustRevealFourJacks: hasFourJacksAfterAgari,
-    completedFieldCount: game.fields.length,
-    fieldCardCount: game.currentField?.cards.length ?? 0,
-  });
+  // Only a player's first Negri of the match gets the guide; after that the
+  // frame alone is enough.
+  const showNegriGuide =
+    !pendingHandCard &&
+    showsNegriGuide({
+      canPlaceNegri: canPlaceProNegri,
+      mustRevealFourJacks: hasFourJacksAfterAgari,
+      completedFieldCount: game.fields.length,
+      fieldCardCount: game.currentField?.cards.length ?? 0,
+    }) &&
+    !hasPlacedNegriInMatch(game.matchId, game.youSeatId);
+  const hasPlacedOwnNegri =
+    !game.isSpectator && Boolean(game.negriCard) && game.negriSeatId === game.youSeatId;
+  useEffect(() => {
+    if (hasPlacedOwnNegri) rememberNegriInMatch(game.matchId, game.youSeatId);
+  }, [hasPlacedOwnNegri, game.matchId, game.youSeatId]);
   const overNegriFrame = handDragActive && handDropPreview === 'negri';
   const isHandPlayPhase = game.gamePhase === 'play' && !game.isSpectator;
   // The hand renders during the blow phase too, so the drop affordance needs
@@ -610,7 +621,14 @@ export function GameBoard({
             ref={negriFrameRef}
             style={[styles.negriFrame, overNegriFrame && styles.negriFrameOver]}
             testID="negri-frame"
-          />
+          >
+            {showNegriGuide && !handDragActive ? (
+              <NegriGuideCard
+                handCardHeight={cardHeight(handCardWidth)}
+                reducedMotion={reducedMotion}
+              />
+            ) : null}
+          </View>
           <Text style={styles.selfSpecialLabel}>{t('seat.negri')}</Text>
         </View>
       ) : null}
@@ -942,7 +960,7 @@ export function GameBoard({
             >
               {game.gamePhase === 'play' ? null : selfPlayerInfo}
               {showNegriGuide ? (
-                <NegriGuide reducedMotion={reducedMotion} />
+                <NegriGuide />
               ) : game.gamePhase === 'play' && (game.isSpectator || mustSelectNegri || !isMyTurn) && !(!isProMode && selectedCard) ? (
                 <Text style={styles.instruction} numberOfLines={2}>
                   {game.isSpectator

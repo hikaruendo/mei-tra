@@ -14,7 +14,7 @@ import { ScreenTapBoundary } from '@/components/ui/ScreenTapBoundary';
 import { HandFan } from '@/components/game/HandFan';
 import { CompletedTrickPiles } from '@/components/game/CompletedTrickPiles';
 import { NegriCard } from '@/components/game/NegriCard';
-import { NegriGuide } from '@/components/game/NegriGuide';
+import { NegriGuide, NegriGuideCard } from '@/components/game/NegriGuide';
 
 import { FontSizeContext } from '@/context/FontSizeContext';
 import { GameBoard } from '../GameBoard';
@@ -929,6 +929,25 @@ describe('GameBoard pro drag gating', () => {
     expect(root.findAllByType(NegriGuide).length > 0).toBe(guide);
 
     act(() => renderer.unmount());
+  });
+
+  it('guides only the first Negri of a match', () => {
+    const handlers = { onPlayCard: jest.fn(), onSelectNegri: jest.fn() };
+    const guided = (overrides: Partial<MobileGameSnapshot>) => {
+      const renderer = renderProBoard('play', handlers, null, overrides);
+      const { root } = renderer as unknown as TestRenderer.ReactTestRenderer;
+      const shown = root.findAllByType(NegriGuide).length > 0;
+      expect(root.findAllByType(NegriGuideCard).length > 0).toBe(shown);
+      act(() => renderer.unmount());
+      return shown;
+    };
+
+    expect(guided({ matchId: 'match-1' })).toBe(true);
+    // Leaving the Negri unplaced in one round keeps the guide for the next.
+    expect(guided({ matchId: 'match-1' })).toBe(true);
+    guided({ matchId: 'match-1', negriCard: 'H-4', negriSeatId: asSeatId('player-1') });
+    expect(guided({ matchId: 'match-1' })).toBe(false);
+    expect(guided({ matchId: 'match-2' })).toBe(true);
   });
 
   it('keeps the hand bright off turn, whether or not the Negri is placed', () => {

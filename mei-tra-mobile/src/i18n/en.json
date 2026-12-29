@@ -922,7 +922,7 @@
       "negri": {
         "title": "Negri (the card the bid winner sets aside)",
         "normal": "You are asked for it, and play waits until you set it.",
-        "pro": "Drag it onto the “Negri” frame at the top right of your hand. An arrow points to it at first, but play does not wait for you. Playing the first card without it is a chombo, but you are safe if you set it before anyone reports you."
+        "pro": "Drag it onto the “Negri” frame at the top right of your hand. The first time in a match, a moving card shows you the way, but play does not wait for you. Playing the first card without it is a chombo, but you are safe if you set it before anyone reports you."
       },
       "fourJack": {
         "title": "A hand with all four jacks",
