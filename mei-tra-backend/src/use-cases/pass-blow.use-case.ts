@@ -63,7 +63,7 @@ export class PassBlowUseCase implements IPassBlowUseCase {
         return { success: false, error: 'Cannot pass now' };
       }
 
-      const pendingError = await getBrokenHandRevealPendingError(roomGameState);
+      const pendingError = getBrokenHandRevealPendingError(state);
       if (pendingError) {
         return { success: false, error: pendingError };
       }

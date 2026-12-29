@@ -216,7 +216,7 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
     Boolean(revealedHand) &&
     !openDeclared &&
     !redealWaitExpired &&
-    (canRevealInBlow || hasFourJacksAfterAgari);
+    (gamePhase === 'blow' || hasFourJacksAfterAgari);
   const canRevealBrokenHand = canActAsCurrentPlayer && !isRedealPending && (
     canRevealInBlow ||
     (gameMode === 'pro' && hasFourJacksAfterAgari)
@@ -240,16 +240,15 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
     tGameInfo(team === 0 ? 'teamRed' : 'teamBlack'),
   );
 
-  const hasRevealedHand = Boolean(revealedHand);
   useEffect(() => {
     setRedealWaitExpired(false);
-    if (!hasRevealedHand) return;
+    if (!revealedHand) return;
     const timer = setTimeout(
       () => setRedealWaitExpired(true),
       BROKEN_HAND_REDEAL_WAIT_MS,
     );
     return () => clearTimeout(timer);
-  }, [hasRevealedHand]);
+  }, [revealedHand]);
 
   const fieldCardsKey = currentField?.cards.join(',') ?? '';
 

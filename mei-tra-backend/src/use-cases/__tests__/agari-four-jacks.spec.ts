@@ -4,6 +4,7 @@ import { asSeatId } from '../../types/identity.types';
 import { ComAutoPlayUseCase } from '../com-autoplay.use-case';
 import {
   BROKEN_HAND_REVEAL_PENDING_ERROR,
+  BROKEN_HAND_REVEAL_PENDING_TTL_MS,
   REQUIRED_BROKEN_HAND_REVEAL_ERROR,
 } from '../helpers/broken-hand.helper';
 import { createGame } from './chombo-game.fixture';
@@ -162,10 +163,51 @@ describe('Four jacks completed by the agari', () => {
       expect(
         await fixture.open.execute({ roomId: 'room-1', actorId: 'winner' }),
       ).toMatchObject(pending);
+      expect(
+        await fixture.report.execute({
+          roomId: 'room-1',
+          actorId: 'left',
+          violatorSeatId: asSeatId('winner'),
+          violationType: 'four-jack',
+        }),
+      ).toMatchObject({ success: false });
+      expect(fixture.game.getState().gamePhase).toBe('play');
 
       const completion = await fixture.broken.finalize(preparation.followUp!);
       expect(completion.success).toBe(true);
       expectRedealtToSameFirstBidder(fixture);
+    });
+  });
+
+  describe('when the redeal never came, as after a restart', () => {
+    const setupLapsed = async () => {
+      const fixture = await setup('pro');
+      expect((await fixture.reveal()).success).toBe(true);
+      fixture.game.getState().pendingBrokenHandReveal!.startedAt -=
+        BROKEN_HAND_REVEAL_PENDING_TTL_MS + 1;
+      return fixture;
+    };
+
+    it('redeals after the hand is revealed again', async () => {
+      await withFixture(await setupLapsed(), async (fixture) => {
+        const preparation = await fixture.reveal();
+        expect(preparation.success).toBe(true);
+
+        const completion = await fixture.broken.finalize(preparation.followUp!);
+        expect(completion.success).toBe(true);
+        expectRedealtToSameFirstBidder(fixture);
+      });
+    });
+
+    it('keeps the negri the player sets instead', async () => {
+      await withFixture(await setupLapsed(), async (fixture) => {
+        expect((await fixture.setNegri('5♠')).success).toBe(true);
+
+        const state = fixture.game.getState();
+        expect(state.playState?.negriCard).toBe('5♠');
+        expect(state.playState?.revealedHands).toEqual({});
+        expect(state.pendingBrokenHandReveal).toBeNull();
+      });
     });
   });
 

@@ -3603,7 +3603,7 @@ describe('Game Use Cases', () => {
         handSnapshot: ['C1'],
         startedAt: expect.any(Number),
       });
-      expect(roomGameState.saveState).toHaveBeenCalledTimes(2);
+      expect(roomGameState.saveState).toHaveBeenCalledTimes(1);
     });
 
     it('does not finalize a stale delayed broken hand request after the hand changes', async () => {

@@ -68,7 +68,7 @@ export class RevealBrokenHandUseCase implements IRevealBrokenHandUseCase {
         return { success: false, error: 'Player does not have broken hand' };
       }
 
-      const pendingError = await getBrokenHandRevealPendingError(roomGameState);
+      const pendingError = getBrokenHandRevealPendingError(state);
       if (pendingError) {
         return { success: false, error: pendingError };
       }

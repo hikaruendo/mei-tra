@@ -54,7 +54,7 @@ export class SelectNegriUseCase implements ISelectNegriUseCase {
         return { success: false, error: 'Play state is unavailable' };
       }
 
-      const pendingError = await getBrokenHandRevealPendingError(roomGameState);
+      const pendingError = getBrokenHandRevealPendingError(state);
       if (pendingError) {
         return { success: false, error: pendingError };
       }

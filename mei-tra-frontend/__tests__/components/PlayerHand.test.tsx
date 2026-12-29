@@ -885,6 +885,15 @@ describe('PlayerHand', () => {
         });
         expect(notice()).not.toBeInTheDocument();
         expect(button()).toBeInTheDocument();
+
+        rerender(
+          buildPlayerHand({
+            ...revealed,
+            revealedHand: [...revealed.revealedHand],
+          }),
+        );
+        expect(notice()).toBeInTheDocument();
+        expect(button()).not.toBeInTheDocument();
       } finally {
         jest.useRealTimers();
       }

@@ -53,7 +53,7 @@ export class DeclareOpenUseCase implements IDeclareOpenUseCase {
     if (!state.blowState.currentHighestDeclaration) {
       return { success: false, error: 'Open requires a completed declaration' };
     }
-    const pendingError = await getBrokenHandRevealPendingError(roomGameState);
+    const pendingError = getBrokenHandRevealPendingError(state);
     if (pendingError) {
       return { success: false, error: pendingError };
     }

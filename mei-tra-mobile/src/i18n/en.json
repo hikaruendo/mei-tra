@@ -139,6 +139,7 @@
     "authenticationFailed": "Authentication failed",
     "authenticationRequired": "Authentication required",
     "brokenHandRequestIsStale": "Broken hand request is stale",
+    "brokenHandRevealIsPending": "Waiting for the revealed hand to be redealt",
     "brokenHandRevealIsNotPending": "Broken hand reveal is not pending",
     "cannotDeclareNow": "Cannot declare now",
     "cannotPassNow": "Cannot pass now",

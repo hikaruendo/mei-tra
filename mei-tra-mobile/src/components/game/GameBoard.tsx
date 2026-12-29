@@ -414,24 +414,24 @@ export function GameBoard({
     game.gamePhase === 'blow' &&
     !hasActedInBlow &&
     Boolean(self?.hasBroken || (isProMode && self?.hasRequiredBroken));
-  const hasRevealedHand = Boolean(
-    game.youSeatId && game.revealedHands?.[game.youSeatId],
-  );
+  const ownRevealedHand = game.youSeatId
+    ? game.revealedHands?.[game.youSeatId]
+    : undefined;
   useEffect(() => {
     setRedealWaitExpired(false);
-    if (!hasRevealedHand) return;
+    if (!ownRevealedHand) return;
     const timer = setTimeout(
       () => setRedealWaitExpired(true),
       BROKEN_HAND_REDEAL_WAIT_MS,
     );
     return () => clearTimeout(timer);
-  }, [hasRevealedHand]);
+  }, [ownRevealedHand]);
   const isRedealPending =
     !game.isSpectator &&
-    hasRevealedHand &&
+    Boolean(ownRevealedHand) &&
     !game.openDeclared &&
     !redealWaitExpired &&
-    (canRevealInBlow || hasFourJacksAfterAgari);
+    (game.gamePhase === 'blow' || hasFourJacksAfterAgari);
   const canRevealBrokenHand =
     isMyTurn &&
     !isRedealPending &&

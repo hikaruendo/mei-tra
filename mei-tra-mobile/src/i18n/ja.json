@@ -139,6 +139,7 @@
     "authenticationFailed": "認証に失敗しました",
     "authenticationRequired": "ログインが必要です",
     "brokenHandRequestIsStale": "ブロークンの要求が古くなっています",
+    "brokenHandRevealIsPending": "公開された手札の配り直しを待っています",
     "brokenHandRevealIsNotPending": "公開を待っているブロークンはありません",
     "cannotDeclareNow": "今は宣言できません",
     "cannotPassNow": "今はパスできません",

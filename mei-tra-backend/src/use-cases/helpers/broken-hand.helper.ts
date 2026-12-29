@@ -34,16 +34,14 @@ export function clearRevealedHand(
   return true;
 }
 
-export interface BrokenHandRevealPendingStateStore {
-  getState(): BrokenHandRevealPendingState;
-  saveState(): Promise<void>;
-}
-
-export async function getBrokenHandRevealPendingError(
-  stateStore: BrokenHandRevealPendingStateStore,
+/**
+ * Drops a lapsed reveal in memory only. Saving here would replace the state
+ * object the caller already holds, and its own changes would be lost.
+ */
+export function getBrokenHandRevealPendingError(
+  state: BrokenHandRevealPendingState,
   now: number = Date.now(),
-): Promise<string | null> {
-  const state = stateStore.getState();
+): string | null {
   if (state.gamePhase !== 'blow' && state.gamePhase !== 'play') {
     return null;
   }
@@ -56,7 +54,6 @@ export async function getBrokenHandRevealPendingError(
   if (now - pendingReveal.startedAt > BROKEN_HAND_REVEAL_PENDING_TTL_MS) {
     state.pendingBrokenHandReveal = null;
     clearRevealedHand(state, pendingReveal.seatId);
-    await stateStore.saveState();
     return null;
   }
 

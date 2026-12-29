@@ -265,7 +265,7 @@ export class ComAutoPlayUseCase implements IComAutoPlayUseCase {
       if (gameState.getState().gameOver) {
         return { success: true, events: [], shouldContinue: false };
       }
-      if (await getBrokenHandRevealPendingError(gameState)) {
+      if (getBrokenHandRevealPendingError(gameState.getState())) {
         return { success: true, events: [], shouldContinue: false };
       }
       const room = await this.roomService.getRoom(roomId);

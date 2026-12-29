@@ -1176,10 +1176,10 @@ describe('GameBoard broken hand action', () => {
   ) => {
     let renderer!: {
       root: { findAllByProps: (props: Record<string, unknown>) => unknown[] };
+      update: (element: React.ReactElement) => void;
       unmount: () => void;
     };
-    act(() => {
-      renderer = TestRenderer.create(
+    const board = (changes: Partial<MobileGameSnapshot> = {}) => (
         <GameBoard
           game={{
             ...game,
@@ -1188,6 +1188,7 @@ describe('GameBoard broken hand action', () => {
             blowState: { ...game.blowState, ...blowState },
             players: [{ ...game.players[0], ...selfFlags }],
             ...overrides,
+            ...changes,
           }}
           isHost
           onDeclare={jest.fn()}
@@ -1198,10 +1199,15 @@ describe('GameBoard broken hand action', () => {
           onReplaceWithCOM={jest.fn()}
           onSelectBaseSuit={jest.fn()}
           onSelectNegri={jest.fn()}
-        />,
-      ) as unknown as typeof renderer;
+        />
+    );
+    act(() => {
+      renderer = TestRenderer.create(board()) as unknown as typeof renderer;
     });
-    return renderer;
+    return Object.assign(renderer, {
+      change: (changes: Partial<MobileGameSnapshot>) =>
+        act(() => renderer.update(board(changes))),
+    });
   };
 
   it('hides the broken hand action once the player has bid or passed', () => {
@@ -1321,6 +1327,14 @@ describe('GameBoard broken hand action', () => {
         });
         expect(shown({ onPress: onRevealBrokenHand })).toBe(true);
         expect(shown({ testID: 'redeal-pending' })).toBe(false);
+
+        board.change({
+          revealedHands: {
+            [asSeatId('player-1')]: ['J♠', 'J♣', 'J♥', 'J♦'],
+          },
+        });
+        expect(shown({ onPress: onRevealBrokenHand })).toBe(false);
+        expect(shown({ testID: 'redeal-pending' })).toBe(true);
         act(() => board.unmount());
       } finally {
         jest.useRealTimers();

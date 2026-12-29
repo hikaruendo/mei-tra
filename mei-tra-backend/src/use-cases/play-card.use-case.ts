@@ -105,7 +105,7 @@ export class PlayCardUseCase implements IPlayCardUseCase {
         };
       }
 
-      const pendingError = await getBrokenHandRevealPendingError(roomGameState);
+      const pendingError = getBrokenHandRevealPendingError(state);
       if (pendingError) {
         return { success: false, error: pendingError };
       }
