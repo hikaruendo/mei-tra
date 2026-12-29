@@ -24,6 +24,7 @@ import { themedStyles, useTheme } from '@/theme/themed';
 import type { MobilePlayer } from '@/types/game';
 import { GameHistoryHands } from './GameHistoryHands';
 import { MiniCard } from '@/components/game/MiniCard';
+import { SuitMarks } from '@/components/game/SuitMarks';
 import { getLocaleTag, t } from '@/i18n';
 
 interface GameHistoryProps {
@@ -62,7 +63,7 @@ function Row({ row, index }: { row: RoundRow; index: number }) {
         {row.blower}
       </Text>
       <Text numberOfLines={2} style={[styles.cell, { flex: COL.bid }]}>
-        {row.bid}
+        <SuitMarks>{row.bid}</SuitMarks>
       </Text>
       <View style={[styles.scoreCell, { flex: COL.score }]}>
         {row.inProgress ? (
@@ -115,7 +116,9 @@ function ProEventLogRow({ row }: { row: ProEventRow }) {
       <Text style={styles.eventTime}>
         {new Date(row.timestamp).toLocaleTimeString(getLocaleTag())}
       </Text>
-      <Text style={styles.eventText}>{row.text}</Text>
+      <Text style={styles.eventText}>
+        <SuitMarks>{row.text}</SuitMarks>
+      </Text>
     </View>
   );
 }
