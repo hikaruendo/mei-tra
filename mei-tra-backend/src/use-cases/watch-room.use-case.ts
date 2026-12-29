@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { GameStatePayload } from '@contracts/game';
 import { IRoomService } from '../services/interfaces/room-service.interface';
 import { toDomainPlayer } from '../adapters/player-adapters';
+import { hideBrokenFlagsExceptSeat } from '../adapters/broken-flag-visibility';
 import { Room } from '../types/room.types';
 import {
   IWatchRoomUseCase,
@@ -92,7 +93,7 @@ export class WatchRoomUseCase implements IWatchRoomUseCase {
 
     return {
       matchId: state.matchId ?? undefined,
-      players: spectatorPlayers,
+      players: hideBrokenFlagsExceptSeat(spectatorPlayers, null),
       gamePhase: state.gamePhase ?? 'waiting',
       currentField: state.playState?.currentField
         ? toFieldContract(state.playState.currentField)

@@ -119,6 +119,20 @@ describe('pro-mode start-to-reconnect scenario', () => {
         }) as GameOverPayload,
         teamScores: { 0: { play: 0, total: 0 }, 1: { play: 5, total: 5 } },
       });
+
+      const opponentSnapshot = await reconnection.getActiveGameSnapshot({
+        roomId: 'room-1',
+        authenticatedUser: {
+          id: 'opponent',
+          email: 'opponent@example.com',
+          isAnonymous: false,
+          profile: {} as UserProfile,
+        },
+      });
+      expect(opponentSnapshot?.gameState).toMatchObject({
+        negriCard: 'hidden',
+        negriSeatId: asSeatId('winner'),
+      });
     } finally {
       await fixture.module.close();
     }

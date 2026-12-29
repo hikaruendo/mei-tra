@@ -114,6 +114,8 @@ describe('WatchRoomUseCase', () => {
             team: domainPlayer.team,
             handCount: domainPlayer.hand.length,
             isPasser: domainPlayer.isPasser,
+            hasBroken: domainPlayer.hasBroken,
+            hasRequiredBroken: domainPlayer.hasRequiredBroken,
           })),
       ),
     };
@@ -159,6 +161,23 @@ describe('WatchRoomUseCase', () => {
       ['A♦', 'K♦'],
       ['A♣', 'K♣'],
     ]);
+  });
+
+  it('does not tell a spectator who holds a broken or four-jack hand', async () => {
+    const useCase = createUseCase(room(), (state) => {
+      state.players[1].hasBroken = true;
+      state.players[2].hasRequiredBroken = true;
+    });
+
+    const result = await useCase.execute({ roomId: 'room-1' });
+
+    expect(result.data?.gameState.players).toHaveLength(4);
+    for (const seat of result.data?.gameState.players ?? []) {
+      expect(seat).toMatchObject({
+        hasBroken: false,
+        hasRequiredBroken: false,
+      });
+    }
   });
 
   it.each([null, 'waiting'] as const)(

@@ -76,6 +76,11 @@ import { ConfirmRoundResultsUseCase } from './use-cases/confirm-round-results.us
 import { Room } from './types/room.types';
 import { toRoomContract, toRoomContracts } from './adapters/room-adapters';
 import {
+  flaggedUserIdsIn,
+  hasBrokenFlags,
+  hideOthersBrokenFlags,
+} from './adapters/broken-flag-visibility';
+import {
   ComAutoPlayRecoveryHandlers,
   ComAutoPlayRecoveryService,
 } from './services/com-autoplay-recovery.service';
@@ -314,6 +319,72 @@ export class GameGateway
     );
   }
 
+  /**
+   * A roster says who holds a broken hand or four jacks, and an event can carry
+   * its own copy for one person (a face-down Negri). Only that person may know,
+   * so their sockets in this room get their copy and everyone else gets one
+   * with it hidden.
+   */
+  private emitToRoom(
+    roomId: string,
+    eventName: string,
+    payload: unknown,
+    {
+      excludeSocketId,
+      ownCopy: eventCopy,
+    }: Pick<GatewayEvent, 'excludeSocketId' | 'ownCopy'> = {},
+  ): void {
+    const ownerIds = new Set([
+      ...flaggedUserIdsIn(payload),
+      ...(eventCopy ? [eventCopy.userId] : []),
+    ]);
+    const ownCopies = new Map<string, unknown>();
+    if (ownerIds.size > 0) {
+      const { rooms } = this.server.sockets.adapter;
+      for (const userId of ownerIds) {
+        const ownCopy = hideOthersBrokenFlags(
+          userId === eventCopy?.userId ? eventCopy.payload : payload,
+          userId,
+        );
+        for (const socketId of rooms.get(userRoomName(userId)) ?? []) {
+          if (
+            socketId !== excludeSocketId &&
+            rooms.get(roomId)?.has(socketId)
+          ) {
+            ownCopies.set(socketId, ownCopy);
+          }
+        }
+      }
+    }
+
+    const excluded = [
+      ...(excludeSocketId ? [excludeSocketId] : []),
+      ...ownCopies.keys(),
+    ];
+    const roomEmitter = this.server.to(roomId);
+    (excluded.length > 0 ? roomEmitter.except(excluded) : roomEmitter).emit(
+      eventName,
+      hideOthersBrokenFlags(payload),
+    );
+    ownCopies.forEach((ownCopy, socketId) => {
+      this.server.to(socketId).emit(eventName, ownCopy);
+    });
+  }
+
+  private toSocketView(payload: unknown, event: GatewayEvent): unknown {
+    // game-state is already built for the seat it is sent to.
+    if (event.event === 'game-state' || !hasBrokenFlags(payload)) {
+      return payload;
+    }
+    const socket = event.socketId
+      ? this.server.sockets.sockets.get(event.socketId)
+      : undefined;
+    return hideOthersBrokenFlags(
+      payload,
+      socket ? this.getAuthenticatedUser(socket)?.id : undefined,
+    );
+  }
+
   private dispatchEvents(events?: GatewayEvent[]) {
     if (!events) {
       return;
@@ -335,14 +406,7 @@ export class GameGateway
         switch (event.scope) {
           case 'room':
             if (event.roomId) {
-              const roomEmitter = this.server.to(event.roomId);
-              if (event.excludeSocketId) {
-                roomEmitter
-                  .except(event.excludeSocketId)
-                  .emit(event.event, payload);
-              } else {
-                roomEmitter.emit(event.event, payload);
-              }
+              this.emitToRoom(event.roomId, event.event, payload, event);
               if (
                 event.event === 'update-turn' &&
                 typeof event.payload === 'string'
@@ -357,7 +421,9 @@ export class GameGateway
             break;
           case 'socket':
             if (event.socketId) {
-              this.server.to(event.socketId).emit(event.event, payload);
+              this.server
+                .to(event.socketId)
+                .emit(event.event, this.toSocketView(payload, event));
             }
             break;
           case 'user':
@@ -1086,11 +1152,16 @@ export class GameGateway
 
       return {
         success: true,
-        room: (
-          await this.roomUpdateGatewayEffectsService.buildRoomView(
-            joinEffects.room,
-          )
-        ).room,
+        ...hideOthersBrokenFlags(
+          {
+            room: (
+              await this.roomUpdateGatewayEffectsService.buildRoomView(
+                joinEffects.room,
+              )
+            ).room,
+          },
+          this.getAuthenticatedUser(client)?.id,
+        ),
       };
     } catch (error) {
       console.error('Failed to join room:', error);

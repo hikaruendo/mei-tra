@@ -3039,7 +3039,7 @@ describe('Game Use Cases', () => {
           expect.objectContaining({
             event: 'play-setup-complete',
             payload: expect.objectContaining({
-              negriCard: '6♥',
+              negriCard: 'hidden',
               startingSeatId: 'com-timeout-1',
             }),
           }),

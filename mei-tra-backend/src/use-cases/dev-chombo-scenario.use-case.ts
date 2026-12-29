@@ -1,3 +1,4 @@
+import { HIDDEN_NEGRI_CARD } from '../adapters/negri-visibility';
 import { Inject, Injectable } from '@nestjs/common';
 import type { NewRoundStartedPayload } from '@contracts/game';
 import { IRoomService } from '../services/interfaces/room-service.interface';
@@ -161,12 +162,22 @@ export class DevChomboScenarioUseCase implements IDevChomboScenarioUseCase {
       currentHighestDeclaration: toBlowDeclarationContract(declaration),
       blowDeclarations: [toBlowDeclarationContract(declaration)],
     };
+    const negriOwner = transportPlayers.find(
+      (player) => player.seatId === negriSeatId,
+    );
     const events: GatewayEvent[] = [
       {
         scope: 'room',
         roomId,
         event: 'new-round-started',
-        payload: newRoundPayload,
+        payload: scenario.negriCard
+          ? { ...newRoundPayload, negriCard: HIDDEN_NEGRI_CARD }
+          : newRoundPayload,
+        ...(negriOwner?.userId && !negriOwner.isCOM
+          ? {
+              ownCopy: { userId: negriOwner.userId, payload: newRoundPayload },
+            }
+          : {}),
       },
       ...ownHandEvents,
     ];

@@ -1,4 +1,6 @@
 import type { ReconnectionFailureCode } from '@contracts/game';
+import { negriViewForSeat } from '../adapters/negri-visibility';
+import { hideBrokenFlagsExceptSeat } from '../adapters/broken-flag-visibility';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { IRoomService } from '../services/interfaces/room-service.interface';
 import { IGameStateService } from '../services/interfaces/game-state-service.interface';
@@ -452,9 +454,12 @@ export class ReconnectionUseCase {
       currentTurnSeatId: currentTurnSeatId ? asSeatId(currentTurnSeatId) : null,
       gameState: {
         matchId: state.matchId ?? undefined,
-        players: resolveTransportPlayers(roomGameState, state.players, {
-          roomPlayers: room.players,
-        }),
+        players: hideBrokenFlagsExceptSeat(
+          resolveTransportPlayers(roomGameState, state.players, {
+            roomPlayers: room.players,
+          }),
+          asSeatId(player.seatId),
+        ),
         yourHand: [...player.hand],
         gamePhase: state.gamePhase || 'waiting',
         currentField: state.playState?.currentField
@@ -467,10 +472,7 @@ export class ReconnectionUseCase {
         teamScores: state.teamScores,
         roundSettlement: state.roundSettlement ?? null,
         youSeatId: asSeatId(player.seatId),
-        negriCard: state.playState?.negriCard ?? null,
-        negriSeatId: state.playState?.negriSeatId
-          ? asSeatId(state.playState.negriSeatId)
-          : null,
+        ...negriViewForSeat(state.playState ?? null, asSeatId(player.seatId)),
         revealedAgari:
           state.gamePhase === 'play' &&
           !state.playState?.negriCard &&

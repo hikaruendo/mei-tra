@@ -490,6 +490,8 @@ describe('JoinRoomGatewayEffectsService', () => {
               handCount: player.hand.length,
               team: player.team,
               isPasser: player.isPasser,
+              hasBroken: player.hasBroken,
+              hasRequiredBroken: player.hasRequiredBroken,
               userId: player.seatId === 'actual-seat' ? 'user-1' : undefined,
             }),
           ),
@@ -525,6 +527,8 @@ describe('JoinRoomGatewayEffectsService', () => {
                 hand: ['A'],
                 team: 0 as const,
                 isPasser: false,
+                hasBroken: true,
+                hasRequiredBroken: true,
               },
               {
                 seatId: asSeatId('other-seat'),
@@ -532,6 +536,8 @@ describe('JoinRoomGatewayEffectsService', () => {
                 hand: ['B'],
                 team: 1 as const,
                 isPasser: false,
+                hasBroken: true,
+                hasRequiredBroken: true,
               },
             ],
             gamePhase: 'play',
@@ -550,8 +556,8 @@ describe('JoinRoomGatewayEffectsService', () => {
               0: { play: 0, total: 0 },
               1: { play: 0, total: 0 },
             },
-            negriCard: null,
-            negriSeatId: null,
+            negriCard: 'C',
+            negriSeatId: asSeatId('other-seat'),
             fields: [],
             roomId: 'room-1',
             pointsToWin: 10,
@@ -571,15 +577,24 @@ describe('JoinRoomGatewayEffectsService', () => {
         expect.objectContaining({
           seatId: asSeatId('actual-seat'),
           handCount: 1,
+          hasBroken: true,
+          hasRequiredBroken: true,
         }),
         expect.objectContaining({
           seatId: asSeatId('other-seat'),
           handCount: 1,
+          hasBroken: false,
+          hasRequiredBroken: false,
         }),
       ]),
     );
     expect((gameStateEvent?.payload as any).yourHand).toEqual(['A']);
+    expect(gameStateEvent?.payload).toMatchObject({
+      negriCard: 'hidden',
+      negriSeatId: 'other-seat',
+    });
     expect(JSON.stringify(gameStateEvent?.payload)).not.toContain('"B"');
+    expect(JSON.stringify(gameStateEvent?.payload)).not.toContain('"C"');
   });
 
   it('builds socket-scoped room entry events', async () => {

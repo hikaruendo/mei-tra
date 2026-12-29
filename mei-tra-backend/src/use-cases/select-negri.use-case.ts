@@ -11,7 +11,10 @@ import { GatewayEvent } from './interfaces/gateway-event.interface';
 import {
   buildPlayerSyncEvents,
   resolvePlayerByActorId,
+  resolveTransportPlayers,
 } from './helpers/player-resolution.helper';
+import { HIDDEN_NEGRI_CARD } from '../adapters/negri-visibility';
+import type { PlaySetupCompletePayload } from '@contracts/game';
 import {
   canRevealFourJacksAfterAgari,
   getBrokenHandRevealPendingError,
@@ -167,6 +170,14 @@ export class SelectNegriUseCase implements ISelectNegriUseCase {
         setCurrentSeat(state, winner.seatId);
       }
       const startingSeatId = state.currentSeatId ?? winner.seatId;
+      const setup: PlaySetupCompletePayload = {
+        negriCard: card,
+        negriSeatId: asSeatId(player.seatId),
+        startingSeatId: asSeatId(startingSeatId),
+      };
+      const [owner] = resolveTransportPlayers(roomGameState, [player], {
+        roomPlayers: room?.players,
+      });
       const events: GatewayEvent[] = [
         ...buildPlayerSyncEvents(roomGameState, roomId, state.players, {
           room,
@@ -175,11 +186,10 @@ export class SelectNegriUseCase implements ISelectNegriUseCase {
           scope: 'room',
           roomId,
           event: 'play-setup-complete',
-          payload: {
-            negriCard: card,
-            negriSeatId: asSeatId(player.seatId),
-            startingSeatId: asSeatId(startingSeatId),
-          },
+          payload: { ...setup, negriCard: HIDDEN_NEGRI_CARD },
+          ...(owner?.userId && !owner.isCOM
+            ? { ownCopy: { userId: owner.userId, payload: setup } }
+            : {}),
         },
         {
           scope: 'room',
