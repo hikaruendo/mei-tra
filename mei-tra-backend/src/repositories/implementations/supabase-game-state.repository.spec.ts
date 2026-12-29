@@ -2,6 +2,7 @@ import { SupabaseService } from '../../database/supabase.service';
 import { GameState } from '../../types/game.types';
 import { RoomPlayer } from '../../types/room.types';
 import { asMatchId, asSeatId } from '../../types/identity.types';
+import { RoomCache } from '../room-cache';
 import { SupabaseGameStateRepository } from './supabase-game-state.repository';
 import { GameStateVersionConflictError } from '../../domain/game-state-version-conflict';
 
@@ -144,9 +145,12 @@ describe('SupabaseGameStateRepository', () => {
       },
       error: null,
     });
-    const repository = new SupabaseGameStateRepository({
-      client: { rpc },
-    } as unknown as SupabaseService);
+    const repository = new SupabaseGameStateRepository(
+      {
+        client: { rpc },
+      } as unknown as SupabaseService,
+      new RoomCache(),
+    );
 
     const state = await repository.findByRoomId(gameStateRow.room_id);
 
@@ -194,9 +198,12 @@ describe('SupabaseGameStateRepository', () => {
       },
       error: null,
     });
-    const repository = new SupabaseGameStateRepository({
-      client: { rpc },
-    } as unknown as SupabaseService);
+    const repository = new SupabaseGameStateRepository(
+      {
+        client: { rpc },
+      } as unknown as SupabaseService,
+      new RoomCache(),
+    );
 
     await expect(
       repository.findByRoomId(gameStateRow.room_id),
@@ -217,9 +224,12 @@ describe('SupabaseGameStateRepository', () => {
       data: { gameState: { id: 'incomplete' }, roomPlayers: [] },
       error: null,
     });
-    const repository = new SupabaseGameStateRepository({
-      client: { rpc },
-    } as unknown as SupabaseService);
+    const repository = new SupabaseGameStateRepository(
+      {
+        client: { rpc },
+      } as unknown as SupabaseService,
+      new RoomCache(),
+    );
 
     await expect(repository.findByRoomId(gameStateRow.room_id)).rejects.toThrow(
       'load_room_game_state returned an invalid payload',
@@ -250,9 +260,12 @@ describe('SupabaseGameStateRepository', () => {
       },
       error: null,
     });
-    const repository = new SupabaseGameStateRepository({
-      client: { rpc },
-    } as unknown as SupabaseService);
+    const repository = new SupabaseGameStateRepository(
+      {
+        client: { rpc },
+      } as unknown as SupabaseService,
+      new RoomCache(),
+    );
 
     const state = await repository.findByRoomId(gameStateRow.room_id);
 
@@ -276,9 +289,12 @@ describe('SupabaseGameStateRepository', () => {
       },
       error: null,
     });
-    const repository = new SupabaseGameStateRepository({
-      client: { rpc },
-    } as unknown as SupabaseService);
+    const repository = new SupabaseGameStateRepository(
+      {
+        client: { rpc },
+      } as unknown as SupabaseService,
+      new RoomCache(),
+    );
 
     await expect(repository.findByRoomId(gameStateRow.room_id)).rejects.toThrow(
       'Unsupported game-state identity schema',
@@ -293,9 +309,12 @@ describe('SupabaseGameStateRepository', () => {
       },
       error: null,
     });
-    const repository = new SupabaseGameStateRepository({
-      client: { rpc },
-    } as unknown as SupabaseService);
+    const repository = new SupabaseGameStateRepository(
+      {
+        client: { rpc },
+      } as unknown as SupabaseService,
+      new RoomCache(),
+    );
 
     await expect(repository.findByRoomId(gameStateRow.room_id)).rejects.toThrow(
       'Game state references seats outside room',
@@ -326,9 +345,12 @@ describe('SupabaseGameStateRepository', () => {
       },
       error: null,
     });
-    const repository = new SupabaseGameStateRepository({
-      client: { rpc },
-    } as unknown as SupabaseService);
+    const repository = new SupabaseGameStateRepository(
+      {
+        client: { rpc },
+      } as unknown as SupabaseService,
+      new RoomCache(),
+    );
 
     await expect(repository.findByRoomId(gameStateRow.room_id)).rejects.toThrow(
       'Game state references seats outside room',
@@ -360,9 +382,12 @@ describe('SupabaseGameStateRepository', () => {
       },
       error: null,
     });
-    const repository = new SupabaseGameStateRepository({
-      client: { rpc },
-    } as unknown as SupabaseService);
+    const repository = new SupabaseGameStateRepository(
+      {
+        client: { rpc },
+      } as unknown as SupabaseService,
+      new RoomCache(),
+    );
 
     const state = await repository.findByRoomId(gameStateRow.room_id);
 
@@ -436,9 +461,12 @@ describe('SupabaseGameStateRepository', () => {
       },
       error: null,
     });
-    const repository = new SupabaseGameStateRepository({
-      client: { rpc },
-    } as unknown as SupabaseService);
+    const repository = new SupabaseGameStateRepository(
+      {
+        client: { rpc },
+      } as unknown as SupabaseService,
+      new RoomCache(),
+    );
 
     const state = await repository.findByRoomId(gameStateRow.room_id);
 
@@ -458,14 +486,17 @@ describe('SupabaseGameStateRepository', () => {
   });
 
   it('更新が適用されていない版の競合を識別できるエラーで返す', async () => {
-    const repository = new SupabaseGameStateRepository({
-      client: {
-        rpc: jest.fn().mockResolvedValue({
-          data: null,
-          error: { code: 'PT409', message: 'Version conflict' },
-        }),
-      },
-    } as unknown as SupabaseService);
+    const repository = new SupabaseGameStateRepository(
+      {
+        client: {
+          rpc: jest.fn().mockResolvedValue({
+            data: null,
+            error: { code: 'PT409', message: 'Version conflict' },
+          }),
+        },
+      } as unknown as SupabaseService,
+      new RoomCache(),
+    );
     await expect(
       repository.update(gameStateRow.room_id, {}, 4),
     ).rejects.toBeInstanceOf(GameStateVersionConflictError);
@@ -482,12 +513,15 @@ describe('SupabaseGameStateRepository', () => {
       data: { ...gameStateRow, version: 5 },
       error: null,
     });
-    const repository = new SupabaseGameStateRepository({
-      client: {
-        rpc,
-        from: jest.fn().mockReturnValue({ select }),
-      },
-    } as unknown as SupabaseService);
+    const repository = new SupabaseGameStateRepository(
+      {
+        client: {
+          rpc,
+          from: jest.fn().mockReturnValue({ select }),
+        },
+      } as unknown as SupabaseService,
+      new RoomCache(),
+    );
 
     const state = await repository.update(
       gameStateRow.room_id,
@@ -532,12 +566,15 @@ describe('SupabaseGameStateRepository', () => {
       data: { ...gameStateRow, version: 5 },
       error: null,
     });
-    const repository = new SupabaseGameStateRepository({
-      client: {
-        rpc,
-        from: jest.fn().mockReturnValue({ select }),
-      },
-    } as unknown as SupabaseService);
+    const repository = new SupabaseGameStateRepository(
+      {
+        client: {
+          rpc,
+          from: jest.fn().mockReturnValue({ select }),
+        },
+      } as unknown as SupabaseService,
+      new RoomCache(),
+    );
     const matchId = asMatchId('00000000-0000-4000-8000-000000009001');
 
     await repository.update(gameStateRow.room_id, {
@@ -578,12 +615,15 @@ describe('SupabaseGameStateRepository', () => {
       data: { ...gameStateRow, version: 5 },
       error: null,
     });
-    const repository = new SupabaseGameStateRepository({
-      client: {
-        rpc,
-        from: jest.fn().mockReturnValue({ select }),
-      },
-    } as unknown as SupabaseService);
+    const repository = new SupabaseGameStateRepository(
+      {
+        client: {
+          rpc,
+          from: jest.fn().mockReturnValue({ select }),
+        },
+      } as unknown as SupabaseService,
+      new RoomCache(),
+    );
 
     await repository.update(gameStateRow.room_id, {
       players: createState().players,
@@ -621,12 +661,15 @@ describe('SupabaseGameStateRepository', () => {
       data: { ...gameStateRow, version: 5 },
       error: null,
     });
-    const repository = new SupabaseGameStateRepository({
-      client: {
-        rpc,
-        from: jest.fn().mockReturnValue({ select }),
-      },
-    } as unknown as SupabaseService);
+    const repository = new SupabaseGameStateRepository(
+      {
+        client: {
+          rpc,
+          from: jest.fn().mockReturnValue({ select }),
+        },
+      } as unknown as SupabaseService,
+      new RoomCache(),
+    );
     const lastAction = {
       seatId: firstSeatId,
       kind: 'play' as const,
@@ -651,9 +694,12 @@ describe('SupabaseGameStateRepository', () => {
       data: { ...gameStateRow, version: 5, roomPlayers: [roomPlayerRow] },
       error: null,
     });
-    const repository = new SupabaseGameStateRepository({
-      client: { rpc },
-    } as unknown as SupabaseService);
+    const repository = new SupabaseGameStateRepository(
+      {
+        client: { rpc },
+      } as unknown as SupabaseService,
+      new RoomCache(),
+    );
 
     const state = await repository.persistRoomRoster(
       gameStateRow.room_id,
@@ -704,9 +750,12 @@ describe('SupabaseGameStateRepository', () => {
       data: { ...gameStateRow, version: 5, roomPlayers: [roomPlayerRow] },
       error: null,
     });
-    const repository = new SupabaseGameStateRepository({
-      client: { rpc },
-    } as unknown as SupabaseService);
+    const repository = new SupabaseGameStateRepository(
+      {
+        client: { rpc },
+      } as unknown as SupabaseService,
+      new RoomCache(),
+    );
     const secondPlayer = {
       ...createRoomPlayer(),
       seatId: secondSeatId,

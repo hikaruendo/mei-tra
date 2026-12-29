@@ -241,6 +241,9 @@ describe('JoinRoomGatewayEffectsService', () => {
           message: 'resume',
           gameState: {
             roundSettlement: null,
+            revealedHands: {},
+            openDeclared: true,
+            openResolved: false,
             matchId: 'match-1',
             players: [
               {
@@ -514,6 +517,9 @@ describe('JoinRoomGatewayEffectsService', () => {
           message: 'resume',
           gameState: {
             roundSettlement: null,
+            revealedHands: {},
+            openDeclared: true,
+            openResolved: false,
             players: [
               {
                 seatId: asSeatId('actual-seat'),

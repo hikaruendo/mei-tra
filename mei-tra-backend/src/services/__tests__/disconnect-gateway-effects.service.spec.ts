@@ -271,6 +271,25 @@ describe('DisconnectGatewayEffectsService', () => {
       'player-1',
       { socketId: '' },
     );
+
+    // Someone other than the host disconnecting mid-game updates the lobby too.
+    room.hostSeatId = asSeatId('player-3');
+    const guest = await service.prepareDisconnect({
+      roomId: 'room-1',
+      socketId: 'socket-1',
+    });
+    expect(guest?.events).toContainEqual({ event: 'rooms-list' });
+
+    // The caller schedules the seat's timeout, so a failed refresh is dropped.
+    jest
+      .mocked(roomService.listRooms)
+      .mockRejectedValueOnce(new Error('database unavailable'));
+    const withoutLobby = await service.prepareDisconnect({
+      roomId: 'room-1',
+      socketId: 'socket-1',
+    });
+    expect(withoutLobby).not.toBeNull();
+    expect(withoutLobby?.events).not.toContainEqual({ event: 'rooms-list' });
   });
 
   it('keeps a disconnected round-end seat available for host transfer', () => {

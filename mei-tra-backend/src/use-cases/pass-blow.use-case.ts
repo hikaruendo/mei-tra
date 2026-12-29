@@ -63,7 +63,7 @@ export class PassBlowUseCase implements IPassBlowUseCase {
         return { success: false, error: 'Cannot pass now' };
       }
 
-      const pendingError = await getBrokenHandRevealPendingError(roomGameState);
+      const pendingError = getBrokenHandRevealPendingError(state);
       if (pendingError) {
         return { success: false, error: pendingError };
       }
@@ -166,7 +166,6 @@ export class PassBlowUseCase implements IPassBlowUseCase {
           room,
           state,
           blowService: this.blowService,
-          cardService: this.cardService,
           gameEventLogService: this.gameEventLogService,
         });
 
@@ -234,11 +233,10 @@ export class PassBlowUseCase implements IPassBlowUseCase {
     state.blowState.actionHistory = [];
     state.blowState.currentHighestDeclaration = null;
 
-    // 全員パスの再配りでは吹き始めは移らず、同じ席がもう一度最初に吹く。
-    // 吹き始めが進むのはホスト確認後 (round-completion.helper の startNextRound) と
-    // ブロークン / 4ジャックの再配り (RevealBrokenHandUseCase) だけ。
+    // 全員パスの再配りでは吹き始めが次の席へ移る。
+    // ブロークン / 4ジャックの再配り (RevealBrokenHandUseCase) では移らない。
     const firstBlowIndex =
-      state.blowState.currentBlowIndex % state.players.length;
+      (state.blowState.currentBlowIndex + 1) % state.players.length;
     const firstBlowPlayer = state.players[firstBlowIndex];
 
     if (!firstBlowPlayer) {

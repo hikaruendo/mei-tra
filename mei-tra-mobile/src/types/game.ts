@@ -31,6 +31,7 @@ export interface MobileGameSnapshot {
   roundSettlement?: RoundSettlement | null;
   youSeatId: SeatId | null;
   isSpectator: boolean;
+  joinSeatOwnerIds?: (string | null)[];
   negriCard: string | null;
   negriSeatId: SeatId | null;
   revealedAgari: string | null;

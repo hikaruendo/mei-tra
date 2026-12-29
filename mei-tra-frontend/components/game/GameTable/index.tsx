@@ -63,6 +63,9 @@ interface GameTableProps {
   isWaiting?: boolean;
   isHost?: boolean;
   isSpectator?: boolean;
+  /** Set only while a spectator can take a COM seat. */
+  onJoin?: () => void;
+  joinDisabled?: boolean;
   onStart?: () => void;
   onLeave?: () => void;
   /** Replaces the leave button above the table. */
@@ -122,6 +125,8 @@ export const GameTable: React.FC<GameTableProps> = ({
   isWaiting = false,
   isHost = false,
   isSpectator = false,
+  onJoin,
+  joinDisabled = false,
   onStart,
   onLeave,
   infoActions,
@@ -245,6 +250,20 @@ export const GameTable: React.FC<GameTableProps> = ({
     isCOM: true,
   });
 
+  // The fixed blow panel can cover the header on small screens, so the button
+  // moves into the panel while it is shown.
+  const blowPanelShown = gamePhase === 'blow' && !revealStep;
+  const joinButton = onJoin && (
+    <button
+      className={styles.joinButton}
+      disabled={joinDisabled}
+      onClick={onJoin}
+      type="button"
+    >
+      {tRoot('room.join')}
+    </button>
+  );
+
   return (
     <div className={styles.gameTable}>
       {!isWaiting && (
@@ -280,7 +299,7 @@ export const GameTable: React.FC<GameTableProps> = ({
             ) : undefined
           }
           actions={infoActions}
-          center={infoCenter}
+          center={infoCenter ?? (blowPanelShown ? undefined : joinButton)}
           onLeave={onLeave}
         />
       )}
@@ -299,6 +318,7 @@ export const GameTable: React.FC<GameTableProps> = ({
                   blowActionHistory={blowActionHistory}
                   currentHighestDeclaration={currentHighestDeclaration}
                   players={players}
+                  action={joinButton}
                 />
               );
             }
@@ -368,6 +388,7 @@ export const GameTable: React.FC<GameTableProps> = ({
                 )
               }
               revealedHand={revealedHands[player_.seatId]}
+              openDeclared={openDeclared}
               faceUpHand={faceUpHandFor(player_.seatId)}
               completedFields={teamCompletedFields}
               completedFieldCount={completedFields.length}

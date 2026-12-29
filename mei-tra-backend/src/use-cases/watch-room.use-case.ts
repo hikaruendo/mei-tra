@@ -13,6 +13,7 @@ import { resolveTransportPlayers } from './helpers/player-resolution.helper';
 import { asSeatId } from '../types/identity.types';
 import { resolveCurrentSeatId } from '../domain/current-turn';
 import { allowsRoomAction } from '../domain/room-lifecycle';
+import { joinSeatOwnerIds } from '../domain/absent-owner';
 import {
   toBlowStateContract,
   toCompletedFieldContract,
@@ -106,6 +107,11 @@ export class WatchRoomUseCase implements IWatchRoomUseCase {
         statePlayers.map((player) => [player.seatId, [...player.hand]]),
       ),
       isSpectator: true,
+      joinSeatOwnerIds: allowsRoomAction(room, 'join')
+        ? joinSeatOwnerIds(room.players, (seatId) =>
+            roomGameState.getPlayerConnectionState(seatId),
+          )
+        : [],
       negriCard: state.playState?.negriCard ?? null,
       negriSeatId: state.playState?.negriSeatId
         ? asSeatId(state.playState.negriSeatId)

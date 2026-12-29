@@ -140,6 +140,7 @@
     "authenticationFailed": "Authentication failed",
     "authenticationRequired": "Authentication required",
     "brokenHandRequestIsStale": "Broken hand request is stale",
+    "brokenHandRevealIsPending": "Waiting for the revealed hand to be redealt",
     "brokenHandRevealIsNotPending": "Broken hand reveal is not pending",
     "cannotDeclareNow": "Cannot declare now",
     "cannotPassNow": "Cannot pass now",
@@ -229,6 +230,7 @@
     "playStateIsUnavailable": "Play state is unavailable",
     "roomNotFound": "Room not found",
     "roomPlayerNotFound": "Room player not found",
+    "seatIsWaitingForDisconnectedPlayer": "For the first 2 minutes after a disconnect, only that player can return to the seat. Please try again shortly.",
     "selectedCardIsNotInHand": "Selected card is not in hand",
     "spectatorsAreNotAllowed": "Spectators are not allowed",
     "spectatorsCannotModeratePlayers": "Spectators cannot moderate players",
@@ -320,7 +322,8 @@
   "scoreboard": {
     "firstTo": "First to {points}",
     "pointsLeft": "{points} to win",
-    "accessibilityLabel": "{team0} {score0} points, {team1} {score1} points, first to {target}"
+    "accessibilityLabel": "{team0} {score0} points, {team1} {score1} points, first to {target}",
+    "showNames": "Shows the full team names"
   },
   "room": {
     "restoring": "Restoring room information",
@@ -336,13 +339,15 @@
     "cardsTitle": "Cards",
     "cardsBody": "The deck uses 5, 6, 7, 8, 9, 10, J, Q, K, A and the JOKER. Normal strength runs A, K, Q, J, 10, 9, 8, 7, 6, 5, while the JOKER is the strongest card.",
     "bidTitle": "Bid",
-    "bidBody": "After the deal, each team bids the number of tricks it expects to take. The minimum bid is 6. Trump strength is Tra (5), Hearts (4), Diamonds (3), Clubs (2), then Spades (1).",
+    "bidBody": "After the deal, each team bids the number of tricks it expects to take. You can bid from 6 to 10. Trump strength is Tra (5), Hearts (4), Diamonds (3), Clubs (2), then Spades (1).",
+    "bidOrderTitle": "First and last bidder",
+    "bidOrderBody": "The first bidder opens the bidding, and the last bidder speaks last. Starting with the first bidder, each player bids or passes once, moving counterclockwise (to the right). In the first round, the winner of rock-paper-scissors bids last, and the player to their right bids first.\n\nAfter each round, both roles move one seat counterclockwise. They also move one seat when everyone passes and the cards are dealt again. When a broken hand or four jacks leads to a new deal, the roles stay where they are.",
     "jackTitle": "JOKER and jacks",
     "jackBody": "The JOKER is always the strongest card. The Primary Jack is the jack of the trump suit, and the Secondary Jack is the jack of the other suit of the same colour. Tra changes the usual jack treatment.",
     "playTitle": "Playing cards",
     "playBody": "There are 10 tricks. The highest declarer leads first, then the winner of each trick leads the next one. Follow the led suit when you can. A trick won with trump earns bonus points.",
     "brokenTitle": "Broken Negri",
-    "brokenBody": "A hand is broken when it has no A, K, Q or J, or when a single Queen is the only one of them. You can show it for a new deal until you bid or pass. If you hold all four jacks, Easy mode shows the hand automatically and deals again. In Pro mode, you can show it for a new deal, as with a broken hand. Release the selected card over your own player information panel to set Negri.",
+    "brokenBody": "A hand is broken when it has no A, K, Q or J, or when a single Queen is the only one of them. You can show it for a new deal until you bid or pass. If you hold all four jacks when you bid or after you take the Agari, the hand must be shown for a new deal. Easy mode shows it automatically. In Pro mode you show it yourself, before you bid or pass, or after taking the Agari and before setting Negri. Release the selected card over your own player information panel to set Negri.",
     "scoringTitle": "Scoring",
     "scoringBody": "Taking at least your bid means you made the bid. Tricks won with trump count for more than normal tricks. If you miss the bid, your score is based on the number of tricks you took.",
     "chomboTitle": "Chombo",
@@ -619,7 +624,6 @@
     "a11ySelf": ", you",
     "winningBid": "Bid: {declaration}",
     "passed": "Pass",
-    "fieldsWonShort": "{count} tricks",
     "fieldsWon": "{count} tricks won",
     "negri": "Negri",
     "agariShort": "Agari",
@@ -705,6 +709,7 @@
     "continueNextRound": "Next round",
     "waitingForRoundHost": "Waiting for the host to confirm",
     "revealBroken": "Replace broken hand",
+    "redealPending": "Hand revealed. Redealing soon",
     "baseSuit": "Lead suit: {suit}",
     "selectBaseSuit": "Choose the lead suit",
     "spectatingHand": "{name}'s hand (spectating)",
@@ -724,6 +729,8 @@
     "gameLog": "Game log",
     "leave": "Leave",
     "close": "Close",
+    "trickUnitOne": "trick",
+    "trickUnit": "tricks",
     "revealTrick": "Reveal trick {index}",
     "hideTrick": "Turn trick {index} back over",
     "confirmChombo": "OK"
@@ -872,7 +879,12 @@
     "close": "Close",
     "modeDifference": {
       "title": "Easy mode and Pro mode",
-      "intro": "Bidding, card strength and scoring are the same in both. The difference is who catches a broken rule: the app, or the players.",
+      "intro": "Bidding, card strength and scoring are the same in both.",
+      "summary": {
+        "title": "The main difference",
+        "normal": "The app stops you from breaking a rule.",
+        "pro": "Nothing stops you. Players spot broken rules and report them."
+      },
       "hints": {
         "title": "Hints",
         "normal": "Cards you cannot play are dimmed, and the menu can show the card ranking.",
@@ -896,7 +908,7 @@
       "fourJack": {
         "title": "A hand with all four jacks",
         "normal": "It is shown automatically and the cards are dealt again.",
-        "pro": "You choose whether to show it. Playing a card while you hold all four is a chombo."
+        "pro": "You show it yourself. Playing a card or setting Negri while you hold all four is a chombo."
       },
       "joker": {
         "title": "The Joker",
@@ -906,12 +918,12 @@
       "chombo": {
         "title": "Reporting a chombo",
         "normal": "None.",
-        "pro": "Fouls are not shown. If you spot one by the other team, report it from “Chombo”. If you are right your team gets 5 points; if not, the other team does. Either way the round ends. COM players never foul. When you are the only human, COM reports your fouls right away; a forgotten Negri is reported once you play to the fifth trick without placing it."
+        "pro": "Fouls are not shown. If you spot one by the other team, report it from “Chombo”.\nIf you are right your team gets 5 points; if not, the other team does. Either way the round ends.\nCOM players never foul. When you are the only human, COM reports your fouls right away; a forgotten Negri is reported once you play to the fifth trick without placing it."
       },
       "open": {
         "title": "Open",
         "normal": "None.",
-        "pro": "On your turn you can show your hand to everyone and claim every remaining field. If it holds, they all count for your team; if not, the other team gets 5 points. Either way the round ends."
+        "pro": "On your turn you can show your hand to everyone and claim every remaining field.\nIf it holds, they all count for your team; if not, the other team gets 5 points. Either way the round ends."
       }
     }
   }

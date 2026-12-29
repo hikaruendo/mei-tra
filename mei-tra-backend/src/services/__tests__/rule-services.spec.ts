@@ -40,6 +40,33 @@ describe('Rule service characterization', () => {
     ).toBe(false);
   });
 
+  it('accepts whole bids from six to ten pairs only', () => {
+    const isValid = (numberOfPairs: number) =>
+      blowService.isValidDeclaration({ trumpType: 'tra', numberOfPairs }, null);
+    expect([5, 6, 10, 11, 13, 7.5].map(isValid)).toEqual([
+      false,
+      true,
+      true,
+      false,
+      false,
+      false,
+    ]);
+
+    const slam = blowService.createDeclaration(asSeatId('p1'), 0, 'herz', 10);
+    expect(
+      blowService.isValidDeclaration(
+        { trumpType: 'tra', numberOfPairs: 11 },
+        slam,
+      ),
+    ).toBe(false);
+    expect(
+      blowService.isValidDeclaration(
+        { trumpType: 'tra', numberOfPairs: 10 },
+        slam,
+      ),
+    ).toBe(true);
+  });
+
   it('determines field winner using dealer-relative play order', () => {
     const players = [
       { seatId: asSeatId('p1'), name: 'A', team: 0 },

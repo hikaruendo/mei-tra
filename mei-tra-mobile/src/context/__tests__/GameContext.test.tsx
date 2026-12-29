@@ -778,6 +778,40 @@ describe('GameProvider realtime resync safety', () => {
     await screen.unmount();
   });
 
+  it('keeps showing a failed join while a spectator goes on watching', async () => {
+    const screen = await renderProvider();
+    const watching: GameStatePayload = {
+      ...createGameState(),
+      youSeatId: null,
+      isSpectator: true,
+    };
+
+    await act(async () => {
+      mockSocket.trigger('connect');
+      await flushPromises();
+      mockSocket.trigger('game-state', watching);
+      mockSocket.trigger('error-message', 'Something else');
+      mockSocket.trigger('game-state', watching);
+      await flushPromises();
+    });
+    expect(screen.latestGame.error).toBeNull();
+
+    mockAckResponses.set('join-room', { success: false, error: 'Failed to join room' });
+    await act(async () => {
+      await screen.latestGame.joinRoom('room-1');
+      mockSocket.trigger('game-state', watching);
+      await flushPromises();
+    });
+    expect(screen.latestGame.error).toEqual({ key: 'serverErrors.failedToJoinRoom' });
+
+    await act(async () => {
+      mockSocket.trigger('game-state', createGameState());
+      await flushPromises();
+    });
+    expect(screen.latestGame.error).toBeNull();
+    await screen.unmount();
+  });
+
   it('preserves the final snapshot result when back-to-lobby arrives before a render', async () => {
     const screen = await renderProvider();
     const finalState: GameStatePayload = {
@@ -1101,6 +1135,79 @@ describe('GameProvider realtime resync safety', () => {
       await screen.unmount();
     },
   );
+
+  it.each([
+    ['a dealt four-jack hand', null, 1],
+    ['four jacks completed by the agari', 'player-1', 0],
+  ])('auto-reveals %s in normal mode (winner=%s)', async (_, winner, sent) => {
+    const screen = await renderProvider();
+    const state = createGameState();
+    mockSocket.emit.mockClear();
+
+    await act(async () => {
+      mockSocket.trigger('connect');
+      mockSocket.trigger('game-state', {
+        ...state,
+        gameMode: 'normal',
+        gamePhase: 'blow',
+        players: state.players.map((player) => ({
+          ...player,
+          hasRequiredBroken: player.seatId === 'player-1',
+        })),
+        blowState: {
+          ...state.blowState,
+          currentHighestDeclaration: winner
+            ? {
+                seatId: asSeatId(winner),
+                trumpType: 'tra',
+                numberOfPairs: 6,
+                timestamp: 1,
+              }
+            : null,
+        },
+      });
+      await flushPromises();
+    });
+
+    expect(
+      mockSocket.emit.mock.calls.filter(
+        ([event]: unknown[]) => event === 'reveal-broken-hand',
+      ),
+    ).toHaveLength(sent);
+
+    await screen.unmount();
+  });
+
+  it('shows no Negri prompt when the agari completes four jacks', async () => {
+    const screen = await renderProvider();
+    const state = createGameState();
+
+    await act(async () => {
+      mockSocket.trigger('connect');
+      mockSocket.trigger('game-state', {
+        ...state,
+        gameMode: 'normal',
+        players: state.players.map((player) => ({
+          ...player,
+          hasRequiredBroken: player.seatId === 'player-1',
+        })),
+      });
+      await flushPromises();
+    });
+    await act(async () => {
+      mockSocket.trigger('reveal-agari', {
+        roomId: 'room-1',
+        agari: 'J♠',
+        message: 'Select a card from your hand as Negri',
+        seatId: asSeatId('player-1'),
+      });
+      await flushPromises();
+    });
+
+    expect(screen.latestGame.notice).toBeNull();
+
+    await screen.unmount();
+  });
 
   describe('the Negri prompt once the Negri is set aside', () => {
     const negriPrompt = { key: 'game.negriPrompt' };

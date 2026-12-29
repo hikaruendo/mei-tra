@@ -238,6 +238,10 @@ export function simulateRound(
   const declarer = players[declarerIndex];
   declarer.hand.push(deck[40]);
   declarer.hand.sort((a, b) => cardService.compareCards(a, b));
+  chomboService.checkForRequiredBrokenHand(declarer);
+  if (declarer.hasRequiredBroken) {
+    return { kind: 'redeal', reason: 'four-jacks' };
+  }
   state.gamePhase = 'play';
   state.blowState.currentTrump = declaration.trumpType;
   state.currentSeatId = declarer.seatId;

@@ -104,7 +104,35 @@
   }
 }
 
+.joinButton {
+  width: min(100%, 12rem);
+  margin-inline: auto;
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  border: none;
+  border-radius: var(--mt-radius);
+  background: var(--mt-btn-primary-bg);
+  color: var(--mt-btn-primary-text);
+  font-size: typography.scale(0.95rem);
+  font-weight: 700;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--mt-btn-primary-bg-hover);
+  }
+
+  &:disabled {
+    background: var(--mt-surface-raised-2);
+    color: var(--mt-text-secondary);
+    cursor: not-allowed;
+  }
+}
+
 @media (max-width: 768px) {
+  .joinButton {
+    width: 100%;
+  }
+
   .gameTable {
     min-height: auto;
   }

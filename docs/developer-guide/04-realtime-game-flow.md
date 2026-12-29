@@ -345,7 +345,7 @@ COM が JOKER を打つと、`ComAutoPlayUseCase` が続けて base suit を選�
 
 broken 関連や反則は `ChomboService` や `reveal-broken-hand` のフローと結び付いており、frontend には `broken-hand-revealed`、`broken`、`reveal-agari` といった event が通知されます。
 
-`reveal-broken-hand` を受けた server は、公開した手札を `broken-hand-revealed` で全員に送り、5 秒後に配り直して `broken` を送ります。COM の4ジャックも同じ間隔で配り直します。公開中の手札は `revealedHands` に入り、web と mobile はその席の手札を表向きに表示します。`broken` で配り直すと `revealedHands` は空に戻ります。オープンで公開した手札も同じ `revealedHands` で表示し、カードが出されるたびにその札を取り除きます。
+`reveal-broken-hand` を受けた server は、公開した手札を `broken-hand-revealed` で全員に送り、5 秒後に配り直して `broken` を送ります。COM の4ジャックも同じ間隔で配り直します。受け付けるのは、吹きの段階で宣言もパスもする前か、アガリ札で J が4枚そろった宣言者がネグリも札も出す前（`canRevealFourJacksAfterAgari`）です。後者は、簡単モードでは `ComAutoPlayUseCase` が人の席でも自動で公開し、プロモードの人だけが自分で公開します。配り直すと吹きの段階に戻り、吹き始めは同じ席のままです。全員がパスした配り直しでは、吹き始めが次の席へ移ります。公開中の手札は `revealedHands` に入り、web と mobile はその席の手札を表向きに表示します。`broken` で配り直すと `revealedHands` は空に戻ります。オープンで公開した手札も同じ `revealedHands` で表示し、カードが出されるたびにその札を取り除きます。
 
 `report-chombo` を受けたserverは、違反候補の有無から加点先を判定し、`chombo-resolved` と `round-results` を送ります。5点は確認前には加算せず、`roundSettlement.scorePending: true` と `round-end` phaseを保存します。Web・mobileは全員へ「チョンボの指摘！」を表示し、650ms後にジャズ・スイングのフィルインを再生します。フィルインの最後の打撃音と同時に、開始から約3050msで判定結果と加点予定を表示します。判定前の通知では正誤を表示しません。音源と表示のタイミングは `shared/game-client/chombo-cue.json` に集約します。指摘の正誤を大きく表示し、OKボタンはホストだけに表示します。音は効果音設定とアプリの前面状態に従い、再生できなくても確認を妨げません。表示順序と重複防止は `shared/game-client/chombo-confirmation.ts` に集約します。iOSはチャットなどのモーダルが閉じ終わってから判定画面を提示し、判定モーダルの終了通知を受けてから勝敗演出を提示します。gatewayは進行中のCOM処理を止め、`PlayCardUseCase`・`SelectBaseSuitUseCase`・`CompleteFieldUseCase`も確認待ち中の変更を受け付けません。場の得点は計算しません。
 

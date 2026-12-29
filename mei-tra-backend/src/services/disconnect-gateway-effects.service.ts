@@ -306,7 +306,8 @@ export class DisconnectGatewayEffectsService {
     let room = params.room;
     const events: GatewayEvent[] = [];
 
-    if (room?.hostSeatId === player.seatId) {
+    const wasHost = room?.hostSeatId === player.seatId;
+    if (wasHost) {
       const updated = await this.roomService.updatePlayerInRoom(
         roomId,
         player.seatId,
@@ -324,13 +325,12 @@ export class DisconnectGatewayEffectsService {
             })),
           );
         }
-        events.push(
-          this.roomUpdateGatewayEffectsService.buildRoomsListEvent({
-            rooms: await this.roomService.listRooms(),
-            scope: 'all',
-          }),
-        );
       }
+    }
+
+    // The lobby shows whose seats are waiting for a disconnected player.
+    if (wasHost || (room && allowsRoomAction(room, 'run-game'))) {
+      events.push(...(await this.buildLobbyRefreshEvents()));
     }
 
     events.push(
@@ -344,6 +344,25 @@ export class DisconnectGatewayEffectsService {
     );
 
     return events;
+  }
+
+  /** A stale lobby must not stop the seat's timeout from being scheduled. */
+  private async buildLobbyRefreshEvents(): Promise<GatewayEvent[]> {
+    try {
+      return [
+        this.roomUpdateGatewayEffectsService.buildRoomsListEvent({
+          rooms: await this.roomService.listRooms(),
+          scope: 'all',
+        }),
+      ];
+    } catch (error) {
+      this.logger.warn(
+        `Failed to refresh the room list after a disconnect: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+      return [];
+    }
   }
 
   private buildDisconnectRoomSyncEvents(params: {

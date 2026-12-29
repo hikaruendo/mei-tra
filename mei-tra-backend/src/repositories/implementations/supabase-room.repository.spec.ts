@@ -1,3 +1,4 @@
+import { RoomCache } from '../room-cache';
 import { SupabaseRoomRepository } from './supabase-room.repository';
 import { SupabaseService } from '../../database/supabase.service';
 import { RoomStatus, type Room, type RoomPlayer } from '../../types/room.types';
@@ -112,9 +113,12 @@ describe('SupabaseRoomRepository', () => {
       },
       error: null,
     });
-    const repository = new SupabaseRoomRepository({
-      client: { rpc },
-    } as unknown as SupabaseService);
+    const repository = new SupabaseRoomRepository(
+      {
+        client: { rpc },
+      } as unknown as SupabaseService,
+      new RoomCache(),
+    );
 
     await expect(
       repository.createWithHostSeat(room, hostPlayer, 'transition-1'),
@@ -140,9 +144,12 @@ describe('SupabaseRoomRepository', () => {
       data: { room: { id: 'incomplete' }, roomPlayer: null },
       error: null,
     });
-    const repository = new SupabaseRoomRepository({
-      client: { rpc },
-    } as unknown as SupabaseService);
+    const repository = new SupabaseRoomRepository(
+      {
+        client: { rpc },
+      } as unknown as SupabaseService,
+      new RoomCache(),
+    );
     const hostSeatId = asSeatId('11111111-1111-4111-8111-111111111111');
     const room = {
       id: 'room-1',
@@ -241,7 +248,10 @@ describe('SupabaseRoomRepository', () => {
       client: { from },
     } as unknown as SupabaseService;
 
-    const repository = new SupabaseRoomRepository(supabaseService);
+    const repository = new SupabaseRoomRepository(
+      supabaseService,
+      new RoomCache(),
+    );
 
     const rooms = await repository.findAll();
 
@@ -311,7 +321,10 @@ describe('SupabaseRoomRepository', () => {
       client: { from },
     } as unknown as SupabaseService;
 
-    const repository = new SupabaseRoomRepository(supabaseService);
+    const repository = new SupabaseRoomRepository(
+      supabaseService,
+      new RoomCache(),
+    );
 
     const room = await repository.findById('room-1');
 
@@ -354,9 +367,12 @@ describe('SupabaseRoomRepository', () => {
       }),
     };
     const from = jest.fn().mockReturnValue(matches);
-    const repository = new SupabaseRoomRepository({
-      client: { from },
-    } as unknown as SupabaseService);
+    const repository = new SupabaseRoomRepository(
+      {
+        client: { from },
+      } as unknown as SupabaseService,
+      new RoomCache(),
+    );
 
     const result = await repository.findRecentCompletedMatchesByUserId(
       'user-1',
@@ -397,9 +413,12 @@ describe('SupabaseRoomRepository', () => {
       ],
       error: null,
     });
-    const repository = new SupabaseRoomRepository({
-      client: { rpc },
-    } as unknown as SupabaseService);
+    const repository = new SupabaseRoomRepository(
+      {
+        client: { rpc },
+      } as unknown as SupabaseService,
+      new RoomCache(),
+    );
     const people = await repository.findGameParticipants('room-1');
     expect(people[0]).toEqual({
       roomId: 'room-1',
@@ -479,9 +498,12 @@ it('binds replay hand access to each match and the authenticated user', async ()
   const roomFilter = jest.fn().mockReturnValue({ eq: userFilter });
   const select = jest.fn().mockReturnValue({ eq: roomFilter });
   const from = jest.fn().mockReturnValue({ select });
-  const repository = new SupabaseRoomRepository({
-    client: { from },
-  } as unknown as SupabaseService);
+  const repository = new SupabaseRoomRepository(
+    {
+      client: { from },
+    } as unknown as SupabaseService,
+    new RoomCache(),
+  );
   await expect(
     repository.findHistoryMatchAccessByUser('room', 'user'),
   ).resolves.toEqual([
@@ -533,9 +555,12 @@ describe('findHistoryViewerSeatId', () => {
     const from = jest.fn((table: string) =>
       table === 'game_match_participants' ? participants : commits,
     );
-    const repository = new SupabaseRoomRepository({
-      client: { from },
-    } as unknown as SupabaseService);
+    const repository = new SupabaseRoomRepository(
+      {
+        client: { from },
+      } as unknown as SupabaseService,
+      new RoomCache(),
+    );
 
     await expect(
       repository.findHistoryViewerSeatId('match-1', 'user'),
@@ -553,9 +578,12 @@ describe('findHistoryViewerSeatId', () => {
   it('returns null when the user had no human seat in the match', async () => {
     const participants = chain({ data: [], error: null });
     const from = jest.fn().mockReturnValue(participants);
-    const repository = new SupabaseRoomRepository({
-      client: { from },
-    } as unknown as SupabaseService);
+    const repository = new SupabaseRoomRepository(
+      {
+        client: { from },
+      } as unknown as SupabaseService,
+      new RoomCache(),
+    );
 
     await expect(
       repository.findHistoryViewerSeatId('match-1', 'user'),

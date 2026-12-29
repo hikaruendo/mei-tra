@@ -94,11 +94,15 @@ describe('WatchRoomUseCase', () => {
   const createUseCase = (
     roomValue: Room,
     mutateState?: (state: GameState) => void,
+    disconnected?: string,
   ) => {
     const state = gameState(roomValue);
     mutateState?.(state);
     const roomGameState = {
       getState: jest.fn(() => state),
+      getPlayerConnectionState: jest.fn((seatId: string) => ({
+        socketId: seatId === disconnected ? '' : `socket-${seatId}`,
+      })),
       getTransportPlayers: jest.fn(
         (players: DomainPlayer[]): TransportPlayer[] =>
           players.map((domainPlayer) => ({
@@ -193,6 +197,48 @@ describe('WatchRoomUseCase', () => {
       expect(await useCase.buildSnapshot(roomValue.id)).toBeNull();
     },
   );
+
+  it('offers a seat that is still waiting for its disconnected player', async () => {
+    const full = createUseCase(room());
+    expect((await full.buildSnapshot('room-1'))?.joinSeatOwnerIds).toEqual([]);
+
+    const waiting = createUseCase(room(), undefined, 'p2');
+    expect((await waiting.buildSnapshot('room-1'))?.joinSeatOwnerIds).toEqual([
+      null,
+    ]);
+  });
+
+  it('opens held COM seats to everyone while someone is playing', async () => {
+    const roomValue = room();
+    const [p1, p2, p3, p4] = roomValue.players;
+    roomValue.players = [
+      p1,
+      { ...p2, isCOM: true, userId: 'absent-user' },
+      p3,
+      p4,
+    ];
+
+    const playing = await createUseCase(roomValue).buildSnapshot('room-1');
+    expect(playing?.joinSeatOwnerIds).toEqual([null]);
+  });
+
+  it('tells spectators which COM seats are free and which are held once nobody is playing', async () => {
+    const roomValue = room();
+    const [p1, p2] = roomValue.players;
+    roomValue.players = [
+      { ...p1, isCOM: true, userId: 'absent-user' },
+      { ...p2, isCOM: true, userId: undefined },
+    ];
+
+    const playing = await createUseCase(roomValue).buildSnapshot('room-1');
+    expect(playing?.joinSeatOwnerIds).toEqual(['absent-user', null]);
+
+    const finished = await createUseCase({
+      ...roomValue,
+      status: RoomStatus.FINISHED,
+    }).buildSnapshot('room-1');
+    expect(finished?.joinSeatOwnerIds).toEqual([]);
+  });
 
   it('rejects rooms that do not allow spectators', async () => {
     const roomValue = room({

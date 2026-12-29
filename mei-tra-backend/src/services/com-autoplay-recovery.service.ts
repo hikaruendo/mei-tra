@@ -318,7 +318,10 @@ export class ComAutoPlayRecoveryService {
     }
 
     const pendingReveal = state.pendingBrokenHandReveal;
-    if (state.gamePhase === 'blow' && pendingReveal) {
+    if (
+      (state.gamePhase === 'blow' || state.gamePhase === 'play') &&
+      pendingReveal
+    ) {
       const retryDelay = Math.max(
         100,
         pendingReveal.startedAt +
