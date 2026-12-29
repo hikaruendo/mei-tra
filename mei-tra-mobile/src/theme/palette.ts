@@ -84,6 +84,7 @@ export const darkPalette = {
     danger: '#c0362c',
     dangerSubtle: 'rgba(192, 54, 44, 0.16)',
     success: '#6fb98f',
+    successSubtle: 'rgba(111, 185, 143, 0.16)',
     warning: '#e0c784',
     /**
      * The operator changed the status of the player's inquiry. The turn
@@ -205,6 +206,7 @@ export const lightPalette: Palette = {
     danger: raw.cardRedDark,
     dangerSubtle: 'rgba(158, 42, 34, 0.14)',
     success: '#183f29',
+    successSubtle: 'rgba(24, 63, 41, 0.14)',
     warning: '#453615',
     updateDot: raw.alert600,
     dangerText: '#70180f',
