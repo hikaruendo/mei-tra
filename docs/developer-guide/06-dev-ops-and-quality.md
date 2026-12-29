@@ -264,6 +264,8 @@ GitHub の Actions で `Backend Rollback` を手動実行します（`.github/wo
 
 Vercel のダッシュボードで、プロジェクトの Production Deployment から「Instant Rollback」を選びます。CLI なら `vercel rollback [deployment-id or url]` です。Hobby プランで戻せるのは 1 つ前の deployment までです。戻している間は、新しい push が本番に自動で出なくなるので、直したら Production Deployment の「Manage」か `vercel promote` で元に戻します。
 
+無料の Hobby プランは、残っている deployment の合計が 10 GB までで、超えると新しい deploy が止まることがあります。そのため `mei-tra-frontend/vercel.json` で、`claude/` で始まるブランチの自動プレビューを止めています。`main` の本番 deploy と、ほかの名前のブランチのプレビューは変わりません。設定はブランチごとに、そのブランチの `vercel.json` が使われます。
+
 **モバイル（Expo）**
 
 JavaScript だけの変更は EAS Update で配信しているので、`eas update:rollback` で戻せます。対話式で、前に出した update をもう一度出すか、ビルドに入っている版に戻すかを選びます。ストアに出したネイティブのビルドは取り消せません。危ない新機能は、サーバー側で止められる形で出します（`.claude/rules/review.md`）。
