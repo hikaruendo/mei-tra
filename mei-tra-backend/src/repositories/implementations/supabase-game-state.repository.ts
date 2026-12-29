@@ -5,6 +5,7 @@ import {
   toJsonObject,
   type JsonObject,
 } from '../../database/json-value';
+import { RoomCache } from '../room-cache';
 import { IGameStateRepository } from '../interfaces/game-state.repository.interface';
 import {
   BlowState,
@@ -20,7 +21,7 @@ import {
   toRuntimePlayer,
 } from '../../adapters/player-adapters';
 import type { Database } from '../../types/database.generated.types';
-import { RoomPlayer } from '../../types/room.types';
+import { RoomPlayer, RoomStatus } from '../../types/room.types';
 import { asMatchId, asSeatId } from '../../types/identity.types';
 import type { SeatId } from '../../types/identity.types';
 import { normalizeGameStateIdentity } from '../../adapters/game-state-identity';
@@ -89,7 +90,10 @@ interface RosterPlayerSnapshot {
 export class SupabaseGameStateRepository implements IGameStateRepository {
   private readonly logger = new Logger(SupabaseGameStateRepository.name);
 
-  constructor(private readonly supabaseService: SupabaseService) {}
+  constructor(
+    private readonly supabaseService: SupabaseService,
+    private readonly roomCache: RoomCache,
+  ) {}
 
   private get supabase() {
     return this.supabaseService.client;
@@ -151,12 +155,18 @@ export class SupabaseGameStateRepository implements IGameStateRepository {
           ? {}
           : { p_expected_version: expectedVersion }),
       };
-      const { data, error } = await this.supabase.rpc(
-        'atomic_update_game_state',
-        args,
-      );
+      const save = () => this.supabase.rpc('atomic_update_game_state', args);
+      // Saving a move leaves the room row as it was. The same RPC also starts
+      // and finishes matches, which change the room's status.
+      const savesMove =
+        !gameState.gameOver &&
+        this.roomCache.get(roomId)?.status === RoomStatus.PLAYING;
+      const { data, error } = savesMove
+        ? await save()
+        : await this.roomCache.write(roomId, save);
 
       if (error) {
+        this.roomCache.invalidate(roomId);
         if (error.code === 'PT409') throw new GameStateVersionConflictError();
         throw new Error(`Failed to update game state: ${error.message}`);
       }
@@ -165,7 +175,9 @@ export class SupabaseGameStateRepository implements IGameStateRepository {
         return null;
       }
 
-      const roomPlayers = await this.fetchRoomPlayers(roomId);
+      const roomPlayers =
+        this.roomCache.get(roomId)?.players ??
+        (await this.fetchRoomPlayers(roomId));
       return this.mapDatabaseToGameState(
         this.parseGameStateRow(data),
         roomPlayers,
@@ -211,9 +223,8 @@ export class SupabaseGameStateRepository implements IGameStateRepository {
           ? { p_membership_mutation: toJson(membershipMutation) }
           : {}),
       };
-      const { data, error } = await this.supabase.rpc(
-        'persist_room_roster_atomic',
-        args,
+      const { data, error } = await this.roomCache.write(roomId, () =>
+        this.supabase.rpc('persist_room_roster_atomic', args),
       );
 
       if (error) {
@@ -331,9 +342,11 @@ export class SupabaseGameStateRepository implements IGameStateRepository {
 
   async delete(roomId: string): Promise<void> {
     try {
-      const { error } = await this.supabase.rpc('reset_room_match', {
-        p_room_id: roomId,
-      });
+      const { error } = await this.roomCache.write(roomId, () =>
+        this.supabase.rpc('reset_room_match', {
+          p_room_id: roomId,
+        }),
+      );
 
       if (error) {
         throw new Error(`Failed to delete game state: ${error.message}`);
