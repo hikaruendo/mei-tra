@@ -45,6 +45,8 @@ ${t('overview.gameFlowExample')}` }
       content: [
         { type: 'text', content: t('blow.description') },
         { type: 'rule', content: { title: t('blow.basicRule'), description: t('blow.basicRuleDesc'), example: t('blow.basicRuleExample') } },
+        { type: 'rule', content: { title: t('blow.order'), description: t('blow.orderDesc') } },
+        { type: 'rule', content: { title: t('blow.orderMove'), description: t('blow.orderMoveDesc') } },
         { type: 'trump-hierarchy', content: { title: t('blow.hierarchy'), trumps: [
           { type: 'tra' as const, label: tTrump('tra'), strength: 5, color: 'var(--mt-trump-tra)' },
           { type: 'herz' as const, label: '♥', strength: 4, color: 'var(--mt-trump-herz)' },

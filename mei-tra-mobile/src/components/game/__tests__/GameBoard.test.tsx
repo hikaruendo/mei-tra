@@ -1280,7 +1280,7 @@ describe('GameBoard repeated tap play', () => {
     root: {
       findByProps: (props: Record<string, unknown>) => { props: { onTouchEndCapture?: () => void; onPress?: () => void } };
       findByType: (type: typeof HandFan) => { props: React.ComponentProps<typeof HandFan> };
-      findAllByProps: (props: Record<string, unknown>) => { props: { onPress?: () => void } }[];
+      findAllByProps: (props: Record<string, unknown>) => { props: { disabled?: boolean; onPress?: () => void } }[];
       findAllByType: (type: typeof Text) => { props: { children?: React.ReactNode } }[];
     };
     update: (element: React.ReactElement) => void;
@@ -1361,6 +1361,21 @@ describe('GameBoard repeated tap play', () => {
     expect(board.renderer.root.findAllByProps({ testID: 'hand-action-slot' })).toHaveLength(0);
     await board.update({ game: { ...game, isSpectator: true } });
     expect(board.renderer.root.findAllByProps({ testID: 'hand-action-slot' })).toHaveLength(0);
+    await act(async () => board.renderer.unmount());
+  });
+
+  it('offers a spectator a seat only while one can be taken, and blocks a second tap', async () => {
+    let finish!: () => void;
+    const onJoin = jest.fn(() => new Promise<void>((resolve) => { finish = resolve; }));
+    const board = await mount({ game: { ...game, isSpectator: true } });
+    const join = () => board.renderer.root.findAllByProps({ testID: 'spectator-join' })[0];
+    expect(join()).toBeUndefined();
+    await board.update({ game: { ...game, isSpectator: true }, onJoin });
+    await act(async () => { join().props.onPress?.(); });
+    expect(onJoin).toHaveBeenCalledTimes(1);
+    expect(join().props.disabled).toBe(true);
+    await act(async () => finish());
+    expect(join().props.disabled).toBe(false);
     await act(async () => board.renderer.unmount());
   });
 
@@ -1578,6 +1593,35 @@ describe('GameBoard repeated tap play', () => {
 
 
 describe('GameBoard large-card layout', () => {
+  it.each([
+    ['blow', false, false],
+    ['play', false, true],
+    ['play', true, true],
+    ['round-end', false, true],
+  ] as const)('shows the trick tally in %s (spectator=%s): %s', async (phase, spectator, shown) => {
+    let renderer!: {
+      root: { findAllByProps: (props: Record<string, unknown>) => { props: { children?: unknown } }[] };
+      unmount: () => void;
+    };
+    const won = (winnerTeam: 0 | 1, index: number) => ({
+      winnerSeatId: asSeatId(`player-${winnerTeam + 1}`),
+      winnerTeam,
+      dealerSeatId: asSeatId('player-1'),
+      cards: [`${index}♠`, `${index}♥`, `${index}♦`, `${index}♣`],
+    });
+    await act(async () => {
+      renderer = TestRenderer.create(<GameBoard
+        game={{ ...game, gamePhase: phase, isSpectator: spectator, fields: [won(0, 5), won(1, 6), won(0, 7)] }} isHost
+        onDeclare={jest.fn()} onLeave={jest.fn()} onPass={jest.fn()} onPlayCard={jest.fn()}
+        onReplaceWithCOM={jest.fn()} onSelectBaseSuit={jest.fn()} onSelectNegri={jest.fn()}
+      />) as unknown as typeof renderer;
+    });
+    const count = (team: number) =>
+      renderer.root.findAllByProps({ testID: `trick-tally-count-${team}` })[0]?.props.children;
+    expect([count(0), count(1)]).toEqual(shown ? [2, 1] : [undefined, undefined]);
+    await act(async () => renderer.unmount());
+  });
+
   it.each([
     ['play', false, 390, 760, 56],
     ['blow', false, 390, 760, 56],

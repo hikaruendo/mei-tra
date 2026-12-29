@@ -740,6 +740,10 @@ export class GameGateway
         reconnectToken: result.reconnectToken,
       });
     this.dispatchEvents(activeReconnectEvents);
+    if (allowsRoomAction(result.room, 'run-game')) {
+      // Their seat no longer waits for them, so the lobby may stop offering it.
+      this.emitRoomsListToAll(result.roomsList);
+    }
     if (result.currentTurnSeatId) {
       void this.startTurnAckMonitor(roomId, result.currentTurnSeatId);
     }
@@ -979,6 +983,12 @@ export class GameGateway
     @MessageBody() data: { roomId: string },
   ) {
     this.activityTracker.recordActivity();
+    // Read before the first await: a leave sent right after can overtake this.
+    const joinsFromWatching =
+      this.spectatorGatewayEffectsService.isWatchingRoom(
+        client.id,
+        data.roomId,
+      );
 
     if (await this.rejectInactiveMutatingAction(client, 'join room')) {
       return { success: false, error: 'Authentication required' };
@@ -997,18 +1007,34 @@ export class GameGateway
             },
           )
         : null;
-      await this.spectatorGatewayEffectsService.leaveCurrentRoom(client);
 
       const result = await this.roomGameActionQueueService.run(
         data.roomId,
-        () =>
-          this.joinRoomUseCase.execute({
-            socketId: client.id,
-            targetRoomId: data.roomId,
-            currentRoomId,
-            authenticatedUser,
-          }),
+        async () => {
+          // They left while the join was waiting in the queue.
+          if (
+            joinsFromWatching &&
+            !this.spectatorGatewayEffectsService.isWatchingRoom(
+              client.id,
+              data.roomId,
+            )
+          ) {
+            return null;
+          }
+          return this.spectatorGatewayEffectsService.takeSeat(client, () =>
+            this.joinRoomUseCase.execute({
+              socketId: client.id,
+              targetRoomId: data.roomId,
+              currentRoomId,
+              authenticatedUser,
+            }),
+          );
+        },
       );
+
+      if (!result) {
+        return { success: false, error: 'Failed to join room' };
+      }
 
       if (!result.success || !result.data) {
         const errorMessage = result.errorMessage ?? 'Failed to join room';

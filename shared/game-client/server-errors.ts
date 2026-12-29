@@ -80,6 +80,7 @@ const SERVER_ERROR_KEYS = new Map<string, string>([
   ["No winner determined for field", 'noWinnerDeterminedForField'],
   ["Not watching this room", 'notWatchingThisRoom'],
   ["Only the declaration winner may select Negri", 'onlyTheDeclarationWinnerMaySelectNegri'],
+  ["Only the disconnected player can return to this seat for the first 2 minutes", 'seatIsWaitingForDisconnectedPlayer'],
   ["Only the host can add COM players", 'onlyTheHostCanAddCOMPlayers'],
   ["Only the host can change team names", 'onlyTheHostCanChangeTeamNames'],
   ["Only the host can change teams", 'onlyTheHostCanChangeTeams'],

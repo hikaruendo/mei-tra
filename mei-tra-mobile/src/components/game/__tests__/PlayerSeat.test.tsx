@@ -86,7 +86,6 @@ describe('PlayerSeat layout', () => {
             isCOM: true,
             hasRequiredBroken: false,
           }}
-          teamFieldCounts={{ 0: 0, 1: 5 }}
         />,
       ) as unknown as typeof renderer;
     });

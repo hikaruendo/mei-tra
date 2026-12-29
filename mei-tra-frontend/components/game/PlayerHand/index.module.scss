@@ -928,6 +928,17 @@
   padding: 0.14rem 0.22rem;
 }
 
+/* The one card the declarer has to recognise before picking a Negri, so it is
+   drawn larger than the taken cards whose chip it shares. */
+.playerPosition.bottom .declarationAgariCard:not(.declarationNegriCard) {
+  --mt-taken-card-width: calc(2.5rem * var(--mt-card-scale));
+  --mt-taken-card-height: calc(3.25rem * var(--mt-card-scale));
+  --mt-taken-rank-size: calc(1.4rem * var(--mt-card-scale));
+  --mt-taken-suit-size: calc(1.55rem * var(--mt-card-scale));
+  gap: 0.35rem;
+  padding: 0.22rem 0.3rem;
+}
+
 /* NegriCard pulls its face-down card in with negative side margins, which
    would push it over the label in this row. */
 .declarationNegriCard button {
@@ -1241,6 +1252,14 @@
   .playerPosition.bottom .bottomStatusZone {
     align-items: flex-end;
     gap: 0.35rem;
+  }
+
+  /* The size the mobile app draws it at (MINI_CARD_DIMENSIONS.large). */
+  .playerPosition.bottom .declarationAgariCard:not(.declarationNegriCard) {
+    --mt-taken-card-width: calc(2rem * var(--mt-card-scale));
+    --mt-taken-card-height: calc(2.625rem * var(--mt-card-scale));
+    --mt-taken-rank-size: calc(1.1rem * var(--mt-card-scale));
+    --mt-taken-suit-size: calc(1.2rem * var(--mt-card-scale));
   }
 
   .declarationLabel {
