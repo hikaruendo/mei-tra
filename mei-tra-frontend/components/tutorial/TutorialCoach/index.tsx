@@ -9,6 +9,7 @@ import {
   type TutorialRect,
   type TutorialTarget,
 } from '@meitra/game-client/tutorial';
+import { SuitMarks } from '@/components/game/SuitMarks';
 import styles from './index.module.scss';
 
 type Rect = TutorialRect;
@@ -279,7 +280,9 @@ export function TutorialCoach({
             –
           </button>
         </header>
-        <p className={styles.text}>{text}</p>
+        <p className={styles.text}>
+          <SuitMarks>{text}</SuitMarks>
+        </p>
         <footer className={styles.footer}>
           {onBack && (
             <button type="button" className={styles.backButton} onClick={onBack}>
