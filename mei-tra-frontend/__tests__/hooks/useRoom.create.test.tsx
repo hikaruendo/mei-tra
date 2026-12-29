@@ -98,23 +98,3 @@ it('offers only the COM strengths the server sends with the room list', () => {
   act(() => handler('room-options')({ comStrengths: ['normal'] }));
   expect(result.current.comStrengths).toEqual(['normal']);
 });
-
-it.each([
-  [[null, 'bold', null] as const, { comPersonalities: [null, 'bold', null] }],
-  [[null, null, null] as const, {}],
-])('sends the computer personalities %j only when one is chosen', async (choices, sent) => {
-  const { result } = renderHook(() => useRoom());
-  await act(async () => { void result.current.createRoom('Test room', 5, 'pro', 'strong', [...choices]); });
-  expect(mockSocket.emit).toHaveBeenCalledWith('create-room', {
-    name: 'Test room', pointsToWin: 5, gameMode: 'pro', comStrength: 'strong', ...sent,
-  }, expect.any(Function));
-});
-
-it('offers only the personalities the server sends, and none from a server without them', () => {
-  const { result } = renderHook(() => useRoom());
-  const handler = (name: string) => mockSocket.on.mock.calls.find(([event]) => event === name)?.[1];
-  act(() => handler('room-options')({ comStrengths: ['strong'], comPersonalities: ['bold', 'from-a-later-release'] }));
-  expect(result.current.comPersonalities).toEqual(['bold']);
-  act(() => handler('room-options')({ comStrengths: ['strong'] }));
-  expect(result.current.comPersonalities).toEqual([]);
-});

@@ -1,14 +1,13 @@
-import {
-  isComPersonalityName,
-  type ComPersonalityName,
-  type PlayerContract,
-  type ChomboResolvedPayload,
-  type OpenDeclaredPayload,
-  type ReconnectionFailureCode,
-  type TeamNames,
-  type TrumpType,
-  type ChomboViolationType,
-  type DevChomboScenarioType,
+import type {
+  ComPersonalityName,
+  PlayerContract,
+  ChomboResolvedPayload,
+  OpenDeclaredPayload,
+  ReconnectionFailureCode,
+  TeamNames,
+  TrumpType,
+  ChomboViolationType,
+  DevChomboScenarioType,
 } from '@meitra/contracts/game';
 import type {
   AckableClientEvent,
@@ -20,7 +19,6 @@ import type {
 } from '@meitra/contracts/socket';
 import {
   isComStrength,
-  type ComPersonalityChoices,
   type ComStrength,
   type GameMode,
   type RoomContract,
@@ -128,7 +126,6 @@ interface MobileState {
   rooms: MobileRoom[];
   /** The COM strengths a new room can be created with. A server that never says offers ふつう only. */
   comStrengths: ComStrength[];
-  comPersonalities: ComPersonalityName[];
   currentRoom: MobileRoom | null;
   game: MobileGameSnapshot | null;
   pendingGamePatches: Partial<MobileGameSnapshot> | null;
@@ -161,7 +158,7 @@ export type MobileFirstTurnReveal = FirstTurnReveal;
 type Action =
   | { type: 'connection'; status: ConnectionStatus }
   | { type: 'rooms'; rooms: RoomContract[] }
-  | { type: 'room-options'; comStrengths: ComStrength[]; comPersonalities: ComPersonalityName[] }
+  | { type: 'room-options'; comStrengths: ComStrength[] }
   | { type: 'room'; room: RoomContract | null; latestMatchId?: string | null }
   | { type: 'game'; game: MobileGameSnapshot }
   | { type: 'patchGame'; patch: Partial<MobileGameSnapshot> }
@@ -194,7 +191,6 @@ type CurrentPlayerAckEvent = Extract<
 const initialState: MobileState = {
   rooms: [],
   comStrengths: ['normal'],
-  comPersonalities: [],
   currentRoom: null,
   game: null,
   pendingGamePatches: null,
@@ -248,7 +244,7 @@ function reducer(state: MobileState, action: Action): MobileState {
     case 'connection':
       return { ...state, connectionStatus: action.status };
     case 'room-options':
-      return { ...state, comStrengths: action.comStrengths, comPersonalities: action.comPersonalities };
+      return { ...state, comStrengths: action.comStrengths };
     case 'rooms': {
       const rooms = action.rooms;
       return {
@@ -491,7 +487,7 @@ interface GameContextValue extends MobileState {
   isHost: boolean;
   refreshRooms: () => void;
   resumeRoom: (roomId: string) => Promise<void>;
-  createRoom: (name: string, pointsToWin: number, gameMode?: GameMode, comStrength?: ComStrength, personalityChoices?: ComPersonalityChoices) => Promise<boolean>;
+  createRoom: (name: string, pointsToWin: number, gameMode?: GameMode, comStrength?: ComStrength) => Promise<boolean>;
   joinRoom: (roomId: string) => Promise<boolean>;
   watchRoom: (roomId: string) => Promise<boolean>;
   leaveRoom: () => Promise<boolean>;
@@ -518,6 +514,7 @@ interface GameContextValue extends MobileState {
   replaceWithCOM: (targetSeatId: string) => void;
   changePlayerTeam: (teamChanges: Record<string, number>) => void;
   updateTeamNames: (teamNames: TeamNames) => void;
+  updateComPersonality: (com: number, personality: ComPersonalityName | null) => void;
   clearFeedback: () => void;
   closeGameResult: () => void;
   clearFirstTurnReveal: () => void;
@@ -918,7 +915,6 @@ export function GameProvider({ children }: PropsWithChildren) {
       dispatch({
         type: 'room-options',
         comStrengths: offered.length > 0 ? offered : ['normal'],
-        comPersonalities: (payload.comPersonalities ?? []).filter(isComPersonalityName),
       });
     });
     socket.on('rooms-list', (rooms) => {
@@ -1445,14 +1441,13 @@ export function GameProvider({ children }: PropsWithChildren) {
   }, [resyncActiveRoom]);
 
   const createRoom = useCallback(
-    async (name: string, pointsToWin: number, gameMode: GameMode = 'normal', comStrength: ComStrength = 'normal', personalityChoices: ComPersonalityChoices = []) => {
+    async (name: string, pointsToWin: number, gameMode: GameMode = 'normal', comStrength: ComStrength = 'normal') => {
       if (!canSendServerAction()) return false;
       const response = await emitAck('create-room', {
         name: name.trim(),
         pointsToWin,
         gameMode,
         comStrength,
-        ...(personalityChoices.some(Boolean) && { comPersonalities: personalityChoices }),
       });
       if (!response.success || !response.room) {
         dispatch({
@@ -1789,6 +1784,15 @@ export function GameProvider({ children }: PropsWithChildren) {
     [canSendServerAction],
   );
 
+  const updateComPersonality = useCallback(
+    (com: number, personality: ComPersonalityName | null) => {
+      const roomId = stateRef.current.currentRoom?.id;
+      if (!roomId || !canSendServerAction()) return;
+      socketRef.current?.emit('update-com-personality', { roomId, comNumber: com, personality });
+    },
+    [canSendServerAction],
+  );
+
   const currentSeatId = useMemo(
     () => resolveSeatId(state.game, state.currentRoom, user?.id),
     [state.currentRoom, state.game, user?.id],
@@ -1835,6 +1839,7 @@ export function GameProvider({ children }: PropsWithChildren) {
       replaceWithCOM,
       changePlayerTeam,
       updateTeamNames,
+      updateComPersonality,
       clearFeedback,
       // Closing the result also forgets the room, as on web, so the room list
       // does not open it again while the leave request is still in flight.
@@ -1888,6 +1893,7 @@ export function GameProvider({ children }: PropsWithChildren) {
       confirmRoundResults,
       state,
       updateTeamNames,
+      updateComPersonality,
       watchRoom,
     ],
   );

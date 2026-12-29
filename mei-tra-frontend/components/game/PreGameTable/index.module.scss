@@ -30,6 +30,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  position: relative;
   gap: 0.5rem;
   min-width: 0;
   width: 100%;
@@ -311,6 +312,53 @@
   border: 1px solid color-mix(in srgb, var(--mt-team-black) 42%, transparent);
   background: color-mix(in srgb, var(--mt-team-black) 10%, var(--mt-surface-raised));
   color: var(--mt-team-black);
+}
+
+.personality,
+.personalityButton {
+  max-width: 100%;
+  color: var(--mt-text-secondary);
+  font-size: min(typography.scale(0.78rem), 1.05rem);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.personalityButton {
+  min-height: 2rem;
+  padding: 0.25rem 0.8rem;
+  border: 1px solid var(--mt-accent);
+  border-radius: 999px;
+  background: var(--mt-surface-raised);
+  color: var(--mt-text-primary);
+  cursor: pointer;
+  touch-action: manipulation;
+
+  // COMの絵や名前を押しても変わるように、席の全体を押せる場所にする。
+  &::after {
+    position: absolute;
+    inset: 0;
+    border-radius: var(--mt-radius);
+    content: '';
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mt-accent);
+    outline-offset: 2px;
+  }
+
+  &:active {
+    background: var(--mt-surface);
+  }
+}
+
+.personalityHint {
+  width: 100%;
+  min-height: 3em;
+  margin: 0;
+  color: var(--mt-text-secondary);
+  font-size: min(typography.scale(0.8rem), 1.1rem);
+  line-height: 1.5;
+  text-align: center;
 }
 
 .waitingText {

@@ -1,5 +1,5 @@
 import { Text, TextInput } from '@/components/ui/Text';
-import type { TeamNames } from '@meitra/contracts/game';
+import type { ComPersonalityName, TeamNames } from '@meitra/contracts/game';
 import { useEffect, useRef, useState } from 'react';
 import {
   Alert,
@@ -12,10 +12,16 @@ import {
 import { ChatPanel } from '@/components/social/ChatPanel';
 import { Button } from '@/components/ui/Button';
 import { ModalSheet } from '@/components/ui/ModalSheet';
+import { useComPersonalityChoices } from '@/hooks/useComPersonalityChoices';
 import { getTeamDisplayName } from '@/lib/team-labels';
 import { themedStyles, useTheme } from '@/theme/themed';
 import type { MobileRoom } from '@/types/game';
 import { t } from '@/i18n';
+
+const personalityText = (choice: ComPersonalityName | null) => ({
+  name: t(`comPersonality.${choice ?? 'auto'}.name`),
+  description: t(`comPersonality.${choice ?? 'auto'}.description`),
+});
 
 interface WaitingRoomProps {
   room: MobileRoom;
@@ -27,6 +33,7 @@ interface WaitingRoomProps {
   onRemovePlayer: (seatId: string) => void;
   onReplaceWithCOM: (seatId: string) => void;
   onUpdateTeamNames: (teamNames: TeamNames) => void;
+  onUpdateComPersonality: (com: number, personality: ComPersonalityName | null) => void;
   actionsDisabled?: boolean;
 }
 
@@ -40,10 +47,15 @@ export function WaitingRoom({
   onRemovePlayer,
   onReplaceWithCOM,
   onUpdateTeamNames,
+  onUpdateComPersonality,
   actionsDisabled = false,
 }: WaitingRoomProps) {
   const { colors, teamColors } = useTheme();
   const styles = useStyles();
+  const personalities = useComPersonalityChoices(room.settings.comPersonalities, onUpdateComPersonality);
+  const canChoosePersonality =
+    isHost && room.players.some((player) => personalities.ofSeat(player) !== undefined);
+  const tappedText = personalities.lastTapped === undefined ? null : personalityText(personalities.lastTapped);
   const canStart =
     isHost &&
     room.players.length === room.settings.maxPlayers;
@@ -121,6 +133,9 @@ export function WaitingRoom({
                 !player.isHost &&
                 !player.isCOM &&
                 player.seatId !== currentSeatId;
+              const choice = player && personalities.ofSeat(player);
+              const personality = choice === undefined ? null : personalityText(choice);
+              const canTap = isHost && personality !== null;
               const seatView = (
                 <View
                   accessibilityLabel={t('waiting.seatA11y', {
@@ -129,7 +144,7 @@ export function WaitingRoom({
                       ? player.isHost
                         ? t('waiting.host')
                         : player.isCOM
-                          ? 'COM'
+                          ? (personality?.name ?? 'COM')
                           : t('waiting.joined')
                       : t('waiting.waitingJoin'),
                   })}
@@ -143,11 +158,11 @@ export function WaitingRoom({
                     <Text numberOfLines={1} style={styles.playerName}>
                       {player?.name ?? t('waiting.emptySeat')}
                     </Text>
-                    <Text style={styles.ready}>
+                    <Text style={[styles.ready, canTap && styles.tappable]}>
                       {player?.isHost
                         ? t('waiting.host')
                         : player?.isCOM
-                          ? 'COM'
+                          ? (personality?.name ?? 'COM')
                           : player
                             ? t('waiting.joined')
                             : t('waiting.waitingJoin')}
@@ -184,6 +199,21 @@ export function WaitingRoom({
                   </Pressable>
                 );
               }
+              if (canTap && player) {
+                return (
+                  <Pressable
+                    key={seat}
+                    accessibilityLabel={t('comPersonality.label', { com: player.name, personality: personality.name })}
+                    accessibilityRole="button"
+                    accessibilityState={{ disabled: actionsDisabled }}
+                    disabled={actionsDisabled}
+                    onPress={() => personalities.tap(player.name)}
+                    style={({ pressed }) => [styles.tappableSeat, pressed && styles.pressed]}
+                  >
+                    {seatView}
+                  </Pressable>
+                );
+              }
               return (
                 <View key={seat}>{seatView}</View>
               );
@@ -192,6 +222,14 @@ export function WaitingRoom({
           );
         })}
       </View>
+
+      {canChoosePersonality ? (
+        <Text accessibilityLiveRegion="polite" style={styles.personalityHint}>
+          {tappedText
+            ? `${t('comPersonality.label', { com: personalities.lastTappedName, personality: tappedText.name })}\n${tappedText.description}`
+            : t('comPersonality.hint')}
+        </Text>
+      ) : null}
 
       {isHost ? (
         showTeamNameEditor ? (
@@ -504,6 +542,26 @@ const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   ready: {
     color: colors.textMuted,
     fontSize: 12,
+  },
+  tappable: {
+    color: colors.goldText,
+    fontWeight: '700',
+  },
+  tappableSeat: {
+    borderRadius: 13,
+    borderWidth: 1,
+    borderColor: colors.gold,
+  },
+  pressed: {
+    opacity: 0.72,
+  },
+  personalityHint: {
+    flexShrink: 0,
+    minHeight: 40,
+    color: colors.textMuted,
+    fontSize: 13,
+    lineHeight: 20,
+    textAlign: 'center',
   },
   hostActions: {
     gap: 10,

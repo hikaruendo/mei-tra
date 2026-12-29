@@ -1,12 +1,13 @@
+import { type ComPersonalityName } from '@contracts/game';
 import {
-  COM_PERSONALITY_NAMES,
-  type ComPersonalityName,
-} from '@contracts/game';
-import type { ComPersonalityChoices } from '@contracts/room';
+  AUTO_COM_PERSONALITIES,
+  comNumber,
+  type ComPersonalityChoices,
+} from '@contracts/room';
 import type { GameState } from '../../types/game.types';
 import type { SeatId } from '../../types/identity.types';
-import { comNumber } from './com-name';
-import { isComSearchEnabled } from './com-strength';
+import type { RoomSettings } from '../../types/room.types';
+import { comStrengthInPlay } from './com-strength';
 import { seededRandom, shuffled } from './random';
 
 /**
@@ -103,11 +104,19 @@ export function isComPersonalityEnabled(): boolean {
   return process.env.COM_PERSONALITY_ENABLED !== 'false';
 }
 
-/** The personalities a host can choose from. Only a つよい COM has one. */
-export function availableComPersonalities(): ComPersonalityName[] {
-  return isComSearchEnabled() && isComPersonalityEnabled()
-    ? [...COM_PERSONALITY_NAMES]
-    : [];
+/** COM 1 to 3 as the host chose them, or undefined where a COM has no personality. */
+export function comPersonalityChoices(
+  settings: Pick<RoomSettings, 'comStrength' | 'comPersonalities'>,
+): ComPersonalityChoices | undefined {
+  if (
+    !isComPersonalityEnabled() ||
+    comStrengthInPlay(settings.comStrength) !== 'strong'
+  ) {
+    return undefined;
+  }
+  return AUTO_COM_PERSONALITIES.map(
+    (auto, index) => settings.comPersonalities?.[index] ?? auto,
+  );
 }
 
 /**

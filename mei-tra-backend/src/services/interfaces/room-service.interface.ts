@@ -1,4 +1,3 @@
-import type { ComPersonalityChoices } from '@contracts/room';
 import {
   ComStrength,
   GameMode,
@@ -31,7 +30,6 @@ export interface IRoomService {
     pointsToWin: number,
     gameMode?: GameMode,
     comStrength?: ComStrength,
-    comPersonalities?: ComPersonalityChoices,
   ): Promise<Room>;
   cancelRoomMembershipReservation(userId: string): Promise<boolean>;
   leaveRoom(

@@ -1,4 +1,5 @@
 import {
+  COM_PERSONALITY_NAMES,
   isComPersonalityName,
   type ComPersonalityName,
   type PlayerContract,
@@ -52,6 +53,22 @@ export function isComPersonalityChoices(
   );
 }
 
+/** The number in the name of a COM ('COM 1' is 1), or null for any other name. */
+export function comNumber(name: string | undefined): number | null {
+  const [, number] = /^COM (\d+)$/.exec(name ?? '') ?? [];
+  return number ? Number(number) : null;
+}
+
+/** The choice after this one when the host taps a COM: おまかせ comes after the last. */
+export function nextComPersonality(
+  current: ComPersonalityName | null,
+): ComPersonalityName | null {
+  if (current === null) return COM_PERSONALITY_NAMES[0];
+  return (
+    COM_PERSONALITY_NAMES[COM_PERSONALITY_NAMES.indexOf(current) + 1] ?? null
+  );
+}
+
 export type RoomStatusContract =
   | 'waiting'
   | 'ready'
@@ -73,7 +90,7 @@ export interface RoomSettingsContract {
   allowSpectators: boolean;
   gameMode?: GameMode;
   comStrength?: ComStrength;
-  /** つよいCOMの部屋でだけ使う。 */
+  /** COM 1〜3の順。性格を選べる部屋にだけ付く。 */
   comPersonalities?: ComPersonalityChoices;
   teamNames?: TeamNames;
 }
@@ -81,6 +98,14 @@ export interface RoomSettingsContract {
 export interface UpdateTeamNamesPayload {
   roomId: string;
   teamNames: TeamNames;
+}
+
+export interface UpdateComPersonalityPayload {
+  roomId: string;
+  /** 1 for 'COM 1'. */
+  comNumber: number;
+  /** null: おまかせ. */
+  personality: ComPersonalityName | null;
 }
 
 export interface RoomContract {

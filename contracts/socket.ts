@@ -20,7 +20,6 @@ import type {
   PlayerLeftPayload,
   PlaySetupCompletePayload,
   ChomboResolvedPayload,
-  ComPersonalityName,
   DevChomboScenarioPayload,
   OpenDeclaredPayload,
   RequestAgariPayload,
@@ -37,13 +36,13 @@ import type {
   UpdateTurnPayload,
 } from './game';
 import type {
-  ComPersonalityChoices,
   ComStrength,
   GameMode,
   GamePlayerJoinedPayload,
   RoomContract,
   RoomPlayerJoinedPayload,
   RoomSyncPayload,
+  UpdateComPersonalityPayload,
 } from './room';
 import type { SeatId } from './ids';
 
@@ -61,14 +60,11 @@ export interface CreateRoomPayload {
   pointsToWin: number;
   gameMode?: GameMode;
   comStrength?: ComStrength;
-  comPersonalities?: ComPersonalityChoices;
 }
 
-/** Sent with each room list: what a new room can be created with. */
+/** Sent with each room list: the COM strengths a new room can be created with. */
 export interface RoomOptionsPayload {
   comStrengths: ComStrength[];
-  /** The personalities a host can give a つよい COM. Missing or empty: no choice. */
-  comPersonalities?: ComPersonalityName[];
 }
 
 export interface JoinRoomPayload {
@@ -195,6 +191,10 @@ export interface ClientToServerEvents {
     ack?: AckCallback,
   ) => void;
   'shuffle-teams': (payload: RoomActionPayload, ack?: AckCallback) => void;
+  'update-com-personality': (
+    payload: UpdateComPersonalityPayload,
+    ack?: AckCallback,
+  ) => void;
   'fill-with-com': (payload: RoomActionPayload, ack?: AckCallback) => void;
   'start-game': (payload: RoomActionPayload, ack?: AckCallback) => void;
   'prepare-rematch': (payload: RoomActionPayload, ack?: AckCallback) => void;

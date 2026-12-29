@@ -248,7 +248,10 @@
     "seatNotFound": "座席 {seatId} が見つかりません",
     "youMustPlayACardOfSuit": "{suit} のカードを出してください",
     "youMustPlayTheJokerSinceYouHaveNoSuitCards": "{suit} のカードがないため、ジョーカーを出してください",
-    "invalidVictoryPoints": "勝利点数は1〜999の整数で入力してください。"
+    "invalidVictoryPoints": "勝利点数は1〜999の整数で入力してください。",
+    "onlyTheHostCanChangeComPersonalities": "COMの性格を変更できるのはホストだけです",
+    "comPersonalitiesCanOnlyBeChangedWhileWaiting": "COMの性格を変更できるのは待機中だけです",
+    "failedToChangeTheComPersonality": "COMの性格を変更できませんでした"
   },
   "upgrade": {
     "title": "アカウント登録",
@@ -304,9 +307,6 @@
     "comStrength": "COMの強さ",
     "comStrengthNormal": "よわい",
     "comStrengthStrong": "つよい",
-    "comPersonality": "COMの性格",
-    "comPersonalityAuto": "おまかせ",
-    "comPersonalityAutoDescription": "対局ごとに自動で決まります",
     "strongComBadge": "COM: つよい",
     "joinable": "ルーム一覧",
     "searchRooms": "部屋を検索",
@@ -648,7 +648,13 @@
     "whimsical": {
       "name": "気まぐれ",
       "description": "同じくらい良い手の中から、そのつど違う手を選びます"
-    }
+    },
+    "auto": {
+      "name": "おまかせ",
+      "description": "対局ごとに自動で決まります"
+    },
+    "hint": "COMをタップすると性格が変わります",
+    "label": "{com}の性格: {personality}"
   },
   "waiting": {
     "seats": "{current}/{max}席・",

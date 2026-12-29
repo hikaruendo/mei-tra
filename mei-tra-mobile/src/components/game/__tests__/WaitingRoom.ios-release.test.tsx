@@ -36,6 +36,7 @@ const props: React.ComponentProps<typeof WaitingRoom> = {
   onRemovePlayer: jest.fn(),
   onReplaceWithCOM: jest.fn(),
   onUpdateTeamNames: jest.fn(),
+  onUpdateComPersonality: jest.fn(),
 };
 
 type Renderer = {
@@ -65,5 +66,52 @@ describe('WaitingRoom iOS launch', () => {
     expect(JSON.stringify(android.toJSON())).toContain('チャット');
     expect(android.root.findAllByProps({ testID: 'waiting-chat-sheet' })).toHaveLength(1);
     await act(async () => android.unmount());
+  });
+});
+
+describe('WaitingRoom COM personalities', () => {
+  const seat = (name: string, isCOM: boolean, team: 0 | 1) =>
+    ({ seatId: asSeatId(name), socketId: '', name, isCOM, team, isReady: true }) as unknown as MobileRoom['players'][number];
+  const comRoom: MobileRoom = {
+    ...room,
+    players: [seat('host', false, 0), seat('COM 1', true, 1), seat('COM 2', true, 0), seat('friend', false, 1)],
+    settings: { ...room.settings, comPersonalities: [null, 'whimsical', null] },
+  };
+
+  const render = async (extra: Partial<typeof props>) => {
+    let screen!: TestRenderer.ReactTestRenderer;
+    await act(async () => {
+      screen = TestRenderer.create(<WaitingRoom {...props} room={comRoom} currentSeatId="host" {...extra} />);
+    });
+    const buttons = () =>
+      screen.root.findAll(
+        (node) => typeof node.props.onPress === 'function' && /^COM \d/.test(node.props.accessibilityLabel ?? ''),
+      );
+    const button = (com: string) => buttons().find((node) => node.props.accessibilityLabel.startsWith(com));
+    return { screen, buttons, button };
+  };
+
+  it('goes to the next personality on every tap of a COM', async () => {
+    const onUpdateComPersonality = jest.fn();
+    const { screen, button } = await render({ isHost: true, onUpdateComPersonality });
+    expect(button('COM 1')?.props.accessibilityLabel).toBe('COM 1の性格: おまかせ');
+    await act(async () => button('COM 1')?.props.onPress());
+    await act(async () => button('COM 1')?.props.onPress());
+    expect(onUpdateComPersonality.mock.calls).toEqual([[1, 'bold'], [1, 'trump-saver']]);
+    expect(button('COM 1')?.props.accessibilityLabel).toBe('COM 1の性格: キリ温存');
+    await act(async () => screen.unmount());
+  });
+
+  it('only shows the personality to the others', async () => {
+    const { screen, buttons } = await render({ isHost: false, currentSeatId: 'friend' });
+    expect(buttons()).toHaveLength(0);
+    expect(JSON.stringify(screen.toJSON())).toContain('気まぐれ');
+    await act(async () => screen.unmount());
+  });
+
+  it('offers nothing in a room without personalities', async () => {
+    const { screen, buttons } = await render({ isHost: true, room: { ...comRoom, settings: room.settings } });
+    expect(buttons()).toHaveLength(0);
+    await act(async () => screen.unmount());
   });
 });

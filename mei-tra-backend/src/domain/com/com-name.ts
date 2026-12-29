@@ -1,9 +1,9 @@
+import { comNumber } from '@contracts/room';
+
 interface NamedSeat {
   name: string;
   isCOM?: boolean;
 }
-
-const NUMBERED = /^COM \d+$/;
 
 /** 'COM 1', 'COM 2'…: the lowest number no other seat of the table is using. */
 export function nextComName(seats: readonly Pick<NamedSeat, 'name'>[]): string {
@@ -11,11 +11,6 @@ export function nextComName(seats: readonly Pick<NamedSeat, 'name'>[]): string {
   let number = 1;
   while (taken.has(`COM ${number}`)) number++;
   return `COM ${number}`;
-}
-
-/** The number in a COM's name, or null for any other name. */
-export function comNumber(name: string | undefined): number | null {
-  return NUMBERED.test(name ?? '') ? Number(name?.slice('COM '.length)) : null;
 }
 
 /**
@@ -37,7 +32,7 @@ export function numberComs(seats: NamedSeat[]): void {
   const seen = new Set<string>();
   for (const seat of seats) {
     if (!seat.isCOM) continue;
-    if (!NUMBERED.test(seat.name) || seen.has(seat.name)) {
+    if (comNumber(seat.name) === null || seen.has(seat.name)) {
       seat.name = nextComName(seats);
     }
     seen.add(seat.name);

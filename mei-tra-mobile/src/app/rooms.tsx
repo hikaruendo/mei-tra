@@ -13,7 +13,6 @@ import {
 
 import { MenuScaffold } from '@/components/menu/MenuScaffold';
 import { CardBackFrame } from '@/components/menu/Motifs';
-import { ComPersonalityPicker } from '@/components/rooms/ComPersonalityPicker';
 import { SettingsCard } from '@/components/settings/SettingsScaffold';
 import { Button } from '@/components/ui/Button';
 import { ConnectionBanner } from '@/components/ui/ConnectionBanner';
@@ -27,7 +26,7 @@ import { themedStyles, useTheme } from '@/theme/themed';
 import { useDefaultPointsToWin } from '@/hooks/useDefaultPointsToWin';
 import { t } from '@/i18n';
 import { useLocale } from '@/context/LocaleContext';
-import { AUTO_COM_PERSONALITIES, COM_STRENGTHS, type ComStrength, type GameMode } from '@meitra/contracts/room';
+import { COM_STRENGTHS, type ComStrength, type GameMode } from '@meitra/contracts/room';
 
 const CREATE_MODES = [
   { mode: 'normal', variant: 'success', ink: 'onSuccess', label: 'rooms.createNormal', description: 'rooms.createNormalDescription' },
@@ -45,7 +44,6 @@ export default function RoomsScreen() {
   const {
     rooms,
     comStrengths,
-    comPersonalities,
     connectionStatus,
     error,
     notice,
@@ -65,8 +63,6 @@ export default function RoomsScreen() {
   const [comStrength, setComStrength] = useState<ComStrength>('strong');
   const canChooseStrength = comStrengths.includes('strong');
   const chosenStrength: ComStrength = canChooseStrength ? comStrength : 'normal';
-  const [personalityChoices, setPersonalityChoices] = useState(AUTO_COM_PERSONALITIES);
-  const canChoosePersonality = chosenStrength === 'strong' && comPersonalities.length > 0;
   const creatingRoomRef = useRef(false);
   const [search, setSearch] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -115,12 +111,11 @@ export default function RoomsScreen() {
     try {
       const name =
         roomName.trim() || t('rooms.defaultRoomName', { name: displayName });
-      const success = await createRoom(name, points, gameMode, chosenStrength, canChoosePersonality ? personalityChoices : undefined);
+      const success = await createRoom(name, points, gameMode, chosenStrength);
       if (success) {
         setRoomName('');
         setPointsDraft(null);
         setComStrength('strong');
-        setPersonalityChoices(AUTO_COM_PERSONALITIES);
       }
     } finally {
       creatingRoomRef.current = false;
@@ -216,9 +211,6 @@ export default function RoomsScreen() {
               );
             })}
           </View>
-        ) : null}
-        {canChoosePersonality ? (
-          <ComPersonalityPicker offered={comPersonalities} choices={personalityChoices} onChange={setPersonalityChoices} />
         ) : null}
         <View style={styles.createActions}>
           {CREATE_MODES.map(({ mode, variant, ink, label, description }) => (

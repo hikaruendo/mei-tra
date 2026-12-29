@@ -1,0 +1,77 @@
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { PreGameTable } from '@/components/game/PreGameTable';
+import messages from '@/messages/ja.json';
+import type { Player } from '@/types/game.types';
+
+jest.mock('next-intl', () => {
+  // The same function on every render: the team names are memoised on it.
+  const translate = (key: string, values: Record<string, string> = {}) => {
+    const found = key
+      .split('.')
+      .reduce<unknown>((node, part) => (node as Record<string, unknown>)?.[part], jest.requireActual('@/messages/ja.json'));
+    return String(found).replace(/\{(\w+)\}/g, (_match, name) => values[name]);
+  };
+  return { useLocale: () => 'ja', useTranslations: () => translate };
+});
+
+jest.mock('@/components/game/PlayerAvatar', () => ({
+  PlayerAvatar: ({ player }: { player: Player }) => <span>{player.name}</span>,
+}));
+
+const seat = (name: string, isCOM: boolean, team: 0 | 1) =>
+  ({ seatId: name, name, isCOM, team, isPasser: false, handCount: 0 }) as unknown as Player;
+
+const players = [seat('host', false, 0), seat('COM 1', true, 1), seat('COM 2', true, 0), seat('友だち', false, 1)];
+
+const table = (props: Partial<React.ComponentProps<typeof PreGameTable>> = {}) => (
+  <PreGameTable
+    players={players}
+    currentSeatId="host"
+    isHost
+    onStartGame={jest.fn()}
+    comPersonalities={[null, 'whimsical', null]}
+    {...props}
+  />
+);
+
+const com = (number: number) => screen.queryByRole('button', { name: new RegExp(`COM ${number}`) });
+
+describe('PreGameTable COM personalities', () => {
+  it('goes to the next personality on every tap, before the server answers', () => {
+    const onUpdateComPersonality = jest.fn();
+    render(table({ onUpdateComPersonality }));
+    expect(com(1)).toHaveTextContent('おまかせ');
+
+    fireEvent.click(com(1)!);
+    fireEvent.click(com(1)!);
+
+    expect(onUpdateComPersonality.mock.calls).toEqual([[1, 'bold'], [1, 'trump-saver']]);
+    expect(com(1)).toHaveTextContent('キリ温存');
+    expect(com(2)).toHaveTextContent('気まぐれ');
+
+    fireEvent.click(com(2)!);
+    expect(onUpdateComPersonality).toHaveBeenLastCalledWith(2, null);
+  });
+
+  it('shows the server value again when a tap was refused', () => {
+    jest.useFakeTimers();
+    render(table());
+    fireEvent.click(com(1)!);
+    expect(com(1)).toHaveTextContent('強気');
+    act(() => jest.advanceTimersByTime(3000));
+    expect(com(1)).toHaveTextContent('おまかせ');
+    jest.useRealTimers();
+  });
+
+  it('only shows the personality to the others', () => {
+    render(table({ isHost: false }));
+    expect(com(2)).toBeNull();
+    expect(screen.getByText('気まぐれ')).toBeInTheDocument();
+  });
+
+  it('offers nothing in a room without personalities', () => {
+    render(table({ comPersonalities: undefined }));
+    expect(com(1)).toBeNull();
+    expect(screen.queryByText(messages.comPersonality.hint)).toBeNull();
+  });
+});

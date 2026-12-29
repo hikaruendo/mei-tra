@@ -1,4 +1,3 @@
-import type { ComPersonalityChoices } from '@contracts/room';
 import type { RoomLifecycleSnapshot } from '../types/room.types';
 import {
   Injectable,
@@ -151,6 +150,11 @@ export class RoomService implements IRoomService, OnModuleDestroy {
   ): Promise<Room | null> {
     const updatedRoom = await this.roomRepository.update(roomId, updates);
     if (updatedRoom) {
+      if (updates.settings) {
+        this.roomGameStates
+          .get(roomId)
+          ?.setRoomId(roomId, updatedRoom.settings);
+      }
       await this.updateRoomActivity(roomId);
     }
     return updatedRoom;
@@ -215,7 +219,6 @@ export class RoomService implements IRoomService, OnModuleDestroy {
     pointsToWin: number,
     gameMode: GameMode = 'normal',
     comStrength: ComStrength = 'normal',
-    comPersonalities?: ComPersonalityChoices,
   ): Promise<Room> {
     if (!hostUser.userId) {
       throw new Error('Authenticated host user is required');
@@ -249,7 +252,6 @@ export class RoomService implements IRoomService, OnModuleDestroy {
         allowSpectators: true,
         gameMode,
         comStrength,
-        ...(comPersonalities && { comPersonalities }),
       },
       createdAt: new Date(),
       updatedAt: new Date(),

@@ -1,20 +1,17 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import {
-  isComPersonalityName,
-  type ComPersonalityName,
-  type PlayerContract,
-  type PlayerLeftPayload,
+import type {
+  PlayerContract,
+  PlayerLeftPayload,
 } from '@contracts/game';
 import {
   isComStrength,
-  type ComPersonalityChoices,
   type ComStrength,
   type GameMode,
   type RoomContract,
   type RoomPlayerJoinedPayload,
   type RoomSyncPayload,
 } from '@contracts/room';
-import type { CreateRoomPayload, RoomOptionsPayload } from '@contracts/socket';
+import type { RoomOptionsPayload } from '@contracts/socket';
 import { useSocket } from './useSocket';
 import {
   Room,
@@ -44,7 +41,6 @@ export const useRoom = (options: UseRoomOptions = {}) => {
   const [availableRooms, setAvailableRooms] = useState<Room[]>([]);
   // A server without the room-options event offers ふつう only.
   const [comStrengths, setComStrengths] = useState<ComStrength[]>(['normal']);
-  const [comPersonalities, setComPersonalities] = useState<ComPersonalityName[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [playerReadyStatus, setPlayerReadyStatus] = useState<Record<string, boolean>>({});
   const [isClient, setIsClient] = useState(false);
@@ -372,7 +368,6 @@ export const useRoom = (options: UseRoomOptions = {}) => {
     const handleRoomOptions = (payload: RoomOptionsPayload) => {
       const offered = payload.comStrengths.filter(isComStrength);
       setComStrengths(offered.length > 0 ? offered : ['normal']);
-      setComPersonalities((payload.comPersonalities ?? []).filter(isComPersonalityName));
     };
 
     socket.on('rooms-list', handleRoomsList);
@@ -405,7 +400,7 @@ export const useRoom = (options: UseRoomOptions = {}) => {
   ]);
 
   // ルーム作成
-  const createRoom = useCallback((name: string, pointsToWin: number, gameMode: GameMode = 'normal', comStrength: ComStrength = 'normal', personalityChoices: ComPersonalityChoices = []): Promise<boolean> => {
+  const createRoom = useCallback((name: string, pointsToWin: number, gameMode: GameMode = 'normal', comStrength: ComStrength = 'normal'): Promise<boolean> => {
     const trimmedName = name.trim();
 
     if (!trimmedName) {
@@ -441,13 +436,7 @@ export const useRoom = (options: UseRoomOptions = {}) => {
     return new Promise((resolve) => {
       socket.timeout(15_000).emit(
         'create-room',
-        {
-          name: trimmedName,
-          pointsToWin,
-          gameMode,
-          comStrength,
-          ...(personalityChoices.some(Boolean) && { comPersonalities: personalityChoices }),
-        } satisfies CreateRoomPayload,
+        { name: trimmedName, pointsToWin, gameMode, comStrength },
         (ackError: Error | null, response?: { success: boolean; room?: RoomContract; error?: string }) => {
           if (ackError || !response) {
             setError('Room creation timed out');
@@ -661,7 +650,6 @@ export const useRoom = (options: UseRoomOptions = {}) => {
       currentRoom: null,
       availableRooms: [],
       comStrengths: ['normal'] as ComStrength[],
-      comPersonalities: [] as ComPersonalityName[],
       error: null,
       createRoom: async () => false,
       joinRoom: () => {},
@@ -682,7 +670,6 @@ export const useRoom = (options: UseRoomOptions = {}) => {
     currentRoom,
     availableRooms,
     comStrengths,
-    comPersonalities,
     error,
     createRoom,
     joinRoom,

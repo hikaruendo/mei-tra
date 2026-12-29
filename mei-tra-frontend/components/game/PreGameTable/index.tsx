@@ -8,6 +8,9 @@ import { getConsistentTableOrderWithSelfBottom } from '@/lib/utils/tableOrder';
 import { getTeamDisplayName } from '@/lib/utils/teamLabels';
 import styles from './index.module.scss';
 import { asSeatId } from '@contracts/ids';
+import type { ComPersonalityName } from '@contracts/game';
+import type { ComPersonalityChoices } from '@contracts/room';
+import { useComPersonalityChoices } from '@/hooks/useComPersonalityChoices';
 
 interface PreGameTableProps {
   players: Player[];
@@ -18,6 +21,8 @@ interface PreGameTableProps {
   shuffleTeams?: () => void;
   teamNames?: TeamNames;
   onUpdateTeamNames?: (teamNames: TeamNames) => void;
+  comPersonalities?: ComPersonalityChoices;
+  onUpdateComPersonality?: (com: number, personality: ComPersonalityName | null) => void;
   onRemovePlayer?: (seatId: string) => void;
 }
 
@@ -43,9 +48,12 @@ export const PreGameTable: React.FC<PreGameTableProps> = ({
   shuffleTeams,
   teamNames,
   onUpdateTeamNames,
+  comPersonalities,
+  onUpdateComPersonality,
   onRemovePlayer,
 }) => {
   const tRoot = useTranslations();
+  const personalities = useComPersonalityChoices(comPersonalities, onUpdateComPersonality);
   const resolvedTeamNames = useMemo<TeamNames>(
     () => ({
       0: getTeamDisplayName(0, teamNames, (team) =>
@@ -76,6 +84,33 @@ export const PreGameTable: React.FC<PreGameTableProps> = ({
       tRoot(fallbackTeam === 0 ? 'gameInfo.teamRed' : 'gameInfo.teamBlack'),
     );
 
+  const personalityText = (choice: ComPersonalityName | null) => ({
+    name: tRoot(`comPersonality.${choice ?? 'auto'}.name`),
+    description: tRoot(`comPersonality.${choice ?? 'auto'}.description`),
+  });
+
+  const renderPersonality = (player: Player) => {
+    const choice = personalities.ofSeat(player);
+    if (choice === undefined) return null;
+    const { name, description } = personalityText(choice);
+    return isHost ? (
+      <button
+        type="button"
+        className={styles.personalityButton}
+        title={description}
+        aria-label={tRoot('comPersonality.label', { com: player.name, personality: name })}
+        onClick={() => personalities.tap(player.name)}
+      >
+        {name}
+      </button>
+    ) : (
+      <span className={styles.personality} title={description}>{name}</span>
+    );
+  };
+
+  const canChoosePersonality = slots.some((player) => personalities.ofSeat(player) !== undefined);
+  const tappedText = personalities.lastTapped === undefined ? null : personalityText(personalities.lastTapped);
+
   const handleTeamNameSubmit = (event: React.FormEvent) => {
     event.preventDefault();
     onUpdateTeamNames?.(draftTeamNames);
@@ -96,6 +131,7 @@ export const PreGameTable: React.FC<PreGameTableProps> = ({
             <span className={styles.teamBadge} title={getTeamLabel(player.team)}>
               {getTeamLabel(player.team)}
             </span>
+            {renderPersonality(player)}
             {isHost &&
               onRemovePlayer &&
               !player.isCOM &&
@@ -115,6 +151,19 @@ export const PreGameTable: React.FC<PreGameTableProps> = ({
       <div className={styles.center}>
         {isHost ? (
           <>
+            {canChoosePersonality && (
+              <p className={styles.personalityHint} aria-live="polite">
+                {tappedText ? (
+                  <>
+                    {tRoot('comPersonality.label', { com: personalities.lastTappedName, personality: tappedText.name })}
+                    <br />
+                    {tappedText.description}
+                  </>
+                ) : (
+                  tRoot('comPersonality.hint')
+                )}
+              </p>
+            )}
             {onUpdateTeamNames && (
               <div className={styles.teamNamePanel}>
                 <div className={styles.teamNameSummary}>

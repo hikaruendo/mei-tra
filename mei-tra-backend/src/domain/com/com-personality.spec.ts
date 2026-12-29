@@ -2,7 +2,7 @@ import type { ComPersonalityName } from '@contracts/game';
 import type { DomainPlayer } from '../../types/game.types';
 import { asMatchId, asSeatId } from '../../types/identity.types';
 import {
-  availableComPersonalities,
+  comPersonalityChoices,
   COM_PERSONALITIES,
   comPersonalityFor,
   NO_PERSONALITY,
@@ -121,14 +121,30 @@ describe('comPersonalityFor', () => {
 
   it('offers a choice only while strong COMs have a personality', () => {
     const search = process.env.COM_SEARCH_ENABLED;
-    process.env.COM_SEARCH_ENABLED = 'true';
-    expect(availableComPersonalities()).toHaveLength(4);
-    process.env.COM_PERSONALITY_ENABLED = 'false';
-    expect(availableComPersonalities()).toEqual([]);
-    delete process.env.COM_PERSONALITY_ENABLED;
-    process.env.COM_SEARCH_ENABLED = 'false';
-    expect(availableComPersonalities()).toEqual([]);
-    process.env.COM_SEARCH_ENABLED = search;
+    const chosen = {
+      comStrength: 'strong' as const,
+      comPersonalities: ['bold' as const],
+    };
+    try {
+      process.env.COM_SEARCH_ENABLED = 'true';
+      expect(comPersonalityChoices(chosen)).toEqual(['bold', null, null]);
+      expect(comPersonalityChoices({ comStrength: 'strong' })).toEqual([
+        null,
+        null,
+        null,
+      ]);
+      expect(comPersonalityChoices({ ...chosen, comStrength: 'normal' })).toBe(
+        undefined,
+      );
+      process.env.COM_PERSONALITY_ENABLED = 'false';
+      expect(comPersonalityChoices(chosen)).toBeUndefined();
+      delete process.env.COM_PERSONALITY_ENABLED;
+      process.env.COM_SEARCH_ENABLED = 'false';
+      expect(comPersonalityChoices(chosen)).toBeUndefined();
+    } finally {
+      if (search === undefined) delete process.env.COM_SEARCH_ENABLED;
+      else process.env.COM_SEARCH_ENABLED = search;
+    }
   });
 
   it('gives none while the server switch is off', () => {

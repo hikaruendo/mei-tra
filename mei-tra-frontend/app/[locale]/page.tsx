@@ -129,6 +129,8 @@ export default function Home() {
     prepareRematch,
     shuffleTeams,
     updateTeamNames,
+    comPersonalities,
+    updateComPersonality,
     removePlayerFromRoom,
     replacePlayerWithCOM,
     idleSeatIds = [],
@@ -248,6 +250,8 @@ export default function Home() {
                     shuffleTeams={shuffleTeams}
                     teamNames={teamNames}
                     onUpdateTeamNames={updateTeamNames}
+                    comPersonalities={comPersonalities}
+                    onUpdateComPersonality={updateComPersonality}
                     onRemovePlayer={removePlayerFromRoom}
                   />
                 ) : (

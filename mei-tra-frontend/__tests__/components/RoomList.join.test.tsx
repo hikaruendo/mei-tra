@@ -5,7 +5,7 @@ import { RoomStatus } from '@/types/room.types';
 let mockRooms: unknown[] = [];
 let mockError: string | null = null;
 jest.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'viewer' } }) }));
-jest.mock('@/hooks/useRoom', () => ({ useRoom: () => ({ availableRooms: mockRooms, comStrengths: ['normal'], comPersonalities: [], currentRoom: null, error: mockError, isConnected: true, isConnecting: false }) }));
+jest.mock('@/hooks/useRoom', () => ({ useRoom: () => ({ availableRooms: mockRooms, comStrengths: ['normal'], currentRoom: null, error: mockError, isConnected: true, isConnecting: false }) }));
 jest.mock('@/hooks/useBackendStatus', () => ({ useBackendStatus: () => ({ backendStatus: { status: 'ok', isStarting: false }, isLoading: false }) }));
 jest.mock('@/components/profile/GameLogNotice', () => ({ GameLogNotice: () => null }));
 jest.mock('@/components/support/SupportWidget', () => ({ SupportWidget: () => null }));

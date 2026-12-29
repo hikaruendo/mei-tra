@@ -248,7 +248,10 @@
     "seatNotFound": "Seat {seatId} not found",
     "youMustPlayACardOfSuit": "You must play a card of suit {suit}.",
     "youMustPlayTheJokerSinceYouHaveNoSuitCards": "You must play the Joker since you have no {suit} cards.",
-    "invalidVictoryPoints": "Enter a whole number from 1 to 999 for victory points."
+    "invalidVictoryPoints": "Enter a whole number from 1 to 999 for victory points.",
+    "onlyTheHostCanChangeComPersonalities": "Only the host can change COM personalities",
+    "comPersonalitiesCanOnlyBeChangedWhileWaiting": "COM personalities can only be changed while waiting",
+    "failedToChangeTheComPersonality": "Failed to change the COM personality"
   },
   "upgrade": {
     "title": "Create your account",
@@ -304,9 +307,6 @@
     "comStrength": "Computer strength",
     "comStrengthNormal": "Weak",
     "comStrengthStrong": "Strong",
-    "comPersonality": "Computer personality",
-    "comPersonalityAuto": "Auto",
-    "comPersonalityAutoDescription": "Picked for you in every match",
     "strongComBadge": "Strong COM",
     "joinable": "Room list",
     "searchRooms": "Search rooms",
@@ -648,7 +648,13 @@
     "whimsical": {
       "name": "Quirky",
       "description": "Picks a different one of the equally good moves each time"
-    }
+    },
+    "auto": {
+      "name": "Auto",
+      "description": "Picked for you in every match"
+    },
+    "hint": "Tap a COM to change its personality",
+    "label": "{com} personality: {personality}"
   },
   "waiting": {
     "seats": "{current}/{max} seats · ",

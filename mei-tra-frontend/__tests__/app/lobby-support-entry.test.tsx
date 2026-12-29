@@ -13,7 +13,7 @@ jest.mock('@/hooks/useGame', () => ({ useGame: () => mockGame }));
 jest.mock('@/hooks/useRoom', () => ({
   useRoom: () => ({
     availableRooms: [],
-    comStrengths: ['normal'], comPersonalities: [],
+    comStrengths: ['normal'],
     currentRoom: null,
     isConnected: true,
     isConnecting: false,

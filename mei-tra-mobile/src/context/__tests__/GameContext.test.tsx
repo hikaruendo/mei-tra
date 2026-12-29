@@ -869,40 +869,22 @@ describe('GameProvider realtime resync safety', () => {
     await screen.unmount();
   });
 
-  it.each([
-    [[null, 'bold', null] as const, { comPersonalities: [null, 'bold', null] }],
-    [[null, null, null] as const, {}],
-  ])('sends the computer personalities %j only when one is chosen', async (choices, sent) => {
-    mockAckResponses.set('create-room', { success: true, room: createRoom() } as unknown as { success: boolean });
+  it('sends the personality the host chose for a COM', async () => {
     const screen = await renderProvider();
+    mockStoredRoomId = 'room-1';
     await act(async () => {
       mockSocket.trigger('connect');
       await flushPromises();
-    });
-    await act(async () => {
-      await screen.latestGame.createRoom('Room', 17, 'pro', 'strong', [...choices]);
+      mockSocket.trigger('room-sync', { room: createRoom(), players: createGameState().players });
+      mockSocket.trigger('game-state', createGameState());
       await flushPromises();
     });
-    expect(mockSocket.timeout().emit).toHaveBeenCalledWith(
-      'create-room',
-      { name: 'Room', pointsToWin: 17, gameMode: 'pro', comStrength: 'strong', ...sent },
-      expect.any(Function),
-    );
-    await screen.unmount();
-  });
-
-  it('offers only the personalities the server sends, and none from a server without them', async () => {
-    const screen = await renderProvider();
-    await act(async () => {
-      mockSocket.trigger('room-options', { comStrengths: ['strong'], comPersonalities: ['bold', 'from-a-later-release'] });
-      await flushPromises();
+    act(() => screen.latestGame.updateComPersonality(2, 'steady'));
+    expect(mockSocket.emit).toHaveBeenCalledWith('update-com-personality', {
+      roomId: createRoom().id,
+      comNumber: 2,
+      personality: 'steady',
     });
-    expect(screen.latestGame.comPersonalities).toEqual(['bold']);
-    await act(async () => {
-      mockSocket.trigger('room-options', { comStrengths: ['strong'] });
-      await flushPromises();
-    });
-    expect(screen.latestGame.comPersonalities).toEqual([]);
     await screen.unmount();
   });
 

@@ -9,9 +9,8 @@ import { useBackendStatus } from '@/hooks/useBackendStatus';
 import { useAuth } from '@/hooks/useAuth';
 import { GameLogNotice } from '@/components/profile/GameLogNotice';
 import { SupportWidget } from '@/components/support/SupportWidget';
-import { ComPersonalityPicker } from '@/components/room/ComPersonalityPicker';
 import { RoomStatus } from '@/types/room.types';
-import { AUTO_COM_PERSONALITIES, MAX_POINTS_TO_WIN, MIN_POINTS_TO_WIN, isComStrength, type ComStrength, type GameMode } from '@contracts/room';
+import { MAX_POINTS_TO_WIN, MIN_POINTS_TO_WIN, isComStrength, type ComStrength, type GameMode } from '@contracts/room';
 import { ConnectionUser } from '@/types/game.types';
 import styles from './index.module.scss';
 
@@ -63,7 +62,6 @@ export const RoomList: React.FC<RoomListProps> = ({
   const {
     availableRooms,
     comStrengths,
-    comPersonalities,
     createRoom,
     joinRoom,
     watchRoom,
@@ -84,8 +82,6 @@ export const RoomList: React.FC<RoomListProps> = ({
   const [comStrength, setComStrength] = useState<ComStrength>('strong');
   const canChooseStrength = comStrengths.includes('strong');
   const chosenStrength: ComStrength = canChooseStrength ? comStrength : 'normal';
-  const [personalityChoices, setPersonalityChoices] = useState(AUTO_COM_PERSONALITIES);
-  const canChoosePersonality = chosenStrength === 'strong' && comPersonalities.length > 0;
   const [isCreatingRoom, setIsCreatingRoom] = useState(false);
   const [activeModeTooltip, setActiveModeTooltip] = useState<GameMode | null>(null);
   const creatingRoomRef = useRef(false);
@@ -129,12 +125,11 @@ export const RoomList: React.FC<RoomListProps> = ({
       'Host';
     const fallbackRoomName = t('room.defaultRoomName', { name: hostDisplayName });
     try {
-      const created = await createRoom(newRoomName.trim() || fallbackRoomName, points, gameMode, chosenStrength, canChoosePersonality ? personalityChoices : undefined);
+      const created = await createRoom(newRoomName.trim() || fallbackRoomName, points, gameMode, chosenStrength);
       if (created) {
         setNewRoomName('');
         setPointsDraft(null);
         setComStrength('strong');
-        setPersonalityChoices(AUTO_COM_PERSONALITIES);
       }
     } finally {
       creatingRoomRef.current = false;
@@ -189,9 +184,6 @@ export const RoomList: React.FC<RoomListProps> = ({
               </label>
             ) : null}
           </div>
-          {canChoosePersonality ? (
-            <ComPersonalityPicker offered={comPersonalities} choices={personalityChoices} onChange={setPersonalityChoices} />
-          ) : null}
           <div className={styles.createActions}>
             <div className={styles.modeAction} data-tooltip-open={activeModeTooltip === 'normal'}>
               <button
