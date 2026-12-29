@@ -11,6 +11,10 @@
       "types": "./blow.ts",
       "default": "./blow.ts"
     },
+    "./broken-hand": {
+      "types": "./broken-hand.ts",
+      "default": "./broken-hand.ts"
+    },
     "./card-art": {
       "types": "./card-art.ts",
       "default": "./card-art.ts"
@@ -58,6 +62,10 @@
     "./drag-action": {
       "types": "./drag-action.ts",
       "default": "./drag-action.ts"
+    },
+    "./joinable-seat": {
+      "types": "./joinable-seat.ts",
+      "default": "./joinable-seat.ts"
     },
     "./leaderboard-standing": {
       "types": "./leaderboard-standing.ts",

@@ -130,6 +130,8 @@ interface MobileState {
   pendingGamePatches: Partial<MobileGameSnapshot> | null;
   connectionStatus: ConnectionStatus;
   error: FeedbackMessage | null;
+  /** The error is a failed join, which spectator snapshots must not clear. */
+  joinFailed: boolean;
   notice: NoticeMessage | null;
   recoveryNotice: FeedbackMessage | null;
   gameResult: GameResultSnapshot | null;
@@ -164,7 +166,7 @@ type Action =
   | { type: 'playerIdle'; seatId: string }
   | { type: 'playerIdleCleared'; seatId: string }
   | { type: 'playerConvertedToCom'; seatId: string }
-  | { type: 'error'; message: FeedbackMessage | null }
+  | { type: 'error'; message: FeedbackMessage | null; joinFailed?: boolean }
   | { type: 'notice'; message: NoticeMessage | null }
   | { type: 'recoveryNotice'; message: FeedbackMessage | null }
   | { type: 'gameResult'; result: GameResultSnapshot | null }
@@ -193,6 +195,7 @@ const initialState: MobileState = {
   pendingGamePatches: null,
   connectionStatus: 'disconnected',
   error: null,
+  joinFailed: false,
   notice: null,
   recoveryNotice: null,
   gameResult: null,
@@ -224,6 +227,16 @@ function settleNegriPrompt(
     typeof notice === 'object' && notice?.key === NEGRI_PROMPT_KEY;
   return isNegriPrompt && game.negriCard ? null : notice;
 }
+
+const serverErrorFeedback = (message: string): FeedbackMessage => {
+  const translation = serverErrorTranslation(message);
+  return translation
+    ? {
+        key: `serverErrors.${translation.key}`,
+        params: translation.params,
+      }
+    : message;
+};
 
 function reducer(state: MobileState, action: Action): MobileState {
   switch (action.type) {
@@ -274,11 +287,14 @@ function reducer(state: MobileState, action: Action): MobileState {
       const game = state.pendingGamePatches
         ? { ...action.game, ...state.pendingGamePatches }
         : action.game;
+      // Spectators get a snapshot after every move, which would hide a failed join.
+      const keepsError = state.joinFailed && game.isSpectator && state.game?.isSpectator
+        && state.game.roomId === game.roomId;
       return {
         ...state,
         game,
         pendingGamePatches: null,
-        error: null,
+        error: keepsError ? state.error : null,
         notice: settleNegriPrompt(state.notice, game),
         gameResult: game.gameOver ? state.gameResult : null,
         closedRoomId: null,
@@ -407,7 +423,7 @@ function reducer(state: MobileState, action: Action): MobileState {
       };
     }
     case 'error':
-      return { ...state, error: action.message };
+      return { ...state, error: action.message, joinFailed: Boolean(action.joinFailed) };
     case 'notice':
       // The banner shows `error ?? notice` and an ordinary error only clears on
       // dismiss, so a newer notice takes the slot instead of being masked by a
@@ -1107,11 +1123,15 @@ export function GameProvider({ children }: PropsWithChildren) {
       // Sent to every connection of the user, so a screen outside this game
       // must not show the prompt.
       if (payload.roomId !== roomId) return;
-      const { negriCard } = applyGameServerEvent({ type: 'reveal-agari', payload });
+      const { negriCard, players } = applyGameServerEvent({ type: 'reveal-agari', payload });
+      // Four jacks are redealt by the server, so there is no Negri to choose.
+      const awaitsRedeal = players.some(
+        ({ seatId, hasRequiredBroken }) => seatId === payload.seatId && hasRequiredBroken,
+      );
       // Pro mode shows no prompt: a declarer who forgets the Negri can be
       // reported for it. payload.message is fixed English, so the prompt comes
       // from the translations.
-      if (stateRef.current.game?.gameMode !== 'pro' && !negriCard) {
+      if (stateRef.current.game?.gameMode !== 'pro' && !negriCard && !awaitsRedeal) {
         dispatch({ type: 'notice', message: { key: NEGRI_PROMPT_KEY } });
       }
     });
@@ -1182,16 +1202,7 @@ export function GameProvider({ children }: PropsWithChildren) {
     socket.on('error-message', (message: string) => {
       pendingNegriCardRef.current = null;
       dispatch({ type: 'pendingHandCard', card: null });
-      const translation = serverErrorTranslation(message);
-      dispatch({
-        type: 'error',
-        message: translation
-          ? {
-              key: `serverErrors.${translation.key}`,
-              params: translation.params,
-            }
-          : message,
-      });
+      dispatch({ type: 'error', message: serverErrorFeedback(message) });
     });
     socket.on('open-declared', (payload: OpenDeclaredPayload) => {
       applyGameServerEvent({ type: 'open-declared', payload });
@@ -1382,7 +1393,13 @@ export function GameProvider({ children }: PropsWithChildren) {
       (player) => player.seatId === game.youSeatId,
     );
     // Pro mode lets the player keep four jacks, so it only reveals on request.
-    if (game.gameMode === 'pro' || !currentPlayer?.hasRequiredBroken) {
+    // The declaration winner's fourth jack came from the agari, just before the
+    // play phase arrives, and the server reveals that hand by itself.
+    if (
+      game.gameMode === 'pro' ||
+      !currentPlayer?.hasRequiredBroken ||
+      game.blowState.currentHighestDeclaration?.seatId === game.youSeatId
+    ) {
       brokenRequestRef.current = null;
       return;
     }
@@ -1458,7 +1475,10 @@ export function GameProvider({ children }: PropsWithChildren) {
       if (!response.success || !response.room) {
         dispatch({
           type: 'error',
-          message: response.error ?? { key: 'game.joinRoomFailed' },
+          message: response.error
+            ? serverErrorFeedback(response.error)
+            : { key: 'game.joinRoomFailed' },
+          joinFailed: true,
         });
         return false;
       }

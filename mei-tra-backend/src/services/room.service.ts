@@ -38,7 +38,11 @@ import {
 import { randomUUID } from 'crypto';
 import { asSeatId } from '../types/identity.types';
 import { stageRoomSeat } from '../domain/room-roster';
-import { isLastPersonAtTable, ownsSeat } from '../domain/absent-owner';
+import {
+  isLastPersonAtTable,
+  joinSeatOwnerIds,
+  ownsSeat,
+} from '../domain/absent-owner';
 import type { VacantSeats } from '../types/vacant-seat.types';
 import type { SeatId } from '../types/identity.types';
 
@@ -190,7 +194,18 @@ export class RoomService implements IRoomService, OnModuleDestroy {
     return rooms
       .map((room) => this.normalizeRoomHostFlags(room))
       .filter((room) => allowsRoomAction(room, 'list'))
-      .filter((room) => room.players.some(ownsSeat));
+      .filter((room) => room.players.some(ownsSeat))
+      .map((room) => {
+        if (!allowsRoomAction(room, 'run-game')) return room;
+        const gameState = this.roomGameStates.get(room.id);
+        return {
+          ...room,
+          joinSeatOwnerIds: joinSeatOwnerIds(
+            room.players,
+            (seatId) => gameState?.getPlayerConnectionState(seatId) ?? null,
+          ),
+        };
+      });
   }
 
   async createNewRoom(

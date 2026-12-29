@@ -2616,6 +2616,159 @@ describe('Reconnection Token Management', () => {
         });
       });
 
+      describe('a seat COM took over after a disconnect', () => {
+        const newcomer = (userId: string) => ({
+          socketId: `socket-${userId}`,
+          seatId: asSeatId(`stale-${userId}`),
+          userId,
+          isAuthenticated: true,
+          name: userId,
+        });
+        const timeOut = async (others: RoomPlayer[]) => {
+          const players = [
+            makeRoomPlayer('away', 'Away', 0, {
+              userId: 'user-away',
+              isAuthenticated: true,
+              participantKey: 'user-away',
+            }),
+            ...others,
+          ];
+          const table = bindRoomRepositoryToState({
+            ...seatedTable('stays', players).getPersistedRoom()!,
+            settings: { ...baseRoom.settings, maxPlayers: players.length },
+          });
+          const gameState = await seatGamePlayers(players);
+          gameState.getState().gamePhase = 'play';
+          connect(gameState, 'stays');
+          await roomService.convertPlayerToCOM(roomId, asSeatId('away'), {
+            releaseMembership: false,
+            membershipMutation: {
+              type: 'complete-disconnect-timeout',
+              userId: 'user-away',
+              expectedVersion: 1,
+              transitionId: 'transition-1',
+            },
+          });
+          return table;
+        };
+        const stays = () =>
+          makeRoomPlayer('stays', 'Stays', 1, { userId: 'user-stays' });
+
+        it('is offered in the lobby list, and so is a seat still waiting', async () => {
+          const table = await timeOut([
+            stays(),
+            makeRoomPlayer('other', 'Other', 0, { userId: 'user-other' }),
+          ]);
+          const listed = async () => {
+            roomRepository.findAll.mockResolvedValue([
+              table.getPersistedRoom()!,
+            ]);
+            return (await roomService.listRooms())[0].joinSeatOwnerIds;
+          };
+          expect(await listed()).toEqual([null]);
+
+          await roomService.joinRoom(roomId, newcomer('user-new'));
+          expect(await listed()).toEqual([]);
+
+          const gameState = await roomService.getRoomGameState(roomId);
+          gameState.applyPlayerConnectionState(asSeatId('stays'), {
+            socketId: '',
+          });
+          expect(await listed()).toEqual([null]);
+          connect(gameState, 'stays');
+          expect(await listed()).toEqual([]);
+        });
+
+        it('goes to a newcomer, and the owner cannot displace them', async () => {
+          const table = await timeOut([stays()]);
+
+          expect(await roomService.joinRoom(roomId, newcomer('user-new'))).toBe(
+            true,
+          );
+          expect(table.getPersistedRoom()?.players[0]).toMatchObject({
+            seatId: 'away',
+            userId: 'user-new',
+            participantKey: 'user-new',
+            isCOM: false,
+          });
+
+          expect(
+            await roomService.joinRoom(roomId, newcomer('user-away')),
+          ).toBe(false);
+          expect(table.getPersistedRoom()?.players[0].userId).toBe('user-new');
+        });
+
+        it('goes back to the owner when they are first', async () => {
+          const table = await timeOut([stays()]);
+
+          expect(
+            await roomService.joinRoom(roomId, newcomer('user-away')),
+          ).toBe(true);
+          expect(table.getPersistedRoom()?.players[0]).toMatchObject({
+            userId: 'user-away',
+            isCOM: false,
+          });
+          expect(await roomService.joinRoom(roomId, newcomer('user-new'))).toBe(
+            false,
+          );
+        });
+
+        it('is taken only after the seats nobody owns', async () => {
+          const table = await timeOut([
+            stays(),
+            makeRoomPlayer('com', 'COM', 1, { isCOM: true }),
+          ]);
+
+          await roomService.joinRoom(roomId, newcomer('user-new'));
+
+          expect(table.getPersistedRoom()?.players).toMatchObject([
+            { seatId: 'away', userId: 'user-away', isCOM: true },
+            { seatId: 'stays' },
+            { seatId: 'com', userId: 'user-new', isCOM: false },
+          ]);
+        });
+
+        it('stays with its owner while the last player is disconnected', async () => {
+          const table = await timeOut([stays()]);
+          const gameState = await roomService.getRoomGameState(roomId);
+          gameState.applyPlayerConnectionState(asSeatId('stays'), {
+            socketId: '',
+          });
+          roomRepository.findAll.mockResolvedValue([table.getPersistedRoom()!]);
+
+          expect((await roomService.listRooms())[0].joinSeatOwnerIds).toEqual([
+            'user-away',
+            null,
+          ]);
+          expect(await roomService.joinRoom(roomId, newcomer('user-new'))).toBe(
+            false,
+          );
+        });
+
+        it('stays with its owner after a restart until someone reconnects', async () => {
+          const table = await timeOut([stays()]);
+          const gameState = await roomService.getRoomGameState(roomId);
+          gameState.getSessionUsers().length = 0;
+          roomRepository.findAll.mockResolvedValue([table.getPersistedRoom()!]);
+
+          expect((await roomService.listRooms())[0].joinSeatOwnerIds).toEqual([
+            'user-away',
+          ]);
+          expect(await roomService.joinRoom(roomId, newcomer('user-new'))).toBe(
+            false,
+          );
+        });
+
+        it('stays with its owner once nobody is playing', async () => {
+          await timeOut([stays()]);
+          await roomService.leaveRoom(roomId, asSeatId('stays'));
+
+          expect(await roomService.joinRoom(roomId, newcomer('user-new'))).toBe(
+            false,
+          );
+        });
+      });
+
       it('frees an idle seat for others while someone is still playing', async () => {
         const players = [
           makeRoomPlayer('idle', 'Idle', 0, { userId: 'user-idle' }),

@@ -13,6 +13,7 @@ import type { SeatId } from '../types/identity.types';
 import { RosterMembershipMutation } from '../types/room-membership.types';
 import { stageRoomSeat } from '../domain/room-roster';
 import { allowsRoomAction } from '../domain/room-lifecycle';
+import { isSeatOpenToAnyone } from '../domain/absent-owner';
 
 interface JoinRoomParams {
   roomId: string;
@@ -146,6 +147,19 @@ export class RoomJoinService {
           team = room.players[comIndex].team;
           replacingComSeatId = comSeatId;
           assignedIndex = comIndex;
+        } else if (room.players.length >= room.settings.maxPlayers) {
+          // Seats nobody owns go first, so an absent player keeps theirs longer.
+          assignedIndex = room.players.findIndex((player) =>
+            isSeatOpenToAnyone(player, room.players, (seatId) =>
+              gameState.getPlayerConnectionState(seatId),
+            ),
+          );
+          if (assignedIndex !== -1) {
+            const { seatId } = room.players[assignedIndex];
+            team = room.players[assignedIndex].team;
+            // Forget the old owner's snapshot, which would match them to this seat.
+            claimedVacancySeatId = seatId;
+          }
         }
       }
 

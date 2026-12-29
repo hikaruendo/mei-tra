@@ -1843,12 +1843,12 @@ describe('Game Use Cases', () => {
         currentHighestDeclaration: null,
         lastPasserSeatId: asSeatId('player-3'),
         isRoundCancelled: false,
-        // 吹き始めは player-1。全員パスしてもここは動かないことを確かめる。
+        // 吹き始めは player-1。全員パスすると次の player-2 へ移る。
         currentBlowIndex: 0,
       },
     });
 
-    it('keeps the blow starter when every player passes', async () => {
+    it('moves the blow starter to the next seat when every player passes', async () => {
       const roomService = createRoomServiceMock();
       const cardService = createCardServiceMock();
       const useCase = new PassBlowUseCase(
@@ -1879,8 +1879,8 @@ describe('Game Use Cases', () => {
       });
 
       expect(result.success).toBe(true);
-      expect(state.blowState.currentBlowIndex).toBe(0);
-      expect(state.currentSeatId).toBe(asSeatId('player-1'));
+      expect(state.blowState.currentBlowIndex).toBe(1);
+      expect(state.currentSeatId).toBe(asSeatId('player-2'));
       expect(state.blowState.declarations).toEqual([]);
       expect(state.blowState.actionHistory).toEqual([]);
       expect(state.blowState.lastPasserSeatId).toBeNull();
@@ -1892,13 +1892,13 @@ describe('Game Use Cases', () => {
         (evt) => evt.event === 'round-cancelled',
       );
       expect(roundCancelled?.payload).toMatchObject({
-        nextDealerSeatId: 'player-1',
+        nextDealerSeatId: 'player-2',
       });
 
       const updateTurn = result.events?.find(
         (evt) => evt.event === 'update-turn',
       );
-      expect(updateTurn?.payload).toBe('player-1');
+      expect(updateTurn?.payload).toBe('player-2');
     });
   });
 
@@ -3194,6 +3194,7 @@ describe('Game Use Cases', () => {
       });
 
       const roomGameState = {
+        transitionPhase: jest.fn(),
         getState: jest.fn(() => state),
         dealCards: dealCardsMock,
         findPlayerByActorId: jest.fn((actorId: string) =>
@@ -3236,9 +3237,9 @@ describe('Game Use Cases', () => {
             actionType: 'broken_hand_revealed',
             actorSeatId: 'player-1',
             actionData: expect.objectContaining({
-              // ブロークンの再配りで吹き始めが player-1 から player-2 へ1つ進む
-              nextSeatId: 'player-2',
-              nextBlowIndex: 1,
+              // ブロークンの再配りでは、吹き始めは player-1 のまま
+              nextSeatId: 'player-1',
+              nextBlowIndex: 0,
               startingHandsBySeatId: {
                 'player-1': ['X1', 'X2'],
                 'player-2': ['X1', 'X2'],
@@ -3276,6 +3277,7 @@ describe('Game Use Cases', () => {
       };
 
       const roomGameState = {
+        transitionPhase: jest.fn(),
         getState: jest.fn(() => state),
         findPlayerByActorId: jest.fn(() => state.players[0]),
         saveState: jest.fn(),
@@ -3326,6 +3328,7 @@ describe('Game Use Cases', () => {
       };
 
       const roomGameState = {
+        transitionPhase: jest.fn(),
         getState: jest.fn(() => state),
         findPlayerByActorId: jest.fn(() => state.players[0]),
         saveState: jest.fn(),
@@ -3369,6 +3372,7 @@ describe('Game Use Cases', () => {
       };
 
       const roomGameState = {
+        transitionPhase: jest.fn(),
         getState: jest.fn(() => state),
         findPlayerByActorId: jest.fn(() => state.players[0]),
         saveState: jest.fn(),
@@ -3389,7 +3393,7 @@ describe('Game Use Cases', () => {
       expect(roomGameState.saveState).not.toHaveBeenCalled();
     });
 
-    it('resets blow declarations and advances the blow starter after a broken hand', async () => {
+    it('resets blow declarations and keeps the blow starter after a broken hand', async () => {
       const roomService = createRoomServiceMock();
       const cardService = createCardServiceMock();
       const useCase = new RevealBrokenHandUseCase(roomService, cardService);
@@ -3490,6 +3494,7 @@ describe('Game Use Cases', () => {
       });
 
       const roomGameState = {
+        transitionPhase: jest.fn(),
         getState: jest.fn(() => state),
         dealCards: dealCardsMock,
         findPlayerByActorId: jest.fn(
@@ -3508,9 +3513,9 @@ describe('Game Use Cases', () => {
 
       expect(completion.success).toBe(true);
       expect(state.pendingBrokenHandReveal).toBeNull();
-      // ブロークンの再配りで吹き始めが player-3 (index 2) から player-4 (index 3) へ進む
-      expect(state.blowState.currentBlowIndex).toBe(3);
-      expect(state.currentSeatId).toBe(asSeatId('player-4'));
+      // ブロークンの再配りでは、吹き始めは player-3 (index 2) のまま
+      expect(state.blowState.currentBlowIndex).toBe(2);
+      expect(state.currentSeatId).toBe(asSeatId('player-3'));
       expect(state.blowState.declarations).toEqual([]);
       expect(state.blowState.actionHistory).toEqual([]);
       expect(state.blowState.currentHighestDeclaration).toBeNull();
@@ -3533,14 +3538,14 @@ describe('Game Use Cases', () => {
         (evt) => evt.event === 'broken',
       );
       expect(brokenEvent?.payload).toMatchObject({
-        nextSeatId: 'player-4',
+        nextSeatId: 'player-3',
         gamePhase: 'blow',
       });
 
       const updateTurnEvent = completion.events?.find(
         (evt) => evt.event === 'update-turn',
       );
-      expect(updateTurnEvent?.payload).toBe('player-4');
+      expect(updateTurnEvent?.payload).toBe('player-3');
     });
 
     it('allows a new broken hand reveal when a previous pending marker expired', async () => {
@@ -3578,6 +3583,7 @@ describe('Game Use Cases', () => {
       };
 
       const roomGameState = {
+        transitionPhase: jest.fn(),
         getState: jest.fn(() => state),
         findPlayerByActorId: jest.fn(() => state.players[0]),
         saveState: jest.fn(),
@@ -3597,7 +3603,7 @@ describe('Game Use Cases', () => {
         handSnapshot: ['C1'],
         startedAt: expect.any(Number),
       });
-      expect(roomGameState.saveState).toHaveBeenCalledTimes(2);
+      expect(roomGameState.saveState).toHaveBeenCalledTimes(1);
     });
 
     it('does not finalize a stale delayed broken hand request after the hand changes', async () => {
@@ -3654,6 +3660,7 @@ describe('Game Use Cases', () => {
       };
 
       const roomGameState = {
+        transitionPhase: jest.fn(),
         getState: jest.fn(() => state),
         dealCards: jest.fn(),
         saveState: jest.fn(),
@@ -3720,6 +3727,7 @@ describe('Game Use Cases', () => {
       };
 
       const roomGameState = {
+        transitionPhase: jest.fn(),
         getState: jest.fn(() => state),
         dealCards: jest.fn(() => {
           state.players[0].hand = ['X1', 'X2'];

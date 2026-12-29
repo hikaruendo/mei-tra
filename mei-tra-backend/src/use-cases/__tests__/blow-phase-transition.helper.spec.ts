@@ -3,7 +3,6 @@ import { GameStateService } from '../../services/game-state.service';
 import { GameState } from '../../types/game.types';
 import { Room, RoomStatus } from '../../types/room.types';
 import { IBlowService } from '../../services/interfaces/blow-service.interface';
-import { ICardService } from '../../services/interfaces/card-service.interface';
 import { asSeatId } from '../../types/identity.types';
 import { PLAY_PHASE_REVEAL_DELAY_MS } from '@contracts/game';
 
@@ -95,6 +94,9 @@ describe('transitionToPlayPhase', () => {
       lastActivityAt: new Date(),
     } satisfies Room;
     const roomGameState = {
+      takeAgari: jest.fn((winner: GameState['players'][number]) => {
+        if (state.agari) winner.hand.push(state.agari);
+      }),
       transitionPhase: jest.fn(async (phase: GameState['gamePhase']) => {
         state.gamePhase = phase;
       }),
@@ -112,16 +114,12 @@ describe('transitionToPlayPhase', () => {
     const blowService = {
       findHighestDeclaration: jest.fn(() => declaration),
     } as unknown as IBlowService;
-    const cardService = {
-      compareCards: jest.fn(() => 0),
-    } as unknown as ICardService;
     const result = await transitionToPlayPhase({
       roomId: 'room-1',
       roomGameState,
       room,
       state,
       blowService,
-      cardService,
     });
 
     expect(state.players[0].hand).toContain('H-A');
@@ -207,6 +205,9 @@ describe('transitionToPlayPhase', () => {
       },
     } as unknown as GameState;
     const roomGameState = {
+      takeAgari: jest.fn((winner: GameState['players'][number]) => {
+        if (state.agari) winner.hand.push(state.agari);
+      }),
       transitionPhase: jest.fn(),
       getState: jest.fn(() => state),
       getTransportPlayers: jest.fn((players: GameState['players']) =>
@@ -223,9 +224,6 @@ describe('transitionToPlayPhase', () => {
       blowService: {
         findHighestDeclaration: jest.fn(() => declaration),
       } as unknown as IBlowService,
-      cardService: {
-        compareCards: jest.fn(() => 0),
-      } as unknown as ICardService,
     });
 
     expect(
@@ -233,96 +231,6 @@ describe('transitionToPlayPhase', () => {
     ).toBe(false);
     expect(
       result.delayedEvents.some((event) => event.event === 'update-phase'),
-    ).toBe(true);
-  });
-
-  it('does not request broken reveal after the Agari card is added', async () => {
-    const declaration = {
-      seatId: asSeatId('player-1'),
-      trumpType: 'club' as const,
-      numberOfPairs: 6,
-      timestamp: 1,
-    };
-    const state: GameState = {
-      players: [
-        {
-          seatId: asSeatId('player-1'),
-          name: 'Player 1',
-          team: 0 as const,
-          hand: ['J♠', 'J♣', 'J♥'],
-          isPasser: false,
-          hasRequiredBroken: false,
-        },
-      ],
-      currentSeatId: asSeatId('player-1'),
-      gamePhase: 'blow',
-      deck: [],
-      agari: 'J♦',
-      teamScores: {
-        0: { play: 0, total: 0 },
-        1: { play: 0, total: 0 },
-      },
-      teamScoreRecords: {
-        0: [],
-        1: [],
-      },
-      blowState: {
-        currentTrump: null,
-        currentHighestDeclaration: declaration,
-        declarations: [declaration],
-        actionHistory: [],
-        lastPasserSeatId: null,
-        isRoundCancelled: false,
-        currentBlowIndex: 0,
-      },
-      playState: {
-        currentField: null,
-        negriCard: null,
-        neguri: {},
-        fields: [],
-        lastWinnerSeatId: null,
-        openDeclared: false,
-        openDeclarerSeatId: null,
-      },
-      roundNumber: 1,
-      pointsToWin: 10,
-    };
-    const roomGameState = {
-      transitionPhase: jest.fn(async (phase: GameState['gamePhase']) => {
-        state.gamePhase = phase;
-      }),
-      getState: jest.fn(() => state),
-      getTransportPlayers: jest.fn(() => state.players),
-      findSessionUserBySeatId: jest.fn(() => null),
-      saveState: jest.fn(),
-    } as unknown as GameStateService;
-    const blowService = {
-      findHighestDeclaration: jest.fn(() => declaration),
-    } as unknown as IBlowService;
-    const cardService = {
-      compareCards: jest.fn(() => 0),
-    } as unknown as ICardService;
-
-    const result = await transitionToPlayPhase({
-      roomId: 'room-1',
-      roomGameState,
-      state,
-      blowService,
-      cardService,
-    });
-
-    expect(state.players[0].hand).toEqual(['J♠', 'J♣', 'J♥', 'J♦']);
-    expect(state.players[0].hasRequiredBroken).toBe(false);
-    expect(state.gamePhase).toBe('play');
-    expect(
-      result.delayedEvents.some(
-        (event) =>
-          event.event === 'update-phase' &&
-          typeof event.payload === 'object' &&
-          event.payload !== null &&
-          'phase' in event.payload &&
-          event.payload.phase === 'play',
-      ),
     ).toBe(true);
   });
 });

@@ -40,6 +40,9 @@ export interface ResumeGamePayload {
     roundSettlement: RoundSettlement | null;
     negriCard: string | null;
     negriSeatId: SeatId | null;
+    revealedHands: Record<string, string[]>;
+    openDeclared: boolean;
+    openResolved: boolean;
     fields: CompletedField[] | undefined;
     roomId: string;
     pointsToWin: number;

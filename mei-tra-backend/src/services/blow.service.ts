@@ -4,6 +4,10 @@ import { CardService } from './card.service';
 import { IBlowService } from './interfaces/blow-service.interface';
 import type { SeatId } from '../types/identity.types';
 
+const MIN_PAIRS = 6;
+/** A round has ten fields. */
+const MAX_PAIRS = 10;
+
 @Injectable()
 export class BlowService implements IBlowService {
   constructor(private readonly cardService: CardService) {}
@@ -12,13 +16,16 @@ export class BlowService implements IBlowService {
     declaration: { trumpType: TrumpType; numberOfPairs: number },
     currentHighest: BlowDeclaration | null,
   ): boolean {
-    // Check minimum pairs requirement
-    if (declaration.numberOfPairs < 6) {
+    if (
+      !Number.isInteger(declaration.numberOfPairs) ||
+      declaration.numberOfPairs < MIN_PAIRS ||
+      declaration.numberOfPairs > MAX_PAIRS
+    ) {
       return false;
     }
 
     if (!currentHighest) {
-      return true; // First declaration is always valid if it meets minimum pairs
+      return true;
     }
 
     // If number of pairs is greater, allow the declaration regardless of trump type

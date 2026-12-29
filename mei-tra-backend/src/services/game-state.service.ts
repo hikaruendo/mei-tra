@@ -501,6 +501,15 @@ export class GameStateService implements IGameStateService {
     });
   }
 
+  /** Hands the agari to the declaration winner, who may now hold four jacks. */
+  takeAgari(winner: DomainPlayer): void {
+    if (this.state.agari) {
+      winner.hand.push(this.state.agari);
+    }
+    winner.hand.sort((a, b) => this.cardService.compareCards(a, b));
+    this.chomboService.checkForRequiredBrokenHand(winner);
+  }
+
   nextTurn(): void {
     if (this.state.players.length === 0) return;
     const currentIndex = resolveCurrentPlayerIndex(this.state);

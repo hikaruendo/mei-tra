@@ -53,7 +53,10 @@ import {
   hasPlayerDeclaredInBlow,
   hasPlayerPassedInBlow,
 } from './helpers/blow-action.helper';
-import { getBrokenHandRevealPendingError } from './helpers/broken-hand.helper';
+import {
+  canRevealFourJacksAfterAgari,
+  getBrokenHandRevealPendingError,
+} from './helpers/broken-hand.helper';
 import {
   COM_HOST_ROUND_CONFIRM_DELAY_MS,
   startNextRound,
@@ -262,7 +265,7 @@ export class ComAutoPlayUseCase implements IComAutoPlayUseCase {
       if (gameState.getState().gameOver) {
         return { success: true, events: [], shouldContinue: false };
       }
-      if (await getBrokenHandRevealPendingError(gameState)) {
+      if (getBrokenHandRevealPendingError(gameState.getState())) {
         return { success: true, events: [], shouldContinue: false };
       }
       const room = await this.roomService.getRoom(roomId);
@@ -274,6 +277,17 @@ export class ComAutoPlayUseCase implements IComAutoPlayUseCase {
       }
 
       const currentPlayer = gameState.getCurrentPlayer();
+
+      // Four jacks completed by the agari must be redealt. Only a player in pro
+      // mode is left to call it, because staying silent there is a chombo.
+      if (
+        currentPlayer &&
+        canRevealFourJacksAfterAgari(gameState.getState(), currentPlayer) &&
+        (room?.settings.gameMode !== 'pro' ||
+          this.comPlayerService.isComPlayer(currentPlayer))
+      ) {
+        return await this.revealRequiredBrokenHand(roomId, currentPlayer);
+      }
 
       // 2. COMプレイヤーでなければスキップ
       if (!currentPlayer || !this.comPlayerService.isComPlayer(currentPlayer)) {
@@ -293,7 +307,7 @@ export class ComAutoPlayUseCase implements IComAutoPlayUseCase {
         );
       } else if (phase === 'blow') {
         if (currentPlayer.hasRequiredBroken) {
-          return await this.handleComRequiredBrokenHand(roomId, currentPlayer);
+          return await this.revealRequiredBrokenHand(roomId, currentPlayer);
         }
 
         return await this.handleComBlowPhase(
@@ -627,7 +641,6 @@ export class ComAutoPlayUseCase implements IComAutoPlayUseCase {
         room,
         state,
         blowService: this.blowService,
-        cardService: this.cardService,
         gameEventLogService: this.gameEventLogService,
       });
 
@@ -678,14 +691,14 @@ export class ComAutoPlayUseCase implements IComAutoPlayUseCase {
     };
   }
 
-  private async handleComRequiredBrokenHand(
+  private async revealRequiredBrokenHand(
     roomId: string,
-    comPlayer: DomainPlayer,
+    player: DomainPlayer,
   ): Promise<ComAutoPlayResponse> {
     const preparation = await this.revealBrokenHandUseCase.prepare({
       roomId,
-      actorId: comPlayer.seatId,
-      seatId: comPlayer.seatId,
+      actorId: player.seatId,
+      seatId: player.seatId,
     });
 
     if (!preparation.success || !preparation.followUp) {

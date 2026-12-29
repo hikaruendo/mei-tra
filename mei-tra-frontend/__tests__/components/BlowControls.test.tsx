@@ -13,7 +13,6 @@ jest.mock('next-intl', () => ({
       passed: 'Passed',
       pairs: ' sets',
       slami: 'Slami',
-      overCall: ' sets',
       tra: 'No Tra',
       herz: 'Hell',
       daiya: 'Daiya',

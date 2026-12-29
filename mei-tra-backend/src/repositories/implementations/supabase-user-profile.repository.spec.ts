@@ -1,3 +1,4 @@
+import { RoomCache } from '../room-cache';
 import { SupabaseUserProfileRepository } from './supabase-user-profile.repository';
 import { SupabaseService } from '../../database/supabase.service';
 import { RoomStatus } from '../../types/room.types';
@@ -25,9 +26,12 @@ describe('SupabaseUserProfileRepository account deletion helpers', () => {
     };
     const rpc = jest.fn().mockResolvedValue({ data: row, error: null });
     const from = jest.fn();
-    const repository = new SupabaseUserProfileRepository({
-      client: { from, rpc },
-    } as unknown as SupabaseService);
+    const repository = new SupabaseUserProfileRepository(
+      {
+        client: { from, rpc },
+      } as unknown as SupabaseService,
+      new RoomCache(),
+    );
 
     await expect(
       repository.markAccountDeletionStarted('user-1'),
@@ -47,9 +51,12 @@ describe('SupabaseUserProfileRepository account deletion helpers', () => {
       message: 'account_deletion_blocked user=user-1',
     };
     const rpc = jest.fn().mockResolvedValue({ data: null, error: rpcError });
-    const repository = new SupabaseUserProfileRepository({
-      client: { rpc },
-    } as unknown as SupabaseService);
+    const repository = new SupabaseUserProfileRepository(
+      {
+        client: { rpc },
+      } as unknown as SupabaseService,
+      new RoomCache(),
+    );
 
     await expect(repository.markAccountDeletionStarted('user-1')).rejects.toBe(
       rpcError,
@@ -74,9 +81,12 @@ describe('SupabaseUserProfileRepository account deletion helpers', () => {
 
       throw new Error(`Unexpected table: ${table}`);
     });
-    const repository = new SupabaseUserProfileRepository({
-      client: { from },
-    } as unknown as SupabaseService);
+    const repository = new SupabaseUserProfileRepository(
+      {
+        client: { from },
+      } as unknown as SupabaseService,
+      new RoomCache(),
+    );
 
     await expect(repository.isAccountActive('user-1')).resolves.toBe(true);
     expect(select).toHaveBeenCalledWith('id');
@@ -116,9 +126,12 @@ describe('SupabaseUserProfileRepository account deletion helpers', () => {
 
       throw new Error(`Unexpected table: ${table}`);
     });
-    const repository = new SupabaseUserProfileRepository({
-      client: { from },
-    } as unknown as SupabaseService);
+    const repository = new SupabaseUserProfileRepository(
+      {
+        client: { from },
+      } as unknown as SupabaseService,
+      new RoomCache(),
+    );
 
     await expect(
       repository.findAccountDeletionBlockers('user-1'),
@@ -155,9 +168,12 @@ describe('SupabaseUserProfileRepository account deletion helpers', () => {
       error: null,
     });
     const from = jest.fn();
-    const repository = new SupabaseUserProfileRepository({
-      client: { from, rpc },
-    } as unknown as SupabaseService);
+    const repository = new SupabaseUserProfileRepository(
+      {
+        client: { from, rpc },
+      } as unknown as SupabaseService,
+      new RoomCache(),
+    );
 
     await expect(
       repository.anonymizeAccountReferences('user-1'),
@@ -178,9 +194,12 @@ describe('SupabaseUserProfileRepository account deletion helpers', () => {
     const rpcError = new Error('account anonymization transaction aborted');
     const rpc = jest.fn().mockResolvedValue({ data: null, error: rpcError });
     const from = jest.fn();
-    const repository = new SupabaseUserProfileRepository({
-      client: { from, rpc },
-    } as unknown as SupabaseService);
+    const repository = new SupabaseUserProfileRepository(
+      {
+        client: { from, rpc },
+      } as unknown as SupabaseService,
+      new RoomCache(),
+    );
 
     await expect(repository.anonymizeAccountReferences('user-1')).rejects.toBe(
       rpcError,
@@ -210,9 +229,12 @@ describe('SupabaseUserProfileRepository account deletion helpers', () => {
         },
         error: null,
       });
-    const repository = new SupabaseUserProfileRepository({
-      client: { rpc },
-    } as unknown as SupabaseService);
+    const repository = new SupabaseUserProfileRepository(
+      {
+        client: { rpc },
+      } as unknown as SupabaseService,
+      new RoomCache(),
+    );
 
     await expect(
       repository.anonymizeAccountReferences('user-1'),

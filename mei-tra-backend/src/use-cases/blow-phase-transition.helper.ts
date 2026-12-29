@@ -4,7 +4,6 @@ import { GameState } from '../types/game.types';
 import { Room } from '../types/room.types';
 import { GameStateService } from '../services/game-state.service';
 import { IBlowService } from '../services/interfaces/blow-service.interface';
-import { ICardService } from '../services/interfaces/card-service.interface';
 import { IGameEventLogService } from '../services/interfaces/game-event-log.service.interface';
 import {
   buildPlayerSyncEvents,
@@ -27,7 +26,6 @@ interface TransitionParams {
   room?: Room | null;
   state: GameState;
   blowService: IBlowService;
-  cardService: ICardService;
   gameEventLogService?: IGameEventLogService;
 }
 
@@ -37,7 +35,6 @@ export async function transitionToPlayPhase({
   room,
   state,
   blowService,
-  cardService,
   gameEventLogService,
 }: TransitionParams): Promise<TransitionResult> {
   const highestDeclaration = blowService.findHighestDeclaration(
@@ -51,10 +48,7 @@ export async function transitionToPlayPhase({
     return { events: [], delayedEvents: [] };
   }
 
-  if (state.agari) {
-    winningPlayer.hand.push(state.agari);
-  }
-  winningPlayer.hand.sort((a, b) => cardService.compareCards(a, b));
+  roomGameState.takeAgari(winningPlayer);
 
   roomGameState.transitionPhase('play');
   const nextState = roomGameState.getState();
