@@ -304,6 +304,7 @@
     },
     "yourTurn": "あなたのターンです",
     "waiting": "待機中...",
+    "joinedActiveGame": "進行中の対局に参加しました",
     "redealAllPass": "全員パスのため配り直しました",
     "negriPrompt": "手札からネグリにするカードを選んでください",
     "redealBroken": "ブロークンのため配り直しました",
