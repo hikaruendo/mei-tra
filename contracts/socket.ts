@@ -20,6 +20,7 @@ import type {
   PlayerLeftPayload,
   PlaySetupCompletePayload,
   ChomboResolvedPayload,
+  ComPersonalityName,
   DevChomboScenarioPayload,
   OpenDeclaredPayload,
   RequestAgariPayload,
@@ -36,6 +37,7 @@ import type {
   UpdateTurnPayload,
 } from './game';
 import type {
+  ComPersonalityChoices,
   ComStrength,
   GameMode,
   GamePlayerJoinedPayload,
@@ -59,11 +61,14 @@ export interface CreateRoomPayload {
   pointsToWin: number;
   gameMode?: GameMode;
   comStrength?: ComStrength;
+  comPersonalities?: ComPersonalityChoices;
 }
 
-/** Sent with each room list: the COM strengths a new room can be created with. */
+/** Sent with each room list: what a new room can be created with. */
 export interface RoomOptionsPayload {
   comStrengths: ComStrength[];
+  /** The personalities a host can give a つよい COM. Missing or empty: no choice. */
+  comPersonalities?: ComPersonalityName[];
 }
 
 export interface JoinRoomPayload {

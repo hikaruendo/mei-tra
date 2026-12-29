@@ -7,7 +7,7 @@ import {
 } from './interfaces/create-room.use-case.interface';
 import { SessionUser } from '../types/session.types';
 import { ActiveRoomMembershipConflictError } from '../types/room-membership.types';
-import { isPointsToWin } from '@contracts/room';
+import { isComPersonalityChoices, isPointsToWin } from '@contracts/room';
 import { isComStrength, isGameMode } from '../types/room.types';
 
 @Injectable()
@@ -26,6 +26,7 @@ export class CreateRoomUseCase implements ICreateRoomUseCase {
         pointsToWin,
         gameMode,
         comStrength,
+        comPersonalities,
         playerName,
         socketId,
         authenticatedUser,
@@ -41,6 +42,13 @@ export class CreateRoomUseCase implements ICreateRoomUseCase {
 
       if (comStrength !== undefined && !isComStrength(comStrength)) {
         return { success: false, errorMessage: 'Invalid COM strength' };
+      }
+
+      if (
+        comPersonalities !== undefined &&
+        !isComPersonalityChoices(comPersonalities)
+      ) {
+        return { success: false, errorMessage: 'Invalid COM personality' };
       }
 
       if (!playerName) {
@@ -74,6 +82,7 @@ export class CreateRoomUseCase implements ICreateRoomUseCase {
         pointsToWin,
         gameMode,
         comStrength,
+        comPersonalities,
       );
       createdRoomId = room.id;
 

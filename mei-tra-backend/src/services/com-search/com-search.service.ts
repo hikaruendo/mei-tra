@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { join } from 'node:path';
 import { Worker } from 'node:worker_threads';
-import type { GameMode } from '@contracts/room';
+import type { ComPersonalityChoices, GameMode } from '@contracts/room';
 import { comPersonalityFor } from '../../domain/com/com-personality';
 import { isComSearchEnabled } from '../../domain/com/com-strength';
 import type {
@@ -72,12 +72,14 @@ export class ComSearchService implements OnModuleInit, OnModuleDestroy {
     seatId: SeatId,
     mode: GameMode,
     waitMs: number,
+    personalities?: ComPersonalityChoices,
   ): void {
     const position = positionKey(kind, state, seatId, mode);
     if (this.prepared.has(position)) return;
     const choice = this.search(kind, state, seatId, mode, {
       timeMs: searchTimeMsFor(handCount(state, seatId)),
       waitMs,
+      personalities,
     });
     this.prepared.set(position, choice);
     const forget = () => {
@@ -96,12 +98,14 @@ export class ComSearchService implements OnModuleInit, OnModuleDestroy {
     state: GameState,
     seatId: SeatId,
     mode: GameMode,
+    personalities?: ComPersonalityChoices,
   ): Promise<SearchedBlow> {
     const { action, searched } = await this.request(
       'blow',
       state,
       seatId,
       mode,
+      personalities,
     );
     if (!action) throw new Error('COM search returned no blow action');
     return { action, searched };
@@ -112,12 +116,14 @@ export class ComSearchService implements OnModuleInit, OnModuleDestroy {
     state: GameState,
     seatId: SeatId,
     mode: GameMode,
+    personalities?: ComPersonalityChoices,
   ): Promise<SearchedPlay> {
     const { card, baseSuit, searched } = await this.request(
       'play',
       state,
       seatId,
       mode,
+      personalities,
     );
     if (!card) throw new Error('COM search returned no card');
     return { card, baseSuit, searched };
@@ -127,12 +133,14 @@ export class ComSearchService implements OnModuleInit, OnModuleDestroy {
     state: GameState,
     seatId: SeatId,
     mode: GameMode,
+    personalities?: ComPersonalityChoices,
   ): Promise<{ baseSuit: string; searched: boolean }> {
     const { baseSuit, searched } = await this.request(
       'base-suit',
       state,
       seatId,
       mode,
+      personalities,
     );
     if (!baseSuit) throw new Error('COM search returned no base suit');
     return { baseSuit, searched };
@@ -163,6 +171,7 @@ export class ComSearchService implements OnModuleInit, OnModuleDestroy {
     state: GameState,
     seatId: SeatId,
     mode: GameMode,
+    personalities?: ComPersonalityChoices,
   ): Promise<ComSearchChoice> {
     const position = positionKey(kind, state, seatId, mode);
     const prepared = this.prepared.get(position);
@@ -178,6 +187,7 @@ export class ComSearchService implements OnModuleInit, OnModuleDestroy {
         searchTimeMsFor(handCount(state, seatId)),
       ),
       waitMs: 0,
+      personalities,
     });
   }
 
@@ -186,7 +196,15 @@ export class ComSearchService implements OnModuleInit, OnModuleDestroy {
     state: GameState,
     seatId: SeatId,
     mode: GameMode,
-    { timeMs, waitMs }: { timeMs: number; waitMs: number },
+    {
+      timeMs,
+      waitMs,
+      personalities,
+    }: {
+      timeMs: number;
+      waitMs: number;
+      personalities?: ComPersonalityChoices;
+    },
   ): Promise<ComSearchChoice> {
     const id = this.nextId++;
     const now = Date.now();
@@ -201,7 +219,7 @@ export class ComSearchService implements OnModuleInit, OnModuleDestroy {
       wantedBy: now + waitMs,
       deadline: now + timeoutMs,
       seed: Math.floor(Math.random() * 2 ** 31),
-      personality: comPersonalityFor(state, seatId),
+      personality: comPersonalityFor(state, seatId, personalities),
     };
     const reply = new Promise<ComSearchChoice>((resolve, reject) => {
       const timer = setTimeout(() => {

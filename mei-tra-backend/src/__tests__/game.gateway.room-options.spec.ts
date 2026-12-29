@@ -29,6 +29,7 @@ describe('GameGateway room options', () => {
     delete process.env.COM_SEARCH_ENABLED;
     expect(listRooms()).toHaveBeenCalledWith('room-options', {
       comStrengths: ['normal'],
+      comPersonalities: [],
     });
   });
 
@@ -36,6 +37,7 @@ describe('GameGateway room options', () => {
     process.env.COM_SEARCH_ENABLED = 'true';
     expect(listRooms()).toHaveBeenCalledWith('room-options', {
       comStrengths: ['normal', 'strong'],
+      comPersonalities: ['bold', 'trump-saver', 'steady', 'whimsical'],
     });
   });
 });

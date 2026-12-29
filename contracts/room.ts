@@ -1,4 +1,10 @@
-import type { PlayerContract, Team, TeamNames } from './game';
+import {
+  isComPersonalityName,
+  type ComPersonalityName,
+  type PlayerContract,
+  type Team,
+  type TeamNames,
+} from './game';
 import type { SeatId } from './ids';
 
 export const GAME_MODES = ['normal', 'pro'] as const;
@@ -27,6 +33,25 @@ export function isComStrength(value: unknown): value is ComStrength {
   return COM_STRENGTHS.includes(value as ComStrength);
 }
 
+/**
+ * The personality the host chose for COM 1, COM 2 and COM 3, in that order.
+ * null leaves that COM to the server, which deals one out for each match.
+ */
+export type ComPersonalityChoices = (ComPersonalityName | null)[];
+
+/** Leaves every COM to the server. A host fills one seat, so there are three. */
+export const AUTO_COM_PERSONALITIES: ComPersonalityChoices = [null, null, null];
+
+export function isComPersonalityChoices(
+  value: unknown,
+): value is ComPersonalityChoices {
+  return (
+    Array.isArray(value) &&
+    value.length <= AUTO_COM_PERSONALITIES.length &&
+    value.every((choice) => choice === null || isComPersonalityName(choice))
+  );
+}
+
 export type RoomStatusContract =
   | 'waiting'
   | 'ready'
@@ -48,6 +73,8 @@ export interface RoomSettingsContract {
   allowSpectators: boolean;
   gameMode?: GameMode;
   comStrength?: ComStrength;
+  /** つよいCOMの部屋でだけ使う。 */
+  comPersonalities?: ComPersonalityChoices;
   teamNames?: TeamNames;
 }
 

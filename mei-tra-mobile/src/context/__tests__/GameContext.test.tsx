@@ -869,6 +869,43 @@ describe('GameProvider realtime resync safety', () => {
     await screen.unmount();
   });
 
+  it.each([
+    [[null, 'bold', null] as const, { comPersonalities: [null, 'bold', null] }],
+    [[null, null, null] as const, {}],
+  ])('sends the computer personalities %j only when one is chosen', async (choices, sent) => {
+    mockAckResponses.set('create-room', { success: true, room: createRoom() } as unknown as { success: boolean });
+    const screen = await renderProvider();
+    await act(async () => {
+      mockSocket.trigger('connect');
+      await flushPromises();
+    });
+    await act(async () => {
+      await screen.latestGame.createRoom('Room', 17, 'pro', 'strong', [...choices]);
+      await flushPromises();
+    });
+    expect(mockSocket.timeout().emit).toHaveBeenCalledWith(
+      'create-room',
+      { name: 'Room', pointsToWin: 17, gameMode: 'pro', comStrength: 'strong', ...sent },
+      expect.any(Function),
+    );
+    await screen.unmount();
+  });
+
+  it('offers only the personalities the server sends, and none from a server without them', async () => {
+    const screen = await renderProvider();
+    await act(async () => {
+      mockSocket.trigger('room-options', { comStrengths: ['strong'], comPersonalities: ['bold', 'from-a-later-release'] });
+      await flushPromises();
+    });
+    expect(screen.latestGame.comPersonalities).toEqual(['bold']);
+    await act(async () => {
+      mockSocket.trigger('room-options', { comStrengths: ['strong'] });
+      await flushPromises();
+    });
+    expect(screen.latestGame.comPersonalities).toEqual([]);
+    await screen.unmount();
+  });
+
   it('offers only the COM strengths the server sends with the room list', async () => {
     const screen = await renderProvider();
     expect(screen.latestGame.comStrengths).toEqual(['normal']);

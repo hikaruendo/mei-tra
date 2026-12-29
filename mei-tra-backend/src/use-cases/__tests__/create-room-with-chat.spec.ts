@@ -86,6 +86,7 @@ describe('CreateRoomUseCase', () => {
       pointsToWin: 10,
       gameMode: 'pro',
       comStrength: 'strong',
+      comPersonalities: ['steady', null, 'bold'],
       playerName: 'Test Player',
       socketId: 'socket-1',
       authenticatedUser: { id: userId, isAnonymous: false, profile: {} as any },
@@ -101,6 +102,7 @@ describe('CreateRoomUseCase', () => {
       10,
       'pro',
       'strong',
+      ['steady', null, 'bold'],
     );
     expect(roomService.joinRoom).toHaveBeenCalledWith(
       roomId,
@@ -187,6 +189,30 @@ describe('CreateRoomUseCase', () => {
     });
     expect(roomService.createNewRoom).not.toHaveBeenCalled();
   });
+
+  it.each([[['reckless']], [['bold', 'bold', 'bold', 'bold']], ['bold']])(
+    'rejects the COM personalities %j',
+    async (comPersonalities) => {
+      const result = await createRoomUseCase.execute({
+        roomName: 'Room',
+        pointsToWin: 10,
+        comPersonalities: comPersonalities as never,
+        playerName: 'Test Player',
+        socketId: 'socket-1',
+        authenticatedUser: {
+          id: userId,
+          isAnonymous: false,
+          profile: {} as any,
+        },
+      });
+
+      expect(result).toEqual({
+        success: false,
+        errorMessage: 'Invalid COM personality',
+      });
+      expect(roomService.createNewRoom).not.toHaveBeenCalled();
+    },
+  );
 
   it('rejects an unknown COM strength before creating a room', async () => {
     const result = await createRoomUseCase.execute({

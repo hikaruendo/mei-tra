@@ -280,6 +280,17 @@ describe('ComSearchService', () => {
       ).toBe(4);
     });
 
+    it('asks with the personality the host chose', () => {
+      const state = playStartState();
+      state.players[0].name = 'COM 1';
+      const choices = ['steady' as const, null, null];
+      service.prepare('play', state, seats[0], 'normal', 1_500, choices);
+      service.prepare('blow', state, seats[0], 'normal', 1_500, choices);
+      expect(
+        service.requests.map(({ personality }) => personality.name),
+      ).toEqual(['steady', 'steady']);
+    });
+
     it('searches again on the turn when the search ahead failed', async () => {
       const state = playStartState();
       service.prepare('play', state, seats[0], 'normal', 1_500);

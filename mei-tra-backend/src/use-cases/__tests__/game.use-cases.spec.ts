@@ -404,6 +404,7 @@ describe('Game Use Cases', () => {
         30,
         undefined,
         undefined,
+        undefined,
       );
       expect(roomService.joinRoom).toHaveBeenCalled();
     });

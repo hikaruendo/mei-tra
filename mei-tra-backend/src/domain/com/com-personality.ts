@@ -1,6 +1,12 @@
-import type { ComPersonalityName } from '@contracts/game';
+import {
+  COM_PERSONALITY_NAMES,
+  type ComPersonalityName,
+} from '@contracts/game';
+import type { ComPersonalityChoices } from '@contracts/room';
 import type { GameState } from '../../types/game.types';
 import type { SeatId } from '../../types/identity.types';
+import { comNumber } from './com-name';
+import { isComSearchEnabled } from './com-strength';
 import { seededRandom, shuffled } from './random';
 
 /**
@@ -97,21 +103,39 @@ export function isComPersonalityEnabled(): boolean {
   return process.env.COM_PERSONALITY_ENABLED !== 'false';
 }
 
+/** The personalities a host can choose from. Only a つよい COM has one. */
+export function availableComPersonalities(): ComPersonalityName[] {
+  return isComSearchEnabled() && isComPersonalityEnabled()
+    ? [...COM_PERSONALITY_NAMES]
+    : [];
+}
+
 /**
- * The personality of a seat: the same for the whole match, and different in
- * every seat of the table. A new match deals them out again.
+ * The personality of a COM seat, the same for the whole match: the one the
+ * host chose for its number, or one dealt from those the host did not choose.
+ * No two dealt ones are the same, and a new match deals them out again. A COM
+ * that takes over a seat follows the number it gets.
  */
 export function comPersonalityFor(
   state: Pick<GameState, 'matchId' | 'players'>,
   seatId: SeatId,
+  choices: ComPersonalityChoices = [],
 ): ComPersonality {
   if (!isComPersonalityEnabled()) return NO_PERSONALITY;
   const seat = state.players.findIndex((player) => player.seatId === seatId);
+  if (seat === -1) return NO_PERSONALITY;
+  const com = (comNumber(state.players[seat].name) ?? seat + 1) - 1;
+  const chosen = COM_PERSONALITIES.find(({ name }) => name === choices[com]);
+  if (chosen) return chosen;
+
   const dealt = shuffled(
-    COM_PERSONALITIES,
+    COM_PERSONALITIES.filter(
+      ({ name }) => name !== 'none' && !choices.includes(name),
+    ),
     seededRandom(hash(state.matchId ?? '')),
   );
-  return dealt[seat] ?? NO_PERSONALITY;
+  const chosenBefore = choices.slice(0, com).filter(Boolean).length;
+  return dealt[(com - chosenBefore) % dealt.length];
 }
 
 /** FNV-1a, to turn a match id into a seed. */

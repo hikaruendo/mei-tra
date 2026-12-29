@@ -1,3 +1,4 @@
+import { isComPersonalityChoices } from '@contracts/room';
 import type {
   GameHistoryMatchAccess,
   RecentCompletedMatch,
@@ -96,6 +97,7 @@ export class SupabaseRoomRepository implements IRoomRepository {
           allowSpectators: room.settings.allowSpectators,
           gameMode: room.settings.gameMode ?? 'normal',
           comStrength: room.settings.comStrength ?? 'normal',
+          comPersonalities: room.settings.comPersonalities,
           teamNames: room.settings.teamNames,
         }),
         p_points_to_win: room.settings.pointsToWin,
@@ -579,6 +581,13 @@ export class SupabaseRoomRepository implements IRoomRepository {
         ...dbRoom.settings,
         gameMode: dbRoom.settings.gameMode ?? 'normal',
         comStrength: dbRoom.settings.comStrength ?? 'normal',
+        // A later release may have saved names this one does not know. The room
+        // still opens, and its COMs get the personalities the server deals.
+        comPersonalities: isComPersonalityChoices(
+          dbRoom.settings.comPersonalities,
+        )
+          ? dbRoom.settings.comPersonalities
+          : undefined,
       },
       createdAt: new Date(dbRoom.created_at),
       updatedAt: new Date(dbRoom.updated_at),

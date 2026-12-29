@@ -1,3 +1,4 @@
+import type { ComPersonalityChoices } from '@contracts/room';
 import {
   COM_DECISION_SOURCE,
   recordDecision,
@@ -179,6 +180,7 @@ export class ComAutoPlayUseCase implements IComAutoPlayUseCase {
       player.seatId,
       room?.settings.gameMode ?? 'normal',
       Math.max(0, turnAt - Date.now()),
+      room?.settings.comPersonalities,
     );
   }
 
@@ -188,7 +190,11 @@ export class ComAutoPlayUseCase implements IComAutoPlayUseCase {
    */
   private async search<T extends { searched: boolean }>(
     room: Room | null,
-    run: (service: ComSearchService, mode: GameMode) => Promise<T>,
+    run: (
+      service: ComSearchService,
+      mode: GameMode,
+      personalities?: ComPersonalityChoices,
+    ) => Promise<T>,
     isUsable: (choice: T) => boolean,
   ): Promise<T | null> {
     const service = this.comSearchService;
@@ -199,7 +205,11 @@ export class ComAutoPlayUseCase implements IComAutoPlayUseCase {
       return null;
     }
     try {
-      const choice = await run(service, room?.settings.gameMode ?? 'normal');
+      const choice = await run(
+        service,
+        room?.settings.gameMode ?? 'normal',
+        room?.settings.comPersonalities,
+      );
       if (isUsable(choice)) return choice;
       this.logger.warn(
         `COM search chose ${JSON.stringify(choice)}, which is not playable`,
@@ -439,7 +449,8 @@ export class ComAutoPlayUseCase implements IComAutoPlayUseCase {
 
     const searchedPlay = await this.search(
       room,
-      (service, mode) => service.choosePlay(state, comPlayer.seatId, mode),
+      (service, mode, personalities) =>
+        service.choosePlay(state, comPlayer.seatId, mode, personalities),
       (choice) => comPlayer.hand.includes(choice.card),
     );
     const bestCard =
@@ -506,8 +517,13 @@ export class ComAutoPlayUseCase implements IComAutoPlayUseCase {
       ? { baseSuit: searchedPlay.baseSuit, searched: searchedPlay.searched }
       : await this.search(
           room,
-          (service, mode) =>
-            service.chooseBaseSuit(state, comPlayer.seatId, mode),
+          (service, mode, personalities) =>
+            service.chooseBaseSuit(
+              state,
+              comPlayer.seatId,
+              mode,
+              personalities,
+            ),
           (choice) => BASE_SUITS.includes(choice.baseSuit),
         );
     field.baseSuit =
@@ -548,8 +564,8 @@ export class ComAutoPlayUseCase implements IComAutoPlayUseCase {
     const stateBefore = gameState.getState();
     const searchedBlow = await this.search(
       room,
-      (service, mode) =>
-        service.chooseBlow(stateBefore, comPlayer.seatId, mode),
+      (service, mode, personalities) =>
+        service.chooseBlow(stateBefore, comPlayer.seatId, mode, personalities),
       ({ action }) =>
         action.type !== 'declare' ||
         this.blowService.isValidDeclaration(

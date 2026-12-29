@@ -108,6 +108,7 @@ describe('ComAutoPlayUseCase COM strength', () => {
       expect.anything(),
       comSeat,
       'normal',
+      undefined,
     );
     expect(rule.choosePlayCard).not.toHaveBeenCalled();
   });

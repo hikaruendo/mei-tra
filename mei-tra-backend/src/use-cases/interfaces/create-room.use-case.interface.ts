@@ -1,3 +1,4 @@
+import type { ComPersonalityChoices } from '@contracts/room';
 import { AuthenticatedUser } from '../../types/user.types';
 import { ComStrength, GameMode, Room } from '../../types/room.types';
 import { RoomPlayer } from '../../types/room.types';
@@ -7,6 +8,7 @@ export interface CreateRoomRequest {
   pointsToWin: number;
   gameMode?: GameMode;
   comStrength?: ComStrength;
+  comPersonalities?: ComPersonalityChoices;
   playerName?: string;
   socketId: string;
   authenticatedUser?: AuthenticatedUser | null;

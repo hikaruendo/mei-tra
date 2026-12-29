@@ -1,3 +1,4 @@
+import type { ComPersonalityChoices } from '@contracts/room';
 import type { RoomLifecycleSnapshot } from '../types/room.types';
 import {
   Injectable,
@@ -214,6 +215,7 @@ export class RoomService implements IRoomService, OnModuleDestroy {
     pointsToWin: number,
     gameMode: GameMode = 'normal',
     comStrength: ComStrength = 'normal',
+    comPersonalities?: ComPersonalityChoices,
   ): Promise<Room> {
     if (!hostUser.userId) {
       throw new Error('Authenticated host user is required');
@@ -247,6 +249,7 @@ export class RoomService implements IRoomService, OnModuleDestroy {
         allowSpectators: true,
         gameMode,
         comStrength,
+        ...(comPersonalities && { comPersonalities }),
       },
       createdAt: new Date(),
       updatedAt: new Date(),
@@ -280,7 +283,7 @@ export class RoomService implements IRoomService, OnModuleDestroy {
         reservation.membership.transitionId,
       );
       const gameState = this.gameStateFactory.createGameState();
-      gameState.setRoomId(createdRoom.id, createdRoom.settings.comStrength);
+      gameState.setRoomId(createdRoom.id, createdRoom.settings);
       await gameState.loadState(createdRoom.id);
       this.roomGameStates.set(createdRoom.id, gameState);
       return createdRoom;
@@ -634,7 +637,7 @@ export class RoomService implements IRoomService, OnModuleDestroy {
       }
 
       gameState = this.gameStateFactory.createGameState();
-      gameState.setRoomId(roomId, room.settings.comStrength);
+      gameState.setRoomId(roomId, room.settings);
       await gameState.loadState(roomId);
       this.roomGameStates.set(roomId, gameState);
     }

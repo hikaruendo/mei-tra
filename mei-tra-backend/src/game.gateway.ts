@@ -28,6 +28,7 @@ import type {
   RoomActionPayload,
   RoomOptionsPayload,
 } from '@contracts/socket';
+import { availableComPersonalities } from './domain/com/com-personality';
 import { availableComStrengths } from './domain/com/com-strength';
 import { IGameStateService } from './services/interfaces/game-state-service.interface';
 import { IRoomService } from './services/interfaces/room-service.interface';
@@ -999,6 +1000,7 @@ export class GameGateway
         pointsToWin: data.pointsToWin,
         gameMode: data.gameMode,
         comStrength: data.comStrength,
+        comPersonalities: data.comPersonalities,
         playerName,
         socketId: client.id,
         authenticatedUser,
@@ -1242,6 +1244,7 @@ export class GameGateway
   async handleListRooms(client: Socket) {
     client.emit('room-options', {
       comStrengths: availableComStrengths(),
+      comPersonalities: availableComPersonalities(),
     } satisfies RoomOptionsPayload);
     try {
       const rooms = await this.roomService.listRooms();
