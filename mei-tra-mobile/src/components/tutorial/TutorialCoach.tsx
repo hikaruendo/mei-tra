@@ -10,6 +10,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View, type ViewInstance } from 'react-native';
 
+import { SuitMarks } from '@/components/game/SuitMarks';
 import { Button } from '@/components/ui/Button';
 import { Text } from '@/components/ui/Text';
 import { themedStyles } from '@/theme/themed';
@@ -296,7 +297,9 @@ export function TutorialCoach({
               <Text style={styles.minimizeText}>–</Text>
             </Pressable>
           </View>
-          <Text style={styles.text}>{text}</Text>
+          <Text style={styles.text}>
+            <SuitMarks>{text}</SuitMarks>
+          </Text>
           {onBack || !autoplaying ? (
             <View style={styles.footer}>
               {onBack ? (

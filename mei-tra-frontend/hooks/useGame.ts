@@ -1290,10 +1290,12 @@ export const useGame = () => {
         setGameStarted(false);
         setNotification({ message, type: 'warning' });
       },
-      'game-resumed': ({ message }: { message: string }) => {
+      // Sent only when joining a game in progress. Its text is English, so the
+      // app shows its own.
+      'game-resumed': () => {
         setPaused(false);
         setGameStarted(true);
-        setNotification({ message, type: 'success' });
+        setNotification({ message: t('joinedActiveGame'), type: 'success' });
       },
       'player-disconnected': ({
         seatId,

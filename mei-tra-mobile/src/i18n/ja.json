@@ -79,6 +79,7 @@
     "connecting": "サーバーへ接続中です: {message}",
     "clientOutdated": "アプリを最新版に更新してください。古い版はサーバーに接続できません",
     "redealHand": "ブロークンのため配り直しました",
+    "joinedActiveGame": "進行中の対局に参加しました",
     "redealAllPass": "全員パスのため配り直しました",
     "negriPrompt": "手札からネグリにするカードを選んでください",
     "openDeclared": "オープンが通りました",
