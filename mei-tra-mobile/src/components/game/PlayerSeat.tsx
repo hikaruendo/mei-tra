@@ -1,5 +1,4 @@
 import { Text } from '@/components/ui/Text';
-import type { TeamNames } from '@meitra/contracts/game';
 import type { DealAnimationCue } from '@meitra/game-client/deal-animation';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -8,6 +7,7 @@ import { PlayingCard } from '@/components/game/PlayingCard';
 import { MiniCard } from '@/components/game/MiniCard';
 import { NegriCard } from '@/components/game/NegriCard';
 import { DealtCard } from '@/components/game/DealtCard';
+import { SuitMarks } from '@/components/game/SuitMarks';
 import { TurnClock } from '@/components/game/TurnClock';
 import { PlayerIdentity } from '@/components/game/PlayerIdentity';
 import { cardStackMargin } from '@/theme/cards';
@@ -34,8 +34,6 @@ interface PlayerSeatProps {
   negriCard?: string;
   agariCard?: string;
   revealedHand?: string[];
-  teamNames?: TeamNames;
-  teamFieldCounts?: Record<number, number>;
   onPress?: () => void;
   dealAnimationCue?: DealAnimationCue | null;
   reducedMotion?: boolean | null;
@@ -54,8 +52,6 @@ export function PlayerSeat({
   negriCard,
   agariCard,
   revealedHand,
-  teamNames,
-  teamFieldCounts,
   onPress,
   dealAnimationCue = null,
   reducedMotion = false,
@@ -112,7 +108,7 @@ export function PlayerSeat({
       {isBlowWinner && declaration ? (
         <View style={styles.declarationBadge}>
           <Text style={styles.declarationBadgeText}>
-            {t('seat.winningBid', { declaration })}
+            <SuitMarks>{t('seat.winningBid', { declaration })}</SuitMarks>
           </Text>
         </View>
       ) : hasPassed ? (
@@ -125,7 +121,7 @@ export function PlayerSeat({
           <TurnClock size={22} />
         </View>
       ) : null}
-      <PlayerIdentity player={player} avatarSize={avatarSize} teamNames={teamNames} teamFieldCounts={teamFieldCounts}>
+      <PlayerIdentity player={player} avatarSize={avatarSize}>
         {!revealedRows && faceDownCount > 0 ? (
           <View
             style={[styles.cardRow, styles.hiddenHandRow]}
@@ -209,12 +205,15 @@ const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   turn: {
     borderColor: colors.turnRing,
     borderWidth: 2,
+    // Gives back what the wider border takes, so the field below keeps its size.
+    padding: 3,
   },
   // A disconnected or idle seat keeps its text at full strength; the border
   // and the status label below the name say what is wrong.
   unresponsive: {
     borderColor: colors.warning,
     borderWidth: 2,
+    padding: 3,
   },
   statusBadge: {
     color: colors.warning,

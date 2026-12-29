@@ -9,6 +9,7 @@ import {
   type TutorialRect,
   type TutorialTarget,
 } from '@meitra/game-client/tutorial';
+import { SuitMarks } from '@/components/game/SuitMarks';
 import styles from './index.module.scss';
 
 type Rect = TutorialRect;
@@ -53,6 +54,8 @@ const selectorFor = (target: TutorialTarget): string => {
       return `[data-hand-card=${JSON.stringify(target.card)}]`;
     case 'seat':
       return `[data-seat-id=${JSON.stringify(tutorialSeatId(target.seat))}]`;
+    case 'takenCount':
+      return `[data-seat-id=${JSON.stringify(tutorialSeatId('you'))}]`;
     case 'blow':
       return '[data-game-area="blow-controls"]';
     case 'field':
@@ -279,7 +282,9 @@ export function TutorialCoach({
             –
           </button>
         </header>
-        <p className={styles.text}>{text}</p>
+        <p className={styles.text}>
+          <SuitMarks>{text}</SuitMarks>
+        </p>
         <footer className={styles.footer}>
           {onBack && (
             <button type="button" className={styles.backButton} onClick={onBack}>

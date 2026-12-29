@@ -79,6 +79,7 @@
     "connecting": "サーバーへ接続中です: {message}",
     "clientOutdated": "アプリを最新版に更新してください。古い版はサーバーに接続できません",
     "redealHand": "ブロークンのため配り直しました",
+    "joinedActiveGame": "進行中の対局に参加しました",
     "redealAllPass": "全員パスのため配り直しました",
     "negriPrompt": "手札からネグリにするカードを選んでください",
     "openDeclared": "オープンが通りました",
@@ -229,6 +230,7 @@
     "playStateIsUnavailable": "プレイの状態を確認できません",
     "roomNotFound": "部屋が見つかりません",
     "roomPlayerNotFound": "部屋の参加者が見つかりません",
+    "seatIsWaitingForDisconnectedPlayer": "通信が切れてから2分間は、切れた本人だけがこの席に戻れます。少し待ってからもう一度お試しください",
     "selectedCardIsNotInHand": "そのカードは手札にありません",
     "spectatorsAreNotAllowed": "この部屋は観戦できません",
     "spectatorsCannotModeratePlayers": "観戦中はプレイヤーを操作できません",
@@ -320,7 +322,8 @@
   "scoreboard": {
     "firstTo": "{points}点先取",
     "pointsLeft": "あと{points}点",
-    "accessibilityLabel": "{team0} {score0}点、{team1} {score1}点、{target}点先取"
+    "accessibilityLabel": "{team0} {score0}点、{team1} {score1}点、{target}点先取",
+    "showNames": "タップするとチーム名を全部表示します"
   },
   "room": {
     "restoring": "ルーム情報を復元しています",
@@ -621,7 +624,6 @@
     "a11ySelf": "、あなた",
     "winningBid": "宣言: {declaration}",
     "passed": "パス",
-    "fieldsWonShort": "{count}組",
     "fieldsWon": "取得 {count}場",
     "negri": "ネグリ",
     "agariShort": "アゲ",
@@ -727,6 +729,8 @@
     "gameLog": "対局ログ",
     "leave": "退出",
     "close": "閉じる",
+    "trickUnitOne": "組",
+    "trickUnit": "組",
     "revealTrick": "取得組 {index} を表にする",
     "hideTrick": "取得組 {index} を裏に戻す",
     "confirmChombo": "OK"

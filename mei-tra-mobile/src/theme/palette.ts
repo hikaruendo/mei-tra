@@ -116,6 +116,9 @@ export const darkPalette = {
     back: '#173d30',
   },
 
+  /** Red suit marks written in text on a panel. Mirrors the web `--mt-suit-red`. */
+  suitText: { red: raw.cardRedMedium },
+
   /**
    * Team identity. Indexed by the `Team` value (0 | 1) used across the
    * contracts, so `team[player.team]` reads naturally at call sites.
@@ -208,6 +211,8 @@ export const lightPalette: Palette = {
     updateDot: raw.alert600,
     dangerText: '#70180f',
   },
+
+  suitText: { red: raw.cardRedDark },
 
   team: [raw.cardRedDark, raw.ink900],
 

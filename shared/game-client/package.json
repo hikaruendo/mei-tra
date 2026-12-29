@@ -39,6 +39,10 @@
       "types": "./guest-name.ts",
       "default": "./guest-name.ts"
     },
+    "./suit-marks": {
+      "types": "./suit-marks.ts",
+      "default": "./suit-marks.ts"
+    },
     "./table-order": {
       "types": "./table-order.ts",
       "default": "./table-order.ts"
@@ -58,6 +62,10 @@
     "./drag-action": {
       "types": "./drag-action.ts",
       "default": "./drag-action.ts"
+    },
+    "./joinable-seat": {
+      "types": "./joinable-seat.ts",
+      "default": "./joinable-seat.ts"
     },
     "./leaderboard-standing": {
       "types": "./leaderboard-standing.ts",

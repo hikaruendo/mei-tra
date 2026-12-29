@@ -25,7 +25,9 @@ jest.mock('@/lib/utils/tableOrder', () => ({
 }));
 
 jest.mock('@/components/game/GameInfo', () => ({
-  GameInfo: () => <div>game info</div>,
+  GameInfo: ({ center }: { center?: React.ReactNode }) => (
+    <div data-testid="game-info">{center}</div>
+  ),
 }));
 
 jest.mock('@/components/game/GameDock', () => ({
@@ -44,8 +46,11 @@ jest.mock('@/components/game/GameField', () => ({
 }));
 
 jest.mock('@/components/game/GameControls', () => ({
-  GameControls: ({ renderBlowControls }: { renderBlowControls: () => React.ReactNode }) => (
-    <div>{renderBlowControls()}</div>
+  GameControls: ({ gamePhase, renderBlowControls }: {
+    gamePhase: string;
+    renderBlowControls: () => React.ReactNode;
+  }) => (
+    <div>{gamePhase === 'blow' && renderBlowControls()}</div>
   ),
 }));
 
@@ -54,7 +59,12 @@ jest.mock('@/components/game/BlowControls', () => ({
 }));
 
 jest.mock('@/components/game/BlowSpectatorPanel', () => ({
-  BlowSpectatorPanel: () => <div>spectator bid progress</div>,
+  BlowSpectatorPanel: ({ action }: { action?: React.ReactNode }) => (
+    <div data-testid="blow-panel">
+      spectator bid progress
+      {action}
+    </div>
+  ),
 }));
 
 const players: Player[] = [
@@ -191,6 +201,26 @@ describe('GameTable spectator blow controls', () => {
 
     expect(screen.queryByText('spectator bid progress')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Declare' })).toBeInTheDocument();
+  });
+});
+
+describe('GameTable spectator join button', () => {
+  it.each([
+    ['blow', 'blow-panel'],
+    ['play', 'game-info'],
+  ] as const)('shows one button during %s, inside %s', (gamePhase, container) => {
+    const onJoin = jest.fn();
+    renderGameTable({ gamePhase, isSpectator: true, onJoin });
+
+    const button = screen.getByRole('button', { name: 'room.join' });
+    expect(screen.getByTestId(container)).toContainElement(button);
+    fireEvent.click(button);
+    expect(onJoin).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows no button when no seat can be taken', () => {
+    renderGameTable({ gamePhase: 'play', isSpectator: true });
+    expect(screen.queryByRole('button', { name: 'room.join' })).not.toBeInTheDocument();
   });
 });
 

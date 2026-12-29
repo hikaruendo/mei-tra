@@ -56,6 +56,7 @@ export const colorsOf = (palette: Palette) => ({
   card: palette.card.face,
   cardText: palette.card.ink,
   redSuit: palette.card.red,
+  suitRed: palette.suitText.red,
   cardBack: palette.card.back,
   cardDisabled: palette.overlay.cardDisabled,
 

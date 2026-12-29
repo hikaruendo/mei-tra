@@ -30,6 +30,7 @@ import { AccessibilityInfo, Modal, Pressable, ScrollView, StyleSheet, useWindowD
 import { BlowControls } from '@/components/game/BlowControls';
 import { GameHistory } from '@/components/game/GameHistory';
 import { PlayerSeat } from '@/components/game/PlayerSeat';
+import { SuitMarks } from '@/components/game/SuitMarks';
 import { PlayerIdentity } from '@/components/game/PlayerIdentity';
 import { PLAYER_SEAT_WIDTH, playerAvatarSize } from '@/theme/players';
 import { StartPlayerJanken } from '@/components/game/StartPlayerJanken';
@@ -40,7 +41,9 @@ import { HandFan } from '@/components/game/HandFan';
 import { MiniCard } from '@/components/game/MiniCard';
 import { NegriCard } from '@/components/game/NegriCard';
 import { computeFieldCardWidth, useFieldMatSize } from '@/hooks/useFieldMatSize';
+import { useTextScale } from '@/context/FontSizeContext';
 import { useHandFanMetrics } from '@/hooks/useHandFanMetrics';
+import { TrickTally } from '@/components/game/TrickTally';
 import { ScoreBoard } from '@/components/game/ScoreBoard';
 import { ChatPanel } from '@/components/social/ChatPanel';
 import { useTutorialAnchorRefs } from '@/components/tutorial/TutorialAnchors';
@@ -62,7 +65,7 @@ import {
 import { getStrengthOrderLabel } from '@/lib/trump-display';
 import { trumpLabel } from '@/lib/trump-labels';
 import { themedStyles } from '@/theme/themed';
-import { fieldCardOffsets, HAND_FAN_HORIZONTAL_PADDING } from '@/theme/cards';
+import { fieldCardOffsets, HAND_FAN_HORIZONTAL_PADDING, MINI_CARD_DIMENSIONS } from '@/theme/cards';
 import type { MobileFirstTurnReveal } from '@/context/GameContext';
 import type { MobileGameSnapshot, MobilePlayer } from '@/types/game';
 import { t } from '@/i18n';
@@ -96,6 +99,8 @@ interface GameBoardProps {
   onSetupChomboScenario?: (violationType: DevChomboScenarioType) => void;
   onSelectBaseSuit: (suit: string) => void;
   onReplaceWithCOM: (seatId: string) => void;
+  /** Set only while a spectator can take a COM seat. */
+  onJoin?: () => Promise<unknown>;
   onLeave: () => void;
   /** For a host screen with its own way out, such as the tutorial. */
   hideOptionsMenu?: boolean;
@@ -133,6 +138,7 @@ export function GameBoard({
   onSetupChomboScenario,
   onSelectBaseSuit,
   onReplaceWithCOM,
+  onJoin,
   onLeave,
   hideOptionsMenu = false,
   actionsDisabled = false,
@@ -155,6 +161,13 @@ export function GameBoard({
     setPendingActionState(action);
   }, []);
   const [leaving, setLeaving] = useState(false);
+  const [joining, setJoining] = useState(false);
+  const joinGame = async () => {
+    if (!onJoin) return;
+    setJoining(true);
+    await onJoin();
+    setJoining(false);
+  };
   const [showStrength, setShowStrength] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const [showChat, setShowChat] = useState(false);
@@ -268,8 +281,14 @@ export function GameBoard({
   );
   // 手札には情報枠を含めず、実測した横幅から扇の内側の余白を引く。
   const fanAvailableWidth = (handAreaWidth || windowWidth - 20) - HAND_FAN_HORIZONTAL_PADDING * 2;
+  const textScale = useTextScale();
+  const handScale = Math.min(1, (boardHeight || windowHeight) / 620);
+  // One card is drawn at the largest size. Holding that height keeps the field
+  // the same size as the hand runs down to nothing.
+  const { cardWidth: reservedHandCardWidth } =
+    useHandFanMetrics(fanAvailableWidth, 1, handScale);
   const { cardWidth: handCardWidth, cardMargin: handCardMargin } =
-    useHandFanMetrics(fanAvailableWidth, shownHand.length, Math.min(1, (boardHeight || windowHeight) / 620));
+    useHandFanMetrics(fanAvailableWidth, shownHand.length, handScale);
   const orderedPlayers = useMemo(
     () => getSeatOrderWithSelfBottom(game.players, perspectiveSeatId),
     [game.players, perspectiveSeatId],
@@ -506,7 +525,7 @@ export function GameBoard({
   };
 
   const handleLeave = () => {
-    if (actionsDisabled || leaving) return;
+    if (actionsDisabled || leaving || joining) return;
     setLeaving(true);
     onLeave();
     timeoutRef.current = setTimeout(() => setLeaving(false), 1800);
@@ -559,6 +578,10 @@ export function GameBoard({
     if (active) setSelectedCard(null);
   }, []);
 
+  // The declarer's Negri goes in this row, so its height is held from the start
+  // of play, and while a selected card hides the row.
+  const holdsSpecialCards =
+    Boolean(game.revealedAgari) || (self != null && highest?.seatId === self.seatId);
   const selfSpecialCards = self ? (
     <View style={styles.selfSpecialCards}>
       {game.gamePhase === 'play' && game.negriCard && highest?.seatId === self.seatId ? (
@@ -595,7 +618,7 @@ export function GameBoard({
           : isMyTurn) && styles.selfCardTurn,
       ]}
     >
-      <PlayerIdentity player={self} avatarSize={avatarSize} teamNames={game.teamNames} teamFieldCounts={teamFieldCounts} />
+      <PlayerIdentity player={self} avatarSize={avatarSize} />
       {/* ハイライトで実測済みのドロップ先の大きさを変えない。 */}
       {handDragActive && handDropPreview === 'negri' ? (
         <View
@@ -647,8 +670,22 @@ export function GameBoard({
           ) : null}
           {highest ? (
             <Text style={styles.trumpBadge}>
-              {trumpLabel(highest.trumpType)} {highest.numberOfPairs}
+              <SuitMarks>{`${trumpLabel(highest.trumpType)} ${highest.numberOfPairs}`}</SuitMarks>
             </Text>
+          ) : null}
+          {game.gamePhase === 'play' || game.gamePhase === 'round-end' ? (
+            <TrickTally counts={teamFieldCounts} teamNames={game.teamNames} />
+          ) : null}
+          {onJoin ? (
+            <Button
+              disabled={actionsDisabled || joining}
+              onPress={() => void joinGame()}
+              sound="forward"
+              style={styles.joinButton}
+              testID="spectator-join"
+            >
+              {t('rooms.join')}
+            </Button>
           ) : null}
         </View>
 
@@ -675,7 +712,7 @@ export function GameBoard({
         {!isProMode && showStrength && currentTrump ? (
           <View style={styles.strengthPanel}>
             <Text style={styles.strengthOrder}>
-              {getStrengthOrderLabel(currentTrump)}
+              <SuitMarks>{getStrengthOrderLabel(currentTrump)}</SuitMarks>
             </Text>
           </View>
         ) : null}
@@ -723,8 +760,6 @@ export function GameBoard({
                 revealedHand={game.revealedHands?.[player.seatId]}
                 dealAnimationCue={dealAnimationCue}
                 reducedMotion={reducedMotion}
-                teamFieldCounts={teamFieldCounts}
-                teamNames={game.teamNames}
               />
             );
             const posStyle =
@@ -821,36 +856,39 @@ export function GameBoard({
                   {selfPlayerInfo}
                 </View>
               ) : null}
-            </View>
-            {game.currentField?.baseSuit ? (
-              <Text style={styles.baseSuit}>
-                {t('board.baseSuit', {
-                  suit: game.currentField.baseSuit,
-                })}
-              </Text>
-            ) : null}
-            {needsBaseSuit ? (
-              <View collapsable={false} ref={anchorRef('baseSuit')} style={styles.suitSelector}>
-                <Text style={styles.sectionLabel}>{t('board.selectBaseSuit')}</Text>
-                <View style={styles.suitButtons}>
-                  {['♠', '♥', '♦', '♣'].map((suit) => (
-                    <Button
-                      key={suit}
-                      disabled={actionsDisabled || Boolean(pendingAction)}
-                      loading={pendingAction === 'suit'}
-                      onPress={() => {
-                        markPending('suit');
-                        onSelectBaseSuit(suit);
-                      }}
-                      style={styles.suitButton}
-                      variant="secondary"
-                    >
-                      {suit}
-                    </Button>
-                  ))}
+              {/* 場の大きさが変わらないよう、場の上に重ねて出す。 */}
+              {game.currentField?.baseSuit ? (
+                <View pointerEvents="none" style={styles.baseSuitBadge} testID="base-suit-badge">
+                  <Text style={styles.baseSuit}>
+                    <SuitMarks>
+                      {t('board.baseSuit', { suit: game.currentField.baseSuit })}
+                    </SuitMarks>
+                  </Text>
                 </View>
-              </View>
-            ) : null}
+              ) : null}
+              {needsBaseSuit ? (
+                <View collapsable={false} ref={anchorRef('baseSuit')} style={styles.suitSelector} testID="base-suit-selector">
+                  <Text style={styles.sectionLabel}>{t('board.selectBaseSuit')}</Text>
+                  <View style={styles.suitButtons}>
+                    {['♠', '♥', '♦', '♣'].map((suit) => (
+                      <Button
+                        key={suit}
+                        disabled={actionsDisabled || Boolean(pendingAction)}
+                        loading={pendingAction === 'suit'}
+                        onPress={() => {
+                          markPending('suit');
+                          onSelectBaseSuit(suit);
+                        }}
+                        style={styles.suitButton}
+                        variant="secondary"
+                      >
+                        <SuitMarks>{suit}</SuitMarks>
+                      </Button>
+                    ))}
+                  </View>
+                </View>
+              ) : null}
+            </View>
           </View>
         ) : null}
 
@@ -881,7 +919,15 @@ export function GameBoard({
             testID="full-width-hand"
             onLayout={(event) => setHandAreaWidth(event.nativeEvent.layout.width)}
           >
-            <View style={[styles.handInstructionRow, !isProMode && game.gamePhase === 'play' && styles.compactInstructionRow]}>
+            {/* 手番で出入りする1行分の高さを空けておき、場の大きさを変えない。 */}
+            <View
+              style={[
+                styles.handInstructionRow,
+                game.gamePhase === 'play' && { minHeight: styles.instruction.lineHeight * textScale },
+                game.gamePhase === 'play' && holdsSpecialCards && styles.specialCardsRow,
+              ]}
+              testID="hand-instruction-row"
+            >
               {game.gamePhase === 'play' ? null : selfPlayerInfo}
               {game.gamePhase === 'play' && (game.isSpectator || mustSelectNegri || !isMyTurn) && !(!isProMode && selectedCard) ? (
                 <Text style={styles.instruction} numberOfLines={2}>
@@ -898,6 +944,7 @@ export function GameBoard({
               canReorder={!game.isSpectator}
               cardMargin={handCardMargin}
               cardWidth={handCardWidth}
+              reservedCardWidth={reservedHandCardWidth}
               cards={shownHand}
               dealAnimationCue={dealAnimationCue}
               // Pro mode keeps every card bright, as the web hand does. Dimming
@@ -976,7 +1023,7 @@ export function GameBoard({
       ) : null}
 
       {game.paused ? (
-        <View style={styles.pausedOverlay}>
+        <View style={styles.pausedOverlay} testID="paused-overlay">
           <Text style={styles.pausedTitle}>{t('board.pausedTitle')}</Text>
           <Text style={styles.pausedText}>{t('board.pausedText')}</Text>
           {isHost ? (
@@ -1086,7 +1133,7 @@ export function GameBoard({
               </Button>
             ) : null}
             <Button
-              disabled={actionsDisabled || leaving}
+              disabled={actionsDisabled || leaving || joining}
               loading={leaving}
               onPress={() => {
                 setShowOptions(false);
@@ -1211,6 +1258,8 @@ const useStyles = themedStyles(({ colors }) => StyleSheet.create({
     backgroundColor: colors.background,
   },
   headerRow: {
+    // Keeps the full team names, which open below the score, above the board.
+    zIndex: 10,
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.backgroundElevated,
@@ -1230,6 +1279,7 @@ const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   },
   topBar: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 8,
   },
@@ -1403,16 +1453,34 @@ const useStyles = themedStyles(({ colors }) => StyleSheet.create({
     position: 'absolute',
     alignItems: 'center',
   },
+  // Opposite the player's own seat info, over a corner the cards leave free.
+  baseSuitBadge: {
+    position: 'absolute',
+    right: 0,
+    bottom: 0,
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.panelStrong,
+  },
   baseSuit: {
     color: colors.goldText,
-    fontSize: 15,
+    fontSize: 13,
     textAlign: 'center',
-    // `field` has no gap, and the bigger cushion reaches close enough to this
-    // that the text would otherwise sit on the gold border.
-    marginTop: 6,
   },
+  // At the top, so the Joker just played at the bottom stays in view.
   suitSelector: {
+    position: 'absolute',
+    top: 4,
+    alignSelf: 'center',
     gap: 8,
+    padding: 10,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.panelStrong,
   },
   suitButtons: {
     flexDirection: 'row',
@@ -1438,8 +1506,8 @@ const useStyles = themedStyles(({ colors }) => StyleSheet.create({
     gap: 8,
     minHeight: 28,
   },
-  compactInstructionRow: {
-    minHeight: 0,
+  specialCardsRow: {
+    minHeight: MINI_CARD_DIMENSIONS.large.height,
   },
   selfSpecialCards: {
     marginLeft: 'auto',
@@ -1505,6 +1573,11 @@ const useStyles = themedStyles(({ colors }) => StyleSheet.create({
     minHeight: 32,
     paddingHorizontal: 8,
   },
+  joinButton: {
+    minHeight: 32,
+    paddingHorizontal: 16,
+    marginLeft: 'auto',
+  },
   roundEndPanel: {
     alignItems: 'center',
     gap: 12,
@@ -1519,6 +1592,8 @@ const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   },
   pausedOverlay: {
     ...StyleSheet.absoluteFill,
+    // Above headerRow, so a paused game covers the score and the menu too.
+    zIndex: 20,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,

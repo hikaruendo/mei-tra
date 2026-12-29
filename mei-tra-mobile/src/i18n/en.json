@@ -79,6 +79,7 @@
     "connecting": "Connecting to the server: {message}",
     "clientOutdated": "Please update the app. This version can no longer connect to the server",
     "redealHand": "Redealt because a special hand was declared",
+    "joinedActiveGame": "You joined a game in progress",
     "redealAllPass": "Redealt because everyone passed",
     "negriPrompt": "Select a card from your hand as Negri",
     "openDeclared": "The open holds",
@@ -229,6 +230,7 @@
     "playStateIsUnavailable": "Play state is unavailable",
     "roomNotFound": "Room not found",
     "roomPlayerNotFound": "Room player not found",
+    "seatIsWaitingForDisconnectedPlayer": "For the first 2 minutes after a disconnect, only that player can return to the seat. Please try again shortly.",
     "selectedCardIsNotInHand": "Selected card is not in hand",
     "spectatorsAreNotAllowed": "Spectators are not allowed",
     "spectatorsCannotModeratePlayers": "Spectators cannot moderate players",
@@ -320,7 +322,8 @@
   "scoreboard": {
     "firstTo": "First to {points}",
     "pointsLeft": "{points} to win",
-    "accessibilityLabel": "{team0} {score0} points, {team1} {score1} points, first to {target}"
+    "accessibilityLabel": "{team0} {score0} points, {team1} {score1} points, first to {target}",
+    "showNames": "Shows the full team names"
   },
   "room": {
     "restoring": "Restoring room information",
@@ -621,7 +624,6 @@
     "a11ySelf": ", you",
     "winningBid": "Bid: {declaration}",
     "passed": "Pass",
-    "fieldsWonShort": "{count} tricks",
     "fieldsWon": "{count} tricks won",
     "negri": "Negri",
     "agariShort": "Agari",
@@ -727,6 +729,8 @@
     "gameLog": "Game log",
     "leave": "Leave",
     "close": "Close",
+    "trickUnitOne": "trick",
+    "trickUnit": "tricks",
     "revealTrick": "Reveal trick {index}",
     "hideTrick": "Turn trick {index} back over",
     "confirmChombo": "OK"

@@ -101,6 +101,33 @@ describe('ScoreBoard', () => {
     ).toBe(1);
   });
 
+  it('opens the full names from the score when the room has named its teams', () => {
+    const render = (teamNames?: Record<0 | 1, string>) => {
+      let renderer!: RendererHandle;
+      act(() => {
+        renderer = TestRenderer.create(
+          <ScoreBoard
+            pointsToWin={5}
+            scores={{ 0: { play: 0, total: 0 }, 1: { play: 0, total: 0 } }}
+            teamNames={teamNames}
+          />,
+        ) as unknown as RendererHandle;
+      });
+      return renderer;
+    };
+    const press = (renderer: RendererHandle) =>
+      act(() => (renderer.root.findByProps({ testID: 'scoreboard' }).props.onPress as () => void)());
+
+    const named = render({ 0: 'とても長い赤チーム名', 1: 'とても長い黒チーム名' });
+    expect(named.root.findAllByProps({ testID: 'scoreboard-names' })).toHaveLength(0);
+    press(named);
+    expect(named.root.findByProps({ testID: 'scoreboard-full-name-1' }).props.children).toBe('とても長い黒チーム名');
+    press(named);
+    expect(named.root.findAllByProps({ testID: 'scoreboard-names' })).toHaveLength(0);
+
+    expect(render().root.findByProps({ testID: 'scoreboard' }).props.onPress).toBeUndefined();
+  });
+
   it('uses a compact header layout without fixing its height', () => {
     let renderer!: RendererHandle;
 

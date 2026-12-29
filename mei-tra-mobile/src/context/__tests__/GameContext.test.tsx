@@ -493,6 +493,18 @@ describe('GameProvider realtime resync safety', () => {
     await screen.unmount();
   });
 
+  it("announces joining a game in progress in the app's own words", async () => {
+    const screen = await renderProvider();
+
+    await act(async () => {
+      mockSocket.trigger('game-resumed', { message: 'Joined active game.' });
+      await flushPromises();
+    });
+
+    expect(screen.latestGame.notice).toEqual({ key: 'game.joinedActiveGame' });
+    await screen.unmount();
+  });
+
   it('shows a chombo notice even when an error was never dismissed', async () => {
     const screen = await renderProvider();
 
@@ -763,6 +775,40 @@ describe('GameProvider realtime resync safety', () => {
     expect(screen.latestGame.game).toBeNull();
     expect(screen.latestGame.gameResult?.token).toBe(resultToken);
     expect(screen.latestGame.closedRoomId).toBe('room-1');
+    await screen.unmount();
+  });
+
+  it('keeps showing a failed join while a spectator goes on watching', async () => {
+    const screen = await renderProvider();
+    const watching: GameStatePayload = {
+      ...createGameState(),
+      youSeatId: null,
+      isSpectator: true,
+    };
+
+    await act(async () => {
+      mockSocket.trigger('connect');
+      await flushPromises();
+      mockSocket.trigger('game-state', watching);
+      mockSocket.trigger('error-message', 'Something else');
+      mockSocket.trigger('game-state', watching);
+      await flushPromises();
+    });
+    expect(screen.latestGame.error).toBeNull();
+
+    mockAckResponses.set('join-room', { success: false, error: 'Failed to join room' });
+    await act(async () => {
+      await screen.latestGame.joinRoom('room-1');
+      mockSocket.trigger('game-state', watching);
+      await flushPromises();
+    });
+    expect(screen.latestGame.error).toEqual({ key: 'serverErrors.failedToJoinRoom' });
+
+    await act(async () => {
+      mockSocket.trigger('game-state', createGameState());
+      await flushPromises();
+    });
+    expect(screen.latestGame.error).toBeNull();
     await screen.unmount();
   });
 

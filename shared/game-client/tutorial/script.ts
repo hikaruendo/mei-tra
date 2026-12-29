@@ -62,6 +62,8 @@ export type TutorialTarget =
   /** The buttons that name the base suit after a leading JOKER. */
   | { kind: 'baseSuit' }
   | { kind: 'score' }
+  /** How many tricks each team has taken. The web shows it on the seats, mobile above the table. */
+  | { kind: 'takenCount' }
   | { kind: 'settlement' };
 
 export interface TutorialStep {
@@ -95,7 +97,6 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
   { id: 'opponents', target: { kind: 'seat', seat: 'left' } },
   { id: 'goal', target: { kind: 'field' } },
   { id: 'hand', target: { kind: 'hand' } },
-  { id: 'strength', target: { kind: 'card', card: 'JOKER' } },
   {
     id: 'blowIntro',
     enter: [{ type: 'startBlow' }],
@@ -129,6 +130,7 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     enter: [{ type: 'startPlay' }],
     target: { kind: 'seat', seat: 'you' },
   },
+  { id: 'strength', target: { kind: 'card', card: 'JOKER' } },
   { id: 'negriIntro', target: { kind: 'hand' } },
   {
     id: 'negri',
@@ -150,7 +152,7 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
   {
     id: 'takenCount',
     enter: [collect('you')],
-    target: { kind: 'seat', seat: 'you' },
+    target: { kind: 'takenCount' },
   },
   {
     id: 'playLowSpade',
