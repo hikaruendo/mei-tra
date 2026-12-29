@@ -95,7 +95,6 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
   { id: 'opponents', target: { kind: 'seat', seat: 'left' } },
   { id: 'goal', target: { kind: 'field' } },
   { id: 'hand', target: { kind: 'hand' } },
-  { id: 'strength', target: { kind: 'card', card: 'JOKER' } },
   {
     id: 'blowIntro',
     enter: [{ type: 'startBlow' }],
@@ -129,6 +128,7 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     enter: [{ type: 'startPlay' }],
     target: { kind: 'seat', seat: 'you' },
   },
+  { id: 'strength', target: { kind: 'card', card: 'JOKER' } },
   { id: 'negriIntro', target: { kind: 'hand' } },
   {
     id: 'negri',

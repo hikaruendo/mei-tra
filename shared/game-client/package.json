@@ -35,6 +35,10 @@
       "types": "./guest-name.ts",
       "default": "./guest-name.ts"
     },
+    "./suit-marks": {
+      "types": "./suit-marks.ts",
+      "default": "./suit-marks.ts"
+    },
     "./table-order": {
       "types": "./table-order.ts",
       "default": "./table-order.ts"
