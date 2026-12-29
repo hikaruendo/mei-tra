@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
 import { usePathname, useRouter, Link } from '@/i18n/routing';
+import { useBgmSetting } from '@/contexts/BgmContext';
 import { useAuth } from '@/hooks/useAuth';
 import { FONT_SIZE_PRESETS, FONT_SIZE_PRESET_ORDER } from '@/lib/preferences';
 import { FontSizePreset } from '@/types/user.types';
@@ -13,6 +14,8 @@ import {
   ExternalLinkIcon,
   GlobeIcon,
   MoonIcon,
+  MusicIcon,
+  MusicOffIcon,
   SunIcon,
   SystemIcon,
   TextSizeIcon,
@@ -56,6 +59,9 @@ export function Navigation({ gameStarted = false, inRoom = false }: NavigationPr
     setThemePreference,
     themePreference,
   } = useAuth();
+  const { enabled: bgmEnabled, setEnabled: setBgmEnabled } = useBgmSetting();
+  const BgmIcon = bgmEnabled ? MusicIcon : MusicOffIcon;
+  const bgmTitle = `${t('bgmLabel')}: ${t(bgmEnabled ? 'bgmOn' : 'bgmOff')}`;
 
   const currentLocale = locale === 'en' ? 'en' : 'ja';
 
@@ -259,6 +265,17 @@ export function Navigation({ gameStarted = false, inRoom = false }: NavigationPr
                 )}
               </div>
 
+              <button
+                type="button"
+                className={styles.utilityTrigger}
+                onClick={() => setBgmEnabled(!bgmEnabled)}
+                aria-pressed={bgmEnabled}
+                aria-label={t('bgmLabel')}
+                title={bgmTitle}
+              >
+                <BgmIcon size="1.2rem" />
+              </button>
+
               <div className={styles.utilityMenu} ref={themeMenuRef}>
                 <button
                   type="button"
@@ -426,6 +443,19 @@ export function Navigation({ gameStarted = false, inRoom = false }: NavigationPr
                 </a>
               ))}
             </div>
+          </div>
+          <div className={styles.mobileSettingsSection}>
+            <span className={styles.mobileSectionLabel}>{t('bgmLabel')}</span>
+            <button
+              type="button"
+              className={styles.mobileBgmButton}
+              onClick={() => setBgmEnabled(!bgmEnabled)}
+              aria-pressed={bgmEnabled}
+              aria-label={t('bgmLabel')}
+            >
+              <BgmIcon size="1.2rem" />
+              {t(bgmEnabled ? 'bgmOn' : 'bgmOff')}
+            </button>
           </div>
           <div className={styles.mobileSettingsSection}>
             <span className={styles.mobileSectionLabel}>{t('themeLabel')}</span>

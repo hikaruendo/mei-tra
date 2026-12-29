@@ -16,6 +16,8 @@ import { GuestSignInModal } from '@/components/auth/GuestSignInModal';
 import { UpgradeAccountModal } from '@/components/auth/UpgradeAccountModal';
 import { GameResultExperience } from '@/components/game/GameResultExperience';
 import { useAuth } from '@/hooks/useAuth';
+import { useBgmTable } from '@/contexts/BgmContext';
+import { isAnyTeamAtReach } from '@/lib/bgm-track';
 import styles from './index.module.css';
 
 export const dynamic = 'force-dynamic';
@@ -28,6 +30,12 @@ export default function Home() {
   const [isGuestModalOpen, setIsGuestModalOpen] = useState(false);
   const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState(false);
   const gameState = useGame();
+  useBgmTable({
+    playing: Boolean(gameState?.gameStarted && gameState.gamePhase),
+    settling: gameState?.gamePhase === 'round-end' || Boolean(gameState?.roundSettlement),
+    reach: Boolean(gameState?.teamScores && isAnyTeamAtReach(gameState.teamScores, gameState.pointsToWin ?? 0)),
+    showingResult: Boolean(gameState?.gameResult),
+  });
 
   const openAuthModal = (mode: 'signin' | 'signup') => {
     setAuthMode(mode);

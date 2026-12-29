@@ -22,8 +22,10 @@ const nextConfig = {
   experimental: {
     externalDir: true,
   },
-  webpack: (config) => {
+  webpack: (config, { isServer }) => {
     config.resolve.fallback = { fs: false, path: false };
+    // Only browsers read the music. A server copy would be packed into every page's function.
+    config.module.rules.push({ test: /\.m4a$/, type: 'asset/resource', generator: { emit: !isServer } });
     return config;
   },
   images: {
