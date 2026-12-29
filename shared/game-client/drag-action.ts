@@ -9,11 +9,12 @@ export interface DropTargetRect {
 }
 
 /**
- * How far around the Negri frame a release still counts. The frame is the size
- * of a small card, so a finger would miss it often without this. Nothing is
- * added below it: the hand starts there, and a Negri cannot be taken back.
+ * How far around the Negri frame a release still counts: enough to bring the
+ * 32px frame up to a comfortable touch target, and no more, because cards lifted
+ * from the right of the hand pass here on their way to the field and a Negri
+ * cannot be taken back. Nothing is added below it, where the hand starts.
  */
-const NEGRI_TARGET_SLOP_PX = 16;
+const NEGRI_TARGET_SLOP_PX = 8;
 
 /** The area that takes the Negri, given the rect its frame is drawn in. */
 export const negriDropRect = (frame: DropTargetRect): DropTargetRect | null =>

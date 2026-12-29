@@ -45,7 +45,7 @@ describe('isPointInRect', () => {
 describe('negriDropRect', () => {
   it('reaches past the frame, but not down into the hand', () => {
     expect(negriDropRect({ left: 100, top: 200, width: 32, height: 42 })).toEqual({
-      left: 84, top: 184, width: 64, height: 58,
+      left: 92, top: 192, width: 48, height: 50,
     });
   });
 

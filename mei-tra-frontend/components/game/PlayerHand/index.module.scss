@@ -710,9 +710,7 @@
 @media (prefers-reduced-motion: reduce) {
   .brokenButton,
   .clockHand,
-  .dealingCard,
-  .negriFrameGuided,
-  .negriGuideArrow {
+  .dealingCard {
     animation: none;
   }
 }
@@ -977,6 +975,13 @@
   stroke-linejoin: round;
   stroke-width: 3;
   animation: negri-guide-arrow 0.9s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .negriFrameGuided,
+  .negriGuideArrow {
+    animation: none;
+  }
 }
 
 @keyframes negri-guide-arrow {
