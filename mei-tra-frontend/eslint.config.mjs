@@ -19,9 +19,6 @@ const eslintConfig = [
       'playwright/**',
       'test-results/**',
       'jest.config.js',
-      'test-com-takeover.js',
-      'test-waiting-room.js',
-      'test-waiting-room2.js',
     ],
   },
   {

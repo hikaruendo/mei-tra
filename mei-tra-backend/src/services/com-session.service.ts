@@ -8,6 +8,7 @@ import { randomUUID } from 'crypto';
 import { asSeatId } from '../types/identity.types';
 import { RosterMembershipMutation } from '../types/room-membership.types';
 import { stageRoomSeat } from '../domain/room-roster';
+import { nextComName, numberComs } from '../domain/com/com-name';
 import { allowsRoomAction } from '../domain/room-lifecycle';
 import { holdSeatFor, isLastPersonAtTable } from '../domain/absent-owner';
 import type { VacantSeats } from '../types/vacant-seat.types';
@@ -23,6 +24,7 @@ export class ComSessionService {
   private createCOMPlaceholder(
     index: number | string,
     team: Team,
+    name: string,
     hand: string[] = [],
     seatId = asSeatId(randomUUID()),
   ): RoomPlayer {
@@ -31,12 +33,12 @@ export class ComSessionService {
       session: {
         socketId: `com-${idStr}`,
         seatId,
-        name: 'COM',
+        name,
       },
       participantKey: `com-${idStr}-${seatId}`,
       gameplay: {
         seatId,
-        name: 'COM',
+        name,
         isCOM: true,
         hand,
         team,
@@ -53,10 +55,12 @@ export class ComSessionService {
   private createActiveCOMReplacement(
     index: number | string,
     sourcePlayer: Pick<RoomPlayer, 'seatId' | 'team'>,
+    name: string,
   ): RoomPlayer {
     return this.createCOMPlaceholder(
       index,
       sourcePlayer.team,
+      name,
       [],
       sourcePlayer.seatId,
     );
@@ -88,7 +92,11 @@ export class ComSessionService {
         (player) => player.team === 1,
       ).length;
       const team = (team0Count <= team1Count ? 0 : 1) as Team;
-      const placeholder = this.createCOMPlaceholder(idx, team);
+      const placeholder = this.createCOMPlaceholder(
+        idx,
+        team,
+        nextComName(room.players),
+      );
       stageRoomSeat(room, placeholder);
       rosterChanged = true;
     }
@@ -102,6 +110,7 @@ export class ComSessionService {
     room: Room,
     gameState: GameStateService,
   ): Promise<void> {
+    numberComs(room.players);
     room.players.forEach((roomPlayer) => {
       if (!roomPlayer.isCOM) {
         return;
@@ -129,16 +138,18 @@ export class ComSessionService {
         startingPlayerCount + i,
         team,
       );
+      const name = nextComName(room.players);
       const seatId = asSeatId(randomUUID());
       const roomComPlayer = toRoomPlayer({
         session: {
           socketId: `com-${startingPlayerCount + i}`,
           seatId,
-          name: comPlayer.name,
+          name,
         },
         participantKey: comPlayer.seatId,
         gameplay: {
           ...comPlayer,
+          name,
           seatId,
         },
         isReady: true,
@@ -171,6 +182,7 @@ export class ComSessionService {
     const comPlayer = this.createActiveCOMReplacement(
       `replacement-${playerIndex}`,
       original,
+      nextComName(room.players.filter((player) => player.seatId !== seatId)),
     );
     comPlayer.isReady = !allowsRoomAction(room, 'lobby');
     if (

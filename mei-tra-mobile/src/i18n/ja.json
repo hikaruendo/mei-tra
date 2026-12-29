@@ -629,6 +629,24 @@
     "agariShort": "アゲ",
     "switchPerspective": "タップで視点を切り替え"
   },
+  "comPersonality": {
+    "bold": {
+      "name": "強気",
+      "description": "弱めの手でも宣言し、7組以上からも吹きます"
+    },
+    "trump-saver": {
+      "name": "キリ温存",
+      "description": "キリを手元に残し、キリ以外の札から出しがちです"
+    },
+    "steady": {
+      "name": "堅実",
+      "description": "良い手のときだけ宣言し、定石どおりに打ちます"
+    },
+    "whimsical": {
+      "name": "気まぐれ",
+      "description": "同じくらい良い手の中から、そのつど違う手を選びます"
+    }
+  },
   "waiting": {
     "seats": "{current}/{max}席・",
     "emptySeat": "空席",

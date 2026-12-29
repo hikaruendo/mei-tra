@@ -3,6 +3,7 @@ import Image from 'next/image';
 import { Player } from '@/types/game.types';
 import { getPlayerProfile, getDefaultAvatarUrl, PlayerProfile } from '@/lib/utils/profileUtils';
 import { useAuth } from '@/hooks/useAuth';
+import { ComPersonalityTag } from '@/components/game/ComPersonalityTag';
 import { PlayerIdentityChip } from '@/components/game/PlayerIdentityChip';
 import styles from './index.module.scss';
 
@@ -125,6 +126,7 @@ export const PlayerAvatar: React.FC<PlayerAvatarProps> = ({
           className={styles.playerName}
         />
       )}
+      {showName && <ComPersonalityTag player={player} />}
     </div>
   );
 };

@@ -1,4 +1,5 @@
-import { chooseJosekiLead, holdBackTrumps } from './joseki';
+import { ComPersonality, NO_PERSONALITY } from './com-personality';
+import { chooseJosekiLead, holdBackTrumps, isTrumpCard } from './joseki';
 import type { GameMode } from '@contracts/room';
 import type {
   ComBlowAction,
@@ -66,6 +67,7 @@ export interface SearchOptions {
   exactTricks: number;
   mode: GameMode;
   seed: number;
+  personality: ComPersonality;
 }
 
 const DEFAULT_OPTIONS: SearchOptions = {
@@ -74,6 +76,7 @@ const DEFAULT_OPTIONS: SearchOptions = {
   exactTricks: 6,
   mode: 'normal',
   seed: 1,
+  personality: NO_PERSONALITY,
 };
 
 /** A play, and whether the search chose it. A forced card or a search with no deal scored in time is the rule move. */
@@ -130,7 +133,7 @@ export class SearchComStrategy implements IComStrategyService {
    * Compares passing with the lowest declaration of up to 10 pairs each trump
    * still allows, as if every later seat passed. Passing scores the standing
    * declaration, or nothing when there is none. A partner's declaration is
-   * raised only by a clear margin.
+   * raised only by a clear margin, whatever the personality.
    */
   chooseBlow(state: GameState, comPlayer: DomainPlayer): SearchedBlow {
     const ruleAction = this.deps.rollout.chooseBlowAction(state, comPlayer);
@@ -148,52 +151,70 @@ export class SearchComStrategy implements IComStrategyService {
       this.options.mode,
     );
     const standing = observation.highestDeclaration;
+    const partnerStands =
+      standing !== null &&
+      teamOf(observation, standing.seatId) === observation.team;
+    const { pairLevels, declareBonus, raiseBonus, blowCloseness } =
+      partnerStands ? NO_PERSONALITY : this.options.personality;
     const declarations = TRUMP_TYPES.flatMap((trumpType) => {
       if (trumpType === 'tra' && !this.holdsTraTopCards(observation.hand)) {
         return [];
       }
-      const numberOfPairs = PAIRS.find((pairs) =>
+      return PAIRS.filter((pairs) =>
         this.deps.blowService.isValidDeclaration(
           { trumpType, numberOfPairs: pairs },
           standing,
         ),
-      );
-      return numberOfPairs === undefined ? [] : [{ trumpType, numberOfPairs }];
+      )
+        .slice(0, pairLevels)
+        .map((numberOfPairs, raise) => ({
+          declaration: { trumpType, numberOfPairs },
+          bonus: declareBonus + raise * raiseBonus,
+        }));
     });
     if (declarations.length === 0) {
       return { action: { type: 'pass' }, searched: false };
     }
-    const actions: ComBlowAction[] = [
-      { type: 'pass' },
-      ...declarations.map((declaration) => ({
-        type: 'declare' as const,
-        declaration,
+    const candidates: { action: ComBlowAction; bonus: number }[] = [
+      { action: { type: 'pass' }, bonus: 0 },
+      ...declarations.map(({ declaration, bonus }) => ({
+        action: { type: 'declare' as const, declaration },
+        bonus,
       })),
     ];
-    const passBonus =
-      standing && teamOf(observation, standing.seatId) === observation.team
-        ? PARTNER_RAISE_MARGIN
-        : 0;
+    const passBonus = partnerStands ? PARTNER_RAISE_MARGIN : 0;
     const max = Math.min(MAX_BLOW_SAMPLES, this.options.maxSamples);
     const best = this.best(
-      actions,
-      () => sampleBlowDeal(observation, this.deps.cardService, this.random),
-      (deal, action) => {
-        if (action.type === 'declare') {
-          return this.scoreDeclaration(observation, deal, {
-            ...action.declaration,
-            seatId: observation.seatId,
-            timestamp: 0,
-          });
+      candidates,
+      () => ({
+        deal: sampleBlowDeal(observation, this.deps.cardService, this.random),
+        tricks: new Map<TrumpType, number>(),
+      }),
+      ({ deal, tricks }, { action, bonus }) => {
+        if (action.type !== 'declare') {
+          return standing
+            ? this.scoreDeclaration(observation, deal, standing) + passBonus
+            : 0;
         }
-        return standing
-          ? this.scoreDeclaration(observation, deal, standing) + passBonus
-          : 0;
+        const declaration = {
+          ...action.declaration,
+          seatId: observation.seatId,
+          timestamp: 0,
+        };
+        // Played out once per trump, at its lowest number of pairs, so more
+        // numbers to compare take no more time.
+        const { trumpType } = declaration;
+        const won =
+          tricks.get(trumpType) ??
+          this.declarerTricks(observation, deal, declaration);
+        tricks.set(trumpType, won);
+        return this.roundPoints(observation, declaration, won) + bonus;
       },
       { min: Math.min(MIN_BLOW_SAMPLES, max), max },
+      { closeness: blowCloseness },
     );
     return best
-      ? { action: best, searched: true }
+      ? { action: best.action, searched: true }
       : { action: ruleAction, searched: false };
   }
 
@@ -246,7 +267,9 @@ export class SearchComStrategy implements IComStrategyService {
         this.deps.cardService,
         this.options.mode,
       );
-      if (joseki) return { card: joseki, searched: false };
+      if (joseki && !this.skipsJoseki(joseki, observation.trump)) {
+        return { card: joseki, searched: false };
+      }
       cards = holdBackTrumps(
         state,
         comPlayer,
@@ -277,7 +300,15 @@ export class SearchComStrategy implements IComStrategyService {
         ? SUITS.map((baseSuit) => ({ card, baseSuit }))
         : [{ card }],
     );
-    const best = this.bestPlay(observation, candidates);
+    // A lead keeps the Joker, and a follow keeps the stronger cards, unless the
+    // search finds spending them best: an equal score hides the waste.
+    const best = this.bestPlay(
+      observation,
+      candidates,
+      (index, bestIndex) =>
+        leading ? candidates[index].card !== 'JOKER' : index < bestIndex,
+      leading ? this.options.personality.keepTrumpBonus : 0,
+    );
     if (best?.card) {
       return { card: best.card, baseSuit: best.baseSuit, searched: true };
     }
@@ -285,6 +316,12 @@ export class SearchComStrategy implements IComStrategyService {
       card: this.deps.rollout.choosePlayCard(state, comPlayer),
       searched: false,
     };
+  }
+
+  private skipsJoseki(joseki: string, trump: TrumpType | null): boolean {
+    const { trumpDrawSkip, josekiSkip } = this.options.personality;
+    const drawsTrumps = isTrumpCard(joseki, trump, this.deps.cardService);
+    return this.random() < (drawsTrumps ? trumpDrawSkip : josekiSkip);
   }
 
   chooseBaseSuit(state: GameState, comPlayer: DomainPlayer): string {
@@ -302,7 +339,7 @@ export class SearchComStrategy implements IComStrategyService {
       this.options.mode,
     );
     const candidates = SUITS.map((baseSuit) => ({ card: null, baseSuit }));
-    const best = this.bestPlay(observation, candidates);
+    const best = this.bestPlay(observation, candidates, () => true);
     if (best?.baseSuit) return { baseSuit: best.baseSuit, searched: true };
     return {
       baseSuit: this.deps.rollout.chooseBaseSuit(state, comPlayer),
@@ -313,7 +350,15 @@ export class SearchComStrategy implements IComStrategyService {
   private bestPlay(
     observation: ComObservation,
     candidates: Candidate[],
+    mayReplace: (index: number, bestIndex: number) => boolean,
+    keepTrumpBonus = 0,
   ): Candidate | null {
+    const bonusFor = ({ card }: Candidate) =>
+      card &&
+      card !== 'JOKER' &&
+      !isTrumpCard(card, observation.trump, this.deps.cardService)
+        ? keepTrumpBonus
+        : 0;
     return this.best(
       candidates,
       () => ({
@@ -321,20 +366,31 @@ export class SearchComStrategy implements IComStrategyService {
         solved: new TrickTable(),
       }),
       ({ deal, solved }, candidate, deadline) =>
-        this.score(observation, deal, candidate, deadline, solved),
+        this.score(observation, deal, candidate, deadline, solved) +
+        bonusFor(candidate),
       { min: 1, max: this.options.maxSamples },
+      { closeness: this.options.personality.playCloseness, mayReplace },
     );
   }
 
   /**
    * The candidate with the best total over the deals scored before the time
-   * limit, or null when fewer than `samples.min` deals finished in time.
+   * limit, or null when fewer than `samples.min` deals finished in time. When
+   * others average within `closeness` of the best and may replace it, one of
+   * them all is drawn at random.
    */
   private best<T, Sample>(
     candidates: T[],
     sample: () => Sample,
     score: (sample: Sample, candidate: T, deadline: number) => number,
     samples: { min: number; max: number },
+    {
+      closeness,
+      mayReplace = () => true,
+    }: {
+      closeness: number;
+      mayReplace?: (index: number, bestIndex: number) => boolean;
+    },
   ): T | null {
     const totals = candidates.map(() => 0);
     const deadline = performance.now() + this.options.timeMs;
@@ -357,7 +413,14 @@ export class SearchComStrategy implements IComStrategyService {
     totals.forEach((total, i) => {
       if (total > totals[bestIndex]) bestIndex = i;
     });
-    return candidates[bestIndex];
+    if (closeness <= 0) return candidates[bestIndex];
+    const close = candidates.filter(
+      (_, i) =>
+        i === bestIndex ||
+        (mayReplace(i, bestIndex) &&
+          (totals[bestIndex] - totals[i]) / scored <= closeness),
+    );
+    return close[Math.floor(this.random() * close.length)];
   }
 
   /**
@@ -366,6 +429,19 @@ export class SearchComStrategy implements IComStrategyService {
    * rule COM plays all four seats to the end.
    */
   private scoreDeclaration(
+    observation: ComObservation,
+    deal: SampledDeal,
+    declaration: BlowDeclaration,
+  ): number {
+    return this.roundPoints(
+      observation,
+      declaration,
+      this.declarerTricks(observation, deal, declaration),
+    );
+  }
+
+  /** Tricks the declaring team wins in one deal. */
+  private declarerTricks(
     observation: ComObservation,
     deal: SampledDeal,
     declaration: BlowDeclaration,
@@ -392,11 +468,7 @@ export class SearchComStrategy implements IComStrategyService {
     world.playState!.negriCard = negri;
 
     playOut(world, () => this.deps.rollout, this.deps.playService);
-    return this.roundPoints(
-      observation,
-      declaration,
-      tricksWon(world, declarer.team),
-    );
+    return tricksWon(world, declarer.team);
   }
 
   /** Round points for this seat's team minus the other team's. */

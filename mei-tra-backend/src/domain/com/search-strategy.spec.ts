@@ -2,6 +2,7 @@ import { ComStrategyService } from '../../services/com-strategy.service';
 import type { DomainPlayer, GameState, Team } from '../../types/game.types';
 import { asSeatId } from '../../types/identity.types';
 import { ArenaSide, createSimulatorServices, runArena } from './arena';
+import { COM_PERSONALITIES, ComPersonality } from './com-personality';
 import { FULL_DECK } from './deck';
 import { isTrumpCard, opponentsOutOfTrumps } from './joseki';
 import { seededRandom, shuffled } from './random';
@@ -88,6 +89,17 @@ function seatToPlay(state: GameState): DomainPlayer {
         4;
   return state.players[index];
 }
+
+const withPersonality = (name: ComPersonality['name'], seed: number) =>
+  new SearchComStrategy(
+    { ...services, rollout: rule },
+    {
+      timeMs: 60_000,
+      maxSamples: 8,
+      seed,
+      personality: COM_PERSONALITIES.find((p) => p.name === name),
+    },
+  );
 
 describe('playOut', () => {
   it('ends after ten tricks when the declarer never set the negri aside', () => {
@@ -176,6 +188,83 @@ describe('SearchComStrategy', () => {
       }
     }
     expect(checked).toBeGreaterThan(5);
+  });
+
+  it('opens the play with a plain card more often when it saves trumps than when steady', () => {
+    const plainLeads = (name: ComPersonality['name']) => {
+      let count = 0;
+      for (let seed = 1; seed <= 20; seed++) {
+        const state = midRound(seed, 10);
+        const { card } = withPersonality(name, seed).choosePlay(
+          state,
+          state.players[0],
+        );
+        if (!isTrumpCard(card, 'herz', services.cardService)) count++;
+      }
+      return count;
+    };
+    expect(plainLeads('trump-saver')).toBeGreaterThan(plainLeads('steady') + 3);
+  });
+
+  it('counts a side-suit lead as other 定石, not as drawing trumps, once the opponents have none', () => {
+    const saver = COM_PERSONALITIES.find((p) => p.name === 'trump-saver')!;
+    const state = midRound(1, 10);
+    const [me, ...others] = state.players;
+    me.hand = 'A♠ Q♠ 9♥ 6♦ 7♦ 8♦ 7♣ 8♣ 9♣'.split(' ');
+    for (const other of others) other.hand = other.hand.slice(0, 9);
+    // Both opponents failed to follow the only trump lead so far.
+    state.playState!.fields = [
+      {
+        cards: ['A♥', '5♣', '6♥', '6♣'],
+        winnerSeatId: me.seatId,
+        winnerTeam: 0,
+        dealerSeatId: me.seatId,
+      },
+    ];
+    const strategy = new SearchComStrategy(
+      { ...services, rollout: rule },
+      {
+        timeMs: 60_000,
+        maxSamples: 2,
+        personality: { ...saver, trumpDrawSkip: 1, josekiSkip: 0 },
+      },
+    );
+    expect(strategy.choosePlay(state, me)).toEqual({
+      card: 'A♠',
+      searched: false,
+    });
+  });
+
+  it('never follows with a stronger card only because it scored about the same', () => {
+    let checked = 0;
+    for (let seed = 1; seed <= 12; seed++) {
+      const state = midRound(seed, 5);
+      const me = seatToPlay(state);
+      state.playState!.currentField!.dealerSeatId = me.seatId;
+      const leader = withPersonality('steady', seed).choosePlay(state, me).card;
+      me.hand = me.hand.filter((card) => card !== leader);
+      Object.assign(state.playState!.currentField!, {
+        cards: [leader],
+        playedBySeatIds: [me.seatId],
+        baseCard: leader,
+        baseSuit: leader === 'JOKER' ? '♠' : undefined,
+      });
+      const next = seatToPlay(state);
+      const strength = (card: string) =>
+        card === 'JOKER'
+          ? Infinity
+          : services.cardService.getCardStrength(
+              card,
+              services.cardService.getCardSuit(card, 'herz'),
+              'herz',
+            );
+      const best = search(seed).choosePlay(state, next);
+      if (!best.searched) continue;
+      const varied = withPersonality('whimsical', seed).choosePlay(state, next);
+      expect(strength(varied.card)).toBeLessThanOrEqual(strength(best.card));
+      checked++;
+    }
+    expect(checked).toBeGreaterThan(3);
   });
 
   it('plays a legal card from its own hand', () => {

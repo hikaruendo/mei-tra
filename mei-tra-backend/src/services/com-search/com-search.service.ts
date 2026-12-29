@@ -7,6 +7,7 @@ import {
 import { join } from 'node:path';
 import { Worker } from 'node:worker_threads';
 import type { GameMode } from '@contracts/room';
+import { comPersonalityFor } from '../../domain/com/com-personality';
 import { isComSearchEnabled } from '../../domain/com/com-strength';
 import type {
   SearchedBlow,
@@ -200,6 +201,7 @@ export class ComSearchService implements OnModuleInit, OnModuleDestroy {
       wantedBy: now + waitMs,
       deadline: now + timeoutMs,
       seed: Math.floor(Math.random() * 2 ** 31),
+      personality: comPersonalityFor(state, seatId),
     };
     const reply = new Promise<ComSearchChoice>((resolve, reject) => {
       const timer = setTimeout(() => {

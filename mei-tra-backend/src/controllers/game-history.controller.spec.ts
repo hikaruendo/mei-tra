@@ -113,6 +113,56 @@ describe('GameHistoryController', () => {
       new GameHistoryMembershipLogService(),
     );
 
+  it('names each COM by its seat, and keeps people who left their seat to one', async () => {
+    const seat = (index: number) => asSeatId(`seat-${index}`);
+    const com = (index: number) => ({
+      ...room.players[0],
+      seatId: seat(index),
+      name: `COM ${index}`,
+      isCOM: true,
+      userId: undefined,
+    });
+    const participant = (
+      index: number,
+      userId: string | null,
+      playerName: string,
+    ): GameParticipant => ({
+      ...defaultParticipants[0],
+      seatId: seat(index),
+      userId,
+      playerName,
+    });
+    const useCase: IGetGameHistoryUseCase = {
+      execute: jest.fn(),
+      replay: jest.fn(),
+      summarize: jest.fn().mockResolvedValue({ playerNames: {} }),
+    };
+    const controller = createController(
+      useCase,
+      createRoomRepository(
+        { ...room, players: [room.players[0], com(1), com(2), com(3)] },
+        [
+          ...defaultParticipants,
+          participant(1, null, 'COM'),
+          participant(2, 'user-2', 'あかり'),
+          participant(3, null, 'Deleted user'),
+        ],
+      ),
+    );
+
+    await controller.summarizeByRoomId('room-1', {}, currentUser);
+
+    expect(useCase.summarize).toHaveBeenCalledWith(
+      'room-1',
+      expect.anything(),
+      expect.objectContaining({
+        'seat-1': 'COM 1',
+        'seat-2': 'あかり',
+        'seat-3': 'Deleted user',
+      }),
+    );
+  });
+
   it('returns the room history from the use-case', async () => {
     const history = [
       {

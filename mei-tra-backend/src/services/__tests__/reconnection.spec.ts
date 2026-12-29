@@ -689,7 +689,7 @@ describe('Reconnection Token Management', () => {
           gameStateRepository.persistRoomRoster.mock.calls[0][1];
         expect(persistedRoster[0].seatId).toBe(seatId);
         expect(persistedRoster[0].isCOM).toBe(true);
-        expect(persistedRoster[0].name).toBe('COM');
+        expect(persistedRoster[0].name).toBe('COM 1');
       });
 
       it('should keep reconnectToken when converting to com', async () => {

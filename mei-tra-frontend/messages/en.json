@@ -967,6 +967,24 @@
       "settings": "Basic Settings\n4 players, 2 teams / Opposite seat = partner / Target score is configurable per room / Minimum bid is 6 sets"
     }
   },
+  "comPersonality": {
+    "bold": {
+      "name": "Bold",
+      "description": "Declares on weaker hands and may open at 7 pairs or more"
+    },
+    "trump-saver": {
+      "name": "Saver",
+      "description": "Keeps trumps in hand and tends to lead other cards"
+    },
+    "steady": {
+      "name": "Steady",
+      "description": "Declares only on good hands and plays by the book"
+    },
+    "whimsical": {
+      "name": "Quirky",
+      "description": "Picks a different one of the equally good moves each time"
+    }
+  },
   "playerStatus": {
     "disconnected": "Disconnected",
     "reconnecting": "Reconnecting",
