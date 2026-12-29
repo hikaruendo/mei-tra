@@ -1,5 +1,4 @@
 import { Text } from '@/components/ui/Text';
-import type { TeamNames } from '@meitra/contracts/game';
 import type { DealAnimationCue } from '@meitra/game-client/deal-animation';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -36,8 +35,6 @@ interface PlayerSeatProps {
   negriCard?: string;
   agariCard?: string;
   revealedHand?: string[];
-  teamNames?: TeamNames;
-  teamFieldCounts?: Record<number, number>;
   onPress?: () => void;
   dealAnimationCue?: DealAnimationCue | null;
   reducedMotion?: boolean | null;
@@ -56,8 +53,6 @@ export function PlayerSeat({
   negriCard,
   agariCard,
   revealedHand,
-  teamNames,
-  teamFieldCounts,
   onPress,
   dealAnimationCue = null,
   reducedMotion = false,
@@ -130,7 +125,7 @@ export function PlayerSeat({
           <TurnClock size={22} />
         </View>
       ) : null}
-      <PlayerIdentity player={player} avatarSize={avatarSize} teamNames={teamNames} teamFieldCounts={teamFieldCounts}>
+      <PlayerIdentity player={player} avatarSize={avatarSize}>
         {!revealedRows && faceDownCount > 0 ? (
           <View
             style={[styles.cardRow, styles.hiddenHandRow]}
