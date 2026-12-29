@@ -4,7 +4,7 @@ import type { MobileGameSnapshot } from '@/types/game';
 import type { GameMode } from '@meitra/contracts/room';
 import { asSeatId } from '@meitra/contracts/ids';
 import React from 'react';
-import { AccessibilityInfo, Alert, Platform, Text } from 'react-native';
+import { AccessibilityInfo, Alert, Platform, Text, StyleSheet } from 'react-native';
 import type { ViewStyle } from 'react-native';
 import TestRenderer, { act } from 'react-test-renderer';
 
@@ -14,6 +14,7 @@ import { ScreenTapBoundary } from '@/components/ui/ScreenTapBoundary';
 import { HandFan } from '@/components/game/HandFan';
 import { CompletedTrickPiles } from '@/components/game/CompletedTrickPiles';
 import { NegriCard } from '@/components/game/NegriCard';
+import { NegriGuide } from '@/components/game/NegriGuide';
 
 import { FontSizeContext } from '@/context/FontSizeContext';
 import { GameBoard } from '../GameBoard';
@@ -863,7 +864,7 @@ describe('GameBoard pro drag gating', () => {
     act(() => renderer.unmount());
   });
 
-  it('makes the seat info the Negri target only while a Negri can be placed', () => {
+  it('makes the frame the Negri target only while a Negri can be placed', () => {
     const handlers = { onPlayCard: jest.fn(), onSelectNegri: jest.fn() };
     const open = renderProBoard('play', handlers);
     expect(open.root.findByType(HandFan).props.negriDropTarget).toBeDefined();
@@ -877,27 +878,55 @@ describe('GameBoard pro drag gating', () => {
     act(() => placed.unmount());
   });
 
-  it('lays the Negri label over the seat info only while a held card is over it', () => {
+  it('marks the Negri frame only while a held card is over it', () => {
     const handlers = { onPlayCard: jest.fn(), onSelectNegri: jest.fn() };
     const renderer = renderProBoard('play', handlers);
     const handFan = () => renderer.root.findByType(HandFan);
-    const labelCount = () =>
-      renderer.root.findAllByProps({ testID: 'self-negri-drop-target' }).length;
+    const frameMarked = () => {
+      const [frame] = (renderer as unknown as TestRenderer.ReactTestRenderer).root
+        .findAllByProps({ testID: 'negri-frame' });
+      return StyleSheet.flatten(frame.props.style).borderStyle === 'solid';
+    };
 
-    // Picking a card up alone must not show it, or it would tell the declarer
-    // that the Negri is still missing.
     act(() => handFan().props.onDragActiveChange?.(true));
-    expect(labelCount()).toBe(0);
+    expect(frameMarked()).toBe(false);
 
     act(() => handFan().props.onDropPreview?.('negri'));
-    expect(labelCount()).toBeGreaterThan(0);
+    expect(frameMarked()).toBe(true);
 
     act(() => handFan().props.onDropPreview?.('play'));
-    expect(labelCount()).toBe(0);
+    expect(frameMarked()).toBe(false);
 
     act(() => handFan().props.onDropPreview?.('negri'));
     act(() => handFan().props.onDragActiveChange?.(false));
-    expect(labelCount()).toBe(0);
+    expect(frameMarked()).toBe(false);
+
+    act(() => renderer.unmount());
+  });
+
+  it.each<[string, Partial<MobileGameSnapshot>, string | null, boolean, boolean]>([
+    ['at the start of the round', {}, null, true, true],
+    ['with the first card on its way to the server', {}, 'S-3', true, false],
+    ['with a card on the field', {
+      currentField: {
+        cards: ['H-5'], playedBySeatIds: [asSeatId('player-2')], baseCard: 'H-5', baseSuit: undefined,
+        dealerSeatId: asSeatId('player-2'), isComplete: false,
+      },
+    }, null, true, false],
+    // Placing the Negri from a hand with four jacks is a chombo.
+    ['with four jacks to show', {
+      players: game.players.map((player) => ({ ...player, hasRequiredBroken: true })),
+    }, null, true, false],
+    ['once the Negri is placed', { negriCard: 'H-4', negriSeatId: asSeatId('player-1') }, null, false, false],
+    ['for a spectator', { isSpectator: true }, null, false, false],
+    ['in normal mode', { gameMode: 'normal' }, null, false, false],
+  ])('shows the Negri frame and its guide %s', (_when, overrides, pending, frame, guide) => {
+    const handlers = { onPlayCard: jest.fn(), onSelectNegri: jest.fn() };
+    const renderer = renderProBoard('play', handlers, pending, overrides);
+    const { root } = renderer as unknown as TestRenderer.ReactTestRenderer;
+
+    expect(root.findAllByProps({ testID: 'negri-frame' }).length > 0).toBe(frame);
+    expect(root.findAllByType(NegriGuide).length > 0).toBe(guide);
 
     act(() => renderer.unmount());
   });

@@ -347,7 +347,7 @@
     "playTitle": "Playing cards",
     "playBody": "There are 10 tricks. The highest declarer leads first, then the winner of each trick leads the next one. Follow the led suit when you can. A trick won with trump earns bonus points.",
     "brokenTitle": "Broken Negri",
-    "brokenBody": "A hand is broken when it has no A, K, Q or J, or when a single Queen is the only one of them. You can show it for a new deal until you bid or pass. If you hold all four jacks when you bid or after you take the Agari, the hand must be shown for a new deal. Easy mode shows it automatically. In Pro mode you show it yourself, before you bid or pass, or after taking the Agari and before setting Negri. Release the selected card over your own player information panel to set Negri.",
+    "brokenBody": "A hand is broken when it has no A, K, Q or J, or when a single Queen is the only one of them. You can show it for a new deal until you bid or pass. If you hold all four jacks when you bid or after you take the Agari, the hand must be shown for a new deal. Easy mode shows it automatically. In Pro mode you show it yourself, before you bid or pass, or after taking the Agari and before setting Negri. In Easy mode, choose a card and press “Set as Negri”. In Pro mode, drag it onto the “Negri” frame at the top right of your hand.",
     "scoringTitle": "Scoring",
     "scoringBody": "Taking at least your bid means you made the bid. Tricks won with trump count for more than normal tricks. If you miss the bid, your score is based on the number of tricks you took.",
     "chomboTitle": "Chombo",
@@ -732,6 +732,7 @@
     "selectBaseSuit": "Choose the lead suit",
     "spectatingHand": "{name}'s hand (spectating)",
     "chooseNegri": "Choose a card to set as Negri",
+    "negriGuide": "Place your Negri here",
     "choosePlayCard": "Choose a card to play",
     "waitingTurn": "Waiting for your turn",
     "setNegri": "Set as Negri",
@@ -921,7 +922,7 @@
       "negri": {
         "title": "Negri (the card the bid winner sets aside)",
         "normal": "You are asked for it, and play waits until you set it.",
-        "pro": "You are not asked. Drag it onto your own name panel. Playing the first card without it is a chombo, but you are safe if you set it before anyone reports you."
+        "pro": "Drag it onto the “Negri” frame at the top right of your hand. An arrow points to it at first, but play does not wait for you. Playing the first card without it is a chombo, but you are safe if you set it before anyone reports you."
       },
       "fourJack": {
         "title": "A hand with all four jacks",
