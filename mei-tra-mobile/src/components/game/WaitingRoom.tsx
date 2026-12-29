@@ -69,12 +69,14 @@ export function WaitingRoom({
   const [pendingAction, setPendingAction] = useState<string | null>(null);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const redName = getTeamDisplayName(0, room.settings.teamNames);
+  const blackName = getTeamDisplayName(1, room.settings.teamNames);
+
+  // By name: every room update brings a new teamNames object, which must not
+  // erase what the host is typing.
   useEffect(() => {
-    setDraftTeamNames({
-      0: getTeamDisplayName(0, room.settings.teamNames),
-      1: getTeamDisplayName(1, room.settings.teamNames),
-    });
-  }, [room.settings.teamNames]);
+    setDraftTeamNames({ 0: redName, 1: blackName });
+  }, [redName, blackName]);
 
   useEffect(() => {
     setPendingAction(null);
@@ -293,6 +295,7 @@ export function WaitingRoom({
           </View>
         ) : (
           <Pressable
+            testID="edit-team-names"
             onPress={() => setShowTeamNameEditor(true)}
             style={styles.editTeamNamesButton}
           >

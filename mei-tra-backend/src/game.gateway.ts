@@ -1881,28 +1881,31 @@ export class GameGateway
     ) {
       return { success: false };
     }
-    if (
-      await this.rejectInactiveMutatingAction(
-        client,
-        'change the COM personality',
-      )
-    ) {
-      return { success: false };
-    }
 
+    // The host taps a COM several times in a row and may start at once. Queue
+    // before any lookup, so the last tap wins and none falls behind the start.
+    return this.roomGameActionQueueService.run(data.roomId, () =>
+      this.updateComPersonality(client, data),
+    );
+  }
+
+  private async updateComPersonality(
+    client: Socket,
+    data: UpdateComPersonalityPayload,
+  ): Promise<{ success: boolean }> {
     try {
-      const actorSeatId = await this.resolveClientRoomSeatId(
-        data.roomId,
-        client,
-      );
-      const result = await this.roomGameActionQueueService.run(
-        data.roomId,
-        () =>
-          this.updateComPersonalityUseCase.execute({
-            ...data,
-            actorSeatId,
-          }),
-      );
+      if (
+        await this.rejectInactiveMutatingAction(
+          client,
+          'change the COM personality',
+        )
+      ) {
+        return { success: false };
+      }
+      const result = await this.updateComPersonalityUseCase.execute({
+        ...data,
+        actorSeatId: await this.resolveClientRoomSeatId(data.roomId, client),
+      });
       if (!result.success || !result.updatedRoom) {
         client.emit(
           'error-message',

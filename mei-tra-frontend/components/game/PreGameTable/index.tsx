@@ -69,9 +69,12 @@ export const PreGameTable: React.FC<PreGameTableProps> = ({
     useState<TeamNames>(resolvedTeamNames);
   const [isEditingTeamNames, setIsEditingTeamNames] = useState(false);
 
+  const { 0: redName, 1: blackName } = resolvedTeamNames;
+  // By name: every room update brings a new teamNames object, which must not
+  // erase what the host is typing.
   useEffect(() => {
-    setDraftTeamNames(resolvedTeamNames);
-  }, [resolvedTeamNames]);
+    setDraftTeamNames({ 0: redName, 1: blackName });
+  }, [redName, blackName]);
 
   const ordered = currentSeatId
     ? getConsistentTableOrderWithSelfBottom(players, currentSeatId)

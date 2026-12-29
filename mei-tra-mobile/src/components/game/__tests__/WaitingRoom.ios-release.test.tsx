@@ -102,6 +102,23 @@ describe('WaitingRoom COM personalities', () => {
     await act(async () => screen.unmount());
   });
 
+  it('keeps the team name the host is typing when a tap updates the room', async () => {
+    const named = (red: string): MobileRoom => ({ ...comRoom, settings: { ...comRoom.settings, teamNames: { 0: red, 1: '西軍' } } });
+    const { screen } = await render({ isHost: true, room: named('東軍') });
+    const show = (next: MobileRoom) =>
+      act(async () => screen.update(<WaitingRoom {...props} isHost currentSeatId="host" room={next} />));
+    const input = () => screen.root.findAll((node) => typeof node.props.onChangeText === 'function')[0];
+    await act(async () => {
+      screen.root.find((node) => typeof node.props.onPress === 'function' && node.props.testID === 'edit-team-names').props.onPress();
+    });
+    await act(async () => input().props.onChangeText('新しい名前'));
+    await show(named('東軍'));
+    expect(input().props.value).toBe('新しい名前');
+    await show(named('南軍'));
+    expect(input().props.value).toBe('南軍');
+    await act(async () => screen.unmount());
+  });
+
   it('only shows the personality to the others', async () => {
     const { screen, buttons } = await render({ isHost: false, currentSeatId: 'friend' });
     expect(buttons()).toHaveLength(0);

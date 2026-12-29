@@ -63,6 +63,18 @@ describe('PreGameTable COM personalities', () => {
     jest.useRealTimers();
   });
 
+  it('keeps the team name the host is typing when a tap updates the room', () => {
+    const room = (red: string) => table({ onUpdateTeamNames: jest.fn(), teamNames: { 0: red, 1: '西軍' } });
+    const { rerender } = render(room('東軍'));
+    fireEvent.click(screen.getByRole('button', { name: '編集' }));
+    const [red] = screen.getAllByRole('textbox');
+    fireEvent.change(red, { target: { value: '新しい名前' } });
+    rerender(room('東軍'));
+    expect(red).toHaveValue('新しい名前');
+    rerender(room('南軍'));
+    expect(red).toHaveValue('南軍');
+  });
+
   it('only shows the personality to the others', () => {
     render(table({ isHost: false }));
     expect(com(2)).toBeNull();
