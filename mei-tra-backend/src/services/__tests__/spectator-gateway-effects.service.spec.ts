@@ -50,6 +50,34 @@ describe('SpectatorGatewayEffectsService', () => {
     expect(socket.emit).toHaveBeenCalledWith('game-state', gameState);
   });
 
+  it('stops watching once the join succeeds, and refuses to leave meanwhile', async () => {
+    const service = new SpectatorGatewayEffectsService();
+    const socket = createSocket();
+    await service.watchRoom(socket, 'room-1', gameState);
+
+    await service.takeSeat(socket, async () => {
+      await expect(service.leaveRoom(socket, 'room-1')).resolves.toBe(false);
+      return { success: true };
+    });
+
+    expect(service.isWatchingRoom('socket-1', 'room-1')).toBe(false);
+    expect(socket.emit).not.toHaveBeenCalledWith('back-to-lobby');
+  });
+
+  it('keeps watching when the join fails, and can leave afterwards', async () => {
+    const service = new SpectatorGatewayEffectsService();
+    const socket = createSocket();
+    await service.watchRoom(socket, 'room-1', gameState);
+
+    await service.takeSeat(socket, () => Promise.resolve({ success: false }));
+    expect(service.isWatchingRoom('socket-1', 'room-1')).toBe(true);
+
+    await expect(
+      service.takeSeat(socket, () => Promise.reject(new Error('db'))),
+    ).rejects.toThrow('db');
+    await expect(service.leaveRoom(socket, 'room-1')).resolves.toBe(true);
+  });
+
   it('queues a spectator snapshot without knowing how to build it', async () => {
     jest.useFakeTimers();
     const service = new SpectatorGatewayEffectsService();

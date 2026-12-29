@@ -1,5 +1,4 @@
 import { Text } from '@/components/ui/Text';
-import type { TeamNames } from '@meitra/contracts/game';
 import type { DealAnimationCue } from '@meitra/game-client/deal-animation';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -16,6 +15,7 @@ import { themedStyles } from '@/theme/themed';
 import { PLAYER_SEAT_WIDTH } from '@/theme/players';
 import type { MobilePlayer } from '@/types/game';
 import { t } from '@/i18n';
+import { comPersonalityLabel } from '@/lib/com-personality';
 
 const SEAT_CARD_ROW_SIZE = 5;
 const SEAT_CARD_WIDTH = 18;
@@ -35,8 +35,6 @@ interface PlayerSeatProps {
   negriCard?: string;
   agariCard?: string;
   revealedHand?: string[];
-  teamNames?: TeamNames;
-  teamFieldCounts?: Record<number, number>;
   onPress?: () => void;
   dealAnimationCue?: DealAnimationCue | null;
   reducedMotion?: boolean | null;
@@ -55,8 +53,6 @@ export function PlayerSeat({
   negriCard,
   agariCard,
   revealedHand,
-  teamNames,
-  teamFieldCounts,
   onPress,
   dealAnimationCue = null,
   reducedMotion = false,
@@ -71,6 +67,7 @@ export function PlayerSeat({
         ? t('seat.currentTurn')
         : t('seat.waitingTurn');
 
+  const personality = comPersonalityLabel(player);
   const faceDownCount = player.handCount;
   const hiddenCardWidth = Math.min(HIDDEN_CARD_WIDTH, hiddenHandWidth || HIDDEN_CARD_WIDTH);
   // 小数座標の丸めで端がはみ出さないよう、1pxの余裕を残す。
@@ -94,7 +91,9 @@ export function PlayerSeat({
   return (
     <Pressable
       accessibilityLabel={t('seat.a11yLabel', {
-        name: player.name,
+        name: personality
+          ? `${player.name} (${personality.name}: ${personality.description})`
+          : player.name,
         self: isSelf ? t('seat.a11ySelf') : '',
         status: statusLabel,
         count: player.handCount,
@@ -126,7 +125,7 @@ export function PlayerSeat({
           <TurnClock size={22} />
         </View>
       ) : null}
-      <PlayerIdentity player={player} avatarSize={avatarSize} teamNames={teamNames} teamFieldCounts={teamFieldCounts}>
+      <PlayerIdentity player={player} avatarSize={avatarSize}>
         {!revealedRows && faceDownCount > 0 ? (
           <View
             style={[styles.cardRow, styles.hiddenHandRow]}

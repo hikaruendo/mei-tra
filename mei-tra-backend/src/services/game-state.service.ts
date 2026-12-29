@@ -38,12 +38,17 @@ import {
 import { reconcileRuntimeRoster } from '../domain/room-roster';
 import { reconcileRoomHost } from '../domain/host-election';
 import { advanceBlowTurnPastActedPlayer } from '../domain/blow-turn';
+import { comPersonalityFor } from '../domain/com/com-personality';
+import { comStrengthInPlay } from '../domain/com/com-strength';
+import type { ComPersonalityName } from '@contracts/game';
+import type { ComStrength } from '@contracts/room';
 
 @Injectable()
 export class GameStateService implements IGameStateService {
   private readonly logger = new Logger(GameStateService.name);
   private state: GameState;
   private roomId: string | null = null;
+  private comStrength: ComStrength | undefined;
   private readonly stateManager: GameStateManager;
   private readonly connectionManager: PlayerConnectionManager;
   private readonly gamePhaseService: GamePhaseService;
@@ -65,8 +70,9 @@ export class GameStateService implements IGameStateService {
     this.initializeState();
   }
 
-  setRoomId(roomId: string): void {
+  setRoomId(roomId: string, comStrength?: ComStrength): void {
     this.roomId = roomId;
+    this.comStrength = comStrength;
   }
 
   private initializeState(pointsToWin: number = 10): void {
@@ -189,7 +195,16 @@ export class GameStateService implements IGameStateService {
       getConnectionState: (seatId) =>
         this.connectionManager.getPlayerConnectionState(seatId),
       roomPlayers,
+      getComPersonality: (seatId) => this.shownComPersonality(seatId),
     });
+  }
+
+  /** Only a つよい COM has a personality, and only a match deals one out. */
+  private shownComPersonality(seatId: SeatId): ComPersonalityName | undefined {
+    if (!this.state.gamePhase || !this.state.matchId) return undefined;
+    if (comStrengthInPlay(this.comStrength) !== 'strong') return undefined;
+    const { name } = comPersonalityFor(this.state, seatId);
+    return name === 'none' ? undefined : name;
   }
 
   findSessionUserBySocketId(socketId: string): SessionUser | null {
@@ -484,6 +499,15 @@ export class GameStateService implements IGameStateService {
       this.chomboService.checkForBrokenHand(player);
       this.chomboService.checkForRequiredBrokenHand(player);
     });
+  }
+
+  /** Hands the agari to the declaration winner, who may now hold four jacks. */
+  takeAgari(winner: DomainPlayer): void {
+    if (this.state.agari) {
+      winner.hand.push(this.state.agari);
+    }
+    winner.hand.sort((a, b) => this.cardService.compareCards(a, b));
+    this.chomboService.checkForRequiredBrokenHand(winner);
   }
 
   nextTurn(): void {

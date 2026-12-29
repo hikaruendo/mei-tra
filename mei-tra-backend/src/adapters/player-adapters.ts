@@ -7,7 +7,7 @@ import { RoomPlayer } from '../types/room.types';
 import { SessionUser } from '../types/session.types';
 import { asSeatId } from '../types/identity.types';
 import type { SeatId } from '../types/identity.types';
-import type { PlayerContract } from '@contracts/game';
+import type { ComPersonalityName, PlayerContract } from '@contracts/game';
 
 export type PersistedGamePlayer = DomainPlayer & {
   id?: string;
@@ -74,6 +74,7 @@ export function toTransportPlayers(
       seatId: SeatId,
     ) => Partial<PlayerConnectionMetadata> | null | undefined;
     roomPlayers?: RoomPlayer[];
+    getComPersonality?: (seatId: SeatId) => ComPersonalityName | undefined;
   },
 ): TransportPlayer[] {
   const roomPlayersBySeatId = new Map(
@@ -104,6 +105,9 @@ export function toTransportPlayers(
     return {
       ...visiblePlayer,
       isHost: roomPlayer?.isHost,
+      comPersonality: visiblePlayer.isCOM
+        ? options?.getComPersonality?.(player.seatId)
+        : undefined,
     };
   });
 }

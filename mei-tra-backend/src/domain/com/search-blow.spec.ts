@@ -7,6 +7,7 @@ import type {
 } from '../../types/game.types';
 import { asSeatId } from '../../types/identity.types';
 import { createSimulatorServices } from './arena';
+import { COM_PERSONALITIES, ComPersonality } from './com-personality';
 import { FULL_DECK } from './deck';
 import { buildComObservation } from './observation';
 import { seededRandom, shuffled } from './random';
@@ -69,6 +70,51 @@ function lastToBlow(
 }
 
 const STRONG_HERZ = 'JOKER J♥ J♦ A♥ K♥ Q♥ 10♥ A♠ K♠ A♣'.split(' ');
+
+const withPersonality = (name: ComPersonality['name'], seed: number) =>
+  new SearchComStrategy(
+    { ...services, rollout: rule },
+    {
+      timeMs: 60_000,
+      maxSamples: 20,
+      seed,
+      personality: COM_PERSONALITIES.find((p) => p.name === name),
+    },
+  );
+const seeds = Array.from({ length: 12 }, (_, i) => i + 1);
+
+describe('SearchComStrategy blow with a personality', () => {
+  it('opens a strong hand above 6 pairs when bold', () => {
+    const { state, me } = lastToBlow(STRONG_HERZ);
+    for (const seed of seeds) {
+      const action = withPersonality('bold', seed).chooseBlowAction(state, me);
+      const pairs =
+        action.type === 'declare' ? action.declaration.numberOfPairs : 0;
+      expect([7, 8]).toContain(pairs);
+    }
+  });
+
+  it('only opens at 6 pairs when steady', () => {
+    const { state, me } = lastToBlow(STRONG_HERZ);
+    for (const seed of seeds) {
+      expect(
+        withPersonality('steady', seed).chooseBlowAction(state, me),
+      ).toMatchObject({ declaration: { numberOfPairs: 6 } });
+    }
+  });
+
+  it("never raises a partner on a close call, so it does not take the partner's round away", () => {
+    const hand = 'JOKER J♣ Q♣ 7♣ 5♦ 8♦ 9♠ 6♠ 10♥ 7♥'.split(' ');
+    const { state, me } = lastToBlow(hand, [[1, 'herz', 6]]);
+    for (const { name } of COM_PERSONALITIES) {
+      for (const seed of seeds.slice(0, 4)) {
+        expect(withPersonality(name, seed).chooseBlowAction(state, me)).toEqual(
+          { type: 'pass' },
+        );
+      }
+    }
+  });
+});
 
 describe('SearchComStrategy blow', () => {
   it('declares the lowest pairs the round allows, however strong the hand', () => {

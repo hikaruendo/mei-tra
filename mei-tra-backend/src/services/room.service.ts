@@ -38,7 +38,11 @@ import {
 import { randomUUID } from 'crypto';
 import { asSeatId } from '../types/identity.types';
 import { stageRoomSeat } from '../domain/room-roster';
-import { isLastPersonAtTable, ownsSeat } from '../domain/absent-owner';
+import {
+  isLastPersonAtTable,
+  joinSeatOwnerIds,
+  ownsSeat,
+} from '../domain/absent-owner';
 import type { VacantSeats } from '../types/vacant-seat.types';
 import type { SeatId } from '../types/identity.types';
 
@@ -190,7 +194,18 @@ export class RoomService implements IRoomService, OnModuleDestroy {
     return rooms
       .map((room) => this.normalizeRoomHostFlags(room))
       .filter((room) => allowsRoomAction(room, 'list'))
-      .filter((room) => room.players.some(ownsSeat));
+      .filter((room) => room.players.some(ownsSeat))
+      .map((room) => {
+        if (!allowsRoomAction(room, 'run-game')) return room;
+        const gameState = this.roomGameStates.get(room.id);
+        return {
+          ...room,
+          joinSeatOwnerIds: joinSeatOwnerIds(
+            room.players,
+            (seatId) => gameState?.getPlayerConnectionState(seatId) ?? null,
+          ),
+        };
+      });
   }
 
   async createNewRoom(
@@ -265,7 +280,7 @@ export class RoomService implements IRoomService, OnModuleDestroy {
         reservation.membership.transitionId,
       );
       const gameState = this.gameStateFactory.createGameState();
-      gameState.setRoomId(createdRoom.id);
+      gameState.setRoomId(createdRoom.id, createdRoom.settings.comStrength);
       await gameState.loadState(createdRoom.id);
       this.roomGameStates.set(createdRoom.id, gameState);
       return createdRoom;
@@ -619,7 +634,7 @@ export class RoomService implements IRoomService, OnModuleDestroy {
       }
 
       gameState = this.gameStateFactory.createGameState();
-      gameState.setRoomId(roomId);
+      gameState.setRoomId(roomId, room.settings.comStrength);
       await gameState.loadState(roomId);
       this.roomGameStates.set(roomId, gameState);
     }

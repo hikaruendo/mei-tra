@@ -35,13 +35,14 @@ describe('blow client affordances', () => {
     expect(isBlowDeclarationValid('zuppe', 8, highest)).toBe(true);
   });
 
-  it('offers only the next pair after ten or more', () => {
-    expect(getValidBlowPairValues(declaration({ numberOfPairs: 10 }), null)).toEqual([
-      11,
-    ]);
-    expect(getValidBlowPairValues(declaration({ numberOfPairs: 13 }), 'tra')).toEqual(
-      [],
-    );
+  it('never goes past ten pairs', () => {
+    const highest = declaration({ trumpType: 'herz', numberOfPairs: 10 });
+
+    expect(isBlowDeclarationValid('tra', 11, highest)).toBe(false);
+    expect(isBlowDeclarationValid('tra', 10, highest)).toBe(true);
+    expect(getValidBlowPairValues(highest, 'tra')).toEqual([10]);
+    expect(getValidBlowPairValues(highest, 'club')).toEqual([]);
+    expect(getValidBlowPairValues(highest, null)).toEqual([]);
   });
 
   it('keeps the default candidate range at six through ten', () => {

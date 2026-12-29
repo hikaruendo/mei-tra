@@ -59,7 +59,7 @@ export class DeclareBlowUseCase implements IDeclareBlowUseCase {
         return { success: false, error: 'Cannot declare now' };
       }
 
-      const pendingError = await getBrokenHandRevealPendingError(roomGameState);
+      const pendingError = getBrokenHandRevealPendingError(state);
       if (pendingError) {
         return { success: false, error: pendingError };
       }
@@ -175,7 +175,6 @@ export class DeclareBlowUseCase implements IDeclareBlowUseCase {
           room,
           state,
           blowService: this.blowService,
-          cardService: this.cardService,
           gameEventLogService: this.gameEventLogService,
         });
 

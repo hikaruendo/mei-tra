@@ -135,6 +135,12 @@ Webのアップロードは次の経路を通ります。
 
 `rooms.host_seat_id`からホストを導出し、席にホストフラグを重複保存しません。手札は`game_states.state_data.playerStates[seatId]`を正本とし、部屋や空席のスナップショットに別の手札を持たせません。接続IDはメモリー上で扱います。
 
+### 部屋の読み取りの使い回し
+
+対局中の操作は同じ部屋を何度も読むので、`SupabaseRoomRepository.findById()`は読んだ部屋を`RoomCache`に置いて使い回します。`rooms`・`room_players`を書き換えるリポジトリのメソッドは、`RoomCache.write()`を通します。書き換え中と、失敗して結果が確かでない間は、毎回DBを読みます。書き換える経路を足すときも同じです。手の保存（`atomic_update_game_state()`）では、部屋の行が変わらない対局中だけ残します。
+
+backendは1台で動かす前提です。外からDBを直接変えた場合は、最長30秒で読み直します。`ROOM_CACHE_TTL_MS=0`で使い回しを止められます。
+
 ### ゲーム進行と結果
 
 `SupabaseGameStateRepository`は保存形式と内部状態を変換します。`atomic_update_game_state()`は行ロック内でJSONBと各列を更新し、期待するバージョンが一致しない書き込みを拒否します。DBの手番から実行時の席を求める際は、参加記録の席番号を使います。
@@ -150,6 +156,7 @@ Webのアップロードは次の経路を通ります。
 - 保存境界: `mei-tra-backend/src/repositories/interfaces/game-state.repository.interface.ts`
 - DB実装: `mei-tra-backend/src/repositories/implementations/supabase-game-state.repository.ts`
 - 部屋の読取: `mei-tra-backend/src/repositories/implementations/supabase-room.repository.ts`
+- 部屋の使い回し: `mei-tra-backend/src/repositories/room-cache.ts`
 - 履歴の読取: `mei-tra-backend/src/repositories/implementations/supabase-game-history.repository.ts`
 
 ## 6. 戦績・ランキング・プレイヤー情報

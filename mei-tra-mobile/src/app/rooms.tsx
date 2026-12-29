@@ -1,3 +1,4 @@
+import { canJoinPlayingRoom } from '@meitra/game-client/joinable-seat';
 import { parsePointsToWinInput } from '@meitra/game-client/room-preferences';
 import { Text, TextInput } from '@/components/ui/Text';
 import { Redirect, useRouter } from 'expo-router';
@@ -28,8 +29,8 @@ import { useLocale } from '@/context/LocaleContext';
 import { COM_STRENGTHS, type ComStrength, type GameMode } from '@meitra/contracts/room';
 
 const CREATE_MODES = [
-  { mode: 'normal', label: 'rooms.createNormal', description: 'rooms.createNormalDescription' },
-  { mode: 'pro', label: 'rooms.createPro', description: 'rooms.createProDescription' },
+  { mode: 'normal', variant: 'success', ink: 'onSuccess', label: 'rooms.createNormal', description: 'rooms.createNormalDescription' },
+  { mode: 'pro', variant: 'primary', ink: 'onAccent', label: 'rooms.createPro', description: 'rooms.createProDescription' },
 ] as const;
 
 export default function RoomsScreen() {
@@ -212,7 +213,7 @@ export default function RoomsScreen() {
           </View>
         ) : null}
         <View style={styles.createActions}>
-          {CREATE_MODES.map(({ mode, label, description }) => (
+          {CREATE_MODES.map(({ mode, variant, ink, label, description }) => (
             <View key={mode}>
               <Button
                 accessibilityHint={t(description)}
@@ -223,11 +224,11 @@ export default function RoomsScreen() {
                 onPress={() => void handleCreate(mode)}
                 sound="forward"
                 style={styles.modeButton}
-                variant="ghost"
+                variant={variant}
               >
                 {t(label)}
               </Button>
-              <CardBackFrame />
+              <CardBackFrame ink={colors[ink]} />
             </View>
           ))}
         </View>
@@ -251,13 +252,12 @@ export default function RoomsScreen() {
               ) === index,
           );
           const humans = players.filter((player) => !player.isCOM);
-          const hasCOM = players.some((player) => player.isCOM);
           const isActiveRoom = room.id === activeRoomId;
           const canJoin =
             !isActiveRoom &&
             ((room.status !== 'playing' &&
               humans.length < room.settings.maxPlayers) ||
-              (room.status === 'playing' && hasCOM));
+              (room.status === 'playing' && canJoinPlayingRoom(room, user.id)));
           const canWatch =
             !isActiveRoom &&
             room.status === 'playing' &&
@@ -358,15 +358,12 @@ const useStyles = themedStyles(({ colors, palette }) => StyleSheet.create({
   createActions: {
     gap: 10,
   },
-  // Both modes wear the start plate's look; neither is the default.
+  // The rules screen's two mode colours, in one shape: neither is the default.
   modeButton: {
     minHeight: 72,
     gap: 2,
     paddingVertical: 14,
-    borderWidth: 1.5,
     borderRadius: 14,
-    borderColor: palette.accent.base,
-    backgroundColor: palette.surface.raised2,
   },
   input: {
     minHeight: 50,

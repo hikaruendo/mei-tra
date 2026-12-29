@@ -34,6 +34,8 @@ export interface Room {
   createdAt: Date;
   updatedAt: Date;
   lastActivityAt: Date;
+  /** Lobby lists only; never stored. See joinSeatOwnerIds in absent-owner. */
+  joinSeatOwnerIds?: (string | null)[];
 }
 
 export interface RoomSettings {
