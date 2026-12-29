@@ -52,6 +52,10 @@ import { Button } from '@/components/ui/Button';
 import { LiquidGlassSurface } from '@/components/ui/LiquidGlassSurface';
 import { ModalSheet } from '@/components/ui/ModalSheet';
 import { isCardPlayable } from '@/lib/cards';
+import {
+  BROKEN_HAND_REDEAL_WAIT_MS,
+  canCallFourJacksAfterAgari,
+} from '@meitra/game-client/broken-hand';
 import { isFieldOpenForPlay } from '@meitra/game-client/card-legality';
 import { confirmAction } from '@/lib/confirm-action';
 import {
@@ -182,6 +186,7 @@ export function GameBoard({
   const [boardHeight, setBoardHeight] = useState(0);
   const [fieldAreaHeight, setFieldAreaHeight] = useState<number | null>(null);
   const [handAreaWidth, setHandAreaWidth] = useState(0);
+  const [redealWaitExpired, setRedealWaitExpired] = useState(false);
   const [reducedMotion, setReducedMotion] = useState<boolean | null>(null);
   const [spectatorPerspectiveId, setSpectatorPerspectiveId] = useState<
     string | null
@@ -326,7 +331,18 @@ export function GameBoard({
   }, [game.fields]);
   const highest = game.blowState.currentHighestDeclaration;
   const isProMode = game.gameMode === 'pro';
+  const hasFourJacksAfterAgari = canCallFourJacksAfterAgari({
+    gamePhase: game.gamePhase,
+    hasRequiredBroken: self?.hasRequiredBroken,
+    isDeclarationWinner: highest?.seatId === game.youSeatId,
+    negriCard: game.negriCard,
+    completedFieldCount: game.fields.length,
+    fieldCardCount: game.currentField?.cards.length ?? 0,
+  });
+  // Normal mode redeals this hand by itself, so there is no move to make.
+  const awaitsRedeal = !isProMode && hasFourJacksAfterAgari;
   const mustSelectNegri =
+    !awaitsRedeal &&
     !isProMode &&
     !game.isSpectator &&
     game.gamePhase === 'play' &&
@@ -334,7 +350,8 @@ export function GameBoard({
     !game.negriCard;
   const isMyTurn =
     !game.isSpectator && game.currentTurnSeatId === game.youSeatId;
-  const canPlayNow = isMyTurn && isFieldOpenForPlay(game.currentField);
+  const canPlayNow =
+    !awaitsRedeal && isMyTurn && isFieldOpenForPlay(game.currentField);
   const canPlaceProNegri =
     isProMode &&
     !game.isSpectator &&
@@ -412,11 +429,33 @@ export function GameBoard({
     game.blowState.actionHistory.some(
       (action) => action.seatId === self?.seatId,
     );
-  const canRevealBrokenHand =
+  const canRevealInBlow =
     game.gamePhase === 'blow' &&
-    isMyTurn &&
     !hasActedInBlow &&
     Boolean(self?.hasBroken || (isProMode && self?.hasRequiredBroken));
+  const ownRevealedHand = game.youSeatId
+    ? game.revealedHands?.[game.youSeatId]
+    : undefined;
+  useEffect(() => {
+    setRedealWaitExpired(false);
+    if (!ownRevealedHand) return;
+    const timer = setTimeout(
+      () => setRedealWaitExpired(true),
+      BROKEN_HAND_REDEAL_WAIT_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [ownRevealedHand]);
+  const isRedealPending =
+    !game.isSpectator &&
+    Boolean(ownRevealedHand) &&
+    !game.openDeclared &&
+    !redealWaitExpired &&
+    (game.gamePhase === 'blow' || hasFourJacksAfterAgari);
+  const canRevealBrokenHand =
+    isMyTurn &&
+    !isRedealPending &&
+    (canRevealInBlow ||
+      (isProMode && hasFourJacksAfterAgari));
   const currentTrump = game.blowState.currentTrump;
   const needsBaseSuit =
     !game.isSpectator &&
@@ -623,6 +662,11 @@ export function GameBoard({
           <Text style={styles.phase}>{phaseLabel}</Text>
           {canRevealBrokenHand ? (
             <Button onPress={onRevealBrokenHand} style={styles.compactButton}>{t('board.revealBroken')}</Button>
+          ) : null}
+          {isRedealPending ? (
+            <Text accessibilityLiveRegion="polite" style={styles.redealPending} testID="redeal-pending">
+              {t('board.redealPending')}
+            </Text>
           ) : null}
           {highest ? (
             <Text style={styles.trumpBadge}>
@@ -1243,6 +1287,12 @@ const useStyles = themedStyles(({ colors }) => StyleSheet.create({
     color: colors.goldText,
     fontSize: 12,
     fontWeight: '800',
+  },
+  redealPending: {
+    flexShrink: 1,
+    color: colors.goldText,
+    fontSize: 12,
+    fontWeight: '700',
   },
   trumpBadge: {
     color: colors.goldText,

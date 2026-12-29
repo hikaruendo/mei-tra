@@ -1173,13 +1173,14 @@ describe('GameBoard broken hand action', () => {
       isPasser?: boolean;
     } = { hasRequiredBroken: true },
     blowState: Partial<MobileGameSnapshot['blowState']> = {},
+    overrides: Partial<MobileGameSnapshot> = {},
   ) => {
     let renderer!: {
       root: { findAllByProps: (props: Record<string, unknown>) => unknown[] };
+      update: (element: React.ReactElement) => void;
       unmount: () => void;
     };
-    act(() => {
-      renderer = TestRenderer.create(
+    const board = (changes: Partial<MobileGameSnapshot> = {}) => (
         <GameBoard
           game={{
             ...game,
@@ -1187,6 +1188,8 @@ describe('GameBoard broken hand action', () => {
             gamePhase: 'blow',
             blowState: { ...game.blowState, ...blowState },
             players: [{ ...game.players[0], ...selfFlags }],
+            ...overrides,
+            ...changes,
           }}
           isHost
           onDeclare={jest.fn()}
@@ -1197,10 +1200,15 @@ describe('GameBoard broken hand action', () => {
           onReplaceWithCOM={jest.fn()}
           onSelectBaseSuit={jest.fn()}
           onSelectNegri={jest.fn()}
-        />,
-      ) as unknown as typeof renderer;
+        />
+    );
+    act(() => {
+      renderer = TestRenderer.create(board()) as unknown as typeof renderer;
     });
-    return renderer;
+    return Object.assign(renderer, {
+      change: (changes: Partial<MobileGameSnapshot>) =>
+        act(() => renderer.update(board(changes))),
+    });
   };
 
   it('hides the broken hand action once the player has bid or passed', () => {
@@ -1251,6 +1259,117 @@ describe('GameBoard broken hand action', () => {
     ).toHaveLength(0);
     act(() => normalBoard.unmount());
   });
+
+  it('offers the reveal in pro mode when the agari completes four jacks', () => {
+    const onRevealBrokenHand = jest.fn();
+    const highest = {
+      seatId: asSeatId('player-1'),
+      trumpType: 'herz' as const,
+      numberOfPairs: 6,
+      timestamp: 1,
+    };
+    const offered = (
+      gameMode: GameMode,
+      overrides: Partial<MobileGameSnapshot> = {},
+    ) => {
+      const board = renderBlowBoard(
+        gameMode,
+        onRevealBrokenHand,
+        { hasRequiredBroken: true },
+        { currentHighestDeclaration: highest, declarations: [highest] },
+        { gamePhase: 'play', ...overrides },
+      );
+      const count = board.root.findAllByProps({
+        onPress: onRevealBrokenHand,
+      }).length;
+      act(() => board.unmount());
+      return count > 0;
+    };
+
+    expect(offered('pro')).toBe(true);
+    expect(offered('normal')).toBe(false);
+    expect(offered('pro', { negriCard: 'J♠' })).toBe(false);
+  });
+
+  it.each(['blow', 'play'] as const)(
+    'replaces the button with a redeal notice after a reveal in the %s phase',
+    (gamePhase) => {
+      jest.useFakeTimers();
+      try {
+        const onRevealBrokenHand = jest.fn();
+        const highest = {
+          seatId: asSeatId('player-1'),
+          trumpType: 'herz' as const,
+          numberOfPairs: 6,
+          timestamp: 1,
+        };
+        const board = renderBlowBoard(
+          'pro',
+          onRevealBrokenHand,
+          { hasRequiredBroken: true },
+          gamePhase === 'play'
+            ? { currentHighestDeclaration: highest, declarations: [highest] }
+            : {},
+          {
+            gamePhase,
+            revealedHands: {
+              [asSeatId('player-1')]: ['J♠', 'J♣', 'J♥', 'J♦'],
+            },
+          },
+        );
+        const shown = (props: Record<string, unknown>) =>
+          board.root.findAllByProps(props).length > 0;
+        expect(shown({ onPress: onRevealBrokenHand })).toBe(false);
+        expect(shown({ testID: 'redeal-pending' })).toBe(true);
+
+        // The server gave up on the redeal, so the reveal has to come back.
+        act(() => {
+          jest.advanceTimersByTime(10_000);
+        });
+        expect(shown({ onPress: onRevealBrokenHand })).toBe(true);
+        expect(shown({ testID: 'redeal-pending' })).toBe(false);
+
+        board.change({
+          revealedHands: {
+            [asSeatId('player-1')]: ['J♠', 'J♣', 'J♥', 'J♦'],
+          },
+        });
+        expect(shown({ onPress: onRevealBrokenHand })).toBe(false);
+        expect(shown({ testID: 'redeal-pending' })).toBe(true);
+        act(() => board.unmount());
+      } finally {
+        jest.useRealTimers();
+      }
+    },
+  );
+
+  it.each([
+    [true, false],
+    [false, true],
+  ])(
+    'asks for a Negri in normal mode with four jacks=%s: %s',
+    (hasRequiredBroken, asked) => {
+      const highest = {
+        seatId: asSeatId('player-1'),
+        trumpType: 'herz' as const,
+        numberOfPairs: 6,
+        timestamp: 1,
+      };
+      const board = renderBlowBoard(
+        'normal',
+        jest.fn(),
+        { hasRequiredBroken },
+        { currentHighestDeclaration: highest, declarations: [highest] },
+        { gamePhase: 'play' },
+      );
+      expect(
+        board.root.findAllByProps({
+          children: 'ネグリにするカードを選んでください',
+        }).length > 0,
+      ).toBe(asked);
+      act(() => board.unmount());
+    },
+  );
 
   it.each(['normal', 'pro'] as const)(
     'offers the broken hand action only for a broken hand in %s mode',

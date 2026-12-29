@@ -1136,6 +1136,79 @@ describe('GameProvider realtime resync safety', () => {
     },
   );
 
+  it.each([
+    ['a dealt four-jack hand', null, 1],
+    ['four jacks completed by the agari', 'player-1', 0],
+  ])('auto-reveals %s in normal mode (winner=%s)', async (_, winner, sent) => {
+    const screen = await renderProvider();
+    const state = createGameState();
+    mockSocket.emit.mockClear();
+
+    await act(async () => {
+      mockSocket.trigger('connect');
+      mockSocket.trigger('game-state', {
+        ...state,
+        gameMode: 'normal',
+        gamePhase: 'blow',
+        players: state.players.map((player) => ({
+          ...player,
+          hasRequiredBroken: player.seatId === 'player-1',
+        })),
+        blowState: {
+          ...state.blowState,
+          currentHighestDeclaration: winner
+            ? {
+                seatId: asSeatId(winner),
+                trumpType: 'tra',
+                numberOfPairs: 6,
+                timestamp: 1,
+              }
+            : null,
+        },
+      });
+      await flushPromises();
+    });
+
+    expect(
+      mockSocket.emit.mock.calls.filter(
+        ([event]: unknown[]) => event === 'reveal-broken-hand',
+      ),
+    ).toHaveLength(sent);
+
+    await screen.unmount();
+  });
+
+  it('shows no Negri prompt when the agari completes four jacks', async () => {
+    const screen = await renderProvider();
+    const state = createGameState();
+
+    await act(async () => {
+      mockSocket.trigger('connect');
+      mockSocket.trigger('game-state', {
+        ...state,
+        gameMode: 'normal',
+        players: state.players.map((player) => ({
+          ...player,
+          hasRequiredBroken: player.seatId === 'player-1',
+        })),
+      });
+      await flushPromises();
+    });
+    await act(async () => {
+      mockSocket.trigger('reveal-agari', {
+        roomId: 'room-1',
+        agari: 'J♠',
+        message: 'Select a card from your hand as Negri',
+        seatId: asSeatId('player-1'),
+      });
+      await flushPromises();
+    });
+
+    expect(screen.latestGame.notice).toBeNull();
+
+    await screen.unmount();
+  });
+
   describe('the Negri prompt once the Negri is set aside', () => {
     const negriPrompt = { key: 'game.negriPrompt' };
     const reveal = {

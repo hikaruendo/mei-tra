@@ -18,6 +18,7 @@ import {
 } from './helpers/player-resolution.helper';
 import {
   BROKEN_HAND_REVEAL_DELAY_MS,
+  canRevealFourJacksAfterAgari,
   clearRevealedHand,
   getBrokenHandRevealPendingError,
 } from './helpers/broken-hand.helper';
@@ -54,14 +55,12 @@ export class RevealBrokenHandUseCase implements IRevealBrokenHandUseCase {
         return { success: false, error: 'Player mismatch for broken hand' };
       }
 
-      if (state.gamePhase !== 'blow') {
-        return { success: false, error: 'Cannot reveal broken hand now' };
-      }
-
       const hasDeclared = state.blowState.declarations.some(
         (declaration) => declaration.seatId === seatId,
       );
-      if (player.isPasser || hasDeclared) {
+      const canRevealInBlow =
+        state.gamePhase === 'blow' && !player.isPasser && !hasDeclared;
+      if (!canRevealInBlow && !canRevealFourJacksAfterAgari(state, player)) {
         return { success: false, error: 'Cannot reveal broken hand now' };
       }
 
@@ -69,7 +68,7 @@ export class RevealBrokenHandUseCase implements IRevealBrokenHandUseCase {
         return { success: false, error: 'Player does not have broken hand' };
       }
 
-      const pendingError = await getBrokenHandRevealPendingError(roomGameState);
+      const pendingError = getBrokenHandRevealPendingError(state);
       if (pendingError) {
         return { success: false, error: pendingError };
       }
@@ -158,6 +157,8 @@ export class RevealBrokenHandUseCase implements IRevealBrokenHandUseCase {
         return { success: false, error: 'Broken hand request is stale' };
       }
 
+      // A four-jack hand completed by the agari is revealed from the play phase.
+      roomGameState.transitionPhase('blow');
       const nextState = roomGameState.getState();
       nextState.pendingBrokenHandReveal = null;
 
@@ -180,18 +181,14 @@ export class RevealBrokenHandUseCase implements IRevealBrokenHandUseCase {
       nextState.blowState.lastPasserSeatId = null;
       nextState.blowState.isRoundCancelled = false;
 
-      // ブロークン / 4ジャックの再配りでは吹き始めが1つ進む。
-      // 全員パスの再配り (PassBlowUseCase.handleNoDeclarations) だけは据え置き。
+      // ブロークン / 4ジャックの再配りでは吹き始めは移らない。
+      // 全員パスの再配り (PassBlowUseCase.handleNoDeclarations) では次の席へ移る。
       const firstBlowIndex =
         nextState.players.length > 0
-          ? (nextState.blowState.currentBlowIndex + 1) %
-            nextState.players.length
+          ? nextState.blowState.currentBlowIndex % nextState.players.length
           : 0;
       const firstBlowPlayer = nextState.players[firstBlowIndex];
 
-      // 次のラウンドの吹き始め (round-completion.helper の startNextRound) は
-      // currentBlowIndex から導かれるので、進めた値を書き戻す必要がある。
-      nextState.blowState.currentBlowIndex = firstBlowIndex;
       setCurrentSeat(nextState, firstBlowPlayer?.seatId ?? null);
       nextState.players.forEach((statePlayer) => {
         statePlayer.isPasser = false;

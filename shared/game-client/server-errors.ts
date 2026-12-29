@@ -12,6 +12,7 @@ const SERVER_ERROR_KEYS = new Map<string, string>([
   ["Authentication required", 'authenticationRequired'],
   ["Account deletion is in progress. Please finish deleting this account before continuing.", 'accountDeletionIsInProgressPleaseFinishDeleting'],
   ["Broken hand request is stale", 'brokenHandRequestIsStale'],
+  ["Broken hand reveal is pending", 'brokenHandRevealIsPending'],
   ["Broken hand reveal is not pending", 'brokenHandRevealIsNotPending'],
   ["COM cannot report chombos", 'cOMCannotReportChombos'],
   ["COM has no card available to select as Negri", 'cOMHasNoCardAvailableToSelectAs'],

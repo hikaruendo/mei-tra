@@ -1123,11 +1123,15 @@ export function GameProvider({ children }: PropsWithChildren) {
       // Sent to every connection of the user, so a screen outside this game
       // must not show the prompt.
       if (payload.roomId !== roomId) return;
-      const { negriCard } = applyGameServerEvent({ type: 'reveal-agari', payload });
+      const { negriCard, players } = applyGameServerEvent({ type: 'reveal-agari', payload });
+      // Four jacks are redealt by the server, so there is no Negri to choose.
+      const awaitsRedeal = players.some(
+        ({ seatId, hasRequiredBroken }) => seatId === payload.seatId && hasRequiredBroken,
+      );
       // Pro mode shows no prompt: a declarer who forgets the Negri can be
       // reported for it. payload.message is fixed English, so the prompt comes
       // from the translations.
-      if (stateRef.current.game?.gameMode !== 'pro' && !negriCard) {
+      if (stateRef.current.game?.gameMode !== 'pro' && !negriCard && !awaitsRedeal) {
         dispatch({ type: 'notice', message: { key: NEGRI_PROMPT_KEY } });
       }
     });
@@ -1389,7 +1393,13 @@ export function GameProvider({ children }: PropsWithChildren) {
       (player) => player.seatId === game.youSeatId,
     );
     // Pro mode lets the player keep four jacks, so it only reveals on request.
-    if (game.gameMode === 'pro' || !currentPlayer?.hasRequiredBroken) {
+    // The declaration winner's fourth jack came from the agari, just before the
+    // play phase arrives, and the server reveals that hand by itself.
+    if (
+      game.gameMode === 'pro' ||
+      !currentPlayer?.hasRequiredBroken ||
+      game.blowState.currentHighestDeclaration?.seatId === game.youSeatId
+    ) {
       brokenRequestRef.current = null;
       return;
     }

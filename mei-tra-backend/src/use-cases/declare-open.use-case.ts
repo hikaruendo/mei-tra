@@ -2,6 +2,7 @@ import { recordDecision } from '../domain/game-decision';
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import type { OpenDeclaredPayload } from '@contracts/game';
 import type { DomainPlayer, Team } from '../types/game.types';
+import { getBrokenHandRevealPendingError } from './helpers/broken-hand.helper';
 import { asSeatId } from '../types/identity.types';
 import { IRoomService } from '../services/interfaces/room-service.interface';
 import { OpenDeclarationService } from '../services/open-declaration.service';
@@ -51,6 +52,10 @@ export class DeclareOpenUseCase implements IDeclareOpenUseCase {
     }
     if (!state.blowState.currentHighestDeclaration) {
       return { success: false, error: 'Open requires a completed declaration' };
+    }
+    const pendingError = getBrokenHandRevealPendingError(state);
+    if (pendingError) {
+      return { success: false, error: pendingError };
     }
     if (state.playState.openResolved) {
       return { success: false, error: 'Open has already been declared' };
