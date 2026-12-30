@@ -3,10 +3,10 @@ import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { RoundSettlement, TeamNames } from '@meitra/contracts/game';
 import { getChomboClaim, chomboConfirmationKey, createChomboAnnouncement, type ChomboPresentation } from '@meitra/game-client/chombo-confirmation';
-import { RoundSettlementPanel } from './RoundSettlementPanel';
 import { Button } from '@/components/ui/Button';
 import { Text } from '@/components/ui/Text';
 import { t } from '@/i18n';
+import { getTeamDisplayName } from '@/lib/team-labels';
 import { themedStyles } from '@/theme/themed';
 
 interface Props {
@@ -75,8 +75,19 @@ export function ChomboConfirmation({
                   </View>
                 ) : (
                   <View style={styles.ruling}>
-                    {claimDetails ? <Text style={styles.claimDetails} testID="chombo-claim-details">{claimDetails}</Text> : null}
-                    <RoundSettlementPanel settlement={settlement} teamNames={teamNames} />
+                    {claimDetails ? <Text style={styles.rulingClaim} testID="chombo-claim-details">{claimDetails}</Text> : null}
+                    <View style={[styles.verdict, correct ? styles.verdictCorrect : styles.verdictIncorrect]}>
+                      <Text style={[styles.verdictMark, correct ? styles.onCorrect : styles.onIncorrect]} accessibilityElementsHidden importantForAccessibility="no">{correct ? '✓' : '✕'}</Text>
+                      <Text style={[styles.verdictText, correct ? styles.onCorrect : styles.onIncorrect]} testID="chombo-verdict">{t(correct ? 'board.result.chombo-correct' : 'board.result.chombo-incorrect')}</Text>
+                    </View>
+                    <View>
+                      {settlement.pointsAwarded > 0 ? (
+                        <Text style={styles.outcome} testID="round-score-line">
+                          {t('board.result.pendingScoreLine', { team: getTeamDisplayName(settlement.awardedTeam, teamNames), gain: settlement.pointsAwarded })}
+                        </Text>
+                      ) : null}
+                      <Text style={styles.outcome} testID="pending-score-notice">{t('board.result.confirmationNotice')}</Text>
+                    </View>
                   </View>
                 )}
               </View>
@@ -101,7 +112,16 @@ const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   overline: { color: colors.goldText, fontSize: 11, fontWeight: '800', letterSpacing: 3 },
   seal: { color: colors.goldText, fontSize: 62, fontWeight: '800', lineHeight: 78, textAlign: 'center' },
   claimTitle: { color: colors.goldText, fontSize: 23, fontWeight: '800', textAlign: 'center' },
-  ruling: { gap: 12 },
+  ruling: { gap: 16, paddingTop: 8 },
+  rulingClaim: { color: colors.text, fontSize: 20, fontWeight: '700', lineHeight: 30, textAlign: 'center' },
+  verdict: { alignItems: 'center', gap: 4, paddingVertical: 12, paddingHorizontal: 4, borderRadius: 10 },
+  verdictCorrect: { backgroundColor: colors.success },
+  verdictIncorrect: { backgroundColor: colors.danger },
+  onCorrect: { color: colors.onSuccess },
+  onIncorrect: { color: colors.onDanger },
+  verdictMark: { fontSize: 28, fontWeight: '800', lineHeight: 34 },
+  verdictText: { fontSize: 20, fontWeight: '800', lineHeight: 28, textAlign: 'center' },
+  outcome: { color: colors.textMuted, fontSize: 14, lineHeight: 22, textAlign: 'center' },
   claimDetails: { color: colors.text, fontSize: 16, lineHeight: 24, textAlign: 'center', flexShrink: 1 },
   waiting: { color: colors.textMuted, fontSize: 14, textAlign: 'center' },
 }));

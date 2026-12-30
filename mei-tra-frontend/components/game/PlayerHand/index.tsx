@@ -5,6 +5,8 @@ import { useLocale, useTranslations } from 'next-intl';
 import { Player, GamePhase, GameActions, CompletedField, Field, TrumpType, BlowDeclaration, TeamNames } from '@/types/game.types';
 import { CardFace } from '@/components/game/CardFace';
 import { ProDraggableCard } from './ProDraggableCard';
+import { NegriGuideCard } from './NegriGuideCard';
+import { hasPlacedNegriInMatch, rememberNegriInMatch } from '@/lib/negri-guide';
 import { CompletedFields, TakenCardPreview } from '@/components/game/CompletedFields';
 import { PlayerAvatar } from '@/components/game/PlayerAvatar';
 import { NegriCard } from '@/components/game/NegriCard';
@@ -23,8 +25,13 @@ import { shouldPlayCardSelectionSound } from '@meitra/game-client/sound-effects'
 import {
   classifyCardDrop,
   isPointInRect,
+  negriDropRect,
   type CardDropAction,
 } from '@meitra/game-client/drag-action';
+import {
+  canPlaceNegriInPro,
+  showsNegriGuide,
+} from '@meitra/game-client/negri-placement';
 import {
   BROKEN_HAND_REDEAL_WAIT_MS,
   canCallFourJacksAfterAgari,
@@ -40,10 +47,6 @@ import {
 } from '@meitra/game-client/hand-order';
 import type { GameMode } from '@contracts/room';
 import { EMPTY_HAND } from '@meitra/game-client/face-up-hand';
-
-// SelectNegriUseCase closes the pro-mode Negri window once the round's fields
-// are all played.
-const PRO_NEGRI_MAX_FIELDS = 10;
 
 const HAND_CARD_METRICS = {
   width: 80,
@@ -79,6 +82,8 @@ interface PlayerHandProps {
   /** Fields completed this round by either team, unlike the team-filtered completedFields. */
   completedFieldCount?: number;
   currentSeatId: string;
+  /** Null outside a real match, as in the tutorial. */
+  currentMatchId?: string | null;
   currentField: Field | null;
   currentTrump: TrumpType | null;
   gameMode: GameMode;
@@ -117,6 +122,7 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
   completedFields,
   completedFieldCount = 0,
   currentSeatId,
+  currentMatchId = null,
   currentField,
   currentTrump,
   gameMode = 'normal',
@@ -166,7 +172,7 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
   const pointerDragFinishedRef = useRef(false);
   // What releasing the held pro-mode card would do right now.
   const [dropAction, setDropAction] = useState<CardDropAction | null>(null);
-  // The viewer's own seat info, where a card is let go to become the Negri.
+  // The empty Negri frame, where a card is let go to become the Negri.
   const negriTargetRef = useRef<HTMLDivElement>(null);
   const [dealAnimationElapsedMs, setDealAnimationElapsedMs] = useState<
     number | null
@@ -204,10 +210,25 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
   const shouldSelectNegri =
     gameMode === 'normal' && gamePhase === 'play' && canActAsCurrentPlayer && isWinningPlayer && !negriCard &&
     !awaitsRedeal;
-  const canPlaceProNegri =
-    gameMode === 'pro' && gamePhase === 'play' && canActAsCurrentPlayer &&
-    isWinningPlayer && !negriCard &&
-    completedFieldCount < PRO_NEGRI_MAX_FIELDS;
+  const canPlaceProNegri = canPlaceNegriInPro({
+    gameMode,
+    gamePhase,
+    isOwnSeat: canActAsCurrentPlayer,
+    isDeclarationWinner: isWinningPlayer,
+    negriCard,
+    completedFieldCount,
+  });
+  // Only a player's first pro-mode Negri of the match gets the guide; after that,
+  // and in normal mode, the frame alone is enough.
+  const showNegriGuide =
+    !pendingHandCard &&
+    showsNegriGuide({
+      canPlaceNegri: canPlaceProNegri,
+      mustRevealFourJacks: hasFourJacksAfterAgari,
+      completedFieldCount,
+      fieldCardCount: currentField?.cards.length ?? 0,
+    }) &&
+    !hasPlacedNegriInMatch(currentMatchId, player.seatId);
   const canRevealInBlow =
     gamePhase === 'blow' && !hasActedInBlow &&
     (player.hasBroken || (gameMode === 'pro' && player.hasRequiredBroken));
@@ -222,12 +243,13 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
     (gameMode === 'pro' && hasFourJacksAfterAgari)
   );
   const showAgariPanel = Boolean(isCurrentPlayer && agariCard && isWinningPlayer);
-  const showDeclarationAgari = position === 'bottom' && showAgariPanel;
-  const showHandStatusPanels = position === 'bottom' && shouldSelectNegri;
+  const showOwnAgari = position === 'bottom' && showAgariPanel;
   const ownNegriCard = negriCard && negriSeatId === player.seatId ? negriCard : null;
-  // The bottom seat sits against the table's left edge on a narrow screen, so
-  // its Negri takes the place the Agari had until the Negri was set.
-  const showDeclarationNegri = position === 'bottom' && ownNegriCard !== null;
+  // The bottom seat keeps its Negri and Agari at the top right of the hand, as
+  // the mobile app does (GameBoard selfSpecialCards).
+  const showOwnNegri = position === 'bottom' && ownNegriCard !== null;
+  const showNegriFrame = position === 'bottom' && (shouldSelectNegri || canPlaceProNegri);
+  const hasPlacedOwnNegri = canActAsCurrentPlayer && ownNegriCard !== null;
   const replaceWithComStatusLabel = isDisconnected
     ? tStatus('disconnected')
     : tStatus('idle');
@@ -239,6 +261,10 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
   const teamLabel = getTeamDisplayName(player.team, teamNames, (team) =>
     tGameInfo(team === 0 ? 'teamRed' : 'teamBlack'),
   );
+
+  useEffect(() => {
+    if (hasPlacedOwnNegri) rememberNegriInMatch(currentMatchId, player.seatId);
+  }, [hasPlacedOwnNegri, currentMatchId, player.seatId]);
 
   useEffect(() => {
     setRedealWaitExpired(false);
@@ -295,7 +321,7 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
       if (!canPlayNow || shouldSelectNegri || !isCardPlayable(card)) return;
       gameActions.playCard(card);
     } else {
-      if (!shouldSelectNegri && !canPlaceProNegri) return;
+      if (!canPlaceProNegri && !(shouldSelectNegri && canPlayNow && isCardPlayable(card))) return;
       gameActions.selectNegri(card);
     }
     setSelectedCard(null);
@@ -454,6 +480,11 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
     };
   };
 
+  const isOverNegriFrame = (point: { x: number; y: number }) => {
+    const frame = negriTargetRef.current?.getBoundingClientRect();
+    return frame !== undefined && isPointInRect(point, negriDropRect(frame));
+  };
+
   const updatePointerDropPlacement = (event: React.PointerEvent<HTMLDivElement>) => {
     if (!draggingCard) {
       return;
@@ -527,9 +558,8 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
     return card && card === activeDragCard ? card : null;
   };
 
-  // What releasing here does in pro mode: place the Negri over the viewer's own
-  // seat info, play the card when lifted high enough, or nothing (then it
-  // reorders). The seat info only takes the Negri while one can be placed.
+  // What releasing here does in pro mode: place the Negri over its frame, play
+  // the card when lifted high enough, or nothing (then it reorders).
   // The marker while dragging and the release both read this, so the marker
   // never shows a reorder that the release turns into a play or a Negri.
   const proDropAction = (event: DragMoveEvent | DragEndEvent): CardDropAction | null => {
@@ -542,7 +572,7 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
       overNegriTarget:
         canPlaceProNegri &&
         pointer !== null &&
-        isPointInRect(pointer, negriTargetRef.current?.getBoundingClientRect()),
+        isOverNegriFrame(pointer),
     });
     if (action === 'negri') return 'negri';
     if (action === 'play' && canPlayNow) return 'play';
@@ -756,8 +786,8 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
           {gameMode === 'pro' && activeDragCard ? (
             <div className={`${styles.dragOverlayCard} ${dropAction === 'negri' ? styles.dragOverlayNegri : ''}`}>
               <CardFace card={activeDragCard} />
-              {/* On a narrow table the hand covers most of the seat info, so
-                  the held card itself says that letting go sets the Negri. */}
+              {/* The held card covers the frame it is over, so the card itself
+                  says that letting go sets the Negri. */}
               {dropAction === 'negri' && (
                 <span className={styles.dragOverlayLabel}>{t('negri')}</span>
               )}
@@ -881,46 +911,66 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
       </span>
     </div>
   ) : null;
-  const hasBottomStatus = position === 'bottom' && Boolean(
-    declarationBadge || showDeclarationAgari || showDeclarationNegri || showHandStatusPanels,
-  );
-  const bottomStatusZone = hasBottomStatus ? (
-    <div className={styles.bottomStatusZone}>
-      {(declarationBadge || showDeclarationAgari || showDeclarationNegri) && (
-        <div className={styles.declarationContext}>
-          {showDeclarationAgari && (
-            <div className={`${styles.agariTakenCard} ${styles.declarationAgariCard}`}>
-              <span className={styles.agariTakenLabel}>{t('agari')}</span>
-              <TakenCardPreview card={agariCard!} />
-            </div>
+  const hasOwnSpecialCards = showNegriFrame || showOwnNegri || showOwnAgari;
+  const ownSpecialCards = hasOwnSpecialCards ? (
+    <div className={styles.ownSpecialCards} data-testid="own-special-cards">
+      {showNegriFrame && (
+        <>
+          {showNegriGuide && (
+            <span className={styles.negriGuide} role="status">
+              {t('negriGuide')}
+            </span>
           )}
-          {showDeclarationNegri && ownNegriCard && (
-            <div className={`${styles.agariTakenCard} ${styles.declarationAgariCard} ${styles.declarationNegriCard}`}>
-              <span className={styles.agariTakenLabel}>{t('negri')}</span>
-              <NegriCard
-                negriCard={ownNegriCard}
-                negriSeatId={player.seatId}
-                currentSeatId={currentSeatId}
-              />
+          <div className={styles.ownSpecialCard}>
+            <span className={styles.agariTakenLabel}>{t('negri')}</span>
+            <div
+              ref={negriTargetRef}
+              className={`${styles.negriFrame} ${showNegriGuide ? styles.negriFrameGuided : ''} ${dropAction === 'negri' ? styles.negriFrameOver : ''} ${selectedNegriCard ? styles.negriFrameReady : ''}`}
+              data-testid="negri-frame"
+              data-over={dropAction === 'negri' || undefined}
+              // Normal mode: a chosen card goes here on a tap.
+              onClick={selectedNegriCard
+                ? () => submitHandCard(selectedNegriCard, 'negri')
+                : undefined}
+            >
+              {showNegriGuide && !activeDragCard && (
+                <NegriGuideCard handCount={shownHand.length} />
+              )}
             </div>
-          )}
-          {declarationBadge && <div className={styles.declarationRow}>{declarationBadge}</div>}
+          </div>
+        </>
+      )}
+      {showOwnNegri && ownNegriCard && (
+        <div className={`${styles.ownSpecialCard} ${styles.ownNegriCard}`}>
+          <span className={styles.agariTakenLabel}>{t('negri')}</span>
+          <NegriCard
+            negriCard={ownNegriCard}
+            negriSeatId={player.seatId}
+            currentSeatId={currentSeatId}
+          />
         </div>
       )}
-      {showHandStatusPanels && (
-        <div className={styles.handStatusPanels}>
-          <div className={styles.statusPanel}>
-            <div className={styles.statusHeader}>{t('negri')}</div>
-            <div className={styles.statusMessage}>{t('selectNegri')}</div>
-          </div>
+      {showOwnAgari && (
+        <div className={styles.ownSpecialCard}>
+          <span className={styles.agariTakenLabel}>{t('agari')}</span>
+          <TakenCardPreview card={agariCard!} />
         </div>
       )}
     </div>
   ) : null;
+  const hasBottomStatus = position === 'bottom' && Boolean(
+    declarationBadge || hasOwnSpecialCards,
+  );
+  const bottomStatusZone = hasBottomStatus ? (
+    <div className={styles.bottomStatusZone}>
+      {declarationBadge}
+      {ownSpecialCards}
+    </div>
+  ) : null;
   return (
-    <div className={`${styles.playerPosition} ${styles[position]}`}>
+    <div className={`${styles.playerPosition} ${styles[position]}`} data-player-hand>
       <div
-        className={`${styles.playerInfo} ${hasBottomStatus ? styles.hasBottomStatus : ''}`}
+        className={`${styles.playerInfo} ${hasBottomStatus ? styles.hasBottomStatus : ''} ${position === 'bottom' && hasOwnSpecialCards ? styles.hasOwnSpecialCards : ''}`}
         style={{ '--card-total': shownHand.length } as React.CSSProperties}
       >
         {position === 'bottom' ? bottomStatusZone : declarationBadge}
@@ -938,23 +988,10 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
             </button>
           ) : (
             <div
-              ref={negriTargetRef}
               className={`${styles.playerInfoContainer} ${isCurrentTurn ? styles.currentTurn : ''}`}
               data-seat-id={player.seatId}
             >
               {playerInfoContent}
-              {/* Shown only while the held card is over the seat info, so
-                  picking a card up does not tell the declarer that the Negri
-                  is still missing. */}
-              {dropAction === 'negri' && (
-                <div className={styles.negriDropTarget} data-testid="negri-drop-target" />
-              )}
-            </div>
-          )}
-          {shouldSelectNegri && !showHandStatusPanels && (
-            <div className={styles.statusPanel}>
-              <div className={styles.statusHeader}>{t('negri')}</div>
-              <div className={styles.statusMessage}>{t('selectNegri')}</div>
             </div>
           )}
           {isHost &&

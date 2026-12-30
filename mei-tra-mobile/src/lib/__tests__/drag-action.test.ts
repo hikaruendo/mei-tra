@@ -1,4 +1,4 @@
-import { classifyCardDrop, isPointInRect } from '@meitra/game-client/drag-action';
+import { classifyCardDrop, isPointInRect, negriDropRect } from '@meitra/game-client/drag-action';
 
 describe('classifyCardDrop', () => {
   it('plays a card lifted far enough above the hand', () => {
@@ -39,5 +39,17 @@ describe('isPointInRect', () => {
     expect(
       isPointInRect({ x: 0, y: 0 }, { left: 0, top: 0, width: 0, height: 0 }),
     ).toBe(false);
+  });
+});
+
+describe('negriDropRect', () => {
+  it('reaches past the frame, but not down into the hand', () => {
+    expect(negriDropRect({ left: 100, top: 200, width: 32, height: 42 })).toEqual({
+      left: 92, top: 192, width: 48, height: 50,
+    });
+  });
+
+  it('takes nothing while the frame is not laid out', () => {
+    expect(negriDropRect({ left: 0, top: 0, width: 0, height: 0 })).toBeNull();
   });
 });

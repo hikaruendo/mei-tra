@@ -32,9 +32,11 @@ it('全員に判定を提示し、ホストだけが確定できる', () => {
   expect(screen.queryByRole('button', { name: 'OK' })).not.toBeInTheDocument();
   act(() => jest.advanceTimersByTime(CHOMBO_CONFIRMATION_DELAY_MS));
   expect(defaults.onCue).toHaveBeenCalledTimes(1);
-  expect(screen.getByTestId('chombo-claim-details')).toHaveTextContent('あかりが、ひかるの「ネグリ忘れ」を指摘しました。');
+  expect(screen.getByTestId('chombo-claim-details')).toHaveTextContent('あかりが、ひかるの 「ネグリ忘れ」を指摘しました。');
   expect(screen.getByRole('dialog')).toBeVisible();
   expect(screen.getByTestId('chombo-verdict')).toHaveTextContent('チョンボの指摘は正しいです');
+  expect(screen.getByTestId('round-score-line')).toHaveTextContent('確認後に黒へ5点を加算');
+  expect(screen.getByTestId('pending-score-notice')).toHaveTextContent('ホストがOKを押すと得点を反映して進みます。');
   fireEvent.click(screen.getByRole('button', { name: 'OK' }));
   expect(defaults.onConfirm).toHaveBeenCalledTimes(1);
   rerender(<StrictMode><ChomboConfirmation {...defaults} settlement={{ ...settlement }} canConfirm={false} /></StrictMode>);
@@ -78,18 +80,18 @@ it.each([
   expect(screen.getByTestId('chombo-claim-violation')).toHaveTextContent(label);
   expect(screen.queryByTestId('chombo-claim-details')).not.toBeInTheDocument();
   act(() => jest.advanceTimersByTime(CHOMBO_CONFIRMATION_DELAY_MS));
-  expect(screen.getByTestId('chombo-claim-details')).toHaveTextContent(`あかりが、ひかるの「${label}」を指摘しました。`);
+  expect(screen.getByTestId('chombo-claim-details')).toHaveTextContent(`あかりが、ひかるの 「${label}」を指摘しました。`);
 });
 it('参加者が見つからない時は別の席の名前を使わない', () => {
   render(<ChomboConfirmation {...defaults} players={[]} />);
   expect(screen.queryByTestId('chombo-claim-details')).not.toBeInTheDocument();
   act(() => jest.advanceTimersByTime(CHOMBO_CONFIRMATION_DELAY_MS));
-  expect(screen.getByTestId('chombo-claim-details')).toHaveTextContent('不明なプレイヤーが、不明なプレイヤーの「ネグリ忘れ」を指摘しました。');
+  expect(screen.getByTestId('chombo-claim-details')).toHaveTextContent('不明なプレイヤーが、不明なプレイヤーの 「ネグリ忘れ」を指摘しました。');
 });
 
 it('指摘後に席の表示名が変わっても指摘時点の名前を保持する', () => {
   render(<ChomboConfirmation {...defaults} players={players.map(player => ({ ...player, name: 'COM' }))} settlement={{ ...settlement, chomboReport: { ...settlement.chomboReport!, reporterName: 'あかり', violatorName: 'ひかる' } }} />);
   expect(screen.queryByTestId('chombo-claim-details')).not.toBeInTheDocument();
   act(() => jest.advanceTimersByTime(CHOMBO_CONFIRMATION_DELAY_MS));
-  expect(screen.getByTestId('chombo-claim-details')).toHaveTextContent('あかりが、ひかるの「ネグリ忘れ」を指摘しました。');
+  expect(screen.getByTestId('chombo-claim-details')).toHaveTextContent('あかりが、ひかるの 「ネグリ忘れ」を指摘しました。');
 });

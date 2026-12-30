@@ -13,8 +13,7 @@ jest.mock('next-intl', () => ({
         bid: 'Bid:',
         cards: 'cards',
         negri: 'Negri',
-        selectNegri: 'Please select your Negri',
-        selectNegriWithAgari: 'This card is Agari. Select your Negri.',
+        negriGuide: 'Place your Negri here',
       },
       gameInfo: {
         teamRed: 'Red team',
@@ -251,23 +250,6 @@ describe('PlayerHand', () => {
     ).toBeInTheDocument();
   });
 
-  it('shows the Agari card while selecting Negri', () => {
-    renderPlayerHand({
-      agariCard: 'H-A',
-      currentHighestDeclaration: { seatId: 'player-2' },
-      currentSeatId: 'player-2',
-      whoseTurn: 'player-2',
-      player: {
-        ...otherPlayer,
-        hand: ['H-A', 'S-2'],
-      },
-    });
-
-    expect(screen.getAllByText('Agari').length).toBeGreaterThan(0);
-    expect(screen.getByText('Please select your Negri')).toBeInTheDocument();
-    expect(screen.getAllByText('H-A').length).toBeGreaterThan(0);
-  });
-
   it('keeps bottom-player status displays in a dedicated zone above the hand', () => {
     renderPlayerHand({
       position: 'bottom',
@@ -282,11 +264,9 @@ describe('PlayerHand', () => {
     });
 
     expect(screen.getByText('Agari').closest('.bottomStatusZone')).toBeInTheDocument();
-    expect(screen.getByText('Agari').closest('.declarationContext')).toBeInTheDocument();
+    expect(screen.getByText('Agari').closest('.ownSpecialCards')).toBeInTheDocument();
     expect(screen.getByText('Agari').closest('.playerInfo')).toHaveClass('hasBottomStatus');
-    expect(
-      screen.getByText('Please select your Negri').closest('.bottomStatusZone'),
-    ).toBeInTheDocument();
+    expect(screen.getByTestId('negri-frame').closest('.bottomStatusZone')).toBeInTheDocument();
   });
 
   it('shows the bottom seat its own Negri where the Agari was', () => {
@@ -301,7 +281,7 @@ describe('PlayerHand', () => {
       player: { ...otherPlayer, hand: ['S-2'] },
     });
 
-    expect(screen.getByText('Negri').closest('.declarationContext')).toBeInTheDocument();
+    expect(screen.getByText('Negri').closest('.ownSpecialCards')).toBeInTheDocument();
     expect(screen.getByText('Negri').closest('.playerInfo')).toHaveClass('hasBottomStatus');
     expect(screen.getByRole('button', { name: 'Reveal Negri card' })).toBeInTheDocument();
     expect(container.querySelector('.negriSlot')).toBeNull();
@@ -819,13 +799,13 @@ describe('PlayerHand', () => {
 
     rerender(buildPlayerHand({ ...winner, gameMode: 'normal' }));
     expect(button()).not.toBeInTheDocument();
-    expect(screen.queryByText('Please select your Negri')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('negri-frame')).not.toBeInTheDocument();
     rerender(buildPlayerHand({
       ...winner,
       gameMode: 'normal',
       player: { ...winner.player, hasRequiredBroken: false },
     }));
-    expect(screen.getByText('Please select your Negri')).toBeInTheDocument();
+    expect(screen.getByTestId('negri-frame')).toBeInTheDocument();
     rerender(buildPlayerHand({ ...winner, negriCard: 'J♠' }));
     expect(button()).not.toBeInTheDocument();
     rerender(buildPlayerHand({ ...winner, completedFieldCount: 1 }));
@@ -930,16 +910,121 @@ describe('PlayerHand', () => {
     );
   });
 
-  it('shows no hint about where to drag in pro mode', () => {
-    // On its turn, as the bid winner who still owes the Negri.
-    renderPlayerHand({
-      ...followSuitTurn,
+  describe('the Negri frame', () => {
+    // The bid winner in pro mode, before the first card of the round.
+    const owesNegri = {
+      position: 'bottom',
       gameMode: 'pro',
+      gamePhase: 'play',
+      whoseTurn: 'player-2',
+      currentSeatId: 'player-2',
       currentHighestDeclaration: { seatId: 'player-2' },
+      agariCard: 'H-A',
+      player: { ...otherPlayer, hand: ['H-A', 'S-2'] },
+    } as const;
+    const GUIDE = 'Place your Negri here';
+
+    it('sits left of the Agari, with the guide beside it', () => {
+      renderPlayerHand(owesNegri);
+
+      const row = screen.getByTestId('own-special-cards');
+      expect(row).toContainElement(screen.getByTestId('negri-frame'));
+      expect(row.textContent).toMatch(/Place your Negri here.*Negri.*Agari/);
     });
 
-    expect(screen.queryByText(/[↑↓]/)).not.toBeInTheDocument();
-    expect(screen.queryByTestId('negri-drop-target')).not.toBeInTheDocument();
+    it('guides only the first Negri of a match', () => {
+      const turn = { ...owesNegri, currentMatchId: 'match-1' };
+      const { rerender } = renderPlayerHand(turn);
+      expect(screen.getByText(GUIDE)).toBeInTheDocument();
+      expect(screen.getByTestId('negri-guide-card')).toBeInTheDocument();
+
+      rerender(buildPlayerHand({ ...turn, negriCard: 'S-2', negriSeatId: 'player-2' }));
+      rerender(buildPlayerHand(turn));
+      expect(screen.getByTestId('negri-frame')).toBeInTheDocument();
+      expect(screen.queryByText(GUIDE)).not.toBeInTheDocument();
+      expect(screen.queryByTestId('negri-guide-card')).not.toBeInTheDocument();
+
+      rerender(buildPlayerHand({ ...turn, currentMatchId: 'another-match' }));
+      expect(screen.getByText(GUIDE)).toBeInTheDocument();
+    });
+
+    describe('in normal mode', () => {
+      const normalTurn = { ...owesNegri, gameMode: 'normal' } as const;
+      const frameRect = { left: 300, top: 0, width: 32, height: 42, right: 332, bottom: 42, x: 300, y: 0, toJSON: () => ({}) };
+      const handCard = () => document.querySelector<HTMLElement>('[data-hand-card="S-2"]')!;
+
+      beforeEach(() => jest.mocked(gameActions.selectNegri).mockClear());
+
+      it('sits left of the Agari without the guide', () => {
+        renderPlayerHand(normalTurn);
+        const row = screen.getByTestId('own-special-cards');
+        expect(row).toContainElement(screen.getByTestId('negri-frame'));
+        expect(row.textContent).toMatch(/^Negri.*Agari/);
+        expect(screen.queryByTestId('negri-guide-card')).not.toBeInTheDocument();
+      });
+
+      it('takes the chosen card on a tap', () => {
+        renderPlayerHand(normalTurn);
+        fireEvent.click(screen.getByTestId('negri-frame'));
+        expect(gameActions.selectNegri).not.toHaveBeenCalled();
+
+        fireEvent.click(handCard());
+        fireEvent.click(screen.getByTestId('negri-frame'));
+        expect(gameActions.selectNegri).toHaveBeenCalledWith('S-2');
+      });
+
+      it('does not take a card dragged onto the frame', () => {
+        renderPlayerHand(normalTurn);
+        const frame = screen.getByTestId('negri-frame');
+        frame.getBoundingClientRect = () => frameRect;
+        // jsdom's pointer events carry no coordinates; mouse events do.
+        const pointer = (type: string, clientX: number, clientY: number) =>
+          fireEvent(handCard(), new MouseEvent(type, { bubbles: true, clientX, clientY }));
+        pointer('pointerdown', 100, 200);
+        pointer('pointermove', 310, 20);
+        pointer('pointerup', 310, 20);
+
+        const dataTransfer = { setData: jest.fn(), getData: () => 'S-2' };
+        fireEvent.dragStart(handCard(), { dataTransfer });
+        fireEvent.dragOver(frame, { dataTransfer });
+        expect(frame).not.toHaveAttribute('data-over');
+        fireEvent.drop(frame, { dataTransfer });
+        fireEvent.dragEnd(handCard());
+        expect(gameActions.selectNegri).not.toHaveBeenCalled();
+      });
+    });
+
+    it('gives way to the face-down Negri once it is placed', () => {
+      renderPlayerHand({ ...owesNegri, negriCard: 'S-2', negriSeatId: 'player-2', agariCard: undefined });
+
+      expect(screen.queryByTestId('negri-frame')).not.toBeInTheDocument();
+      expect(screen.queryByText(GUIDE)).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Reveal Negri card' })).toBeInTheDocument();
+    });
+
+    it.each([
+      ['a card is on the field', { currentField: { ...fullField, cards: ['H-5'], isComplete: false } }],
+      ['a field is completed', { completedFieldCount: 1 }],
+      ['the first card is on its way to the server', { pendingHandCard: 'S-2' }],
+      // Placing the Negri from a hand with four jacks is a chombo.
+      ['the hand has to be shown for four jacks', { player: { ...otherPlayer, hand: ['H-A', 'S-2'], hasRequiredBroken: true } }],
+    ])('stays without the guide when %s', (_when, overrides) => {
+      renderPlayerHand({ ...owesNegri, ...overrides } as PlayerHandOverrides);
+
+      expect(screen.getByTestId('negri-frame')).toBeInTheDocument();
+      expect(screen.queryByText(GUIDE)).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ['a spectator', { isSpectator: true }],
+      ['another seat', { currentSeatId: 'player-1' }],
+      ['a seat that lost the bid', { currentHighestDeclaration: { seatId: 'player-1' } }],
+    ])('is not shown to %s', (_who, overrides) => {
+      renderPlayerHand({ ...owesNegri, ...overrides } as PlayerHandOverrides);
+
+      expect(screen.queryByTestId('negri-frame')).not.toBeInTheDocument();
+      expect(screen.queryByText(GUIDE)).not.toBeInTheDocument();
+    });
   });
 
   it('shows a revealed hand as rank and suit marks', () => {
@@ -1129,12 +1214,12 @@ describe('PlayerHand pro mode drag', () => {
     jest.mocked(gameActions.selectNegri).mockClear();
   });
 
-  // jsdom lays nothing out, so the seat info is given a rect by hand. The
+  // jsdom lays nothing out, so the Negri frame is given a rect by hand. The
   // drags below start at x = 300 and end over it at x = 50.
-  const placeSeatInfo = () => {
-    const seatInfo = document.querySelector('.playerInfoContainer');
-    if (!seatInfo) throw new Error('no seat info');
-    Object.defineProperty(seatInfo, 'getBoundingClientRect', {
+  const placeNegriFrame = () => {
+    const frame = screen.queryByTestId('negri-frame');
+    if (!frame) return;
+    Object.defineProperty(frame, 'getBoundingClientRect', {
       configurable: true,
       value: () => ({ left: 0, top: 0, width: 100, height: 200 }),
     });
@@ -1143,12 +1228,19 @@ describe('PlayerHand pro mode drag', () => {
   // The bid winner, off turn, before placing the Negri: a pro Negri does not
   // wait for the turn.
   const negriOpen = {
+    position: 'bottom',
     gameMode: 'pro',
     whoseTurn: 'player-1',
     currentSeatId: 'player-2',
     currentHighestDeclaration: { seatId: 'player-2' },
     player: { ...otherPlayer, hand: ['H-A', 'S-2', 'D-3'] },
   } as const;
+
+  const frameMarked = () =>
+    screen.queryByTestId('negri-frame')?.hasAttribute('data-over') ?? false;
+
+  // The held card says so too, as the finger and the card cover the frame.
+  const negriLabels = () => screen.queryAllByText('Negri').length;
 
   const pointAt = (element: HTMLElement) => {
     Object.defineProperty(element, 'getBoundingClientRect', {
@@ -1255,7 +1347,7 @@ describe('PlayerHand pro mode drag', () => {
 
   it('still places the Negri while a full field waits to be collected', async () => {
     renderPlayerHand({ ...negriOpen, whoseTurn: 'player-2', currentField: fullField });
-    placeSeatInfo();
+    placeNegriFrame();
 
     await drag(handCards()[0], { x: 300, y: 50 }, { x: 50, y: 50 });
 
@@ -1334,43 +1426,54 @@ describe('PlayerHand pro mode drag', () => {
     expect(markedCards()).toHaveLength(0);
   });
 
-  it('places the Negri when a card is let go over the seat info', async () => {
+  it('places the Negri when a card is let go over the frame', async () => {
     const onHandReorder = jest.fn();
     renderPlayerHand({ ...negriOpen, onHandReorder });
-    placeSeatInfo();
+    placeNegriFrame();
     const [first, second] = handCards();
     // A card under the pointer would otherwise mark a reorder.
     pointAt(first);
 
     await drag(second, { x: 300, y: 100 }, { x: 50, y: 100 }, () => {
-      expect(screen.getByTestId('negri-drop-target')).toBeInTheDocument();
-      // The held card is labelled too, as the hand can cover the seat info.
-      expect(screen.getByText('Negri')).toBeInTheDocument();
+      expect(frameMarked()).toBe(true);
+      expect(negriLabels()).toBe(2);
       expect(markedCards()).toHaveLength(0);
     });
 
     expect(gameActions.selectNegri).toHaveBeenCalledWith('S-2');
-    expect(screen.queryByTestId('negri-drop-target')).not.toBeInTheDocument();
-    expect(screen.queryByText('Negri')).not.toBeInTheDocument();
+    expect(frameMarked()).toBe(false);
+    expect(negriLabels()).toBe(1);
     expect(onHandReorder).not.toHaveBeenCalled();
   });
 
-  it('marks nothing while the held card is away from the seat info', async () => {
+  it('marks nothing while the held card is away from the frame', async () => {
     renderPlayerHand(negriOpen);
-    placeSeatInfo();
+    placeNegriFrame();
     const [first] = handCards();
 
     await drag(first, { x: 300, y: 100 }, { x: 300, y: 40 }, () => {
-      expect(screen.queryByTestId('negri-drop-target')).not.toBeInTheDocument();
-      expect(screen.queryByText('Negri')).not.toBeInTheDocument();
+      expect(frameMarked()).toBe(false);
+      expect(negriLabels()).toBe(1);
     });
+
+    expect(gameActions.selectNegri).not.toHaveBeenCalled();
+  });
+
+  it('no longer takes the Negri over the seat info', async () => {
+    renderPlayerHand(negriOpen);
+    const seatInfo = document.querySelector('.playerInfoContainer')!;
+    Object.defineProperty(seatInfo, 'getBoundingClientRect', {
+      value: () => ({ left: 0, top: 0, width: 100, height: 200 }),
+    });
+
+    await drag(handCards()[0], { x: 300, y: 100 }, { x: 50, y: 100 });
 
     expect(gameActions.selectNegri).not.toHaveBeenCalled();
   });
 
   it('places no Negri for a card only dragged down', async () => {
     renderPlayerHand(negriOpen);
-    placeSeatInfo();
+    placeNegriFrame();
     const [first] = handCards();
 
     await drag(first, { x: 300, y: 100 }, { x: 300, y: 300 });
@@ -1378,20 +1481,20 @@ describe('PlayerHand pro mode drag', () => {
     expect(gameActions.selectNegri).not.toHaveBeenCalled();
   });
 
-  it('stops marking the seat info when the hand is dealt again mid-drag', async () => {
+  it('stops marking the frame when the hand is dealt again mid-drag', async () => {
     const { rerender } = renderPlayerHand(negriOpen);
-    placeSeatInfo();
+    placeNegriFrame();
     const [first] = handCards();
 
     await drag(first, { x: 300, y: 100 }, { x: 50, y: 100 }, () => {
-      expect(screen.getByTestId('negri-drop-target')).toBeInTheDocument();
-      // A report can end the round while the card is held over the seat info.
+      expect(frameMarked()).toBe(true);
+      // A report can end the round while the card is held over the frame.
       // The next round then deals a new hand before the pointer moves again.
       rerender(buildPlayerHand({
         ...negriOpen,
         player: { ...otherPlayer, hand: ['C-4', 'D-5', 'H-6'] },
       }));
-      expect(screen.queryByTestId('negri-drop-target')).not.toBeInTheDocument();
+      expect(frameMarked()).toBe(false);
     });
 
     expect(gameActions.selectNegri).not.toHaveBeenCalled();
@@ -1401,13 +1504,13 @@ describe('PlayerHand pro mode drag', () => {
     ['once the round fields are all played', { completedFieldCount: 10 }],
     ['once the Negri is placed', { negriCard: 'C-9', negriSeatId: 'player-2' }],
     ['for a seat that lost the bid', { currentHighestDeclaration: { seatId: 'player-1' } }],
-  ] as const)('takes no Negri over the seat info %s', async (_when, overrides) => {
+  ] as const)('takes no Negri %s', async (_when, overrides) => {
     renderPlayerHand({ ...negriOpen, ...overrides });
-    placeSeatInfo();
+    placeNegriFrame();
     const [first] = handCards();
 
     await drag(first, { x: 300, y: 100 }, { x: 50, y: 100 }, () => {
-      expect(screen.queryByTestId('negri-drop-target')).not.toBeInTheDocument();
+      expect(frameMarked()).toBe(false);
     });
 
     expect(gameActions.selectNegri).not.toHaveBeenCalled();

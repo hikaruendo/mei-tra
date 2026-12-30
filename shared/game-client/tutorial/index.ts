@@ -169,6 +169,7 @@ function applyEvent(state: Working, event: TutorialEvent): void {
     case 'negri':
       removeCard(state.hands[TUTORIAL_SELF_SEAT], event.card, TUTORIAL_SELF_SEAT);
       state.negriCard = event.card;
+      state.agari = null;
       return;
     case 'play': {
       const field = state.field ?? emptyField(event.seat);

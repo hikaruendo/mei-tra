@@ -393,6 +393,7 @@ export const GameTable: React.FC<GameTableProps> = ({
               completedFields={teamCompletedFields}
               completedFieldCount={completedFields.length}
               currentSeatId={tablePerspectiveSeatId || ''}
+              currentMatchId={currentMatchId}
               currentField={currentField}
               currentTrump={currentTrump}
               gameMode={gameMode}

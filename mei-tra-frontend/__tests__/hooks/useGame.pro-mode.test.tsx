@@ -141,80 +141,68 @@ describe('useGame joining a game in progress', () => {
   });
 });
 
-describe('useGame Negri prompt', () => {
+describe('useGame Agari reveal', () => {
   beforeEach(() => { mockHandlers.clear(); sessionStorage.clear(); });
-  const beforeNegri = { ...snapshot(false), negriCard: null, negriSeatId: null };
+  const beforeNegri = { ...snapshot(false), negriCard: null, negriSeatId: null, openDeclared: false, openResolved: false };
+  const reveal = {
+    roomId: 'pro-room',
+    agari: 'A♠',
+    message: 'Select a card from your hand as Negri',
+    seatId: asSeatId('viewer'),
+  };
 
-  it.each([
-    // A pro declarer who forgets the Negri can be reported, so nothing reminds them.
-    ['pro', undefined],
-    ['normal', 'negriPrompt'],
-  ] as const)('shows the Negri prompt for a %s-mode Agari reveal only outside pro mode', (gameMode, message) => {
+  it.each(['pro', 'normal'] as const)('leaves asking for the Negri to the hand in %s mode', (gameMode) => {
     const { result } = renderHook(() => useGame());
     act(() => mockHandlers.get('game-state')?.({ ...beforeNegri, gameMode }));
-    act(() => mockHandlers.get('reveal-agari')?.({
-      roomId: 'pro-room',
-      agari: 'A♠',
-      message: 'Select a card from your hand as Negri',
-      seatId: asSeatId('viewer'),
-    }));
+    act(() => mockHandlers.get('reveal-agari')?.(reveal));
 
-    expect(result.current.notification?.message).toBe(message);
-  });
-
-  it('shows no Negri prompt when the agari completes four jacks', () => {
-    const { result } = renderHook(() => useGame());
-    act(() => mockHandlers.get('game-state')?.({
-      ...beforeNegri,
-      gameMode: 'normal',
-      players: beforeNegri.players.map((player) => ({ ...player, hasRequiredBroken: player.seatId === 'viewer' })),
-    }));
-    act(() => mockHandlers.get('reveal-agari')?.({
-      roomId: 'pro-room',
-      agari: 'J♠',
-      message: 'Select a card from your hand as Negri',
-      seatId: asSeatId('viewer'),
-    }));
-
-    expect(result.current.revealedAgari).toBe('J♠');
+    expect(result.current.revealedAgari).toBe('A♠');
     expect(result.current.notification).toBeNull();
   });
 
-  it('drops the prompt once the Negri is set aside, and ignores a later reveal', () => {
+  it('ignores a reveal once the Negri is set aside', () => {
     const { result } = renderHook(() => useGame());
-    const reveal = {
-      roomId: 'pro-room',
-      agari: 'A♠',
-      message: 'Select a card from your hand as Negri',
-      seatId: asSeatId('viewer'),
-    };
     act(() => mockHandlers.get('game-state')?.({ ...beforeNegri, gameMode: 'normal' }));
     act(() => mockHandlers.get('reveal-agari')?.(reveal));
-    expect(result.current.notification?.message).toBe('negriPrompt');
-
     act(() => mockHandlers.get('play-setup-complete')?.({
       negriCard: '5♣',
       negriSeatId: asSeatId('viewer'),
       startingSeatId: asSeatId('viewer'),
     }));
-    expect(result.current.notification).toBeNull();
-
     act(() => mockHandlers.get('reveal-agari')?.(reveal));
-    expect(result.current.notification).toBeNull();
+
     expect(result.current.revealedAgari).toBeNull();
   });
 
-  it('ignores an Agari reveal for another room', () => {
+  it('goes when a pro declarer plays a card without a Negri', () => {
+    const { result } = renderHook(() => useGame());
+    act(() => mockHandlers.get('game-state')?.({ ...beforeNegri, gameMode: 'pro' }));
+    act(() => mockHandlers.get('reveal-agari')?.(reveal));
+    act(() => mockHandlers.get('card-played')?.({
+      seatId: asSeatId('viewer'),
+      card: '5♣',
+      field: {
+        cards: ['5♣'],
+        playedBySeatIds: [asSeatId('viewer')],
+        baseCard: '5♣',
+        dealerSeatId: asSeatId('viewer'),
+        isComplete: false,
+      },
+      players: beforeNegri.players,
+      nextSeatId: asSeatId('opponent'),
+    }));
+    expect(result.current.revealedAgari).toBeNull();
+
+    act(() => mockHandlers.get('reveal-agari')?.(reveal));
+    expect(result.current.revealedAgari).toBeNull();
+  });
+
+  it('ignores a reveal for another room', () => {
     const { result } = renderHook(() => useGame());
     act(() => mockHandlers.get('game-state')?.({ ...beforeNegri, gameMode: 'normal' }));
-    act(() => mockHandlers.get('reveal-agari')?.({
-      roomId: 'other-room',
-      agari: 'A♠',
-      message: 'Select a card from your hand as Negri',
-      seatId: asSeatId('viewer'),
-    }));
+    act(() => mockHandlers.get('reveal-agari')?.({ ...reveal, roomId: 'other-room' }));
 
-    expect(result.current.notification).toBeNull();
+    expect(result.current.revealedAgari).toBeNull();
   });
 });
 

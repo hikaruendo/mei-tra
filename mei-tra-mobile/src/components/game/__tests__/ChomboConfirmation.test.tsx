@@ -25,7 +25,7 @@ it('音の後に全員へ判定を表示し、ホストだけにOKを表示す�
   expect(tree.root.findAllByProps({ testID: 'chombo-verdict' })[0].props.children).toBe('チョンボの指摘は正しいです');
   act(() => tree.root.findAllByProps({ testID: 'confirm-round-results' })[0].props.onPress?.());
   expect(defaults.onConfirm).toHaveBeenCalledTimes(1);
-  expect(tree.root.findAllByProps({ testID: 'chombo-claim-details' })[0].props.children).toBe('あかりが、ひかるの「ネグリ忘れ」を指摘しました。');
+  expect(tree.root.findAllByProps({ testID: 'chombo-claim-details' })[0].props.children).toBe('あかりが、ひかるの\n「ネグリ忘れ」を指摘しました。');
   await act(async () => tree.update(<ChomboConfirmation {...defaults} settlement={{ ...settlement }} canConfirm={false} />));
   expect(defaults.onCue).toHaveBeenCalledTimes(1);
   expect(tree.root.findAllByProps({ testID: 'confirm-round-results' })).toHaveLength(0);
@@ -75,6 +75,8 @@ it('英語でも演出は種類のみ、判定後に指摘者・対象者を表�
   expect(tree.root.findAllByProps({ testID: 'chombo-claim-details' })).toHaveLength(0);
   await act(async () => jest.advanceTimersByTime(CHOMBO_CONFIRMATION_DELAY_MS));
   expect(details()).toBe('あかり reported ひかる for Negri forget.');
+  expect(tree.root.findAllByProps({ testID: 'round-score-line' })[0].props.children).toBe('Black receives 5 points after confirmation');
+  expect(tree.root.findAllByProps({ testID: 'pending-score-notice' })[0].props.children).toBe('The host presses OK to apply the points and continue.');
   act(() => tree.unmount());
 });
 
@@ -87,5 +89,7 @@ it.each([
   await act(async () => jest.advanceTimersByTime(CHOMBO_CONFIRMATION_DELAY_MS));
   expect(defaults.onCue).toHaveBeenCalledTimes(1);
   expect(defaults.onCue).toHaveBeenCalledWith(correct);
+  expect(tree.root.findAllByProps({ testID: 'chombo-verdict' })[0].props.children).toBe(correct ? 'チョンボの指摘は正しいです' : 'チョンボの指摘は誤りです');
+  expect(tree.root.findAllByProps({ testID: 'round-score-line' })[0].props.children).toBe('確認後に黒へ5点を加算');
   act(() => tree.unmount());
 });

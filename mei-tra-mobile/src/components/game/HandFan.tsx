@@ -36,6 +36,7 @@ import {
 import {
   classifyCardDrop,
   isPointInRect,
+  negriDropRect,
   type CardDropAction,
   type DropTargetRect,
 } from '@meitra/game-client/drag-action';
@@ -83,8 +84,8 @@ interface HandFanProps {
    */
   dropActions?: readonly CardDropAction[];
   /**
-   * The player's own seat info. Letting a card go over it places the Negri,
-   * so it is passed only while a Negri can be placed.
+   * The empty Negri frame. Letting a card go over it places the Negri, so it
+   * is passed only while a Negri can be placed.
    */
   negriDropTarget?: RefObject<ViewInstance | null>;
   /** What letting go right now would do, among the drops that act. */
@@ -176,7 +177,7 @@ export function HandFan({
     negriRectRef.current = null;
     negriDropTarget?.current?.measure(
       (_x, _y, width, height, pageX, pageY) => {
-        negriRectRef.current = { left: pageX, top: pageY, width, height };
+        negriRectRef.current = negriDropRect({ left: pageX, top: pageY, width, height });
       },
     );
   };
@@ -493,7 +494,7 @@ function HandFanCard({
           width={cardWidth}
         />
       </DealtCard>
-      {/* The finger and the lifted card cover much of the seat info, so the
+      {/* The finger and the lifted card cover the Negri frame, so the
           card itself says that letting go sets it aside as the Negri. */}
       {showsNegriLabel ? (
         <View
