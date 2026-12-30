@@ -3,6 +3,7 @@ import type { ComPersonalityName, TeamNames } from '@meitra/contracts/game';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import {
   Alert,
+  Keyboard,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -68,15 +69,15 @@ export function WaitingRoom({
   const keyboardVisible = useKeyboardVisible();
   const { width } = useWindowDimensions();
   const [showChat, setShowChat] = useState(false);
-  const [showTeamNameEditor, setShowTeamNameEditor] = useState(false);
   const [draftTeamNames, setDraftTeamNames] = useState<Record<0 | 1, string>>({
     0: '',
     1: '',
   });
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
-  // The editor is the last item, so opening it or the keyboard would hide its fields.
-  const revealTeamNameEditor = () => {
-    if (showTeamNameEditor) scrollRef.current?.scrollToEnd({ animated: true });
+  // The team names are the last item, so the keyboard would hide their fields.
+  const typingTeamName = useRef(false);
+  const revealTeamNames = () => {
+    if (typingTeamName.current) scrollRef.current?.scrollToEnd({ animated: true });
   };
   const [pendingAction, setPendingAction] = useState<string | null>(null);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -89,6 +90,8 @@ export function WaitingRoom({
   useEffect(() => {
     setDraftTeamNames({ 0: redName, 1: blackName });
   }, [redName, blackName]);
+
+  const teamNamesChanged = draftTeamNames[0].trim() !== redName || draftTeamNames[1].trim() !== blackName;
 
   useEffect(() => {
     setPendingAction(null);
@@ -109,6 +112,16 @@ export function WaitingRoom({
     setPendingAction(name);
     action();
     timeoutRef.current = setTimeout(() => setPendingAction(null), 1800);
+  };
+
+  const saveTeamNames = () => {
+    Keyboard.dismiss();
+    const names: TeamNames = {};
+    if (draftTeamNames[0].trim()) names[0] = draftTeamNames[0].trim();
+    if (draftTeamNames[1].trim()) names[1] = draftTeamNames[1].trim();
+    onUpdateTeamNames(names);
+    // An emptied name goes back to the default.
+    setDraftTeamNames({ 0: getTeamDisplayName(0, names), 1: getTeamDisplayName(1, names) });
   };
 
   const footer = (
@@ -168,8 +181,7 @@ export function WaitingRoom({
           ref={scrollRef}
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
-          onContentSizeChange={revealTeamNameEditor}
-          onLayout={revealTeamNameEditor}
+          onLayout={revealTeamNames}
           testID="waiting-room-scroll"
         >
           <SettingsCard title={t('waiting.members')}>
@@ -305,88 +317,42 @@ export function WaitingRoom({
           </SettingsCard>
 
           {isHost ? (
-            showTeamNameEditor ? (
-              <View style={styles.teamNamePanel}>
-                <View style={styles.teamNamePanelHeader}>
-                  <Text style={styles.teamNamePanelTitle}>{t('waiting.teamNames')}</Text>
-                  {([0, 1] as const).map((team) => (
-                    <View
-                      key={team}
-                      style={[
-                        styles.teamColorDot,
-                        { borderColor: teamColors[team] },
-                      ]}
-                    >
-                      <Text style={[styles.teamColorDotText, { color: teamColors[team] }]}>
-                        {draftTeamNames[team].slice(0, 1) || `${team + 1}`}
-                      </Text>
-                    </View>
-                  ))}
-                  <Pressable onPress={() => setShowTeamNameEditor(false)}>
-                    <Text style={styles.teamNameClose}>{t('waiting.close')}</Text>
-                  </Pressable>
-                </View>
-                {([0, 1] as const).map((team) => (
-                  <View key={team} style={styles.teamNameRow}>
-                    <View
-                      style={[
-                        styles.teamColorLabel,
-                        { borderColor: teamColors[team] },
-                      ]}
-                    >
-                      <Text style={[styles.teamColorLabelText, { color: teamColors[team] }]}>
-                        {team === 0 ? t('team.red') : t('team.black')}
-                      </Text>
-                    </View>
-                    <TextInput
-                      maxLength={16}
-                      onChangeText={(text) =>
-                        setDraftTeamNames((prev) => ({ ...prev, [team]: text }))
-                      }
-                      placeholder={getTeamDisplayName(team)}
-                      placeholderTextColor={colors.textMuted}
-                      style={styles.teamNameInput}
-                      value={draftTeamNames[team]}
-                    />
-                  </View>
-                ))}
+            <View style={styles.teamNamePanel}>
+              <View style={styles.teamNameHeader}>
+                <Text style={styles.teamNamePanelTitle}>{t('waiting.teamNames')}</Text>
                 <Button
-                  disabled={actionsDisabled}
-                  onPress={() => {
-                    const names: TeamNames = {};
-                    if (draftTeamNames[0].trim()) names[0] = draftTeamNames[0].trim();
-                    if (draftTeamNames[1].trim()) names[1] = draftTeamNames[1].trim();
-                    onUpdateTeamNames(names);
-                    setShowTeamNameEditor(false);
-                  }}
+                  disabled={actionsDisabled || !teamNamesChanged}
+                  onPress={saveTeamNames}
+                  style={styles.teamNameSave}
                   variant="secondary"
                 >
                   {t('waiting.save')}
                 </Button>
               </View>
-            ) : (
-              <Pressable
-                testID="edit-team-names"
-                onPress={() => setShowTeamNameEditor(true)}
-                style={styles.editTeamNamesButton}
-              >
-                <Text style={styles.editTeamNamesLabel}>{t('waiting.teamNames')}</Text>
-                {([0, 1] as const).map((team) => (
-                  <View
-                    key={team}
-                    style={[
-                      styles.teamColorDot,
-                      { borderColor: teamColors[team] },
-                    ]}
-                  >
-                    <Text style={[styles.teamColorDotText, { color: teamColors[team] }]}>
-                      {getTeamDisplayName(team, room.settings.teamNames).slice(0, 1)}
-                    </Text>
-                  </View>
-                ))}
-                <Text style={styles.editTeamNamesAction}>{t('waiting.edit')}</Text>
-              </Pressable>
-            )
+              <View style={styles.teamNameFields}>
+                {([0, 1] as const).map((team) => {
+                  const color = team === 0 ? t('team.red') : t('team.black');
+                  return (
+                    <View key={team} style={styles.teamNameField}>
+                      <Text style={[styles.teamNameLabel, { color: teamColors[team] }]}>{color}</Text>
+                      <TextInput
+                        accessibilityLabel={`${t('waiting.teamNames')} ${color}`}
+                        maxLength={16}
+                        onBlur={() => { typingTeamName.current = false; }}
+                        onChangeText={(text) =>
+                          setDraftTeamNames((prev) => ({ ...prev, [team]: text }))
+                        }
+                        onFocus={() => { typingTeamName.current = true; }}
+                        placeholder={getTeamDisplayName(team)}
+                        placeholderTextColor={colors.textMuted}
+                        style={styles.teamNameInput}
+                        value={draftTeamNames[team]}
+                      />
+                    </View>
+                  );
+                })}
+              </View>
+            </View>
           ) : null}
 
         </ScrollView>
@@ -447,87 +413,45 @@ const useStyles = themedStyles(({ colors, palette }) => StyleSheet.create({
     fontSize: 14,
     fontWeight: '800',
   },
-  editTeamNamesButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: palette.border.hairline,
-    backgroundColor: palette.surface.felt,
-  },
-  editTeamNamesLabel: {
-    flex: 1,
-    color: colors.text,
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  editTeamNamesAction: {
-    color: colors.goldText,
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  teamColorDot: {
-    width: 24,
-    height: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 12,
-    backgroundColor: colors.panelStrong,
-    borderWidth: 1.5,
-  },
-  teamColorDotText: {
-    fontSize: 11,
-    fontWeight: '800',
-  },
   teamNamePanel: {
-    gap: 10,
-    padding: 14,
+    gap: 6,
+    padding: 12,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: palette.border.hairline,
     backgroundColor: palette.surface.felt,
   },
-  teamNamePanelHeader: {
+  teamNameHeader: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     gap: 8,
   },
   teamNamePanelTitle: {
-    flex: 1,
+    flexShrink: 1,
     color: colors.text,
     fontSize: 16,
     fontWeight: '800',
   },
-  teamNameClose: {
-    color: colors.textMuted,
-    fontSize: 14,
-    fontWeight: '700',
-    marginLeft: 8,
+  teamNameSave: {
+    minHeight: 36,
+    paddingHorizontal: 16,
+    paddingVertical: 4,
   },
-  teamNameRow: {
+  teamNameFields: {
     flexDirection: 'row',
-    alignItems: 'center',
     gap: 10,
   },
-  teamColorLabel: {
-    width: 36,
-    height: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 6,
-    backgroundColor: colors.panelStrong,
-    borderWidth: 1.5,
+  teamNameField: {
+    flex: 1,
+    minWidth: 0,
+    gap: 4,
   },
-  teamColorLabelText: {
+  teamNameLabel: {
     fontSize: 13,
     fontWeight: '800',
   },
   teamNameInput: {
-    flex: 1,
-    minWidth: 0,
     height: 40,
     paddingHorizontal: 12,
     borderRadius: 8,

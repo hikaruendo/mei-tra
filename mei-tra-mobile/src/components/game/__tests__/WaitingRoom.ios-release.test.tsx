@@ -109,9 +109,6 @@ describe('WaitingRoom COM personalities', () => {
     const show = (next: MobileRoom) =>
       act(async () => screen.update(<WaitingRoom {...props} isHost currentSeatId="host" room={next} />));
     const input = () => screen.root.findAll((node) => typeof node.props.onChangeText === 'function')[0];
-    await act(async () => {
-      screen.root.find((node) => typeof node.props.onPress === 'function' && node.props.testID === 'edit-team-names').props.onPress();
-    });
     await act(async () => input().props.onChangeText('新しい名前'));
     await show(named('東軍'));
     expect(input().props.value).toBe('新しい名前');
@@ -126,11 +123,25 @@ describe('WaitingRoom COM personalities', () => {
     const scrollToEnd = jest.spyOn(list().instance ?? ScrollView.prototype, 'scrollToEnd');
     await act(async () => list().props.onLayout());
     expect(scrollToEnd).not.toHaveBeenCalled();
-    await act(async () => {
-      screen.root.find((node) => typeof node.props.onPress === 'function' && node.props.testID === 'edit-team-names').props.onPress();
-    });
+    await act(async () => screen.root.findAll((node) => typeof node.props.onFocus === 'function' && node.props.maxLength === 16)[0].props.onFocus());
     await act(async () => list().props.onLayout());
     expect(scrollToEnd).toHaveBeenCalled();
+    await act(async () => screen.unmount());
+  });
+
+  it('saves a team name from fields that are always open', async () => {
+    const onUpdateTeamNames = jest.fn();
+    const named: MobileRoom = { ...comRoom, settings: { ...comRoom.settings, teamNames: { 0: '東軍', 1: '西軍' } } };
+    const { screen } = await render({ isHost: true, room: named, onUpdateTeamNames });
+    const inputs = () => screen.root.findAll((node) => typeof node.props.onChangeText === 'function' && node.props.maxLength === 16);
+    const save = () => screen.root.find((node) => typeof node.props.onPress === 'function' && node.props.children === '保存');
+    const black = () => inputs().filter((node) => node.props.accessibilityLabel === 'チーム名 黒')[0];
+    expect(save().props.disabled).toBe(true);
+    await act(async () => inputs()[0].props.onChangeText('南軍'));
+    await act(async () => black().props.onChangeText(' '));
+    await act(async () => save().props.onPress());
+    expect(onUpdateTeamNames).toHaveBeenCalledWith({ 0: '南軍' });
+    expect(black().props.value).toBe('黒');
     await act(async () => screen.unmount());
   });
 

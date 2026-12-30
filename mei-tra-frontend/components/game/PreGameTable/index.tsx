@@ -67,7 +67,6 @@ export const PreGameTable: React.FC<PreGameTableProps> = ({
   );
   const [draftTeamNames, setDraftTeamNames] =
     useState<TeamNames>(resolvedTeamNames);
-  const [isEditingTeamNames, setIsEditingTeamNames] = useState(false);
 
   const { 0: redName, 1: blackName } = resolvedTeamNames;
   // By name: every room update brings a new teamNames object, which must not
@@ -75,6 +74,9 @@ export const PreGameTable: React.FC<PreGameTableProps> = ({
   useEffect(() => {
     setDraftTeamNames({ 0: redName, 1: blackName });
   }, [redName, blackName]);
+
+  const teamNamesChanged =
+    (draftTeamNames[0] ?? '').trim() !== redName || (draftTeamNames[1] ?? '').trim() !== blackName;
 
   const ordered = currentSeatId
     ? getConsistentTableOrderWithSelfBottom(players, currentSeatId)
@@ -117,7 +119,11 @@ export const PreGameTable: React.FC<PreGameTableProps> = ({
   const handleTeamNameSubmit = (event: React.FormEvent) => {
     event.preventDefault();
     onUpdateTeamNames?.(draftTeamNames);
-    setIsEditingTeamNames(false);
+    // An emptied name goes back to the default.
+    setDraftTeamNames({
+      0: draftTeamNames[0]?.trim() || tRoot('gameInfo.teamRed'),
+      1: draftTeamNames[1]?.trim() || tRoot('gameInfo.teamBlack'),
+    });
   };
 
   return (
@@ -183,70 +189,45 @@ export const PreGameTable: React.FC<PreGameTableProps> = ({
                 </p>
               )}
               {onUpdateTeamNames && (
-                <div className={styles.teamNamePanel}>
-                  <div className={styles.teamNameSummary}>
-                    <span className={styles.teamNameSummaryLabel}>
-                      {tRoot('room.teamNames')}
-                    </span>
-                    <span className={`${styles.teamNamePill} ${styles.teamRedPill}`} title={resolvedTeamNames[0]}>
-                      {resolvedTeamNames[0]}
-                    </span>
-                    <span className={`${styles.teamNamePill} ${styles.teamBlackPill}`} title={resolvedTeamNames[1]}>
-                      {resolvedTeamNames[1]}
-                    </span>
-                    <button
-                      type="button"
-                      className={styles.teamNameEditButton}
-                      onClick={() => setIsEditingTeamNames((current) => !current)}
-                    >
-                      {tRoot(
-                        isEditingTeamNames
-                          ? 'common.close'
-                          : 'room.editTeamNames',
-                      )}
-                    </button>
+                <form
+                  className={styles.teamNameForm}
+                  onSubmit={handleTeamNameSubmit}
+                >
+                  <h3 className={styles.teamNamesTitle}>{tRoot('room.teamNames')}</h3>
+                  <div className={styles.teamNameFields}>
+                    <label className={`${styles.teamNameField} ${styles.teamRedField}`}>
+                      <span>{tRoot('room.teamRedName')}</span>
+                      <input
+                        type="text"
+                        value={draftTeamNames[0] ?? ''}
+                        onChange={(event) =>
+                          setDraftTeamNames((current) => ({
+                            ...current,
+                            0: event.target.value,
+                          }))
+                        }
+                        maxLength={16}
+                      />
+                    </label>
+                    <label className={`${styles.teamNameField} ${styles.teamBlackField}`}>
+                      <span>{tRoot('room.teamBlackName')}</span>
+                      <input
+                        type="text"
+                        value={draftTeamNames[1] ?? ''}
+                        onChange={(event) =>
+                          setDraftTeamNames((current) => ({
+                            ...current,
+                            1: event.target.value,
+                          }))
+                        }
+                        maxLength={16}
+                      />
+                    </label>
                   </div>
-                  {isEditingTeamNames && (
-                    <form
-                      className={styles.teamNameForm}
-                      onSubmit={handleTeamNameSubmit}
-                    >
-                      <div className={styles.teamNameFields}>
-                        <label className={`${styles.teamNameField} ${styles.teamRedField}`}>
-                          <span>{tRoot('room.teamRedName')}</span>
-                          <input
-                            type="text"
-                            value={draftTeamNames[0] ?? ''}
-                            onChange={(event) =>
-                              setDraftTeamNames((current) => ({
-                                ...current,
-                                0: event.target.value,
-                              }))
-                            }
-                            maxLength={16}
-                          />
-                        </label>
-                        <label className={`${styles.teamNameField} ${styles.teamBlackField}`}>
-                          <span>{tRoot('room.teamBlackName')}</span>
-                          <input
-                            type="text"
-                            value={draftTeamNames[1] ?? ''}
-                            onChange={(event) =>
-                              setDraftTeamNames((current) => ({
-                                ...current,
-                                1: event.target.value,
-                              }))
-                            }
-                            maxLength={16}
-                          />
-                        </label>
-                      </div>
-                      <button type="submit" className={styles.teamNameSaveButton}>
-                        {tRoot('room.saveTeamNames')}
-                      </button>
-                    </form>
-                  )}
-                </div>
+                  <button type="submit" className={styles.teamNameSaveButton} disabled={!teamNamesChanged}>
+                    {tRoot('room.saveTeamNames')}
+                  </button>
+                </form>
               )}
               <div className={styles.actions}>
                 {shuffleTeams && (

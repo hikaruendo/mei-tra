@@ -164,15 +164,13 @@
   white-space: nowrap;
 }
 
-.teamRed .teamBadge,
-.teamRedPill {
+.teamRed .teamBadge {
   border: 1px solid color-mix(in srgb, var(--mt-team-red) 48%, transparent);
   background: color-mix(in srgb, var(--mt-team-red) 14%, var(--mt-surface-raised));
   color: var(--mt-team-red);
 }
 
-.teamBlack .teamBadge,
-.teamBlackPill {
+.teamBlack .teamBadge {
   border: 1px solid color-mix(in srgb, var(--mt-team-black) 42%, transparent);
   background: color-mix(in srgb, var(--mt-team-black) 10%, var(--mt-surface-raised));
   color: var(--mt-team-black);
@@ -243,54 +241,30 @@
   min-width: 0;
 }
 
-.teamNamePanel {
-  display: grid;
-  gap: 1rem;
-}
-
-.teamNameSummary {
+.teamNameForm {
   display: grid;
   grid-template-areas:
-    "label edit"
-    "red black";
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+    "title save"
+    "fields fields";
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.625rem;
 }
 
-.teamNameSummaryLabel {
-  grid-area: label;
+.teamNamesTitle {
+  grid-area: title;
+  margin: 0;
   color: var(--mt-text-primary);
   font-size: typography.scale(0.9rem);
   font-weight: 600;
   line-height: 1.4;
 }
 
-.teamNamePill {
-  min-width: 0;
-  padding: 0.5rem 0.65rem;
-  overflow: hidden;
-  border-radius: var(--mt-radius);
-  font-size: typography.scale(0.9rem);
-  font-weight: 700;
-  line-height: 1.4;
-  text-align: center;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.teamRedPill {
-  grid-area: red;
-}
-
-.teamBlackPill {
-  grid-area: black;
-}
-
-.teamNameForm,
 .teamNameFields {
+  grid-area: fields;
   display: grid;
-  gap: 0.75rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.625rem;
 }
 
 .teamNameField {
@@ -328,7 +302,6 @@
 }
 
 .leaveButton,
-.teamNameEditButton,
 .teamNameSaveButton,
 .shuffleButton {
   padding: 0.45rem 1rem;
@@ -352,17 +325,19 @@
   min-height: 2.75rem;
 }
 
-.teamNameEditButton {
-  grid-area: edit;
-  justify-self: end;
+.teamNameSaveButton {
+  grid-area: save;
   min-height: 2.25rem;
   padding-inline: 0.75rem;
-  font-size: typography.scale(0.85rem);
-}
-
-.teamNameSaveButton {
-  min-height: 2.75rem;
   border-color: var(--mt-accent);
+  font-size: typography.scale(0.85rem);
+
+  &:disabled {
+    border-color: var(--mt-border-hairline);
+    background: transparent;
+    opacity: 0.55;
+    cursor: default;
+  }
 }
 
 .actions {
@@ -406,7 +381,6 @@
 }
 
 .leaveButton,
-.teamNameEditButton,
 .teamNameSaveButton,
 .shuffleButton,
 .startButton,

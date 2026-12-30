@@ -115,26 +115,25 @@ for (const width of [320, 390, 769, 1440, 1920]) {
             <div class="lobby-container"><div class="lobby-panel"><div class="lobby-playerPositions">
               ${['top', 'left', 'right', 'bottom'].map(seat => `<div class="lobby-playerSeat lobby-${seat}"><div class="lobby-seatContent"><div style="grid-area:avatar;width:64px;height:64px">Player</div><div class="lobby-seatDetails"><span class="lobby-teamBadge">${names[0]}</span></div></div></div>`).join('')}
               <div class="lobby-center"></div></div>
-              <div class="lobby-controls"><div class="lobby-teamNamePanel"><div class="lobby-teamNameSummary">
-                <span class="lobby-teamNameSummaryLabel">チーム名</span>
-                <span class="lobby-teamNamePill lobby-teamRedPill">${names[0]}</span>
-                <span class="lobby-teamNamePill lobby-teamBlackPill">${names[1]}</span>
-                <button class="lobby-teamNameEditButton">編集</button>
-              </div></div><div class="lobby-actions"><button class="lobby-shuffleButton">シャッフル</button><button class="lobby-startButton">ゲーム開始</button></div></div></div>
+              <div class="lobby-controls"><form class="lobby-teamNameForm"><h3 class="lobby-teamNamesTitle">チーム名</h3>
+                <div class="lobby-teamNameFields">
+                  <label class="lobby-teamNameField lobby-teamRedField"><span>赤</span><input value="${names[0]}"></label>
+                  <label class="lobby-teamNameField lobby-teamBlackField"><span>黒</span><input value="${names[1]}"></label>
+                </div><button class="lobby-teamNameSaveButton" disabled>保存</button></form><div class="lobby-actions"><button class="lobby-shuffleButton">シャッフル</button><button class="lobby-startButton">ゲーム開始</button></div></div></div>
             </div></body></html>`);
           const box = async (selector: string) => (await page.locator(selector).boundingBox())!;
-          const label = await box('.lobby-teamNameSummaryLabel');
-          const edit = await box('.lobby-teamNameEditButton');
-          const red = await box('.lobby-teamRedPill');
-          const black = await box('.lobby-teamBlackPill');
+          const label = await box('.lobby-teamNamesTitle');
+          const save = await box('.lobby-teamNameSaveButton');
+          const red = await box('.lobby-teamRedField input');
+          const black = await box('.lobby-teamBlackField input');
           const controls = await box('.lobby-controls');
           expect(red.y).toBeGreaterThanOrEqual(label.y + label.height);
-          expect(red.y).toBeGreaterThanOrEqual(edit.y + edit.height);
+          expect(red.y).toBeGreaterThanOrEqual(save.y + save.height);
           expect(black.y).toBe(red.y);
           expect(Math.abs(red.width - black.width)).toBeLessThan(1);
-          expect(edit.height).toBeGreaterThanOrEqual(36);
+          expect(save.height).toBeGreaterThanOrEqual(36);
           expect(red.x + red.width).toBeLessThanOrEqual(black.x);
-          for (const item of [label, edit, red, black]) {
+          for (const item of [label, save, red, black]) {
             expect(item.x).toBeGreaterThanOrEqual(controls.x);
             expect(item.x + item.width).toBeLessThanOrEqual(controls.x + controls.width);
           }
