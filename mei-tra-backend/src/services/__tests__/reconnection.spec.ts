@@ -1152,6 +1152,51 @@ describe('Reconnection Token Management', () => {
         );
       });
 
+      it('seats a newcomer on the highest-numbered waiting COM', async () => {
+        const roomId = 'room-numbered-coms';
+        const seat = (name: string, team: 0 | 1, isCOM: boolean) => ({
+          socketId: `socket-${name}`,
+          seatId: asSeatId(`seat-${name}`),
+          name,
+          team,
+          hand: [],
+          isPasser: false,
+          isCOM,
+          hasBroken: false,
+          hasRequiredBroken: false,
+          isReady: !isCOM,
+          isHost: !isCOM,
+          joinedAt: new Date(),
+        });
+        const host = { ...seat('Host', 0, false), userId: 'user-host' };
+        const roomState = bindRoomRepositoryToState({
+          ...baseRoom,
+          id: roomId,
+          hostSeatId: host.seatId,
+          status: RoomStatus.WAITING,
+          players: [
+            host,
+            seat('COM 1', 1, true),
+            seat('COM 2', 0, true),
+            seat('COM 3', 1, true),
+          ],
+        });
+        (await roomService.getRoomGameState(roomId)).getState().gamePhase =
+          'waiting';
+
+        await roomService.joinRoom(roomId, {
+          socketId: 'socket-new',
+          seatId: asSeatId('user-new'),
+          userId: 'user-new',
+          isAuthenticated: true,
+          name: 'New Player',
+        });
+
+        expect(
+          roomState.getPersistedRoom()?.players.map(({ name }) => name),
+        ).toEqual(['Host', 'COM 1', 'COM 2', 'New Player']);
+      });
+
       it('does not let a newcomer replace a timeout-owned COM seat', async () => {
         const roomId = 'room-reserved-timeout-seat';
         const host: RoomPlayer = {

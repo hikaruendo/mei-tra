@@ -270,7 +270,8 @@
     "updateTeams": "Update Teams",
     "teamsUpdated": "Teams Updated",
     "fillWithCom": "Add COM",
-    "waitingForHost": "Waiting for the host to start...",
+    "waitingRoomTitle": "Get Ready",
+    "waitingForHost": "Waiting for the host to start",
     "leaveConfirm": {
       "title": "Leave Room",
       "message": "Are you sure you want to leave this room?"
@@ -285,7 +286,6 @@
     "fillWithCOM": "Add COM",
     "removePlayer": "Remove",
     "teamNames": "Teams",
-    "editTeamNames": "Edit",
     "teamRedName": "Red",
     "teamBlackName": "Black",
     "saveTeamNames": "Save",
@@ -612,7 +612,10 @@
     "seatNotFound": "Seat {seatId} not found",
     "youMustPlayACardOfSuit": "You must play a card of suit {suit}.",
     "youMustPlayTheJokerSinceYouHaveNoSuitCards": "You must play the Joker since you have no {suit} cards.",
-    "invalidVictoryPoints": "Enter a whole number from 1 to 999 for victory points."
+    "invalidVictoryPoints": "Enter a whole number from 1 to 999 for victory points.",
+    "onlyTheHostCanChangeComPersonalities": "Only the host can change COM personalities",
+    "comPersonalitiesCanOnlyBeChangedWhileWaiting": "COM personalities can only be changed while waiting",
+    "failedToChangeTheComPersonality": "Failed to change the COM personality"
   },
   "gameHistoryDock": {
     "title": "Replay Log",
@@ -981,7 +984,13 @@
     "whimsical": {
       "name": "Quirky",
       "description": "Picks a different one of the equally good moves each time"
-    }
+    },
+    "auto": {
+      "name": "Auto",
+      "description": "Picked for you in every match"
+    },
+    "hint": "Tap a COM to change its personality",
+    "label": "{com} personality: {personality}"
   },
   "playerStatus": {
     "disconnected": "Disconnected",

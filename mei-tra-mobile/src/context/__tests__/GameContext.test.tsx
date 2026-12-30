@@ -869,6 +869,25 @@ describe('GameProvider realtime resync safety', () => {
     await screen.unmount();
   });
 
+  it('sends the personality the host chose for a COM', async () => {
+    const screen = await renderProvider();
+    mockStoredRoomId = 'room-1';
+    await act(async () => {
+      mockSocket.trigger('connect');
+      await flushPromises();
+      mockSocket.trigger('room-sync', { room: createRoom(), players: createGameState().players });
+      mockSocket.trigger('game-state', createGameState());
+      await flushPromises();
+    });
+    act(() => screen.latestGame.updateComPersonality(2, 'steady'));
+    expect(mockSocket.emit).toHaveBeenCalledWith('update-com-personality', {
+      roomId: createRoom().id,
+      comNumber: 2,
+      personality: 'steady',
+    });
+    await screen.unmount();
+  });
+
   it('offers only the COM strengths the server sends with the room list', async () => {
     const screen = await renderProvider();
     expect(screen.latestGame.comStrengths).toEqual(['normal']);

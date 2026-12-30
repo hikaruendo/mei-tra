@@ -8,15 +8,18 @@ import { IGameStateRepository } from '../../repositories/interfaces/game-state.r
 import { asSeatId } from '../../types/identity.types';
 import { comPersonalityFor } from '../../domain/com/com-personality';
 import type { Room, RoomPlayer } from '../../types/room.types';
-import type { ComStrength } from '@contracts/room';
+import type { ComPersonalityChoices, ComStrength } from '@contracts/room';
 
-const createGame = (comStrength?: ComStrength) => {
+const createGame = (
+  comStrength?: ComStrength,
+  comPersonalities?: ComPersonalityChoices,
+) => {
   const game = new GameStateService(
     new CardService(),
     new ChomboService(new PlayService(new CardService())),
     {} as IGameStateRepository,
   );
-  game.setRoomId('room-1', comStrength);
+  game.setRoomId('room-1', { comStrength, comPersonalities });
   game.getState().players = [0, 1, 2, 3].map((index) => ({
     seatId: asSeatId(`seat-${index}`),
     name: index === 0 ? 'Hikaru' : `COM ${index}`,
@@ -53,6 +56,14 @@ describe('what the table shows about a COM', () => {
         .players.slice(1)
         .map(({ seatId }) => comPersonalityFor(game.getState(), seatId).name),
     );
+  });
+
+  it('shows the personalities the host chose', () => {
+    const game = createGame('strong', ['steady', null, 'steady']);
+    game.startGame();
+    const [, com1, com2, com3] = shown(game);
+    expect([com1, com3]).toEqual(['steady', 'steady']);
+    expect(['bold', 'trump-saver', 'whimsical']).toContain(com2);
   });
 
   it('shows nothing before the match deals the personalities', () => {

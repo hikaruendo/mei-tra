@@ -31,6 +31,7 @@ import type {
   RequestAgariPayload,
   ChomboViolationType,
   DevChomboScenarioType,
+  ComPersonalityName,
   RevealAgariPayload,
   RoundCancelledPayload,
   RoundResultsPayload,
@@ -42,9 +43,11 @@ import type {
   UpdateTurnPayload,
 } from '@contracts/game';
 import type {
+  ComPersonalityChoices,
   GameMode,
   GamePlayerJoinedPayload,
   RoomSyncPayload,
+  UpdateComPersonalityPayload,
 } from '@contracts/room';
 import type { GatewayAck } from '@contracts/socket';
 import { useSocket } from './useSocket';
@@ -414,6 +417,7 @@ export const useGame = () => {
   const [pointsToWin, setPointsToWin] = useState<number>(0);
   const [gameMode, setGameMode] = useState<GameMode>('normal');
   const [teamNames, setTeamNames] = useState<TeamNames | undefined>();
+  const [comPersonalities, setComPersonalities] = useState<ComPersonalityChoices | undefined>();
   const [idleSeatIds, setIdleSeatIds] = useState<string[]>([]);
   const [disconnectedSeatIds, setDisconnectedSeatIds] = useState<string[]>([]);
 
@@ -463,6 +467,7 @@ export const useGame = () => {
     setTeamScores(createEmptyTeamScores());
     setRoundSettlement(null);
     setTeamNames(undefined);
+    setComPersonalities(undefined);
     setCurrentField(null);
     setCompletedFields([]);
     setCurrentTrump(null);
@@ -820,6 +825,7 @@ export const useGame = () => {
         }
         setCurrentHostSeatId(nextRoom.hostSeatId);
         setTeamNames(nextRoom.settings.teamNames);
+        setComPersonalities(nextRoom.settings.comPersonalities);
         setGameMode(nextRoom.settings.gameMode ?? 'normal');
         if (selfSeatId) {
           setCurrentSeatId(selfSeatId);
@@ -1519,11 +1525,25 @@ export const useGame = () => {
 
   const updateTeamNames = (nextTeamNames: TeamNames) => {
     const selfSeatId = getCurrentUserSeatId();
-    if (!socket || !currentRoomId || !selfSeatId) return;
-    socket.emit('update-team-names', {
-      roomId: currentRoomId,
-      teamNames: nextTeamNames,
+    if (!socket?.connected || !currentRoomId || !selfSeatId) return Promise.resolve(false);
+    return new Promise<boolean>((resolve) => {
+      socket.timeout(15_000).emit(
+        'update-team-names',
+        { roomId: currentRoomId, teamNames: nextTeamNames },
+        (error: Error | null, response?: GatewayAck) => {
+          resolve(!error && response?.success === true);
+        },
+      );
     });
+  };
+
+  const updateComPersonality = (com: number, personality: ComPersonalityName | null) => {
+    if (!socket || !currentRoomId) return;
+    socket.emit('update-com-personality', {
+      roomId: currentRoomId,
+      comNumber: com,
+      personality,
+    } satisfies UpdateComPersonalityPayload);
   };
 
   const gameActions = {
@@ -1765,6 +1785,8 @@ export const useGame = () => {
     prepareRematch,
     shuffleTeams,
     updateTeamNames,
+    comPersonalities,
+    updateComPersonality,
     removePlayerFromRoom,
     replacePlayerWithCOM,
     idleSeatIds,

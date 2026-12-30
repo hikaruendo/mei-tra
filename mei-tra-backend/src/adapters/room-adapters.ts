@@ -1,4 +1,5 @@
 import type { RoomContract, RoomPlayerContract } from '@contracts/room';
+import { comPersonalityChoices } from '../domain/com/com-personality';
 import { comStrengthInPlay } from '../domain/com/com-strength';
 import { Room, RoomPlayer } from '../types/room.types';
 import { TransportPlayer } from './player-adapters';
@@ -56,6 +57,7 @@ export function toRoomContract(
     settings: {
       ...room.settings,
       comStrength: comStrengthInPlay(room.settings.comStrength),
+      comPersonalities: comPersonalityChoices(room.settings),
       password: room.settings.password ?? null,
     },
     createdAt: toIsoString(room.createdAt),

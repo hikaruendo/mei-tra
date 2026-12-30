@@ -150,6 +150,11 @@ export class RoomService implements IRoomService, OnModuleDestroy {
   ): Promise<Room | null> {
     const updatedRoom = await this.roomRepository.update(roomId, updates);
     if (updatedRoom) {
+      if (updates.settings) {
+        this.roomGameStates
+          .get(roomId)
+          ?.setRoomId(roomId, updatedRoom.settings);
+      }
       await this.updateRoomActivity(roomId);
     }
     return updatedRoom;
@@ -280,7 +285,7 @@ export class RoomService implements IRoomService, OnModuleDestroy {
         reservation.membership.transitionId,
       );
       const gameState = this.gameStateFactory.createGameState();
-      gameState.setRoomId(createdRoom.id, createdRoom.settings.comStrength);
+      gameState.setRoomId(createdRoom.id, createdRoom.settings);
       await gameState.loadState(createdRoom.id);
       this.roomGameStates.set(createdRoom.id, gameState);
       return createdRoom;
@@ -634,7 +639,7 @@ export class RoomService implements IRoomService, OnModuleDestroy {
       }
 
       gameState = this.gameStateFactory.createGameState();
-      gameState.setRoomId(roomId, room.settings.comStrength);
+      gameState.setRoomId(roomId, room.settings);
       await gameState.loadState(roomId);
       this.roomGameStates.set(roomId, gameState);
     }

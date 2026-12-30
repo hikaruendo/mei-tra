@@ -270,7 +270,8 @@
     "updateTeams": "チーム更新",
     "teamsUpdated": "チーム更新完了",
     "fillWithCom": "COM追加",
-    "waitingForHost": "ホストの開始を待っています...",
+    "waitingRoomTitle": "対局の準備",
+    "waitingForHost": "ホストのゲーム開始を待っています",
     "leaveConfirm": {
       "title": "ルームから退出",
       "message": "本当にこのルームから退出しますか？"
@@ -285,7 +286,6 @@
     "fillWithCOM": "COM追加",
     "removePlayer": "退出させる",
     "teamNames": "チーム名",
-    "editTeamNames": "編集",
     "teamRedName": "赤",
     "teamBlackName": "黒",
     "saveTeamNames": "保存",
@@ -612,7 +612,10 @@
     "seatNotFound": "座席 {seatId} が見つかりません",
     "youMustPlayACardOfSuit": "{suit} のカードを出してください",
     "youMustPlayTheJokerSinceYouHaveNoSuitCards": "{suit} のカードがないため、ジョーカーを出してください",
-    "invalidVictoryPoints": "勝利点数は1〜999の整数で入力してください。"
+    "invalidVictoryPoints": "勝利点数は1〜999の整数で入力してください。",
+    "onlyTheHostCanChangeComPersonalities": "COMの性格を変更できるのはホストだけです",
+    "comPersonalitiesCanOnlyBeChangedWhileWaiting": "COMの性格を変更できるのは待機中だけです",
+    "failedToChangeTheComPersonality": "COMの性格を変更できませんでした"
   },
   "gameHistoryDock": {
     "title": "対局ログ",
@@ -981,7 +984,13 @@
     "whimsical": {
       "name": "気まぐれ",
       "description": "同じくらい良い手の中から、そのつど違う手を選びます"
-    }
+    },
+    "auto": {
+      "name": "おまかせ",
+      "description": "対局ごとに自動で決まります"
+    },
+    "hint": "COMをタップすると性格が変わります",
+    "label": "{com}の性格: {personality}"
   },
   "playerStatus": {
     "disconnected": "切断中",

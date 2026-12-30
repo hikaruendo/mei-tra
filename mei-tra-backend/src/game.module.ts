@@ -53,6 +53,7 @@ import { ReconnectionUseCase } from './use-cases/reconnection.use-case';
 import { ModeratePlayerUseCase } from './use-cases/moderate-player.use-case';
 import { PrepareRematchUseCase } from './use-cases/prepare-rematch.use-case';
 import { ShuffleTeamsUseCase } from './use-cases/shuffle-teams.use-case';
+import { UpdateComPersonalityUseCase } from './use-cases/update-com-personality.use-case';
 import { UpdateTeamNamesUseCase } from './use-cases/update-team-names.use-case';
 import { GameEventLogService } from './services/game-event-log.service';
 import { GameHistoryMembershipLogService } from './services/game-history-membership-log.service';
@@ -252,6 +253,7 @@ import { RoomGameActionQueueService } from './services/room-game-action-queue.se
     ShuffleTeamsUseCase,
     PrepareRematchUseCase,
     UpdateTeamNamesUseCase,
+    UpdateComPersonalityUseCase,
   ],
   exports: [
     'IActivityTrackerService',
