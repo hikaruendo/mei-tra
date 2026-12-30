@@ -332,7 +332,6 @@ $desktop-breakpoint: 960px;
   cursor: pointer;
   padding: 0;
   position: relative;
-  z-index: 1001;
   flex-shrink: 0;
 
   @media (min-width: $desktop-breakpoint) {
@@ -362,6 +361,8 @@ $desktop-breakpoint: 960px;
   }
 
   &.active {
+    z-index: 1001;
+
     span:nth-child(1) {
       transform: translateY(9px) rotate(45deg);
       top: 0;

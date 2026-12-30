@@ -17,6 +17,8 @@ const styles = [
   cssModule('components/game/PreGameTable/index.module.scss', 'lobby'),
   cssModule('components/game/CompletedFields/index.module.scss', 'taken'),
   cssModule('components/game/GameInfo/index.module.scss', 'info'),
+  cssModule('components/game/GameDock.module.scss', 'dock'),
+  cssModule('components/game/StartPlayerJanken/index.module.scss', 'janken'),
 ].join('\n');
 
 const fixture = (count: number, preset: string, selected = -1) => {
@@ -77,6 +79,27 @@ for (const [width, height] of [[1280, 720], [1440, 900], [2560, 900]]) {
         expect(rect.y + rect.height).toBeLessThanOrEqual(height);
       }
     }
+  });
+}
+
+for (const [width, height] of [[390, 844], [1280, 800]]) {
+  test(`じゃんけんの暗い背景は画面全体を覆う ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.setContent(fixture(10, 'standard')
+      .replace('<div class="table-gameTable">', `<div class="table-gameTable" style="min-height:calc(100vh + 100px)">
+        <div class="info-gameInfoContainer"><div data-testid="dock" class="dock-container"></div></div>`)
+      .replace('<div class="table-playerPositions">', '<div class="table-playerPositions"><div data-testid="janken" class="janken-overlay"></div>'));
+    await page.evaluate(() => scrollTo(0, 10));
+    const overlay = page.getByTestId('janken');
+    // 席の範囲は得点の帯より下から始まるので、背景を席に合わせると途中で切れる。
+    expect((await overlay.boundingBox())!.y).toBeGreaterThan(0);
+    expect(await overlay.evaluate((el) => {
+      const { position, top, left, width: w, height: h } = getComputedStyle(el, '::before');
+      return [position, top, left, w, h];
+    })).toEqual(['fixed', '0px', '0px', `${width}px`, `${height}px`]);
+
+    const zIndex = (id: string) => page.getByTestId(id).evaluate((el) => Number(getComputedStyle(el).zIndex));
+    expect(await zIndex('dock')).toBeLessThan(await zIndex('janken'));
   });
 }
 
