@@ -4,6 +4,7 @@ import "./globals.scss";
 import { NORMALIZED_FONT_SIZE_PRESETS } from "@/lib/preferences";
 import { INTERNAL_TRAFFIC_KEY } from "@/lib/analytics";
 import { AuthProvider } from "@/contexts/AuthContext";
+import { BgmProvider } from "@/contexts/BgmContext";
 import { SocialSocketProvider } from "@/contexts/SocialSocketContext";
 
 export const metadata: Metadata = {
@@ -70,9 +71,11 @@ export default function RootLayout({
           </>
         )}
         <AuthProvider>
-          <SocialSocketProvider>
-            {children}
-          </SocialSocketProvider>
+          <BgmProvider>
+            <SocialSocketProvider>
+              {children}
+            </SocialSocketProvider>
+          </BgmProvider>
         </AuthProvider>
       </body>
     </html>

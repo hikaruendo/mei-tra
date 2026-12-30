@@ -20,6 +20,13 @@ jest.mock('@/hooks/useAuth', () => ({
   }),
 }));
 
+const setBgmEnabledMock = jest.fn();
+let mockBgmEnabled = true;
+
+jest.mock('@/contexts/BgmContext', () => ({
+  useBgmSwitch: () => ({ enabled: mockBgmEnabled, setEnabled: setBgmEnabledMock }),
+}));
+
 jest.mock('@/i18n/routing', () => ({
   Link: ({
     children,
@@ -46,6 +53,9 @@ jest.mock('next-intl', () => ({
       community: 'コミュニティ',
       externalLink: '外部リンク',
       menu: 'メニュー',
+      bgmLabel: 'BGM',
+      bgmOn: 'オン',
+      bgmOff: 'オフ',
       themeLabel: 'テーマ',
       themeSystem: 'システム',
       themeLight: 'ライト',
@@ -86,6 +96,7 @@ describe('Navigation', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockLocale = 'ja';
+    mockBgmEnabled = true;
   });
 
   it.each([
@@ -97,6 +108,19 @@ describe('Navigation', () => {
     const home = screen.getByRole('link', { name });
     expect(within(home).getByRole('img', { name })).toHaveAttribute('lang', locale);
     expect(home).toHaveAttribute('href', '/');
+  });
+
+  it.each([true, false])('ヘッダーとメニューのどちらからもBGMを切り替えられる (今: %s)', (enabled) => {
+    mockBgmEnabled = enabled;
+    render(<Navigation gameStarted />);
+    const switches = screen.getAllByRole('button', { name: 'BGM' });
+    expect(switches).toHaveLength(2);
+    for (const button of switches) {
+      expect(button).toHaveAttribute('aria-pressed', String(enabled));
+      fireEvent.click(button);
+      expect(setBgmEnabledMock).toHaveBeenLastCalledWith(!enabled);
+    }
+    expect(setBgmEnabledMock).toHaveBeenCalledTimes(2);
   });
 
   it('opens the font size menu and updates the selected preset', () => {

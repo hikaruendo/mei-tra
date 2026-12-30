@@ -500,6 +500,20 @@ $desktop-breakpoint: 960px;
   flex-wrap: wrap;
 }
 
+.mobileBgmButton {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 1px solid var(--mt-border-hairline);
+  border-radius: 999px;
+  background: var(--mt-surface-raised-2);
+  color: var(--mt-text-primary);
+  cursor: pointer;
+}
+
 .mobileFontSizeRow {
   display: flex;
   align-items: center;

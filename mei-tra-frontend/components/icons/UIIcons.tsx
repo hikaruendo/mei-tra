@@ -167,3 +167,36 @@ export function ChevronDownIcon({ size, ...props }: IconProps) {
     </svg>
   );
 }
+
+export function MusicIcon({ size, ...props }: IconProps) {
+  const iconSize = getIconSize(size, 16);
+  return (
+    <svg width={iconSize} height={iconSize} viewBox="0 0 16 16" fill="none" aria-hidden="true" {...props}>
+      <path
+        d="M6 12V3.6l7-1.4v8.3"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.4"
+      />
+      <circle cx="4.3" cy="12" r="1.7" stroke="currentColor" strokeWidth="1.4" />
+      <circle cx="11.3" cy="10.5" r="1.7" stroke="currentColor" strokeWidth="1.4" />
+    </svg>
+  );
+}
+
+export function MusicOffIcon({ size, ...props }: IconProps) {
+  const iconSize = getIconSize(size, 16);
+  return (
+    <svg width={iconSize} height={iconSize} viewBox="0 0 16 16" fill="none" aria-hidden="true" {...props}>
+      <path
+        d="M6 12V6.4M6 3.6l7-1.4v7M2 2l12 12"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.4"
+      />
+      <circle cx="4.3" cy="12" r="1.7" stroke="currentColor" strokeWidth="1.4" />
+    </svg>
+  );
+}

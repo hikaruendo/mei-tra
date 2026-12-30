@@ -33,7 +33,7 @@ jobs:
       - id: paths
         uses: ./.github/actions/changed-paths
         with:
-          pattern: '^(mei-tra-frontend/|contracts/|shared/|\.github/workflows/frontend-ci\.yml$|\.github/actions/changed-paths/)'
+          pattern: '^(mei-tra-frontend/|contracts/|shared/|mei-tra-mobile/assets/sounds/bgm/|\.github/workflows/frontend-ci\.yml$|\.github/actions/changed-paths/)'
 
   quality:
     name: Frontend lint, typecheck, and unit tests
