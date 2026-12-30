@@ -270,6 +270,7 @@
     "updateTeams": "チーム更新",
     "teamsUpdated": "チーム更新完了",
     "fillWithCom": "COM追加",
+    "waitingRoomTitle": "対局の準備",
     "waitingForHost": "ホストの開始を待っています...",
     "leaveConfirm": {
       "title": "ルームから退出",

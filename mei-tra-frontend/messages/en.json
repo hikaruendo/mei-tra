@@ -270,6 +270,7 @@
     "updateTeams": "Update Teams",
     "teamsUpdated": "Teams Updated",
     "fillWithCom": "Add COM",
+    "waitingRoomTitle": "Get Ready",
     "waitingForHost": "Waiting for the host to start...",
     "leaveConfirm": {
       "title": "Leave Room",
