@@ -45,12 +45,6 @@ describe('RoundSettlementPanel', () => {
   const originalLocale = getLocale();
   afterAll(() => setLocale(originalLocale));
 
-  it.each(['ja', 'en'] as const)('未反映の加点とホスト確認を%sで説明する', async (locale) => {
-    const { texts } = await renderPanel({ roundNumber: 1, kind: 'chombo-correct', awardedTeam: 1, pointsAwarded: 5, scorePending: true }, locale);
-    expect(texts).toContain(locale === 'ja' ? '確認後に黒へ5点を加算' : 'Black receives 5 points after confirmation');
-    expect(texts).toContain(locale === 'ja' ? 'チョンボの判定を確認' : 'Review the Chombo ruling');
-  });
-
   it('shows only the scoring team, sets, and half-point calculation', async () => {
     const { texts, scoreLines } = await renderPanel(playSettlement);
 

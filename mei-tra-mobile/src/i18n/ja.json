@@ -721,7 +721,7 @@
       "confirmationNotice": "ホストがOKを押すと得点を反映して進みます。",
       "claimTitle": "チョンボの指摘！",
       "claimHint": "指摘は正しいか…",
-      "claimDetails": "{reporter}が、{target}の「{violation}」を指摘しました。",
+      "claimDetails": "{reporter}が、{target}の\n「{violation}」を指摘しました。",
       "unknownPlayer": "不明なプレイヤー"
     },
     "continueNextRound": "次のラウンド",

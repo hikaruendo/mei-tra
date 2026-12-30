@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import type { RoundSettlement, TeamNames } from '@contracts/game';
 import { getChomboClaim, chomboConfirmationKey, createChomboAnnouncement, type ChomboPresentation } from '@meitra/game-client/chombo-confirmation';
-import { RoundSettlementPanel } from '@/components/game/RoundSettlementPanel';
+import { getTeamDisplayName } from '@/lib/utils/teamLabels';
 import styles from './index.module.scss';
 
 interface Props {
@@ -65,8 +65,20 @@ export function ChomboConfirmation({ scope, phase, settlement, teamNames, player
           </div>
         ) : (
           <div className={styles.ruling}>
-            {claimDetails ? <p className={styles.claimDetails} data-testid="chombo-claim-details">{claimDetails}</p> : null}
-            <RoundSettlementPanel settlement={settlement} teamNames={teamNames} />
+            {claimDetails ? <p className={styles.rulingClaim} data-testid="chombo-claim-details">{claimDetails}</p> : null}
+            <p className={`${styles.verdict} ${correct ? styles.verdictCorrect : styles.verdictIncorrect}`} data-testid="chombo-verdict">
+              <span className={styles.verdictMark} aria-hidden="true">{correct ? '✓' : '✕'}</span>
+              <span>{t(correct ? 'roundResult.chombo-correct' : 'roundResult.chombo-incorrect')}</span>
+            </p>
+            <div className={styles.outcome}>
+              {settlement.pointsAwarded > 0 ? (
+                <p data-testid="round-score-line">{t('roundResult.pendingScoreLine', {
+                  team: getTeamDisplayName(settlement.awardedTeam, teamNames, (team) => t(team === 0 ? 'roundResult.teamRed' : 'roundResult.teamBlack')),
+                  gain: settlement.pointsAwarded,
+                })}</p>
+              ) : null}
+              <p data-testid="pending-score-notice">{t('roundResult.confirmationNotice')}</p>
+            </div>
           </div>
         )}
       </div>

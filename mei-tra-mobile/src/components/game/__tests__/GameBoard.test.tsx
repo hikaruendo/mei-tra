@@ -202,7 +202,7 @@ describe('GameBoard interactions', () => {
     await act(async () => {
       renderer.root.findByProps({ testID: 'confirm-round-results' }).props.onPress();
     });
-    expect(renderer.root.findAllByProps({ testID: 'round-settlement' }).length).toBeGreaterThan(0);
+    expect(renderer.root.findAllByProps({ testID: 'chombo-verdict' }).length).toBeGreaterThan(0);
     expect(onConfirmRoundResults).toHaveBeenCalledTimes(1);
 
     await act(async () => {

@@ -69,6 +69,7 @@ import { fromRoomSyncPayload } from '../types/room.types';
 import { clearPlayerProfileCache } from '../lib/utils/profileUtils';
 import { getTeamDisplayName } from '../lib/utils/teamLabels';
 import {
+  canShowAgari,
   createEmptyGameEventState,
   createGameEventStateFromSnapshot,
   createGameEventStateFromStartedGame,
@@ -602,7 +603,8 @@ export const useGame = () => {
       !currentSeatId ||
       currentHighestDeclaration?.seatId !== currentSeatId ||
       revealedAgari ||
-      negriCard
+      negriCard ||
+      !canShowAgari(gameEventStateRef.current)
     ) {
       if (gamePhase !== 'play') {
         agariRequestKeyRef.current = null;

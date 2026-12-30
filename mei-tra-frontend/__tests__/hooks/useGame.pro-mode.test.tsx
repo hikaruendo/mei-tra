@@ -143,7 +143,7 @@ describe('useGame joining a game in progress', () => {
 
 describe('useGame Agari reveal', () => {
   beforeEach(() => { mockHandlers.clear(); sessionStorage.clear(); });
-  const beforeNegri = { ...snapshot(false), negriCard: null, negriSeatId: null };
+  const beforeNegri = { ...snapshot(false), negriCard: null, negriSeatId: null, openDeclared: false, openResolved: false };
   const reveal = {
     roomId: 'pro-room',
     agari: 'A♠',
@@ -171,6 +171,29 @@ describe('useGame Agari reveal', () => {
     }));
     act(() => mockHandlers.get('reveal-agari')?.(reveal));
 
+    expect(result.current.revealedAgari).toBeNull();
+  });
+
+  it('goes when a pro declarer plays a card without a Negri', () => {
+    const { result } = renderHook(() => useGame());
+    act(() => mockHandlers.get('game-state')?.({ ...beforeNegri, gameMode: 'pro' }));
+    act(() => mockHandlers.get('reveal-agari')?.(reveal));
+    act(() => mockHandlers.get('card-played')?.({
+      seatId: asSeatId('viewer'),
+      card: '5♣',
+      field: {
+        cards: ['5♣'],
+        playedBySeatIds: [asSeatId('viewer')],
+        baseCard: '5♣',
+        dealerSeatId: asSeatId('viewer'),
+        isComplete: false,
+      },
+      players: beforeNegri.players,
+      nextSeatId: asSeatId('opponent'),
+    }));
+    expect(result.current.revealedAgari).toBeNull();
+
+    act(() => mockHandlers.get('reveal-agari')?.(reveal));
     expect(result.current.revealedAgari).toBeNull();
   });
 

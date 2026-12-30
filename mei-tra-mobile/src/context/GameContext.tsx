@@ -53,6 +53,7 @@ import {
 } from 'react';
 import { AppState } from 'react-native';
 import {
+  canShowAgari,
   createEmptyGameEventState,
   createGameEventStateFromSnapshot,
   createGameEventStateFromStartedGame,
@@ -1422,7 +1423,7 @@ export function GameProvider({ children }: PropsWithChildren) {
       !game.youSeatId ||
       declaration?.seatId !== game.youSeatId ||
       game.revealedAgari ||
-      game.negriCard
+      !canShowAgari(game)
     ) {
       agariRequestRef.current = null;
       return;

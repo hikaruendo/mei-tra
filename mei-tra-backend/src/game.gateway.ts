@@ -1,3 +1,4 @@
+import { canShowAgari } from './adapters/agari-visibility';
 import { allowsRoomAction } from './domain/room-lifecycle';
 import {
   WebSocketGateway,
@@ -2358,7 +2359,7 @@ export class GameGateway
       const winningSeatId = state.blowState.currentHighestDeclaration?.seatId;
 
       if (
-        state.gamePhase !== 'play' ||
+        !canShowAgari(state) ||
         !state.agari ||
         !requesterSeatId ||
         requesterSeatId !== winningSeatId

@@ -100,6 +100,20 @@ export const createEmptyGameEventState = (): GameEventState => ({
   fields: [],
 });
 
+/** アガリを見せるのは、ネグリ・オープン・札のどれかが出るまで。 */
+export const canShowAgari = ({
+  negriCard,
+  openDeclared,
+  currentField,
+  fields,
+}: Pick<GameEventState, 'negriCard' | 'currentField' | 'fields'> & {
+  openDeclared?: boolean;
+}): boolean =>
+  !negriCard &&
+  !openDeclared &&
+  fields.length === 0 &&
+  (currentField?.cards.length ?? 0) === 0;
+
 export const createGameEventStateFromSnapshot = (
   payload: GameStatePayload,
 ): GameEventState => {
@@ -251,8 +265,8 @@ export const reduceGameEvent = (
     }
     case 'reveal-agari': {
       // The server also sends this seconds after the play phase starts, so it
-      // can arrive once the Negri is already set aside.
-      if (state.negriCard) return state;
+      // can arrive once the play has already begun.
+      if (!canShowAgari(state)) return state;
       return { ...state, revealedAgari: event.payload.agari };
     }
     case 'play-setup-complete': {
@@ -280,6 +294,7 @@ export const reduceGameEvent = (
     case 'open-declared': {
       return {
         ...state,
+        revealedAgari: null,
         openDeclared: true,
         openResolved: event.payload.valid,
         revealedHands: {
@@ -310,6 +325,7 @@ export const reduceGameEvent = (
             }
           : state.spectatorHands,
         currentField: event.payload.field,
+        revealedAgari: null,
         currentTurnSeatId:
           event.payload.nextSeatId ?? state.currentTurnSeatId,
         revealedHands: revealedHand
