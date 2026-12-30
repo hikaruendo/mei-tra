@@ -17,6 +17,8 @@ const styles = [
   cssModule('components/game/PreGameTable/index.module.scss', 'lobby'),
   cssModule('components/game/CompletedFields/index.module.scss', 'taken'),
   cssModule('components/game/GameInfo/index.module.scss', 'info'),
+  cssModule('components/game/GameDock.module.scss', 'dock'),
+  cssModule('components/game/StartPlayerJanken/index.module.scss', 'janken'),
 ].join('\n');
 
 const fixture = (count: number, preset: string, selected = -1) => {
@@ -80,6 +82,27 @@ for (const [width, height] of [[1280, 720], [1440, 900], [2560, 900]]) {
   });
 }
 
+for (const [width, height] of [[390, 844], [1280, 800]]) {
+  test(`じゃんけんの暗い背景は画面全体を覆う ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.setContent(fixture(10, 'standard')
+      .replace('<div class="table-gameTable">', `<div class="table-gameTable" style="min-height:calc(100vh + 100px)">
+        <div class="info-gameInfoContainer"><div data-testid="dock" class="dock-container"></div></div>`)
+      .replace('<div class="table-playerPositions">', '<div class="table-playerPositions"><div data-testid="janken" class="janken-overlay"></div>'));
+    await page.evaluate(() => scrollTo(0, 10));
+    const overlay = page.getByTestId('janken');
+    // 席の範囲は得点の帯より下から始まるので、背景を席に合わせると途中で切れる。
+    expect((await overlay.boundingBox())!.y).toBeGreaterThan(0);
+    expect(await overlay.evaluate((el) => {
+      const { position, top, left, width: w, height: h } = getComputedStyle(el, '::before');
+      return [position, top, left, w, h];
+    })).toEqual(['fixed', '0px', '0px', `${width}px`, `${height}px`]);
+
+    const zIndex = (id: string) => page.getByTestId(id).evaluate((el) => Number(getComputedStyle(el).zIndex));
+    expect(await zIndex('dock')).toBeLessThan(await zIndex('janken'));
+  });
+}
+
 for (const width of [320, 390, 769, 1280, 1920]) {
   for (const preset of ['standard', 'xlarge']) {
     test(`取得した組は大きさと5列の配置を保って開く ${preset} ${width}px`, async ({ page }) => {
@@ -112,44 +135,43 @@ for (const width of [320, 390, 769, 1440, 1920]) {
       for (const theme of ['light', 'dark']) {
         for (const names of [['赤', '黒'], ['Red team with a long name', '長いチーム名を設定した場合の表示']]) {
           await page.setContent(`<html data-font-size="${preset}" data-theme="${theme}"><head><style>${styles}</style></head><body>
-            <div class="lobby-playerPositions">
-              ${['top', 'left', 'right', 'bottom'].map(seat => `<div class="lobby-playerSeat lobby-${seat}"><div class="lobby-seatContent"><div style="width:64px;height:64px">Player</div><span class="lobby-teamBadge">${names[0]}</span></div></div>`).join('')}
-              <div class="lobby-center"><div class="lobby-teamNamePanel"><div class="lobby-teamNameSummary">
-                <span class="lobby-teamNameSummaryLabel">チーム名</span>
-                <span class="lobby-teamNamePill lobby-teamRedPill">${names[0]}</span>
-                <span class="lobby-teamNamePill lobby-teamBlackPill">${names[1]}</span>
-                <button class="lobby-teamNameEditButton">編集</button>
-              </div></div><button class="lobby-shuffleButton">シャッフル</button><button class="lobby-startButton">ゲーム開始</button></div>
+            <div class="lobby-container"><div class="lobby-panel"><div class="lobby-playerPositions">
+              ${['top', 'left', 'right', 'bottom'].map(seat => `<div class="lobby-playerSeat lobby-${seat}"><div class="lobby-seatContent"><div style="grid-area:avatar;width:64px;height:64px">Player</div><div class="lobby-seatDetails"><span class="lobby-teamBadge">${names[0]}</span></div></div></div>`).join('')}
+              <div class="lobby-center"></div></div>
+              <div class="lobby-controls"><form class="lobby-teamNameForm"><h3 class="lobby-teamNamesTitle">チーム名</h3>
+                <div class="lobby-teamNameFields">
+                  <label class="lobby-teamNameField lobby-teamRedField"><span>赤</span><input value="${names[0]}"></label>
+                  <label class="lobby-teamNameField lobby-teamBlackField"><span>黒</span><input value="${names[1]}"></label>
+                </div><button class="lobby-teamNameSaveButton" disabled>保存</button></form><div class="lobby-actions"><button class="lobby-shuffleButton">シャッフル</button><button class="lobby-startButton">ゲーム開始</button></div></div></div>
             </div></body></html>`);
           const box = async (selector: string) => (await page.locator(selector).boundingBox())!;
-          const label = await box('.lobby-teamNameSummaryLabel');
-          const edit = await box('.lobby-teamNameEditButton');
-          const red = await box('.lobby-teamRedPill');
-          const black = await box('.lobby-teamBlackPill');
-          const center = await box('.lobby-center');
+          const label = await box('.lobby-teamNamesTitle');
+          const save = await box('.lobby-teamNameSaveButton');
+          const red = await box('.lobby-teamRedField input');
+          const black = await box('.lobby-teamBlackField input');
+          const controls = await box('.lobby-controls');
           expect(red.y).toBeGreaterThanOrEqual(label.y + label.height);
-          expect(red.y).toBeGreaterThanOrEqual(edit.y + edit.height);
+          expect(red.y).toBeGreaterThanOrEqual(save.y + save.height);
           expect(black.y).toBe(red.y);
           expect(Math.abs(red.width - black.width)).toBeLessThan(1);
-          expect(edit.height).toBeGreaterThanOrEqual(36);
+          expect(save.height).toBeGreaterThanOrEqual(36);
           expect(red.x + red.width).toBeLessThanOrEqual(black.x);
-          for (const item of [label, edit, red, black]) {
-            expect(item.x).toBeGreaterThanOrEqual(center.x);
-            expect(item.x + item.width).toBeLessThanOrEqual(center.x + center.width);
+          for (const item of [label, save, red, black]) {
+            expect(item.x).toBeGreaterThanOrEqual(controls.x);
+            expect(item.x + item.width).toBeLessThanOrEqual(controls.x + controls.width);
           }
           const overflow = await page.evaluate(() => Array.from(document.querySelectorAll('body *')).flatMap(e => {
             const r = e.getBoundingClientRect();
             return r.right > innerWidth + 1 ? [{ className: e.className, x: r.x, width: r.width }] : [];
           }));
           expect(await page.evaluate(() => document.documentElement.scrollWidth), JSON.stringify(overflow)).toBe(width);
-          if (width > 768) {
-            const left = await box('.lobby-left');
-            const right = await box('.lobby-right');
-            expect(center.x - left.x - left.width).toBeGreaterThanOrEqual(0);
-            expect(center.x - left.x - left.width).toBeLessThanOrEqual(20);
-            expect(right.x - center.x - center.width).toBeGreaterThanOrEqual(0);
-            expect(right.x - center.x - center.width).toBeLessThanOrEqual(20);
-          }
+          const center = await box('.lobby-center');
+          const left = await box('.lobby-left');
+          const right = await box('.lobby-right');
+          expect(center.x - left.x - left.width).toBeGreaterThanOrEqual(0);
+          expect(center.x - left.x - left.width).toBeLessThanOrEqual(20);
+          expect(right.x - center.x - center.width).toBeGreaterThanOrEqual(0);
+          expect(right.x - center.x - center.width).toBeLessThanOrEqual(20);
         }
       }
     });

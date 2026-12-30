@@ -18,7 +18,10 @@ import type {
   ReportChomboPayload,
   DevChomboScenarioPayload,
 } from '@contracts/game';
-import type { UpdateTeamNamesPayload } from '@contracts/room';
+import type {
+  UpdateComPersonalityPayload,
+  UpdateTeamNamesPayload,
+} from '@contracts/room';
 import type {
   ChangePlayerTeamPayload,
   CreateRoomPayload,
@@ -71,6 +74,7 @@ import { ReconnectionUseCase } from './use-cases/reconnection.use-case';
 import { ModeratePlayerUseCase } from './use-cases/moderate-player.use-case';
 import { PrepareRematchUseCase } from './use-cases/prepare-rematch.use-case';
 import { ShuffleTeamsUseCase } from './use-cases/shuffle-teams.use-case';
+import { UpdateComPersonalityUseCase } from './use-cases/update-com-personality.use-case';
 import { UpdateTeamNamesUseCase } from './use-cases/update-team-names.use-case';
 import { ConfirmRoundResultsUseCase } from './use-cases/confirm-round-results.use-case';
 import { Room } from './types/room.types';
@@ -171,6 +175,7 @@ export class GameGateway
     private readonly moderatePlayerUseCase: ModeratePlayerUseCase,
     private readonly shuffleTeamsUseCase: ShuffleTeamsUseCase,
     private readonly updateTeamNamesUseCase: UpdateTeamNamesUseCase,
+    private readonly updateComPersonalityUseCase: UpdateComPersonalityUseCase,
     private readonly confirmRoundResultsUseCase: ConfirmRoundResultsUseCase,
     private readonly joinRoomGatewayEffectsService: JoinRoomGatewayEffectsService,
     private readonly disconnectGatewayEffectsService: DisconnectGatewayEffectsService,
@@ -1858,6 +1863,67 @@ export class GameGateway
       return { success: true };
     } catch (error) {
       console.error('Error in handleUpdateTeamNames:', error);
+      client.emit('error-message', 'Internal server error');
+      return { success: false };
+    }
+  }
+
+  @SubscribeMessage('update-com-personality')
+  async handleUpdateComPersonality(
+    @ConnectedSocket() client: Socket,
+    @MessageBody() data: UpdateComPersonalityPayload,
+  ): Promise<{ success: boolean }> {
+    if (
+      this.spectatorGatewayEffectsService.rejectAction(
+        client,
+        'change the COM personality',
+      )
+    ) {
+      return { success: false };
+    }
+
+    // The host taps a COM several times in a row and may start at once. Queue
+    // before any lookup, so the last tap wins and none falls behind the start.
+    return this.roomGameActionQueueService.run(data.roomId, () =>
+      this.updateComPersonality(client, data),
+    );
+  }
+
+  private async updateComPersonality(
+    client: Socket,
+    data: UpdateComPersonalityPayload,
+  ): Promise<{ success: boolean }> {
+    try {
+      if (
+        await this.rejectInactiveMutatingAction(
+          client,
+          'change the COM personality',
+        )
+      ) {
+        return { success: false };
+      }
+      const result = await this.updateComPersonalityUseCase.execute({
+        ...data,
+        actorSeatId: await this.resolveClientRoomSeatId(data.roomId, client),
+      });
+      if (!result.success || !result.updatedRoom) {
+        client.emit(
+          'error-message',
+          result.error || 'Failed to change the COM personality',
+        );
+        return { success: false };
+      }
+
+      this.dispatchEvents(
+        await this.roomUpdateGatewayEffectsService.buildRoomEvents({
+          room: result.updatedRoom,
+          scope: 'room',
+          roomId: data.roomId,
+        }),
+      );
+      return { success: true };
+    } catch (error) {
+      console.error('Error in handleUpdateComPersonality:', error);
       client.emit('error-message', 'Internal server error');
       return { success: false };
     }

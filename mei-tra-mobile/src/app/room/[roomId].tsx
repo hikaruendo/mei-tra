@@ -64,6 +64,7 @@ export default function RoomScreen() {
     removePlayer,
     replaceWithCOM,
     updateTeamNames,
+    updateComPersonality,
     clearFeedback,
     closeGameResult,
     firstTurnReveal,
@@ -181,6 +182,7 @@ export default function RoomScreen() {
             onShuffle={shuffleTeams}
             onStart={startGame}
             onUpdateTeamNames={updateTeamNames}
+            onUpdateComPersonality={updateComPersonality}
             room={currentRoom}
           />
         ) : game ? (

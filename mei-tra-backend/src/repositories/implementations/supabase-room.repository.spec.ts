@@ -280,60 +280,72 @@ describe('SupabaseRoomRepository', () => {
       'with the legacy teamAssignmentMethod',
       { teamAssignmentMethod: 'random' },
     ],
-  ])('reads stored room settings %s', async (_label, extraSettings) => {
-    const row = createRoomRow(
-      'room-1',
-      'Stored room',
-      '2026-04-16T00:00:00.000Z',
-      'room-1-player-1',
-    );
-    const storedSettings = { ...row.settings, ...extraSettings };
+    ['with chosen COM personalities', { comPersonalities: ['bold', null] }],
+    [
+      'with a COM personality this release does not know',
+      { comPersonalities: ['later'] },
+      { comPersonalities: undefined },
+    ],
+  ])(
+    'reads stored room settings %s',
+    async (_label, extraSettings, read: object = {}) => {
+      const row = createRoomRow(
+        'room-1',
+        'Stored room',
+        '2026-04-16T00:00:00.000Z',
+        'room-1-player-1',
+      );
+      const storedSettings = { ...row.settings, ...extraSettings };
 
-    const roomSingle = jest.fn().mockResolvedValue({
-      data: { ...row, settings: storedSettings },
-      error: null,
-    });
-    const roomEq = jest.fn().mockReturnValue({ single: roomSingle });
-    const roomsSelect = jest.fn().mockReturnValue({ eq: roomEq });
+      const roomSingle = jest.fn().mockResolvedValue({
+        data: { ...row, settings: storedSettings },
+        error: null,
+      });
+      const roomEq = jest.fn().mockReturnValue({ single: roomSingle });
+      const roomsSelect = jest.fn().mockReturnValue({ eq: roomEq });
 
-    const playerOrderBySeatIndex = jest
-      .fn()
-      .mockResolvedValue({ data: [], error: null });
-    const playerOrderByRoomId = jest.fn().mockReturnValue({
-      order: playerOrderBySeatIndex,
-    });
-    const playerIn = jest.fn().mockReturnValue({ order: playerOrderByRoomId });
-    const playersSelect = jest.fn().mockReturnValue({ in: playerIn });
+      const playerOrderBySeatIndex = jest
+        .fn()
+        .mockResolvedValue({ data: [], error: null });
+      const playerOrderByRoomId = jest.fn().mockReturnValue({
+        order: playerOrderBySeatIndex,
+      });
+      const playerIn = jest
+        .fn()
+        .mockReturnValue({ order: playerOrderByRoomId });
+      const playersSelect = jest.fn().mockReturnValue({ in: playerIn });
 
-    const from = jest.fn((table: string) => {
-      if (table === 'rooms') {
-        return { select: roomsSelect };
-      }
+      const from = jest.fn((table: string) => {
+        if (table === 'rooms') {
+          return { select: roomsSelect };
+        }
 
-      if (table === 'room_players') {
-        return { select: playersSelect };
-      }
+        if (table === 'room_players') {
+          return { select: playersSelect };
+        }
 
-      throw new Error(`Unexpected table: ${table}`);
-    });
+        throw new Error(`Unexpected table: ${table}`);
+      });
 
-    const supabaseService = {
-      client: { from },
-    } as unknown as SupabaseService;
+      const supabaseService = {
+        client: { from },
+      } as unknown as SupabaseService;
 
-    const repository = new SupabaseRoomRepository(
-      supabaseService,
-      new RoomCache(),
-    );
+      const repository = new SupabaseRoomRepository(
+        supabaseService,
+        new RoomCache(),
+      );
 
-    const room = await repository.findById('room-1');
+      const room = await repository.findById('room-1');
 
-    expect(room?.settings).toEqual({
-      ...storedSettings,
-      gameMode: 'normal',
-      comStrength: 'normal',
-    });
-  });
+      expect(room?.settings).toEqual({
+        ...storedSettings,
+        gameMode: 'normal',
+        comStrength: 'normal',
+        ...read,
+      });
+    },
+  );
 
   it('lists completed matches by the user without requiring the room to be finished', async () => {
     const matches = {

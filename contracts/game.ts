@@ -41,7 +41,7 @@ export interface PlayerContract extends ConnectionUserContract {
   isHost?: boolean;
   isPasser?: boolean;
   isCOM?: boolean;
-  /** 対局中のつよいCOMの席にだけ付く。 */
+  /** 対局中のつよいCOMの席にだけ付く。待合室では RoomSettingsContract の comPersonalities を見る。 */
   comPersonality?: ComPersonalityName;
   hasBroken?: boolean;
   hasRequiredBroken?: boolean;

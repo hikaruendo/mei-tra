@@ -25,7 +25,7 @@ import {
   toTransportPlayers,
   TransportPlayer,
 } from '../adapters/player-adapters';
-import { Room, RoomPlayer } from '../types/room.types';
+import { Room, RoomPlayer, RoomSettings } from '../types/room.types';
 import { RosterMembershipMutation } from '../types/room-membership.types';
 import { asMatchId, asSeatId } from '../types/identity.types';
 import type { SeatId } from '../types/identity.types';
@@ -41,14 +41,15 @@ import { advanceBlowTurnPastActedPlayer } from '../domain/blow-turn';
 import { comPersonalityFor } from '../domain/com/com-personality';
 import { comStrengthInPlay } from '../domain/com/com-strength';
 import type { ComPersonalityName } from '@contracts/game';
-import type { ComStrength } from '@contracts/room';
+
+type ComSettings = Pick<RoomSettings, 'comStrength' | 'comPersonalities'>;
 
 @Injectable()
 export class GameStateService implements IGameStateService {
   private readonly logger = new Logger(GameStateService.name);
   private state: GameState;
   private roomId: string | null = null;
-  private comStrength: ComStrength | undefined;
+  private comSettings: ComSettings = {};
   private readonly stateManager: GameStateManager;
   private readonly connectionManager: PlayerConnectionManager;
   private readonly gamePhaseService: GamePhaseService;
@@ -70,9 +71,9 @@ export class GameStateService implements IGameStateService {
     this.initializeState();
   }
 
-  setRoomId(roomId: string, comStrength?: ComStrength): void {
+  setRoomId(roomId: string, comSettings: ComSettings = {}): void {
     this.roomId = roomId;
-    this.comStrength = comStrength;
+    this.comSettings = comSettings;
   }
 
   private initializeState(pointsToWin: number = 10): void {
@@ -202,8 +203,9 @@ export class GameStateService implements IGameStateService {
   /** Only a つよい COM has a personality, and only a match deals one out. */
   private shownComPersonality(seatId: SeatId): ComPersonalityName | undefined {
     if (!this.state.gamePhase || !this.state.matchId) return undefined;
-    if (comStrengthInPlay(this.comStrength) !== 'strong') return undefined;
-    const { name } = comPersonalityFor(this.state, seatId);
+    const { comStrength, comPersonalities } = this.comSettings;
+    if (comStrengthInPlay(comStrength) !== 'strong') return undefined;
+    const { name } = comPersonalityFor(this.state, seatId, comPersonalities);
     return name === 'none' ? undefined : name;
   }
 
