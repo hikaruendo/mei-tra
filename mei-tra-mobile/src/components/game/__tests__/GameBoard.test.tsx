@@ -876,6 +876,11 @@ describe('GameBoard pro drag gating', () => {
     });
     expect(placed.root.findByType(HandFan).props.negriDropTarget).toBeUndefined();
     act(() => placed.unmount());
+
+    // Normal mode only shows the frame; the button places the Negri.
+    const normal = renderProBoard('play', handlers, null, { gameMode: 'normal' });
+    expect(normal.root.findByType(HandFan).props.negriDropTarget).toBeUndefined();
+    act(() => normal.unmount());
   });
 
   it('marks the Negri frame only while a held card is over it', () => {
@@ -919,7 +924,8 @@ describe('GameBoard pro drag gating', () => {
     }, null, true, false],
     ['once the Negri is placed', { negriCard: 'H-4', negriSeatId: asSeatId('player-1') }, null, false, false],
     ['for a spectator', { isSpectator: true }, null, false, false],
-    ['in normal mode', { gameMode: 'normal' }, null, false, false],
+    ['in normal mode', { gameMode: 'normal' }, null, true, false],
+    ['in normal mode once the Negri is placed', { gameMode: 'normal', negriCard: 'H-4', negriSeatId: asSeatId('player-1') }, null, false, false],
   ])('shows the Negri frame and its guide %s', (_when, overrides, pending, frame, guide) => {
     const handlers = { onPlayCard: jest.fn(), onSelectNegri: jest.fn() };
     const renderer = renderProBoard('play', handlers, pending, overrides);

@@ -218,16 +218,16 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
     negriCard,
     completedFieldCount,
   });
-  // Only a player's first Negri of the match gets the guide; after that the
-  // frame alone is enough.
+  // Only a player's first pro-mode Negri of the match gets the guide; after that,
+  // and in normal mode, the frame alone is enough.
   const showNegriGuide =
     !pendingHandCard &&
-    (shouldSelectNegri || showsNegriGuide({
+    showsNegriGuide({
       canPlaceNegri: canPlaceProNegri,
       mustRevealFourJacks: hasFourJacksAfterAgari,
       completedFieldCount,
       fieldCardCount: currentField?.cards.length ?? 0,
-    })) &&
+    }) &&
     !hasPlacedNegriInMatch(currentMatchId, player.seatId);
   const canRevealInBlow =
     gamePhase === 'blow' && !hasActedInBlow &&
@@ -480,27 +480,18 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
     };
   };
 
-  // Both modes take the Negri over the same frame.
   const isOverNegriFrame = (point: { x: number; y: number }) => {
     const frame = negriTargetRef.current?.getBoundingClientRect();
     return frame !== undefined && isPointInRect(point, negriDropRect(frame));
   };
-
-  // A chosen card is lifted towards the frame, so a tap on it can end there.
-  const isDraggedOverNegri = (event: React.PointerEvent<HTMLDivElement>) =>
-    suppressClickRef.current && isOverNegriFrame({ x: event.clientX, y: event.clientY });
 
   const updatePointerDropPlacement = (event: React.PointerEvent<HTMLDivElement>) => {
     if (!draggingCard) {
       return;
     }
 
-    const overNegri = isDraggedOverNegri(event);
-    setDropAction(overNegri ? 'negri' : null);
     setDropPlacement(
-      overNegri
-        ? null
-        : findDropPlacement(draggingCard, event.clientX, event.clientY, event.target),
+      findDropPlacement(draggingCard, event.clientX, event.clientY, event.target),
     );
   };
 
@@ -514,15 +505,12 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
       event.currentTarget.releasePointerCapture(event.pointerId);
     }
 
-    if (draggingCard && event && isDraggedOverNegri(event)) {
-      submitHandCard(draggingCard, 'negri');
-    } else if (draggingCard && dropPlacement) {
+    if (draggingCard && dropPlacement) {
       reorderDisplayHand(draggingCard, dropPlacement.card, dropPlacement.side);
     }
 
     dragStartYRef.current = null;
     dragStartXRef.current = null;
-    setDropAction(null);
     setDraggingCard(null);
     setDragOffset({ x: 0, y: 0 });
     setDropPlacement(null);
@@ -646,7 +634,7 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
           onDragEnd={handleDndEnd}
         >
         <div
-          className={`${styles.handContainer} ${activeDragCard ? styles.holdingCard : ''} ${showNegriFrame ? styles.placingNegri : ''}`}
+          className={`${styles.handContainer} ${activeDragCard ? styles.holdingCard : ''}`}
           onPointerMove={(event) => {
             if (canActAsCurrentPlayer && gameMode !== 'pro') {
               const deltaY = dragStartYRef.current === null ? 0 : event.clientY - dragStartYRef.current;
@@ -663,7 +651,6 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
             }
             dragStartYRef.current = null;
             dragStartXRef.current = null;
-            setDropAction(null);
             setDraggingCard(null);
             setDragOffset({ x: 0, y: 0 });
             setDropPlacement(null);
@@ -749,7 +736,6 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
                 }}
                 onDragEnd={() => {
                   nativeDragRef.current = false;
-                  setDropAction(null);
                   setDraggingCard(null);
                   setDragOffset({ x: 0, y: 0 });
                   setDropPlacement(null);
@@ -942,34 +928,12 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
               className={`${styles.negriFrame} ${showNegriGuide ? styles.negriFrameGuided : ''} ${dropAction === 'negri' ? styles.negriFrameOver : ''} ${selectedNegriCard ? styles.negriFrameReady : ''}`}
               data-testid="negri-frame"
               data-over={dropAction === 'negri' || undefined}
-              // Normal mode: a chosen card goes here on a tap, and a mouse drag
-              // is a native one that the frame has to accept itself.
+              // Normal mode: a chosen card goes here on a tap.
               onClick={selectedNegriCard
                 ? () => submitHandCard(selectedNegriCard, 'negri')
                 : undefined}
-              onDragOver={(event) => {
-                if (!shouldSelectNegri || !draggingCard) return;
-                event.preventDefault();
-                event.dataTransfer.dropEffect = 'move';
-                setDropAction('negri');
-                setDropPlacement(null);
-              }}
-              onDragLeave={() => setDropAction(null)}
-              onDrop={(event) => {
-                event.preventDefault();
-                if (draggingCard) submitHandCard(draggingCard, 'negri');
-                // The submitted card leaves the hand, so its own dragend may
-                // never arrive.
-                nativeDragRef.current = false;
-                dragStartXRef.current = null;
-                dragStartYRef.current = null;
-                setDropAction(null);
-                setDraggingCard(null);
-                setDragOffset({ x: 0, y: 0 });
-                setDropPlacement(null);
-              }}
             >
-              {showNegriGuide && !activeDragCard && !draggingCard && !selectedNegriCard && (
+              {showNegriGuide && !activeDragCard && (
                 <NegriGuideCard handCount={shownHand.length} />
               )}
             </div>

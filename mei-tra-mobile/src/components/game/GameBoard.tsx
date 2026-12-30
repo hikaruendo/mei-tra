@@ -613,7 +613,8 @@ export function GameBoard({
           <NegriCard canReveal card={game.negriCard} size="large" />
           <Text style={styles.selfSpecialLabel}>{t('seat.negri')}</Text>
         </View>
-      ) : canPlaceProNegri ? (
+      ) : canPlaceProNegri || mustSelectNegri ? (
+        // Normal mode places the Negri with the button; its frame shows where it goes.
         <View style={styles.selfSpecialRow}>
           <View
             // Androidでもネグリのドロップ先を実測できるようにする。

@@ -266,9 +266,7 @@ describe('PlayerHand', () => {
     expect(screen.getByText('Agari').closest('.bottomStatusZone')).toBeInTheDocument();
     expect(screen.getByText('Agari').closest('.ownSpecialCards')).toBeInTheDocument();
     expect(screen.getByText('Agari').closest('.playerInfo')).toHaveClass('hasBottomStatus');
-    expect(
-      screen.getByText('Place your Negri here').closest('.bottomStatusZone'),
-    ).toBeInTheDocument();
+    expect(screen.getByTestId('negri-frame').closest('.bottomStatusZone')).toBeInTheDocument();
   });
 
   it('shows the bottom seat its own Negri where the Agari was', () => {
@@ -926,16 +924,16 @@ describe('PlayerHand', () => {
     } as const;
     const GUIDE = 'Place your Negri here';
 
-    it.each(['normal', 'pro'] as const)('sits left of the Agari, with the guide beside it, in %s mode', (gameMode) => {
-      renderPlayerHand({ ...owesNegri, gameMode });
+    it('sits left of the Agari, with the guide beside it', () => {
+      renderPlayerHand(owesNegri);
 
       const row = screen.getByTestId('own-special-cards');
       expect(row).toContainElement(screen.getByTestId('negri-frame'));
       expect(row.textContent).toMatch(/Place your Negri here.*Negri.*Agari/);
     });
 
-    it.each(['normal', 'pro'] as const)('guides only the first Negri of a match in %s mode', (gameMode) => {
-      const turn = { ...owesNegri, gameMode, currentMatchId: `match-${gameMode}` };
+    it('guides only the first Negri of a match', () => {
+      const turn = { ...owesNegri, currentMatchId: 'match-1' };
       const { rerender } = renderPlayerHand(turn);
       expect(screen.getByText(GUIDE)).toBeInTheDocument();
       expect(screen.getByTestId('negri-guide-card')).toBeInTheDocument();
@@ -957,6 +955,14 @@ describe('PlayerHand', () => {
 
       beforeEach(() => jest.mocked(gameActions.selectNegri).mockClear());
 
+      it('sits left of the Agari without the guide', () => {
+        renderPlayerHand(normalTurn);
+        const row = screen.getByTestId('own-special-cards');
+        expect(row).toContainElement(screen.getByTestId('negri-frame'));
+        expect(row.textContent).toMatch(/^Negri.*Agari/);
+        expect(screen.queryByTestId('negri-guide-card')).not.toBeInTheDocument();
+      });
+
       it('takes the chosen card on a tap', () => {
         renderPlayerHand(normalTurn);
         fireEvent.click(screen.getByTestId('negri-frame'));
@@ -967,44 +973,24 @@ describe('PlayerHand', () => {
         expect(gameActions.selectNegri).toHaveBeenCalledWith('S-2');
       });
 
-      it('takes a card dragged by touch, and only over the frame', () => {
+      it('does not take a card dragged onto the frame', () => {
         renderPlayerHand(normalTurn);
-        screen.getByTestId('negri-frame').getBoundingClientRect = () => frameRect;
-        const dragTo = (clientX: number, clientY: number) => {
-          // jsdom's pointer events carry no coordinates; mouse events do.
-          const pointer = (type: string, x: number, y: number) =>
-            fireEvent(handCard(), new MouseEvent(type, { bubbles: true, clientX: x, clientY: y }));
-          pointer('pointerdown', 100, 200);
-          pointer('pointermove', clientX, clientY);
-          pointer('pointerup', clientX, clientY);
-        };
+        const frame = screen.getByTestId('negri-frame');
+        frame.getBoundingClientRect = () => frameRect;
+        // jsdom's pointer events carry no coordinates; mouse events do.
+        const pointer = (type: string, clientX: number, clientY: number) =>
+          fireEvent(handCard(), new MouseEvent(type, { bubbles: true, clientX, clientY }));
+        pointer('pointerdown', 100, 200);
+        pointer('pointermove', 310, 20);
+        pointer('pointerup', 310, 20);
 
-        dragTo(100, 20);
-        expect(gameActions.selectNegri).not.toHaveBeenCalled();
-        dragTo(310, 20);
-        expect(gameActions.selectNegri).toHaveBeenCalledTimes(1);
-        expect(gameActions.selectNegri).toHaveBeenCalledWith('S-2');
-      });
-
-      it('does not take a card that is only tapped where it overlaps the frame', () => {
-        renderPlayerHand(normalTurn);
-        screen.getByTestId('negri-frame').getBoundingClientRect = () => frameRect;
-        ['pointerdown', 'pointermove', 'pointerup'].forEach((type) =>
-          fireEvent(handCard(), new MouseEvent(type, { bubbles: true, clientX: 310, clientY: 20 })));
-
-        expect(gameActions.selectNegri).not.toHaveBeenCalled();
-      });
-
-      it('takes a card dragged by mouse', () => {
-        renderPlayerHand(normalTurn);
         const dataTransfer = { setData: jest.fn(), getData: () => 'S-2' };
         fireEvent.dragStart(handCard(), { dataTransfer });
-        fireEvent.dragOver(screen.getByTestId('negri-frame'), { dataTransfer });
-        expect(screen.getByTestId('negri-frame')).toHaveAttribute('data-over');
-        fireEvent.drop(screen.getByTestId('negri-frame'), { dataTransfer });
-        expect(gameActions.selectNegri).toHaveBeenCalledWith('S-2');
-        // No dragend: the submitted card has left the hand by then.
-        expect(handCard()).not.toHaveClass('dragging');
+        fireEvent.dragOver(frame, { dataTransfer });
+        expect(frame).not.toHaveAttribute('data-over');
+        fireEvent.drop(frame, { dataTransfer });
+        fireEvent.dragEnd(handCard());
+        expect(gameActions.selectNegri).not.toHaveBeenCalled();
       });
     });
 
