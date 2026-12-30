@@ -27,20 +27,25 @@ interface FramedPageProps extends PropsWithChildren {
   title: string;
   /** One quiet line under the title. */
   note?: string;
+  /** A small button at the right of the title. */
+  action?: ReactNode;
   header?: ReactNode;
   footer?: ReactNode;
 }
 
 /** Title over a strip of cloth and one framed panel. The caller supplies the Screen. */
-export function FramedPage({ children, title, note, header, footer }: FramedPageProps) {
+export function FramedPage({ children, title, note, action, header, footer }: FramedPageProps) {
   const styles = useStyles();
   return (
     <View style={styles.page}>
-      <View style={styles.titlePlate}>
-        <Text accessibilityRole="header" numberOfLines={2} style={styles.title}>
-          {title}
-        </Text>
-        {note ? <Text style={styles.note}>{note}</Text> : null}
+      <View style={[styles.titlePlate, action ? styles.titleRow : null]}>
+        <View style={action ? styles.titleText : null}>
+          <Text accessibilityRole="header" numberOfLines={2} style={[styles.title, action ? styles.titleStart : null]}>
+            {title}
+          </Text>
+          {note ? <Text style={[styles.note, action ? styles.titleStart : null]}>{note}</Text> : null}
+        </View>
+        {action}
       </View>
       <ClothBand />
       <View style={styles.column}>
@@ -104,6 +109,14 @@ const useStyles = themedStyles(({ palette }) => StyleSheet.create({
     paddingVertical: 8,
     backgroundColor: palette.surface.raised,
   },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  titleText: { flex: 1, minWidth: 0 },
+  titleStart: { textAlign: 'left' },
   title: {
     color: palette.text.primary,
     fontSize: 21,

@@ -15,7 +15,8 @@ interface ChatDockProps {
   roomId: string;
   gameStarted?: boolean;
   gamePhase?: string | null;
-  placement?: 'default' | 'topbar' | 'menu';
+  /** 'waiting' fills its slot among the waiting room's buttons and starts closed. */
+  placement?: 'default' | 'topbar' | 'menu' | 'waiting';
 }
 
 type ModerationTarget = {
@@ -31,7 +32,7 @@ export function ChatDock({
 }: ChatDockProps) {
   const t = useTranslations('chatDock');
   const { user } = useAuth();
-  const [isMinimized, setIsMinimized] = useState(gameStarted);
+  const [isMinimized, setIsMinimized] = useState(gameStarted || placement === 'waiting');
   const [moderationTarget, setModerationTarget] = useState<ModerationTarget | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const chatRef = useRef<HTMLDivElement>(null);
@@ -127,7 +128,7 @@ export function ChatDock({
   };
 
   return (
-    <div className={styles.chatShell} ref={chatRef}>
+    <div className={`${styles.chatShell} ${placement === 'waiting' ? styles.waitingShell : ''}`} ref={chatRef}>
       <button
         onClick={() => setIsMinimized((current) => !current)}
         className={`${styles.minimizedButton} ${!isMinimized ? styles.minimizedButtonActive : ''}`}
@@ -138,7 +139,7 @@ export function ChatDock({
 
       {!isMinimized && (
         <div
-          className={`${styles.chatDock} ${placement === 'topbar' ? styles.topbar : ''} ${placement === 'menu' ? styles.menu : ''}`}
+          className={`${styles.chatDock} ${placement === 'topbar' ? styles.topbar : ''} ${placement === 'menu' ? styles.menu : ''} ${placement === 'waiting' ? styles.waiting : ''}`}
         >
           {/* Header */}
           <div className={styles.header}>

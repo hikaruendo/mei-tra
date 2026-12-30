@@ -13,7 +13,7 @@ import {
 
 import { PlayerAvatar } from '@/components/game/PlayerAvatar';
 import { FramedPage } from '@/components/menu/MenuScaffold';
-import { CardBackFrame } from '@/components/menu/Motifs';
+import { CardBackFrame, LabelOrnaments } from '@/components/menu/Motifs';
 import { SettingsCard } from '@/components/settings/SettingsScaffold';
 import { ChatPanel } from '@/components/social/ChatPanel';
 import { Button } from '@/components/ui/Button';
@@ -117,12 +117,54 @@ export function WaitingRoom({
     if (await teamNames.save()) onStart();
   };
 
+  const startDisabled = !canStart || actionsDisabled || Boolean(pendingAction);
+
+  // The same buttons in the same places as the web's PreGameTable.
+  const leaveButton = (
+    <Button
+      disabled={actionsDisabled || Boolean(pendingAction)}
+      loading={pendingAction === 'leave'}
+      onPress={() => runAction('leave', onLeave)}
+      sound="back"
+      style={styles.leaveButton}
+      variant="ghost"
+    >
+      {t('waiting.leave')}
+    </Button>
+  );
+
   const footer = (
     <View style={styles.footer}>
+      {!isHost || !canStart ? (
+        <Text style={styles.hint}>
+          {t(isHost ? 'waiting.needFourSeats' : 'waiting.waitingForHost')}
+        </Text>
+      ) : null}
+      <View style={styles.sideActions}>
+        {isHost ? (
+          <Button
+            disabled={actionsDisabled || Boolean(pendingAction)}
+            loading={pendingAction === 'shuffle'}
+            onPress={() => runAction('shuffle', onShuffle)}
+            style={styles.sideAction}
+            variant="ghost"
+          >
+            {t('waiting.shuffleTeams')}
+          </Button>
+        ) : null}
+        <Button
+          onPress={() => setShowChat(true)}
+          style={styles.sideAction}
+          variant="ghost"
+        >
+          {t('waiting.chat')}
+        </Button>
+      </View>
       {isHost ? (
         <View>
           <Button
-            disabled={!canStart || actionsDisabled || Boolean(pendingAction)}
+            disabled={startDisabled}
+            labelStyle={styles.startLabel}
             loading={pendingAction === 'start'}
             onPress={() => runAction('start', startGame)}
             sound="forward"
@@ -130,39 +172,19 @@ export function WaitingRoom({
           >
             {t('waiting.startGame')}
           </Button>
-          <CardBackFrame ink={colors.onAccent} />
+          <View pointerEvents="none" style={[StyleSheet.absoluteFill, startDisabled && styles.dimmed]}>
+            <CardBackFrame ink={colors.onAccent} />
+            <LabelOrnaments ink={colors.onAccent} />
+          </View>
         </View>
       ) : null}
-      {!isHost || !canStart ? (
-        <Text style={styles.hint}>
-          {t(isHost ? 'waiting.needFourSeats' : 'waiting.waitingForHost')}
-        </Text>
-      ) : null}
-      <View style={styles.bottomActions}>
-        <Button
-          onPress={() => setShowChat(true)}
-          style={styles.bottomAction}
-          variant="secondary"
-        >
-          {t('waiting.chat')}
-        </Button>
-        <Button
-          disabled={actionsDisabled || Boolean(pendingAction)}
-          loading={pendingAction === 'leave'}
-          onPress={() => runAction('leave', onLeave)}
-          sound="back"
-          style={styles.bottomAction}
-          variant="ghost"
-        >
-          {t('waiting.leave')}
-        </Button>
-      </View>
     </View>
   );
 
   return (
     <>
       <FramedPage
+        action={leaveButton}
         footer={keyboardVisible ? null : footer}
         note={`${t('waiting.seats', {
           current: room.players.length,
@@ -295,17 +317,6 @@ export function WaitingRoom({
                   ? `${t('comPersonality.label', { com: personalities.lastTappedName, personality: tappedText.name })}\n${tappedText.description}`
                   : t('comPersonality.hint')}
               </Text>
-            ) : null}
-
-            {isHost ? (
-              <Button
-                disabled={actionsDisabled || Boolean(pendingAction)}
-                loading={pendingAction === 'shuffle'}
-                onPress={() => runAction('shuffle', onShuffle)}
-                variant="secondary"
-              >
-                {t('waiting.shuffleTeams')}
-              </Button>
             ) : null}
           </SettingsCard>
 
@@ -507,20 +518,31 @@ const useStyles = themedStyles(({ colors, palette }) => StyleSheet.create({
     gap: 10,
     paddingBottom: 10,
   },
+  leaveButton: {
+    minHeight: 44,
+    borderRadius: 8,
+  },
+  sideActions: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  sideAction: {
+    flex: 1,
+    borderColor: colors.gold,
+  },
   startButton: {
     minHeight: 60,
     borderRadius: 14,
+  },
+  startLabel: {
+    fontSize: 19,
+  },
+  dimmed: {
+    opacity: 0.4,
   },
   hint: {
     color: colors.textMuted,
     fontSize: 14,
     textAlign: 'center',
-  },
-  bottomActions: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  bottomAction: {
-    flex: 1,
   },
 }));

@@ -36,6 +36,22 @@ const table = (props: Partial<React.ComponentProps<typeof PreGameTable>> = {}) =
 
 const com = (number: number) => screen.queryByRole('button', { name: new RegExp(`COM ${number}`) });
 
+describe('PreGameTable buttons', () => {
+  const names = () => screen.getAllByRole('button').map((button) => button.textContent);
+  const chat = <button type="button">チャット</button>;
+
+  it('gives the host shuffle, chat and start, in that order, after leave', () => {
+    render(table({ comPersonalities: undefined, shuffleTeams: jest.fn(), onLeave: jest.fn(), chat }));
+    expect(names()).toEqual(['退出', 'シャッフル', 'チャット', 'ゲーム開始']);
+  });
+
+  it('gives a guest chat and leave only', () => {
+    render(table({ isHost: false, comPersonalities: undefined, shuffleTeams: jest.fn(), onLeave: jest.fn(), chat }));
+    expect(names()).toEqual(['退出', 'チャット']);
+    expect(screen.getByText('ホストのゲーム開始を待っています')).toBeInTheDocument();
+  });
+});
+
 describe('PreGameTable COM personalities', () => {
   it('goes to the next personality on every tap, before the server answers', () => {
     const onUpdateComPersonality = jest.fn();

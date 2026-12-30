@@ -5,6 +5,7 @@ import { Platform, ScrollView } from 'react-native';
 import TestRenderer, { act } from 'react-test-renderer';
 
 import { WaitingRoom } from '../WaitingRoom';
+import { Button } from '@/components/ui/Button';
 
 jest.mock('@/components/social/ChatPanel', () => ({ ChatPanel: () => null }));
 jest.mock('@/components/game/PlayerAvatar', () => ({ PlayerAvatar: () => null }));
@@ -91,6 +92,19 @@ describe('WaitingRoom COM personalities', () => {
     const button = (com: string) => buttons().find((node) => node.props.accessibilityLabel.startsWith(com));
     return { screen, buttons, button };
   };
+
+  it.each([
+    [true, ['退出', 'シャッフル', 'チャット', 'ゲーム開始']],
+    [false, ['退出', 'チャット']],
+  ])('orders the buttons as the web does (host: %s)', async (isHost, expected) => {
+    const { screen } = await render({ isHost });
+    const labels = screen.root
+      .findAllByType(Button)
+      .map((node) => node.props.children)
+      .filter((label) => ['退出', 'シャッフル', 'チャット', 'ゲーム開始'].includes(label));
+    expect(labels).toEqual(expected);
+    await act(async () => screen.unmount());
+  });
 
   it('goes to the next personality on every tap of a COM', async () => {
     const onUpdateComPersonality = jest.fn();

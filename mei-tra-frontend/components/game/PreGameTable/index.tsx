@@ -19,6 +19,8 @@ interface PreGameTableProps {
   isHost: boolean;
   onStart: () => void;
   onLeave: () => void;
+  /** The chat button, which opens its own panel. */
+  chat?: React.ReactNode;
   shuffleTeams?: () => void;
   teamNames?: TeamNames;
   onUpdateTeamNames?: (teamNames: TeamNames) => Promise<boolean>;
@@ -46,6 +48,7 @@ export const PreGameTable: React.FC<PreGameTableProps> = ({
   isHost,
   onStart,
   onLeave,
+  chat,
   shuffleTeams,
   teamNames,
   onUpdateTeamNames,
@@ -203,20 +206,25 @@ export const PreGameTable: React.FC<PreGameTableProps> = ({
                   </button>
                 </form>
               )}
-              <div className={styles.actions}>
-                {shuffleTeams && (
-                  <button type="button" className={styles.shuffleButton} onClick={shuffleTeams}>
-                    {tRoot('room.shuffleTeams')}
-                  </button>
-                )}
-                <button type="button" className={styles.startButton} onClick={handleStart}>
-                  {tRoot('room.start')}
-                </button>
-              </div>
             </>
           ) : (
             <p className={styles.waitingText}>{tRoot('room.waitingForHost')}</p>
           )}
+          <div className={styles.actions}>
+            <div className={styles.sideActions}>
+              {isHost && shuffleTeams && (
+                <button type="button" className={styles.shuffleButton} onClick={shuffleTeams}>
+                  {tRoot('room.shuffleTeams')}
+                </button>
+              )}
+              {chat}
+            </div>
+            {isHost && (
+              <button type="button" className={styles.startButton} onClick={handleStart}>
+                <span className={styles.startLabel}>{tRoot('room.start')}</span>
+              </button>
+            )}
+          </div>
         </div>
       </section>
     </div>
