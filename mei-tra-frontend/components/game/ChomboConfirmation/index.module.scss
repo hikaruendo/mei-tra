@@ -65,7 +65,61 @@
 }
 
 .claimTitle { margin: 0; color: var(--mt-accent); font-size: typography.scale(1.5rem); }
-.ruling { animation: rulingIn 130ms ease-out; }
+.ruling {
+  display: grid;
+  gap: 1rem;
+  padding-top: 0.5rem;
+  text-align: center;
+  animation: rulingIn 130ms ease-out;
+}
+
+.rulingClaim {
+  margin: 0;
+  font-size: typography.scale(1.375rem);
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.verdict {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 1rem;
+  border-radius: var(--mt-radius);
+  font-size: typography.scale(1.5rem);
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.verdictCorrect { background: var(--mt-success); color: var(--mt-on-success); }
+.verdictIncorrect { background: var(--mt-danger); color: var(--mt-on-danger); }
+.verdictMark { flex: none; font-size: 1.35em; line-height: 1; }
+
+@media (max-width: 30rem) {
+  .rulingClaim { font-size: typography.scale(1.25rem); }
+
+  .verdict {
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 0.75rem;
+    font-size: typography.scale(1.25rem);
+    text-wrap: balance;
+  }
+}
+
+.outcome {
+  color: var(--mt-text-secondary);
+  font-size: typography.scale(0.875rem);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+
+  p { margin: 0; }
+}
 
 @keyframes rulingIn {
   from { transform: scale(1.025); }

@@ -20,18 +20,17 @@ export function RoundSettlementPanel({ settlement, teamNames }: Props) {
   return (
     <View style={styles.panel} testID="round-settlement">
       <Text style={styles.title}>
-        {settlement.scorePending ? t('board.result.confirmationTitle') : t('board.result.title', { round: settlement.roundNumber })}
+        {t('board.result.title', { round: settlement.roundNumber })}
       </Text>
       {isChombo ? <Text style={styles.verdict} testID="chombo-verdict">{t(`board.result.${settlement.kind}`)}</Text> : null}
       {settlement.pointsAwarded > 0 ? (
         <Text style={styles.scoreLine} testID="round-score-line">
-          {t(settlement.scorePending ? 'board.result.pendingScoreLine' : 'board.result.scoreLine', {
+          {t('board.result.scoreLine', {
             team: teamLabel(settlement.awardedTeam),
             gain: settlement.pointsAwarded,
           })}
         </Text>
       ) : null}
-      {settlement.scorePending ? <Text style={styles.text} testID="pending-score-notice">{t('board.result.confirmationNotice')}</Text> : null}
       {isPlayResult ? (
         <View style={styles.breakdown}>
           <Text style={styles.text}>

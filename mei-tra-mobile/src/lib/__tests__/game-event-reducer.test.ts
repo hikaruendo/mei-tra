@@ -96,6 +96,54 @@ describe('reduceGameEvent', () => {
     expect(next.teamScores[1]).toEqual({ play: 5, total: 5 });
   });
 
+  describe('the Agari', () => {
+    const seat = asSeatId('seat-1');
+    const reveal = {
+      type: 'reveal-agari' as const,
+      payload: { roomId: 'room-1', agari: 'J♠', message: '', seatId: seat },
+    };
+    const field = {
+      cards: ['5♣'],
+      playedBySeatIds: [seat],
+      baseCard: '5♣',
+      dealerSeatId: seat,
+      isComplete: false,
+    };
+    const shown = () =>
+      reduceGameEvent(
+        { ...createEmptyGameEventState(), gamePhase: 'play' as const },
+        reveal,
+      );
+
+    it.each([
+      ['a card is played', { type: 'card-played' as const, payload: { seatId: seat, card: '5♣', players: [], field, nextSeatId: asSeatId('seat-2') } }],
+      ['the Negri is set aside', { type: 'play-setup-complete' as const, payload: { negriCard: '5♣', negriSeatId: seat, startingSeatId: seat } }],
+      ['an open is declared', { type: 'open-declared' as const, payload: { declarerSeatId: seat, hand: ['5♣'], valid: true } }],
+    ] as const)('goes when %s, and a late reveal does not bring it back', (_, event) => {
+      expect(shown().revealedAgari).toBe('J♠');
+      const next = reduceGameEvent(shown(), event as Parameters<typeof reduceGameEvent>[1]);
+      expect(next.revealedAgari).toBeNull();
+      expect(reduceGameEvent(next, reveal).revealedAgari).toBeNull();
+    });
+
+    it('stays away once the first field is complete', () => {
+      const played = reduceGameEvent(shown(), {
+        type: 'card-played',
+        payload: { seatId: seat, card: '5♣', players: [], field },
+      });
+      const next = reduceGameEvent(played, {
+        type: 'field-complete',
+        payload: {
+          winnerSeatId: seat,
+          field: { cards: ['5♣'], winnerSeatId: seat, winnerTeam: 0, dealerSeatId: seat },
+          nextSeatId: seat,
+        },
+      });
+      expect(next.currentField?.cards).toEqual([]);
+      expect(reduceGameEvent(next, reveal).revealedAgari).toBeNull();
+    });
+  });
+
   it('uses only canonical seat fields through one event path', () => {
     const players = [
       createPlayer('seat-1', ['5♣']),

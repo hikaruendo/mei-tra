@@ -331,20 +331,6 @@
   max-width: 100%;
 }
 
-/* Laid over the viewer's own seat info while a held pro-mode card would
-   become the Negri on release. Resizing the seat info instead would move the
-   rect the drop is measured against. */
-.negriDropTarget {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  border: 2px solid var(--mt-accent);
-  border-radius: inherit;
-  background: var(--mt-accent-subtle);
-  box-shadow: 0 0 10px var(--mt-accent);
-  pointer-events: none;
-}
-
 .playerInfoBadges {
   display: flex;
   flex-wrap: nowrap;
@@ -771,7 +757,7 @@
 
 /* The Negri place belongs to the declaring seat, so every mode and every
    viewer gets the same seat-relative location. The bottom seat shows its
-   Negri in the status zone instead (declarationNegriCard). */
+   Negri at the top right of the hand instead (ownSpecialCards). */
 .negriSlot {
   position: absolute;
   z-index: 45;
@@ -879,24 +865,6 @@
   row-gap: 0.35rem;
 }
 
-.playerPosition.bottom .declarationContext {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.25rem;
-  justify-self: start;
-}
-
-.declarationRow {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-}
-
-.declarationRow > :last-child:not(:first-child) {
-  margin-left: 0.4rem;
-}
-
 .playerPosition.bottom .declarationBadge {
   margin-bottom: 0;
 }
@@ -930,29 +898,120 @@
   min-height: 100px;
 }
 
-.playerPosition.bottom .agariTakenCard {
-  margin: 0;
-}
-
-.playerPosition.bottom .declarationAgariCard {
-  padding: 0.14rem 0.22rem;
-}
-
-/* The one card the declarer has to recognise before picking a Negri, so it is
-   drawn larger than the taken cards whose chip it shares. */
-.playerPosition.bottom .declarationAgariCard:not(.declarationNegriCard) {
+/* The bid winner's Negri and Agari, at the top right of the hand. The Agari has
+   to be recognised before picking a Negri, so these are drawn larger than the
+   taken cards whose chip they share. All three states of the row are the same
+   height, so placing the Negri moves nothing. */
+.ownSpecialCards {
   --mt-taken-card-width: calc(2.5rem * var(--mt-card-scale));
   --mt-taken-card-height: calc(3.25rem * var(--mt-card-scale));
   --mt-taken-rank-size: calc(1.4rem * var(--mt-card-scale));
   --mt-taken-suit-size: calc(1.55rem * var(--mt-card-scale));
-  gap: 0.35rem;
-  padding: 0.22rem 0.3rem;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.45rem;
+  min-width: 0;
+  margin-left: auto;
 }
 
-/* NegriCard pulls its face-down card in with negative side margins, which
-   would push it over the label in this row. */
-.declarationNegriCard button {
+.ownSpecialCard {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.22rem 0.3rem;
+  border: 1px solid var(--mt-border-hairline);
+  border-radius: 0.35rem;
+  background: var(--mt-surface-raised);
+  box-shadow: var(--mt-shadow-panel);
+}
+
+/* NegriCard sizes its face-down card for the other seats and pulls it in with
+   negative side margins, which would push it over the label in this row. */
+.ownNegriCard button[aria-label] {
+  width: var(--mt-taken-card-width);
+  height: var(--mt-taken-card-height);
   margin: 0;
+}
+
+.negriFrame {
+  position: relative;
+  box-sizing: border-box;
+  width: var(--mt-taken-card-width);
+  height: var(--mt-taken-card-height);
+  border: 2px dashed var(--mt-accent);
+  border-radius: 0.3rem;
+}
+
+.negriFrameGuided {
+  animation: negri-frame-pulse 1.2s ease-in-out infinite;
+}
+
+.negriFrameOver {
+  border-style: solid;
+  background: var(--mt-accent-subtle);
+  box-shadow: 0 0 10px var(--mt-accent);
+  animation: none;
+}
+
+.negriFrameReady {
+  cursor: pointer;
+}
+
+.negriGuide {
+  min-width: 0;
+  color: var(--mt-text-primary);
+  font-size: typography.scale(0.82rem);
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.negriGuideCard {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  opacity: 0;
+  pointer-events: none;
+  animation: negri-guide-card 2.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .negriFrameGuided,
+  .negriGuideCard {
+    animation: none;
+  }
+}
+
+@keyframes negri-guide-card {
+  0% {
+    opacity: 0;
+    transform: translate(var(--guide-from-x), var(--guide-from-y)) scale(1.5);
+  }
+
+  15% {
+    opacity: 1;
+    transform: translate(var(--guide-from-x), calc(var(--guide-from-y) - 1rem)) scale(1.5);
+  }
+
+  60%,
+  80% {
+    opacity: 1;
+    transform: none;
+  }
+
+  95%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+@keyframes negri-frame-pulse {
+  50% {
+    background: var(--mt-accent-subtle);
+    box-shadow: 0 0 0 4px var(--mt-accent-subtle);
+  }
 }
 
 .playerPosition.bottom .handContainer {
@@ -960,18 +1019,6 @@
   min-width: 0;
   min-height: 0;
   padding: 0.2rem 0 2.6rem;
-}
-
-.handStatusPanels {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.45rem;
-}
-
-.playerPosition.bottom .handStatusPanels {
-  max-width: 100%;
-  margin: 0;
 }
 
 .playerPosition.bottom .card {
@@ -997,7 +1044,7 @@
 @media (min-width: 1024px) {
   :global(html:not([data-font-size='xlarge'])) .playerPosition.bottom .playerInfo {
     grid-template-areas:
-      "status status status"
+      "status status ."
       "profile hand fields";
     grid-template-columns: auto minmax(0, 1fr) 14.5rem;
     width: min(100%, 62rem);
@@ -1264,12 +1311,41 @@
     gap: 0.35rem;
   }
 
-  /* The size the mobile app draws it at (MINI_CARD_DIMENSIONS.large). */
-  .playerPosition.bottom .declarationAgariCard:not(.declarationNegriCard) {
+  /* The size the mobile app draws them at (MINI_CARD_DIMENSIONS.large). */
+  .ownSpecialCards {
     --mt-taken-card-width: calc(2rem * var(--mt-card-scale));
     --mt-taken-card-height: calc(2.625rem * var(--mt-card-scale));
     --mt-taken-rank-size: calc(1.1rem * var(--mt-card-scale));
     --mt-taken-suit-size: calc(1.2rem * var(--mt-card-scale));
+    position: relative;
+    gap: 0.3rem;
+  }
+
+  .playerPosition.bottom .playerInfo.hasOwnSpecialCards .declarationBadge {
+    align-self: flex-start;
+    margin-bottom: 0;
+  }
+
+  .ownSpecialCard {
+    gap: 0.25rem;
+    padding: 0.14rem 0.22rem;
+  }
+
+  /* The row has no width to spare for the guide, so it hangs under the bid
+     badge. Out of flow, it also leaves the hand in place when it goes. */
+  .negriGuide {
+    position: absolute;
+    right: calc(100% + 0.3rem);
+    bottom: 0;
+    width: max-content;
+    max-width: calc(100vw - 100% - 1.2rem);
+    font-size: typography.scale(0.72rem);
+    line-height: 1.2;
+  }
+
+  .negriGuideArrow {
+    width: 1.25rem;
+    height: 1.25rem;
   }
 
   .declarationLabel {
@@ -1351,19 +1427,6 @@
     min-height: calc(9.6rem * var(--mt-card-scale));
     /* The cards read this column's width as 100cqi to fit the hand into it. */
     container-type: inline-size;
-  }
-
-  .playerPosition.bottom .handStatusPanels {
-    gap: 0.35rem;
-    margin: 0 0 0.35rem;
-  }
-
-  .playerPosition.bottom .handStatusPanels .statusPanel {
-    margin-top: 0;
-  }
-
-  .playerPosition.bottom .handStatusPanels .agariStatusPanel {
-    margin-left: 0;
   }
 
   .playerPosition.bottom .declarationAgariPanel {
@@ -1484,7 +1547,29 @@
     align-self: center;
   }
 
+  .playerPosition.bottom .playerInfo.hasOwnSpecialCards .bottomStatusZone {
+    width: 100%;
+  }
+
   @media (min-width: 769px) {
+    // The cards go over the hand's right end, which the column above the seat
+    // info does not reach.
+    .playerPosition.bottom .playerInfo.hasOwnSpecialCards {
+      grid-template-areas:
+        "status status"
+        "profile hand"
+        "fields fields";
+    }
+
+    .playerPosition.bottom .playerInfo.hasOwnSpecialCards .handContainer {
+      padding-top: 0;
+    }
+
+    // This row is wider than the hand centred below it, so stop at its edge.
+    .ownSpecialCards {
+      margin-right: max(0px, calc((100cqi - 50rem) / 2));
+    }
+
     .playerPosition.top .playerInfo {
       display: grid;
       grid-template-columns: auto auto;
@@ -1505,6 +1590,19 @@
         "profile profile"
         "hand hand"
         "fields fields";
+    }
+
+    // At this size the guide takes a line of its own over the cards.
+    .ownSpecialCards {
+      flex-wrap: wrap;
+    }
+
+    .negriGuide {
+      position: static;
+      width: 100%;
+      max-width: none;
+      justify-content: flex-end;
+      font-size: typography.scale(0.64rem);
     }
 
     .playerPosition.bottom .playerInfoContainer {

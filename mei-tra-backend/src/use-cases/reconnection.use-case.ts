@@ -1,4 +1,5 @@
 import type { ReconnectionFailureCode } from '@contracts/game';
+import { canShowAgari } from '../adapters/agari-visibility';
 import { negriViewForSeat } from '../adapters/negri-visibility';
 import { hideBrokenFlagsExceptSeat } from '../adapters/broken-flag-visibility';
 import { Inject, Injectable, Logger } from '@nestjs/common';
@@ -474,8 +475,7 @@ export class ReconnectionUseCase {
         youSeatId: asSeatId(player.seatId),
         ...negriViewForSeat(state.playState ?? null, asSeatId(player.seatId)),
         revealedAgari:
-          state.gamePhase === 'play' &&
-          !state.playState?.negriCard &&
+          canShowAgari(state) &&
           state.blowState.currentHighestDeclaration?.seatId === player.seatId
             ? (state.agari ?? null)
             : null,

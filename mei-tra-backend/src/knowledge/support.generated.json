@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "hash": "c19b388fc963dd06f1ec2ef438d0760c67135712d33d30211a3340e04ce0552f",
+  "hash": "492669d9ac3999274c26a56c3d69ea989721b1215c43d3f7bce1c2b52c8e45c6",
   "documents": {
     "ja": {
       "quickstart": "クイックスタート",
@@ -98,7 +98,7 @@
         "requiredDesc": "吹くときや、アガリを取ったときに、ジャックが4枚そろった手札です。必ず公開して配り直します。簡単モードでは自動で公開され、プロモードでは自分で公開します",
         "requiredExample": "♠J, ♥J, ♦J, ♣J すべて所持 → 自動で必須ブロークン扱い",
         "negri": "ネグリ（不要カード）",
-        "negriDesc": "各プレイヤーが自分の手札で最も不要と考えるカードを選択します。選んだカードを自分のプレイヤー情報の枠の上で離すとネグリになります。",
+        "negriDesc": "各プレイヤーが自分の手札で最も不要と考えるカードを選択します。簡単モードでは、カードを選んで「ネグリ」を押すと、手札の右上にある「ネグリ」の枠に置かれます。プロモードでは、枠へドラッグして置きます。",
         "negriExample": "プレイ開始前に秘密裏に選択"
       },
       "scoring": {
@@ -142,8 +142,8 @@
         "title": "チョンボ（違反）システム［プロモード］",
         "description": "チョンボとは、ルールに反するカード操作をすることです。たとえば、ネグリを置かずに最初のカードを出す、出してはいけないスーツを出す、4枚のジャックを持ったままカードを出す、最後から2枚目までにタンツェン（JOKER）を出さない、といった操作がチョンボになります。違反してもその場でカードを止められたり画面に表示されたりはせず、相手チームが指摘したときに判定されます。",
         "proControls": "プロモードの操作",
-        "proControlsDesc": "カードはドラッグで動かします。上へドラッグして離すと場に出し、自分のプレイヤー情報の枠の上で離すとネグリになります。ネグリの案内などのヒントは画面に出ません。",
-        "proControlsExample": "吹きに勝ったら、手札の1枚を自分のプレイヤー情報の枠へドラッグ → ネグリになる",
+        "proControlsDesc": "カードはドラッグで動かします。上へドラッグして離すと場に出し、手札の右上にある「ネグリ」の枠の上で離すとネグリになります。その対戦で初めてネグるときは、枠への案内が出ます。出せないカードなどのヒントは画面に出ません。",
+        "proControlsExample": "吹きに勝ったら、手札の1枚を「ネグリ」の枠へドラッグ → ネグリになる",
         "negriForget": "ネグリ忘れ",
         "negriForgetDesc": "吹きに勝った人がネグリを置く前に、そのラウンドの最初のカードが出された場合の違反",
         "negriForgetExample": "ネグリを置かずに最初のカードを出す → 指摘できる（指摘される前にネグリを置けば取り消し）",
@@ -331,8 +331,8 @@
         "title": "Chombo (Violation) System [Pro Mode]",
         "description": "Chombo means making a card play that breaks the rules. Examples include forgetting Negri, playing an illegal suit, playing while holding all four jacks, or failing to play Tanzen by your second-to-last card. The play is not blocked or shown immediately; the opposing team can report it during the round for adjudication.",
         "proControls": "Pro Mode Controls",
-        "proControlsDesc": "Cards are moved by dragging. Drag a card up and let go to play it; let go over your own player info to set it as Negri. No hints, such as a Negri reminder, are shown.",
-        "proControlsExample": "After winning the bid, drag a card from your hand onto your player info → it becomes your Negri",
+        "proControlsDesc": "Cards are moved by dragging. Drag a card up and let go to play it; let go over the “Negri” frame at the top right of your hand to set it as Negri. The first time you set a Negri in a match, a card moves from your hand to the frame to show where it goes. No other hints, such as which cards you may play, are shown.",
+        "proControlsExample": "After winning the bid, drag a card from your hand onto the “Negri” frame → it becomes your Negri",
         "negriForget": "Negri Forget",
         "negriForgetDesc": "The declaration winner lets the first card of the round be played before placing the Negri.",
         "negriForgetExample": "First card played without a Negri → Reportable (placing the Negri before a report clears it)",

@@ -136,7 +136,7 @@ const drag = (renderer: Renderer, card: string, dx: number) => {
 };
 
 /**
- * Stands in for the seat info view the parent passes as the Negri target.
+ * Stands in for the empty Negri frame the parent passes as the Negri target.
  * The default rect sits left of where the drags start and spans their height.
  */
 const negriTarget = (rect = { left: 0, top: 400, width: 80, height: 200 }) =>
@@ -504,7 +504,7 @@ describe('HandFan', () => {
     expect(onDropAction).not.toHaveBeenCalled();
   });
 
-  it('places no Negri over the seat info when no target is passed', () => {
+  it('places no Negri when no target is passed', () => {
     // The parent passes the target only while a Negri can be placed, and a
     // drag that far left then reorders as before.
     const onDropAction = jest.fn();
