@@ -11,6 +11,8 @@ interface PlayerAvatarProps {
   player: Player;
   size?: 'small' | 'medium' | 'large';
   showName?: boolean;
+  /** `inline` leaves the placing to a parent grid with the areas `avatar` and `name`. */
+  layout?: 'stacked' | 'inline';
   className?: string;
 }
 
@@ -18,6 +20,7 @@ export const PlayerAvatar: React.FC<PlayerAvatarProps> = ({
   player,
   size = 'medium',
   showName = true,
+  layout = 'stacked',
   className = '',
 }) => {
   const { getAccessToken } = useAuth();
@@ -100,7 +103,7 @@ export const PlayerAvatar: React.FC<PlayerAvatarProps> = ({
   const avatarSrc = getAvatarSrc();
 
   return (
-    <div className={`${styles.playerAvatar} ${styles[size]} ${className}`}>
+    <div className={`${styles.playerAvatar} ${styles[size]} ${layout === 'inline' ? styles.inline : ''} ${className}`}>
       <div className={styles.avatarContainer}>
         <Image
           src={avatarSrc}
@@ -122,11 +125,11 @@ export const PlayerAvatar: React.FC<PlayerAvatarProps> = ({
         <PlayerIdentityChip
           name={displayName}
           size={size === 'small' ? 'compact' : 'default'}
-          align="center"
+          align={layout === 'inline' ? 'left' : 'center'}
           className={styles.playerName}
         />
       )}
-      {showName && <ComPersonalityTag player={player} />}
+      {showName && layout === 'stacked' && <ComPersonalityTag player={player} />}
     </div>
   );
 };

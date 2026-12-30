@@ -121,134 +121,149 @@ export const PreGameTable: React.FC<PreGameTableProps> = ({
   };
 
   return (
-    <div className={styles.playerPositions}>
-      {slots.map((player, idx) => (
-        <div
-          key={player.seatId}
-          className={`${styles.playerSeat} ${styles[positions[idx]]} ${
-            player.team === 0 ? styles.teamRed : styles.teamBlack
-          }`}
-        >
-          <div className={styles.seatContent}>
-            <PlayerAvatar player={player} size="medium" showName={true} />
-            <span className={styles.teamBadge} title={getTeamLabel(player.team)}>
-              {getTeamLabel(player.team)}
-            </span>
-            {renderPersonality(player)}
-            {isHost &&
-              onRemovePlayer &&
-              !player.isCOM &&
-              player.seatId !== currentSeatId && (
-                <button
-                  type="button"
-                  className={styles.seatActionButton}
-                  onClick={() => onRemovePlayer(player.seatId)}
-                >
-                  {tRoot('room.removePlayer')}
-                </button>
-              )}
-          </div>
-        </div>
-      ))}
+    <div className={`${styles.container} ${isHost ? '' : styles.guest}`}>
+      <section className={styles.panel}>
+        <header className={styles.header}>
+          <h2 className={styles.title}>{tRoot('room.waitingRoomTitle')}</h2>
+          <button type="button" className={styles.leaveButton} onClick={onLeave}>
+            {tRoot('common.leave')}
+          </button>
+        </header>
 
-      <div className={styles.center}>
-        {isHost ? (
-          <>
-            {canChoosePersonality && (
-              <p className={styles.personalityHint} aria-live="polite">
-                {tappedText ? (
-                  <>
-                    {tRoot('comPersonality.label', { com: personalities.lastTappedName, personality: tappedText.name })}
-                    <br />
-                    {tappedText.description}
-                  </>
-                ) : (
-                  tRoot('comPersonality.hint')
-                )}
-              </p>
-            )}
-            {onUpdateTeamNames && (
-              <div className={styles.teamNamePanel}>
-                <div className={styles.teamNameSummary}>
-                  <span className={styles.teamNameSummaryLabel}>
-                    {tRoot('room.teamNames')}
+        <div className={styles.playerPositions}>
+          {slots.map((player, idx) => (
+            <div
+              key={player.seatId}
+              className={`${styles.playerSeat} ${styles[positions[idx]]} ${
+                player.team === 0 ? styles.teamRed : styles.teamBlack
+              }`}
+            >
+              <div className={styles.seatContent}>
+                <PlayerAvatar player={player} size="medium" layout="inline" />
+                <div className={styles.seatDetails}>
+                  <span className={styles.teamBadge} title={getTeamLabel(player.team)}>
+                    {getTeamLabel(player.team)}
                   </span>
-                  <span className={`${styles.teamNamePill} ${styles.teamRedPill}`} title={resolvedTeamNames[0]}>
-                    {resolvedTeamNames[0]}
-                  </span>
-                  <span className={`${styles.teamNamePill} ${styles.teamBlackPill}`} title={resolvedTeamNames[1]}>
-                    {resolvedTeamNames[1]}
-                  </span>
-                  <button
-                    type="button"
-                    className={styles.teamNameEditButton}
-                    onClick={() => setIsEditingTeamNames((current) => !current)}
-                  >
-                    {tRoot(
-                      isEditingTeamNames
-                        ? 'common.close'
-                        : 'room.editTeamNames',
+                  {renderPersonality(player)}
+                  {isHost &&
+                    onRemovePlayer &&
+                    !player.isCOM &&
+                    player.seatId !== currentSeatId && (
+                      <button
+                        type="button"
+                        className={styles.seatActionButton}
+                        onClick={() => onRemovePlayer(player.seatId)}
+                      >
+                        {tRoot('room.removePlayer')}
+                      </button>
                     )}
-                  </button>
                 </div>
-                {isEditingTeamNames && (
-                  <form
-                    className={styles.teamNameForm}
-                    onSubmit={handleTeamNameSubmit}
-                  >
-                    <div className={styles.teamNameFields}>
-                      <label className={`${styles.teamNameField} ${styles.teamRedField}`}>
-                        <span>{tRoot('room.teamRedName')}</span>
-                        <input
-                          type="text"
-                          value={draftTeamNames[0] ?? ''}
-                          onChange={(event) =>
-                            setDraftTeamNames((current) => ({
-                              ...current,
-                              0: event.target.value,
-                            }))
-                          }
-                          maxLength={16}
-                        />
-                      </label>
-                      <label className={`${styles.teamNameField} ${styles.teamBlackField}`}>
-                        <span>{tRoot('room.teamBlackName')}</span>
-                        <input
-                          type="text"
-                          value={draftTeamNames[1] ?? ''}
-                          onChange={(event) =>
-                            setDraftTeamNames((current) => ({
-                              ...current,
-                              1: event.target.value,
-                            }))
-                          }
-                          maxLength={16}
-                        />
-                      </label>
-                    </div>
-                    <button type="submit" className={styles.teamNameSaveButton}>
-                      {tRoot('room.saveTeamNames')}
-                    </button>
-                  </form>
-                )}
               </div>
-            )}
-            {shuffleTeams && (
-              <button className={styles.shuffleButton} onClick={shuffleTeams}>
-                {tRoot('room.shuffleTeams')}
-              </button>
-            )}
-            <button className={styles.startButton} onClick={onStart}>
-              {tRoot('room.start')}
-            </button>
-          </>
-        ) : (
-          <p className={styles.waitingText}>{tRoot('room.waitingForHost')}</p>
-        )}
-        <button className={styles.leaveButton} onClick={onLeave}>
-          {tRoot('common.leave')}
-        </button>
-      </div>
+            </div>
+          ))}
+          <div className={styles.center} aria-hidden="true" />
+        </div>
+
+        <div className={styles.controls}>
+          {isHost ? (
+            <>
+              {canChoosePersonality && (
+                <p className={styles.personalityHint} aria-live="polite">
+                  {tappedText ? (
+                    <>
+                      <strong>
+                        {tRoot('comPersonality.label', { com: personalities.lastTappedName, personality: tappedText.name })}
+                      </strong>
+                      <br />
+                      {tappedText.description}
+                    </>
+                  ) : (
+                    tRoot('comPersonality.hint')
+                  )}
+                </p>
+              )}
+              {onUpdateTeamNames && (
+                <div className={styles.teamNamePanel}>
+                  <div className={styles.teamNameSummary}>
+                    <span className={styles.teamNameSummaryLabel}>
+                      {tRoot('room.teamNames')}
+                    </span>
+                    <span className={`${styles.teamNamePill} ${styles.teamRedPill}`} title={resolvedTeamNames[0]}>
+                      {resolvedTeamNames[0]}
+                    </span>
+                    <span className={`${styles.teamNamePill} ${styles.teamBlackPill}`} title={resolvedTeamNames[1]}>
+                      {resolvedTeamNames[1]}
+                    </span>
+                    <button
+                      type="button"
+                      className={styles.teamNameEditButton}
+                      onClick={() => setIsEditingTeamNames((current) => !current)}
+                    >
+                      {tRoot(
+                        isEditingTeamNames
+                          ? 'common.close'
+                          : 'room.editTeamNames',
+                      )}
+                    </button>
+                  </div>
+                  {isEditingTeamNames && (
+                    <form
+                      className={styles.teamNameForm}
+                      onSubmit={handleTeamNameSubmit}
+                    >
+                      <div className={styles.teamNameFields}>
+                        <label className={`${styles.teamNameField} ${styles.teamRedField}`}>
+                          <span>{tRoot('room.teamRedName')}</span>
+                          <input
+                            type="text"
+                            value={draftTeamNames[0] ?? ''}
+                            onChange={(event) =>
+                              setDraftTeamNames((current) => ({
+                                ...current,
+                                0: event.target.value,
+                              }))
+                            }
+                            maxLength={16}
+                          />
+                        </label>
+                        <label className={`${styles.teamNameField} ${styles.teamBlackField}`}>
+                          <span>{tRoot('room.teamBlackName')}</span>
+                          <input
+                            type="text"
+                            value={draftTeamNames[1] ?? ''}
+                            onChange={(event) =>
+                              setDraftTeamNames((current) => ({
+                                ...current,
+                                1: event.target.value,
+                              }))
+                            }
+                            maxLength={16}
+                          />
+                        </label>
+                      </div>
+                      <button type="submit" className={styles.teamNameSaveButton}>
+                        {tRoot('room.saveTeamNames')}
+                      </button>
+                    </form>
+                  )}
+                </div>
+              )}
+              <div className={styles.actions}>
+                {shuffleTeams && (
+                  <button type="button" className={styles.shuffleButton} onClick={shuffleTeams}>
+                    {tRoot('room.shuffleTeams')}
+                  </button>
+                )}
+                <button type="button" className={styles.startButton} onClick={onStart}>
+                  {tRoot('room.start')}
+                </button>
+              </div>
+            </>
+          ) : (
+            <p className={styles.waitingText}>{tRoot('room.waitingForHost')}</p>
+          )}
+        </div>
+      </section>
     </div>
   );
 };

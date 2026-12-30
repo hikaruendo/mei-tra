@@ -150,3 +150,21 @@
     font-size: typography.scale(2.25rem);
   }
 }
+
+.inline {
+  display: contents;
+
+  .avatarContainer {
+    grid-area: avatar;
+  }
+
+  .playerName {
+    grid-area: name;
+    justify-content: flex-start;
+    width: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    backdrop-filter: none;
+  }
+}

@@ -112,21 +112,22 @@ for (const width of [320, 390, 769, 1440, 1920]) {
       for (const theme of ['light', 'dark']) {
         for (const names of [['赤', '黒'], ['Red team with a long name', '長いチーム名を設定した場合の表示']]) {
           await page.setContent(`<html data-font-size="${preset}" data-theme="${theme}"><head><style>${styles}</style></head><body>
-            <div class="lobby-playerPositions">
-              ${['top', 'left', 'right', 'bottom'].map(seat => `<div class="lobby-playerSeat lobby-${seat}"><div class="lobby-seatContent"><div style="width:64px;height:64px">Player</div><span class="lobby-teamBadge">${names[0]}</span></div></div>`).join('')}
-              <div class="lobby-center"><div class="lobby-teamNamePanel"><div class="lobby-teamNameSummary">
+            <div class="lobby-container"><div class="lobby-panel"><div class="lobby-playerPositions">
+              ${['top', 'left', 'right', 'bottom'].map(seat => `<div class="lobby-playerSeat lobby-${seat}"><div class="lobby-seatContent"><div style="grid-area:avatar;width:64px;height:64px">Player</div><div class="lobby-seatDetails"><span class="lobby-teamBadge">${names[0]}</span></div></div></div>`).join('')}
+              <div class="lobby-center"></div></div>
+              <div class="lobby-controls"><div class="lobby-teamNamePanel"><div class="lobby-teamNameSummary">
                 <span class="lobby-teamNameSummaryLabel">チーム名</span>
                 <span class="lobby-teamNamePill lobby-teamRedPill">${names[0]}</span>
                 <span class="lobby-teamNamePill lobby-teamBlackPill">${names[1]}</span>
                 <button class="lobby-teamNameEditButton">編集</button>
-              </div></div><button class="lobby-shuffleButton">シャッフル</button><button class="lobby-startButton">ゲーム開始</button></div>
+              </div></div><div class="lobby-actions"><button class="lobby-shuffleButton">シャッフル</button><button class="lobby-startButton">ゲーム開始</button></div></div></div>
             </div></body></html>`);
           const box = async (selector: string) => (await page.locator(selector).boundingBox())!;
           const label = await box('.lobby-teamNameSummaryLabel');
           const edit = await box('.lobby-teamNameEditButton');
           const red = await box('.lobby-teamRedPill');
           const black = await box('.lobby-teamBlackPill');
-          const center = await box('.lobby-center');
+          const controls = await box('.lobby-controls');
           expect(red.y).toBeGreaterThanOrEqual(label.y + label.height);
           expect(red.y).toBeGreaterThanOrEqual(edit.y + edit.height);
           expect(black.y).toBe(red.y);
@@ -134,22 +135,21 @@ for (const width of [320, 390, 769, 1440, 1920]) {
           expect(edit.height).toBeGreaterThanOrEqual(36);
           expect(red.x + red.width).toBeLessThanOrEqual(black.x);
           for (const item of [label, edit, red, black]) {
-            expect(item.x).toBeGreaterThanOrEqual(center.x);
-            expect(item.x + item.width).toBeLessThanOrEqual(center.x + center.width);
+            expect(item.x).toBeGreaterThanOrEqual(controls.x);
+            expect(item.x + item.width).toBeLessThanOrEqual(controls.x + controls.width);
           }
           const overflow = await page.evaluate(() => Array.from(document.querySelectorAll('body *')).flatMap(e => {
             const r = e.getBoundingClientRect();
             return r.right > innerWidth + 1 ? [{ className: e.className, x: r.x, width: r.width }] : [];
           }));
           expect(await page.evaluate(() => document.documentElement.scrollWidth), JSON.stringify(overflow)).toBe(width);
-          if (width > 768) {
-            const left = await box('.lobby-left');
-            const right = await box('.lobby-right');
-            expect(center.x - left.x - left.width).toBeGreaterThanOrEqual(0);
-            expect(center.x - left.x - left.width).toBeLessThanOrEqual(20);
-            expect(right.x - center.x - center.width).toBeGreaterThanOrEqual(0);
-            expect(right.x - center.x - center.width).toBeLessThanOrEqual(20);
-          }
+          const center = await box('.lobby-center');
+          const left = await box('.lobby-left');
+          const right = await box('.lobby-right');
+          expect(center.x - left.x - left.width).toBeGreaterThanOrEqual(0);
+          expect(center.x - left.x - left.width).toBeLessThanOrEqual(20);
+          expect(right.x - center.x - center.width).toBeGreaterThanOrEqual(0);
+          expect(right.x - center.x - center.width).toBeLessThanOrEqual(20);
         }
       }
     });

@@ -1,314 +1,178 @@
 @use '../../../styles/base/typography' as typography;
 
+.container {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 62rem;
+  margin: 0 auto;
+  padding: 1.25rem;
+}
+
+.panel {
+  display: grid;
+  grid-template-areas:
+    "header header"
+    "table controls";
+  grid-template-columns: minmax(0, 1fr) 17rem;
+  gap: 1.25rem;
+  min-width: 0;
+  padding: clamp(1.25rem, 4vw, 1.75rem);
+  border: 1px solid var(--mt-border-hairline);
+  border-radius: 16px;
+  background: var(--mt-surface-raised);
+  box-shadow: var(--mt-shadow-panel);
+}
+
+.header {
+  grid-area: header;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.title {
+  margin: 0;
+  color: var(--mt-text-primary);
+  font-size: typography.scale(1.35rem);
+  line-height: 1.3;
+}
+
 .playerPositions {
+  grid-area: table;
   position: relative;
   display: grid;
   grid-template-areas:
-    ". . top . ."
-    ". left center right ."
-    ". . bottom . .";
-  grid-template-columns: minmax(0, 1fr) minmax(6rem, 9rem) minmax(14rem, 20rem) minmax(6rem, 9rem) minmax(0, 1fr);
-  grid-template-rows: auto auto auto;
-  gap: 0.55rem 1.1rem;
-  justify-content: center;
-  min-height: calc(100dvh - 6.4rem);
-  align-items: start;
-  align-content: start;
-  flex: 1;
-  padding: 1.15rem 1rem 0.45rem;
+    "top top top"
+    "left center right"
+    "bottom bottom bottom";
+  grid-template-columns: minmax(0, 1fr) minmax(0, 11rem) minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 1.5rem;
+  border: 1px solid var(--mt-border-hairline);
+  border-radius: 12px;
+  background: var(--mt-surface-felt);
+
+  // 札の裏と同じ、内側の細い線。
+  &::before {
+    position: absolute;
+    inset: 0.5rem;
+    border: 1px solid var(--mt-accent);
+    border-radius: 8px;
+    opacity: 0.45;
+    pointer-events: none;
+    content: '';
+  }
 }
 
 .playerSeat {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 0;
-  max-width: 100%;
-}
-
-.seatContent {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
   position: relative;
-  gap: 0.5rem;
   min-width: 0;
-  width: 100%;
   max-width: 100%;
-}
-
-.seatActionButton {
-  min-height: 2rem;
-  padding: 0.35rem 0.7rem;
-  border-radius: 999px;
-  border: 1px solid var(--mt-danger);
-  background: var(--mt-danger);
-  color: var(--mt-on-danger);
-  font-size: typography.scale(0.78rem);
-  font-weight: 700;
-  cursor: pointer;
 }
 
 .top {
   grid-area: top;
-  align-self: start;
-  justify-self: center;
-  margin-top: -0.45rem;
 }
 
 .bottom {
   grid-area: bottom;
-  align-self: end;
+}
+
+.top,
+.bottom {
   justify-self: center;
-  margin-top: 0;
+  width: min(100%, 14rem);
 }
 
 .left {
   grid-area: left;
-  align-self: start;
-  justify-self: end;
-  margin-top: 0.15rem;
 }
 
 .right {
   grid-area: right;
-  align-self: start;
-  justify-self: start;
-  margin-top: 0.15rem;
 }
 
+// 対局画面の場と同じ座布団。
 .center {
   grid-area: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.65rem;
-  margin-top: 0.35rem;
-  width: 100%;
-  min-width: 0;
+  aspect-ratio: 1;
+  background: url('/table/zabuton-nishijin.webp') center / contain no-repeat;
 }
 
-.teamNamePanel {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-}
-
-.teamNameSummary {
+.seatContent {
+  position: relative;
   display: grid;
   grid-template-areas:
-    "label edit"
-    "red black";
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+    "avatar name"
+    "avatar details";
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: 0.65rem;
-  min-height: 2.1rem;
-  padding: 0.75rem;
-  border: 1px solid var(--mt-border-hairline);
-  border-radius: var(--mt-radius);
-  background: color-mix(in srgb, var(--mt-surface-raised) 78%, transparent);
-}
-
-.teamNameSummaryLabel {
-  grid-area: label;
-  color: var(--mt-text-secondary);
-  font-size: typography.scale(0.78rem);
-  font-weight: 800;
-  line-height: 1.4;
-}
-
-.teamNamePill {
+  gap: 0.25rem 0.75rem;
   min-width: 0;
-  width: 100%;
-  padding: 0.5rem 0.65rem;
-  border-radius: 999px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: typography.scale(0.8rem);
-  font-weight: 800;
-  line-height: 1.4;
-  text-align: center;
-}
-
-.teamRedPill {
-  grid-area: red;
-  border: 1px solid color-mix(in srgb, var(--mt-team-red) 48%, transparent);
-  background: color-mix(in srgb, var(--mt-team-red) 14%, var(--mt-surface-raised));
-  color: var(--mt-team-red);
-}
-
-.teamBlackPill {
-  grid-area: black;
-  border: 1px solid color-mix(in srgb, var(--mt-team-black) 42%, transparent);
-  background: color-mix(in srgb, var(--mt-team-black) 10%, var(--mt-surface-raised));
-  color: var(--mt-team-black);
-}
-
-.teamNameEditButton {
-  grid-area: edit;
-  justify-self: end;
-  min-height: 2.25rem;
-  padding: 0.35rem 0.7rem;
+  padding: 0.625rem;
   border: 1px solid var(--mt-border-hairline);
-  border-radius: var(--mt-radius);
-  background: var(--mt-surface);
-  color: var(--mt-text-primary);
-  font-size: typography.scale(0.78rem);
-  font-weight: 800;
-  cursor: pointer;
-  line-height: 1.4;
-  text-shadow: none;
-
-  &:hover {
-    border-color: var(--mt-accent);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--mt-accent);
-    outline-offset: 2px;
-  }
-}
-
-.teamNameForm {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-  padding: 0.55rem;
-  border: 1px solid var(--mt-border-hairline);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--mt-surface-raised) 78%, transparent);
-}
-
-.teamNameFields {
-  display: grid;
-  gap: 0.4rem;
-}
-
-.teamNameField {
-  display: grid;
-  grid-template-columns: 4.4rem minmax(0, 1fr);
-  align-items: center;
-  gap: 0.45rem;
-  font-size: typography.scale(0.72rem);
-  font-weight: 800;
-
-  span {
-    white-space: nowrap;
-  }
-
-  input {
-    width: 100%;
-    min-width: 0;
-    height: 1.9rem;
-    padding: 0.25rem 0.45rem;
-    border: 1px solid var(--mt-border-hairline);
-    border-radius: 6px;
-    background: var(--mt-surface);
-    color: var(--mt-text-primary);
-    font: inherit;
-    font-weight: 700;
-  }
-}
-
-.teamRedField {
-  color: var(--mt-team-red);
-}
-
-.teamBlackField {
-  color: var(--mt-team-black);
-}
-
-.teamNameSaveButton {
-  min-height: 2rem;
-  padding: 0.35rem 0.7rem;
-  border: 1px solid var(--mt-border-hairline);
-  border-radius: 6px;
-  background: var(--mt-surface);
-  color: var(--mt-text-primary);
-  font-size: typography.scale(0.78rem);
-  font-weight: 800;
-  cursor: pointer;
-  text-shadow: none;
-}
-
-.startButton,
-.shuffleButton,
-.leaveButton {
-  min-width: 0;
-  width: 100%;
-  min-height: 3.15rem;
-  padding: 0.72rem 1rem;
-  border-radius: var(--mt-radius);
-  font-weight: 800;
-  letter-spacing: 0.02em;
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
-  cursor: pointer;
-  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.18),
-    inset 0 -2px 0 rgba(0, 0, 0, 0.28),
-    var(--mt-shadow-btn);
-}
-
-.startButton {
-  font-size: typography.scale(1.05rem);
-  white-space: nowrap;
-  background: var(--mt-btn-primary-bg);
-  color: var(--mt-btn-primary-text);
-  border: 2px solid var(--mt-accent);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.24),
-    inset 0 -2px 0 rgba(0, 0, 0, 0.18),
-    var(--mt-shadow-btn);
-
-  &:hover {
-    transform: translateY(-1px);
-    background: var(--mt-btn-primary-bg-hover);
-    filter: brightness(1.04);
-  }
-}
-
-.shuffleButton {
-  font-size: typography.scale(0.98rem);
+  border-radius: 12px;
   background: var(--mt-surface-raised);
-  color: var(--mt-text-primary);
-  border: 2px solid var(--mt-border-hairline);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.24),
-    inset 0 -2px 0 rgba(0, 0, 0, 0.18),
-    var(--mt-shadow-btn);
+  box-shadow: var(--mt-shadow-btn);
+  transition: border-color 0.18s ease;
 
-  &:hover {
-    transform: translateY(-1px);
+  &:has(.personalityButton):hover {
     border-color: var(--mt-accent);
-    filter: brightness(1.04);
   }
+}
+
+.seatDetails {
+  grid-area: details;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+// 左右の席は縦に組んで、座布団の両脇に置く。
+.left .seatContent,
+.right .seatContent {
+  grid-template-areas:
+    "avatar"
+    "name"
+    "details";
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.375rem;
+  justify-items: center;
+}
+
+.left .seatDetails,
+.right .seatDetails {
+  justify-content: center;
+  max-width: 100%;
 }
 
 .teamBadge {
-  display: block;
-  font-size: typography.scale(0.7rem);
+  max-width: 100%;
   padding: 0.25rem 0.65rem;
-  border-radius: 999px;
-  margin-top: 4px;
-  font-weight: 600;
-  max-width: min(8rem, 100%);
   overflow: hidden;
+  border-radius: 999px;
+  font-size: min(typography.scale(0.75rem), 1.05rem);
+  font-weight: 700;
+  line-height: 1.3;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.teamRed .teamBadge {
+.teamRed .teamBadge,
+.teamRedPill {
   border: 1px solid color-mix(in srgb, var(--mt-team-red) 48%, transparent);
   background: color-mix(in srgb, var(--mt-team-red) 14%, var(--mt-surface-raised));
   color: var(--mt-team-red);
 }
 
-.teamBlack .teamBadge {
+.teamBlack .teamBadge,
+.teamBlackPill {
   border: 1px solid color-mix(in srgb, var(--mt-team-black) 42%, transparent);
   background: color-mix(in srgb, var(--mt-team-black) 10%, var(--mt-surface-raised));
   color: var(--mt-team-black);
@@ -324,11 +188,11 @@
 }
 
 .personalityButton {
-  min-height: 2rem;
-  padding: 0.25rem 0.8rem;
+  min-height: 1.75rem;
+  padding: 0.2rem 0.65rem;
   border: 1px solid var(--mt-accent);
   border-radius: 999px;
-  background: var(--mt-surface-raised);
+  background: var(--mt-accent-subtle);
   color: var(--mt-text-primary);
   cursor: pointer;
   touch-action: manipulation;
@@ -337,138 +201,325 @@
   &::after {
     position: absolute;
     inset: 0;
-    border-radius: var(--mt-radius);
+    border-radius: 12px;
     content: '';
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--mt-accent);
-    outline-offset: 2px;
-  }
-
   &:active {
-    background: var(--mt-surface);
+    background: var(--mt-surface-raised-2);
   }
 }
 
+.seatActionButton {
+  min-height: 2rem;
+  padding: 0.25rem 0.65rem;
+  border: 1px solid var(--mt-danger);
+  border-radius: 12px;
+  background: var(--mt-danger);
+  color: var(--mt-on-danger);
+  font-size: min(typography.scale(0.78rem), 1.05rem);
+  font-weight: 700;
+  cursor: pointer;
+}
+
 .personalityHint {
-  width: 100%;
-  min-height: 3em;
+  box-sizing: border-box;
+  min-height: calc(3em + 1.5rem);
   margin: 0;
-  color: var(--mt-text-secondary);
-  font-size: min(typography.scale(0.8rem), 1.1rem);
+  padding: 0.75rem;
+  border: 1px solid var(--mt-border-hairline);
+  border-radius: var(--mt-radius);
+  background: var(--mt-surface-raised-2);
+  color: var(--mt-text-primary);
+  font-size: min(typography.scale(0.875rem), 1.1rem);
+  line-height: 1.5;
+}
+
+.controls {
+  grid-area: controls;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+.teamNamePanel {
+  display: grid;
+  gap: 1rem;
+}
+
+.teamNameSummary {
+  display: grid;
+  grid-template-areas:
+    "label edit"
+    "red black";
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.teamNameSummaryLabel {
+  grid-area: label;
+  color: var(--mt-text-primary);
+  font-size: typography.scale(0.9rem);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.teamNamePill {
+  min-width: 0;
+  padding: 0.5rem 0.65rem;
+  overflow: hidden;
+  border-radius: var(--mt-radius);
+  font-size: typography.scale(0.9rem);
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.teamRedPill {
+  grid-area: red;
+}
+
+.teamBlackPill {
+  grid-area: black;
+}
+
+.teamNameForm,
+.teamNameFields {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.teamNameField {
+  display: grid;
+  gap: 0.375rem;
+  font-size: typography.scale(0.85rem);
+  font-weight: 700;
+
+  input {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--mt-border-hairline);
+    border-radius: var(--mt-radius);
+    background: var(--mt-surface-raised-2);
+    color: var(--mt-text-primary);
+    font-size: typography.scale(0.95rem);
+
+    &:focus {
+      outline: none;
+      border-color: var(--mt-accent);
+      box-shadow: 0 0 0 2px var(--mt-focus-ring);
+    }
+  }
+}
+
+.teamRedField {
+  color: var(--mt-team-red);
+}
+
+.teamBlackField {
+  color: var(--mt-team-black);
+}
+
+.leaveButton,
+.teamNameEditButton,
+.teamNameSaveButton,
+.shuffleButton {
+  padding: 0.45rem 1rem;
+  border: 1px solid var(--mt-border-hairline);
+  border-radius: var(--mt-radius);
+  background: transparent;
+  color: var(--mt-text-primary);
+  font-size: typography.scale(0.9rem);
+  font-weight: 700;
+  line-height: 1.35;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+
+  &:hover {
+    border-color: var(--mt-accent-strong);
+    background: var(--mt-accent-subtle);
+  }
+}
+
+.leaveButton {
+  min-height: 2.75rem;
+}
+
+.teamNameEditButton {
+  grid-area: edit;
+  justify-self: end;
+  min-height: 2.25rem;
+  padding-inline: 0.75rem;
+  font-size: typography.scale(0.85rem);
+}
+
+.teamNameSaveButton {
+  min-height: 2.75rem;
+  border-color: var(--mt-accent);
+}
+
+.actions {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: auto;
+}
+
+.shuffleButton,
+.startButton {
+  width: 100%;
+  min-height: 3.25rem;
+  border-radius: 12px;
+  font-size: typography.scale(1rem);
+}
+
+.shuffleButton {
+  border-color: var(--mt-accent);
+}
+
+.startButton {
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--mt-accent);
+  background: var(--mt-btn-primary-bg);
+  color: var(--mt-btn-primary-text);
+  box-shadow: var(--mt-shadow-btn);
+  font-weight: 700;
+  line-height: 1.35;
+  cursor: pointer;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+
+  &:hover {
+    transform: translateY(-2px);
+    background: var(--mt-btn-primary-bg-hover);
+  }
+
+  &:active {
+    transform: translateY(1px);
+    box-shadow: none;
+  }
+}
+
+.leaveButton,
+.teamNameEditButton,
+.teamNameSaveButton,
+.shuffleButton,
+.startButton,
+.seatActionButton,
+.personalityButton {
+  &:focus-visible {
+    outline: 2px solid var(--mt-focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+.waitingText {
+  margin: 0;
+  padding: 1rem;
+  border: 1px solid var(--mt-border-hairline);
+  border-radius: var(--mt-radius);
+  background: var(--mt-surface-raised-2);
+  color: var(--mt-text-primary);
+  font-size: typography.scale(0.95rem);
   line-height: 1.5;
   text-align: center;
 }
 
-.waitingText {
-  max-width: 12rem;
-  font-size: typography.scale(1rem);
-  line-height: 1.45;
-  color: var(--mt-text-secondary);
-  text-align: center;
-}
-
-.leaveButton {
-  font-size: typography.scale(0.95rem);
-  background: var(--mt-surface-raised);
-  color: var(--mt-text-primary);
-  border: 2px solid var(--mt-border-hairline);
-  text-shadow: none;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.6),
-    inset 0 -2px 0 rgba(148, 163, 184, 0.2),
-    var(--mt-shadow-btn);
-
-  &:hover {
-    transform: translateY(-1px);
-    border-color: var(--mt-accent);
-    filter: brightness(1.01);
-  }
-}
-
-@media (max-width: 768px) {
-  .playerPositions {
+@mixin stacked {
+  .panel {
     grid-template-areas:
-      "left top right"
-      "center center center"
-      ". bottom .";
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    grid-template-rows: auto auto auto;
-    gap: 0.625rem;
-    min-height: 100%;
-    margin-top: 0.75rem;
-    padding: 0.35rem 0.5rem 1rem;
-    align-items: start;
+      "header"
+      "table"
+      "controls";
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .center {
-    gap: 0.625rem;
-    width: min(100%, 20rem);
-    justify-self: center;
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
   }
 
-  .left,
-  .right {
-    justify-self: center;
-  }
-
-  .teamNamePanel,
-  .teamNameForm {
-    width: 100%;
-  }
-
-  .teamNameForm {
-    padding: 0.45rem;
-  }
-
-  .teamNameField {
-    grid-template-columns: 3.8rem minmax(0, 1fr);
-    gap: 0.35rem;
-  }
-
-  .startButton,
   .shuffleButton,
-  .leaveButton {
-    width: 100%;
-    max-width: none;
-    min-height: 2.75rem;
-    padding-left: 0.75rem;
-    padding-right: 0.75rem;
+  .startButton {
+    flex: 1 1 auto;
+    width: auto;
     white-space: nowrap;
   }
 
   .startButton {
-    font-size: min(typography.scale(0.95rem), 1.15rem);
-  }
-
-  .shuffleButton,
-  .leaveButton {
-    font-size: min(typography.scale(0.9rem), 1.05rem);
+    flex-grow: 2;
   }
 }
 
+// ホスト以外は操作が無いので、卓の下に案内だけを置く。
+.guest {
+  max-width: 44rem;
+
+  .panel {
+    grid-template-areas:
+      "header"
+      "table"
+      "controls";
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 960px) {
+  @include stacked;
+}
+
 :global(html[data-font-size='xlarge']) {
-  @media (min-width: 769px) {
-    .playerPositions {
-      grid-template-columns: minmax(0, 1fr) minmax(7rem, 10rem) minmax(16rem, 20rem) minmax(7rem, 10rem) minmax(0, 1fr);
-      grid-template-rows: auto minmax(10rem, 1fr) auto;
-      gap: 0.5rem;
-      min-height: 100%;
-      padding: 0.65rem 0.5rem 1rem;
-    }
+  @include stacked;
+}
 
-    .center {
-      width: 100%;
-    }
+@media (max-width: 640px) {
+  .container {
+    padding: 0.75rem;
+  }
 
-    .startButton,
-    .shuffleButton,
-    .leaveButton {
-      width: 100%;
-      max-width: none;
-      min-height: 3.25rem;
-      white-space: nowrap;
+  .panel {
+    gap: 1rem;
+    padding: 1rem;
+  }
+
+  .playerPositions {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+    padding: 0.875rem;
+
+    &::before {
+      inset: 0.3rem;
     }
+  }
+
+  .left .seatContent,
+  .right .seatContent {
+    padding: 0.5rem 0.25rem;
+  }
+
+  .left .seatDetails,
+  .right .seatDetails {
+    flex-direction: column;
+  }
+
+  .personalityButton {
+    padding-inline: 0.4rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seatContent,
+  .startButton {
+    transition: none;
+  }
+
+  .startButton:hover,
+  .startButton:active {
+    transform: none;
   }
 }
