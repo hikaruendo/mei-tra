@@ -657,6 +657,7 @@
     "label": "{com} personality: {personality}"
   },
   "waiting": {
+    "members": "Players",
     "seats": "{current}/{max} seats · ",
     "emptySeat": "Empty seat",
     "host": "Host",

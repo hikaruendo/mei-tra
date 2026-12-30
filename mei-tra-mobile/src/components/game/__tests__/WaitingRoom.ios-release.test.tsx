@@ -7,6 +7,7 @@ import TestRenderer, { act } from 'react-test-renderer';
 import { WaitingRoom } from '../WaitingRoom';
 
 jest.mock('@/components/social/ChatPanel', () => ({ ChatPanel: () => null }));
+jest.mock('@/components/game/PlayerAvatar', () => ({ PlayerAvatar: () => null }));
 
 const room: MobileRoom = {
   id: 'room-1',
