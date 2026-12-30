@@ -1,6 +1,6 @@
 import { Text, TextInput } from '@/components/ui/Text';
 import type { ComPersonalityName, TeamNames } from '@meitra/contracts/game';
-import { useEffect, useRef, useState } from 'react';
+import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import {
   Alert,
   Pressable,
@@ -73,6 +73,11 @@ export function WaitingRoom({
     0: '',
     1: '',
   });
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  // The editor is the last item, so opening it or the keyboard would hide its fields.
+  const revealTeamNameEditor = () => {
+    if (showTeamNameEditor) scrollRef.current?.scrollToEnd({ animated: true });
+  };
   const [pendingAction, setPendingAction] = useState<string | null>(null);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -159,7 +164,14 @@ export function WaitingRoom({
         })}${t('rooms.pointsSuffix', { points: room.settings.pointsToWin })}`}
         title={room.name}
       >
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          ref={scrollRef}
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          onContentSizeChange={revealTeamNameEditor}
+          onLayout={revealTeamNameEditor}
+          testID="waiting-room-scroll"
+        >
           <SettingsCard title={t('waiting.members')}>
             <View style={[styles.teams, width < 380 && styles.teamsNarrow]}>
               {([0, 1] as const).map((team) => {
@@ -202,7 +214,7 @@ export function WaitingRoom({
                         accessibilityRole="text"
                         style={[styles.seat, canTap && styles.tappableSeat]}
                       >
-                        {player ? <PlayerAvatar player={player} size={44} /> : <View style={styles.emptyAvatar} />}
+                        {player ? <PlayerAvatar key={player.userId ?? player.seatId} player={player} size={44} /> : <View style={styles.emptyAvatar} />}
                         <View style={styles.seatText}>
                           <Text numberOfLines={1} style={styles.playerName}>
                             {player?.name ?? t('waiting.emptySeat')}

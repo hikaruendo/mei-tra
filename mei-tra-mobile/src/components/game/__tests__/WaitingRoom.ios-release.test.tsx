@@ -1,7 +1,7 @@
 import type { MobileRoom } from '@/types/game';
 import { asSeatId } from '@meitra/contracts/ids';
 import React from 'react';
-import { Platform } from 'react-native';
+import { Platform, ScrollView } from 'react-native';
 import TestRenderer, { act } from 'react-test-renderer';
 
 import { WaitingRoom } from '../WaitingRoom';
@@ -117,6 +117,20 @@ describe('WaitingRoom COM personalities', () => {
     expect(input().props.value).toBe('新しい名前');
     await show(named('南軍'));
     expect(input().props.value).toBe('南軍');
+    await act(async () => screen.unmount());
+  });
+
+  it('scrolls to the team name fields when the keyboard shrinks the list', async () => {
+    const { screen } = await render({ isHost: true });
+    const list = () => screen.root.find((node) => node.props.testID === 'waiting-room-scroll' && typeof node.props.onLayout === 'function');
+    const scrollToEnd = jest.spyOn(list().instance ?? ScrollView.prototype, 'scrollToEnd');
+    await act(async () => list().props.onLayout());
+    expect(scrollToEnd).not.toHaveBeenCalled();
+    await act(async () => {
+      screen.root.find((node) => typeof node.props.onPress === 'function' && node.props.testID === 'edit-team-names').props.onPress();
+    });
+    await act(async () => list().props.onLayout());
+    expect(scrollToEnd).toHaveBeenCalled();
     await act(async () => screen.unmount());
   });
 
