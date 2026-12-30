@@ -1,3 +1,4 @@
+import { lastNumberedCom } from '../domain/com/com-name';
 import { Injectable } from '@nestjs/common';
 import { Team } from '../types/game.types';
 import { Room, RoomPlayer } from '../types/room.types';
@@ -174,8 +175,11 @@ export class RoomJoinService {
       }
 
       if (!replacingComSeatId && assignedIndex === -1) {
-        const waitingComIndex = room.players.findIndex(
+        const waitingComs = room.players.filter(
           (player) => this.isReplaceableCOMSeat(player) && !player.isReady,
+        );
+        const waitingComIndex = room.players.findIndex(
+          (player) => player === lastNumberedCom(waitingComs),
         );
         if (waitingComIndex !== -1) {
           replacingComSeatId = room.players[waitingComIndex].seatId;

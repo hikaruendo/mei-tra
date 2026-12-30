@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Svg, { Circle, Defs, Pattern, Rect } from 'react-native-svg';
+import Svg, { Circle, Defs, Path, Pattern, Rect } from 'react-native-svg';
 
 import { themedStyles, useTheme } from '@/theme/themed';
 
@@ -53,6 +53,25 @@ export function CardBackFrame({ ink }: { ink?: string }) {
   );
 }
 
+/** A line ending in a diamond at each side of a wide button's label. */
+export function LabelOrnaments({ ink }: { ink: string }) {
+  const styles = useStyles();
+  return (
+    <View {...decorative} style={styles.ornaments}>
+      {ORNAMENTS.map((path) => (
+        <Svg height={8} key={path} width={36}>
+          <Path d={path} fill={ink} fillOpacity={0.8} />
+        </Svg>
+      ))}
+    </View>
+  );
+}
+
+const ORNAMENTS = [
+  'M0 3.6H28L32 0L36 4L32 8L28 4.4H0Z',
+  'M36 3.6H8L4 0L0 4L4 8L8 4.4H36Z',
+];
+
 const STUDS = [
   { top: 4, left: 4 },
   { top: 4, right: 4 },
@@ -78,6 +97,13 @@ const useStyles = themedStyles(({ palette }) => StyleSheet.create({
     borderWidth: 1,
     borderColor: palette.border.hairline,
     borderRadius: 9,
+  },
+  ornaments: {
+    ...StyleSheet.absoluteFill,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 28,
   },
   stud: {
     position: 'absolute',

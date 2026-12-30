@@ -9,11 +9,19 @@
   align-items: center;
   justify-content: center;
   gap: clamp(0.75rem, 2.5vh, 1.5rem);
-  background: radial-gradient(
-    ellipse at 50% 45%,
-    rgba(0, 0, 0, 0.55) 0%,
-    rgba(0, 0, 0, 0.78) 80%
-  );
+
+  // The scrim fills the window: the table's own box starts across the score bar.
+  &::before {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: radial-gradient(
+      ellipse at 50% 45%,
+      rgba(0, 0, 0, 0.55) 0%,
+      rgba(0, 0, 0, 0.78) 80%
+    );
+    content: '';
+  }
 }
 
 // ── chant typography: the beat carrier ──────────────────────────────

@@ -1,4 +1,8 @@
-import type { ComStrength, GameMode } from '@contracts/room';
+import type {
+  ComPersonalityChoices,
+  ComStrength,
+  GameMode,
+} from '@contracts/room';
 import { PlayerGameplayState, TeamNames } from './game.types';
 import type { SeatId } from './identity.types';
 import { SessionUser } from './session.types';
@@ -46,6 +50,7 @@ export interface RoomSettings {
   allowSpectators: boolean;
   gameMode?: GameMode;
   comStrength?: ComStrength;
+  comPersonalities?: ComPersonalityChoices;
   teamNames?: TeamNames;
 }
 

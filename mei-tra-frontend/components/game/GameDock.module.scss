@@ -2,7 +2,8 @@
 
 .container {
   position: relative;
-  z-index: 200;
+  // Above the blow panel (99), below the start-player janken (120).
+  z-index: 110;
   display: flex;
   align-items: stretch;
   height: 100%;

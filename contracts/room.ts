@@ -1,4 +1,11 @@
-import type { PlayerContract, Team, TeamNames } from './game';
+import {
+  COM_PERSONALITY_NAMES,
+  isComPersonalityName,
+  type ComPersonalityName,
+  type PlayerContract,
+  type Team,
+  type TeamNames,
+} from './game';
 import type { SeatId } from './ids';
 
 export const GAME_MODES = ['normal', 'pro'] as const;
@@ -27,6 +34,41 @@ export function isComStrength(value: unknown): value is ComStrength {
   return COM_STRENGTHS.includes(value as ComStrength);
 }
 
+/**
+ * The personality the host chose for COM 1, COM 2 and COM 3, in that order.
+ * null leaves that COM to the server, which deals one out for each match.
+ */
+export type ComPersonalityChoices = (ComPersonalityName | null)[];
+
+/** Leaves every COM to the server. A host fills one seat, so there are three. */
+export const AUTO_COM_PERSONALITIES: ComPersonalityChoices = [null, null, null];
+
+export function isComPersonalityChoices(
+  value: unknown,
+): value is ComPersonalityChoices {
+  return (
+    Array.isArray(value) &&
+    value.length <= AUTO_COM_PERSONALITIES.length &&
+    value.every((choice) => choice === null || isComPersonalityName(choice))
+  );
+}
+
+/** The number in the name of a COM ('COM 1' is 1), or null for any other name. */
+export function comNumber(name: string | undefined): number | null {
+  const [, number] = /^COM (\d+)$/.exec(name ?? '') ?? [];
+  return number ? Number(number) : null;
+}
+
+/** The choice after this one when the host taps a COM: おまかせ comes after the last. */
+export function nextComPersonality(
+  current: ComPersonalityName | null,
+): ComPersonalityName | null {
+  if (current === null) return COM_PERSONALITY_NAMES[0];
+  return (
+    COM_PERSONALITY_NAMES[COM_PERSONALITY_NAMES.indexOf(current) + 1] ?? null
+  );
+}
+
 export type RoomStatusContract =
   | 'waiting'
   | 'ready'
@@ -48,12 +90,22 @@ export interface RoomSettingsContract {
   allowSpectators: boolean;
   gameMode?: GameMode;
   comStrength?: ComStrength;
+  /** COM 1〜3の順。性格を選べる部屋にだけ付く。 */
+  comPersonalities?: ComPersonalityChoices;
   teamNames?: TeamNames;
 }
 
 export interface UpdateTeamNamesPayload {
   roomId: string;
   teamNames: TeamNames;
+}
+
+export interface UpdateComPersonalityPayload {
+  roomId: string;
+  /** 1 for 'COM 1'. */
+  comNumber: number;
+  /** null: おまかせ. */
+  personality: ComPersonalityName | null;
 }
 
 export interface RoomContract {

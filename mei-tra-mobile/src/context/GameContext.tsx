@@ -1,4 +1,5 @@
 import type {
+  ComPersonalityName,
   PlayerContract,
   ChomboResolvedPayload,
   OpenDeclaredPayload,
@@ -512,7 +513,8 @@ interface GameContextValue extends MobileState {
   removePlayer: (targetSeatId: string) => void;
   replaceWithCOM: (targetSeatId: string) => void;
   changePlayerTeam: (teamChanges: Record<string, number>) => void;
-  updateTeamNames: (teamNames: TeamNames) => void;
+  updateTeamNames: (teamNames: TeamNames) => Promise<boolean>;
+  updateComPersonality: (com: number, personality: ComPersonalityName | null) => void;
   clearFeedback: () => void;
   closeGameResult: () => void;
   clearFirstTurnReveal: () => void;
@@ -1771,13 +1773,21 @@ export function GameProvider({ children }: PropsWithChildren) {
   );
 
   const updateTeamNames = useCallback(
-    (teamNames: TeamNames) => {
-      if (!canSendServerAction()) return;
+    async (teamNames: TeamNames) => {
+      if (!canSendServerAction()) return false;
       const roomId =
         stateRef.current.game?.roomId ?? stateRef.current.currentRoom?.id;
-      if (!roomId) return;
-      (socketRef.current as unknown as { emit: (event: string, payload: unknown) => void })
-        ?.emit('update-team-names', { roomId, teamNames });
+      if (!roomId) return false;
+      return (await emitAck('update-team-names', { roomId, teamNames })).success;
+    },
+    [canSendServerAction, emitAck],
+  );
+
+  const updateComPersonality = useCallback(
+    (com: number, personality: ComPersonalityName | null) => {
+      const roomId = stateRef.current.currentRoom?.id;
+      if (!roomId || !canSendServerAction()) return;
+      socketRef.current?.emit('update-com-personality', { roomId, comNumber: com, personality });
     },
     [canSendServerAction],
   );
@@ -1828,6 +1838,7 @@ export function GameProvider({ children }: PropsWithChildren) {
       replaceWithCOM,
       changePlayerTeam,
       updateTeamNames,
+      updateComPersonality,
       clearFeedback,
       // Closing the result also forgets the room, as on web, so the room list
       // does not open it again while the leave request is still in flight.
@@ -1881,6 +1892,7 @@ export function GameProvider({ children }: PropsWithChildren) {
       confirmRoundResults,
       state,
       updateTeamNames,
+      updateComPersonality,
       watchRoom,
     ],
   );

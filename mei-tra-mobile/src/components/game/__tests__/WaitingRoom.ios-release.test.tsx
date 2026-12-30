@@ -1,12 +1,14 @@
 import type { MobileRoom } from '@/types/game';
 import { asSeatId } from '@meitra/contracts/ids';
 import React from 'react';
-import { Platform } from 'react-native';
+import { Platform, ScrollView } from 'react-native';
 import TestRenderer, { act } from 'react-test-renderer';
 
 import { WaitingRoom } from '../WaitingRoom';
+import { Button } from '@/components/ui/Button';
 
 jest.mock('@/components/social/ChatPanel', () => ({ ChatPanel: () => null }));
+jest.mock('@/components/game/PlayerAvatar', () => ({ PlayerAvatar: () => null }));
 
 const room: MobileRoom = {
   id: 'room-1',
@@ -36,6 +38,7 @@ const props: React.ComponentProps<typeof WaitingRoom> = {
   onRemovePlayer: jest.fn(),
   onReplaceWithCOM: jest.fn(),
   onUpdateTeamNames: jest.fn(),
+  onUpdateComPersonality: jest.fn(),
 };
 
 type Renderer = {
@@ -65,5 +68,130 @@ describe('WaitingRoom iOS launch', () => {
     expect(JSON.stringify(android.toJSON())).toContain('チャット');
     expect(android.root.findAllByProps({ testID: 'waiting-chat-sheet' })).toHaveLength(1);
     await act(async () => android.unmount());
+  });
+});
+
+describe('WaitingRoom COM personalities', () => {
+  const seat = (name: string, isCOM: boolean, team: 0 | 1) =>
+    ({ seatId: asSeatId(name), socketId: '', name, isCOM, team, isReady: true }) as unknown as MobileRoom['players'][number];
+  const comRoom: MobileRoom = {
+    ...room,
+    players: [seat('host', false, 0), seat('COM 1', true, 1), seat('COM 2', true, 0), seat('friend', false, 1)],
+    settings: { ...room.settings, comPersonalities: [null, 'whimsical', null] },
+  };
+
+  const render = async (extra: Partial<typeof props>) => {
+    let screen!: TestRenderer.ReactTestRenderer;
+    await act(async () => {
+      screen = TestRenderer.create(<WaitingRoom {...props} room={comRoom} currentSeatId="host" {...extra} />);
+    });
+    const buttons = () =>
+      screen.root.findAll(
+        (node) => typeof node.props.onPress === 'function' && /^COM \d/.test(node.props.accessibilityLabel ?? ''),
+      );
+    const button = (com: string) => buttons().find((node) => node.props.accessibilityLabel.startsWith(com));
+    return { screen, buttons, button };
+  };
+
+  it.each([
+    [true, ['退出', 'シャッフル', 'チャット', 'ゲーム開始']],
+    [false, ['退出', 'チャット']],
+  ])('orders the buttons as the web does (host: %s)', async (isHost, expected) => {
+    const { screen } = await render({ isHost });
+    const labels = screen.root
+      .findAllByType(Button)
+      .map((node) => node.props.children)
+      .filter((label) => ['退出', 'シャッフル', 'チャット', 'ゲーム開始'].includes(label));
+    expect(labels).toEqual(expected);
+    await act(async () => screen.unmount());
+  });
+
+  it('goes to the next personality on every tap of a COM', async () => {
+    const onUpdateComPersonality = jest.fn();
+    const { screen, button } = await render({ isHost: true, onUpdateComPersonality });
+    expect(button('COM 1')?.props.accessibilityLabel).toBe('COM 1の性格: おまかせ');
+    await act(async () => button('COM 1')?.props.onPress());
+    await act(async () => button('COM 1')?.props.onPress());
+    expect(onUpdateComPersonality.mock.calls).toEqual([[1, 'bold'], [1, 'trump-saver']]);
+    expect(button('COM 1')?.props.accessibilityLabel).toBe('COM 1の性格: キリ温存');
+    await act(async () => screen.unmount());
+  });
+
+  it('keeps the team name the host is typing when a tap updates the room', async () => {
+    const named = (red: string): MobileRoom => ({ ...comRoom, settings: { ...comRoom.settings, teamNames: { 0: red, 1: '西軍' } } });
+    const { screen } = await render({ isHost: true, room: named('東軍') });
+    const show = (next: MobileRoom) =>
+      act(async () => screen.update(<WaitingRoom {...props} isHost currentSeatId="host" room={next} />));
+    const input = () => screen.root.findAll((node) => typeof node.props.onChangeText === 'function')[0];
+    await act(async () => input().props.onChangeText('新しい名前'));
+    await show(named('東軍'));
+    expect(input().props.value).toBe('新しい名前');
+    await show(named('南軍'));
+    expect(input().props.value).toBe('新しい名前');
+    await act(async () => screen.unmount());
+  });
+
+  it('scrolls to the team name fields when the keyboard shrinks the list', async () => {
+    const { screen } = await render({ isHost: true });
+    const list = () => screen.root.find((node) => node.props.testID === 'waiting-room-scroll' && typeof node.props.onLayout === 'function');
+    const scrollToEnd = jest.spyOn(list().instance ?? ScrollView.prototype, 'scrollToEnd');
+    await act(async () => list().props.onLayout());
+    expect(scrollToEnd).not.toHaveBeenCalled();
+    await act(async () => screen.root.findAll((node) => typeof node.props.onFocus === 'function' && node.props.maxLength === 16)[0].props.onFocus());
+    await act(async () => list().props.onLayout());
+    expect(scrollToEnd).toHaveBeenCalled();
+    await act(async () => screen.unmount());
+  });
+
+  it('saves a team name from fields that are always open', async () => {
+    const onUpdateTeamNames = jest.fn().mockResolvedValue(true);
+    const named: MobileRoom = { ...comRoom, settings: { ...comRoom.settings, teamNames: { 0: '東軍', 1: '西軍' } } };
+    const { screen } = await render({ isHost: true, room: named, onUpdateTeamNames });
+    const inputs = () => screen.root.findAll((node) => typeof node.props.onChangeText === 'function' && node.props.maxLength === 16);
+    const save = () => screen.root.find((node) => typeof node.props.onPress === 'function' && node.props.children === '保存');
+    const black = () => inputs().filter((node) => node.props.accessibilityLabel === 'チーム名 黒')[0];
+    expect(save().props.disabled).toBe(true);
+    await act(async () => inputs()[0].props.onChangeText('南軍'));
+    await act(async () => black().props.onChangeText(' '));
+    await act(async () => save().props.onPress());
+    expect(onUpdateTeamNames).toHaveBeenCalledWith({ 0: '南軍' });
+    expect(black().props.value).toBe('黒');
+    await act(async () => screen.unmount());
+  });
+
+  it('stores a name that was typed but not saved before it starts the game', async () => {
+    const calls: unknown[] = [];
+    let answer: (stored: boolean) => void = () => undefined;
+    const named: MobileRoom = { ...comRoom, settings: { ...comRoom.settings, teamNames: { 0: '東軍', 1: '西軍' } } };
+    const { screen } = await render({
+      isHost: true,
+      room: named,
+      onUpdateTeamNames: (names) => {
+        calls.push(names);
+        return new Promise((resolve) => { answer = resolve; });
+      },
+      onStart: () => calls.push('start'),
+    });
+    const input = screen.root.findAll((node) => typeof node.props.onChangeText === 'function' && node.props.maxLength === 16)[0];
+    await act(async () => input.props.onChangeText('南軍'));
+    const start = screen.root.find((node) => typeof node.props.onPress === 'function' && node.props.children === 'ゲーム開始');
+    await act(async () => start.props.onPress());
+    expect(calls).toEqual([{ 0: '南軍', 1: '西軍' }]);
+    await act(async () => answer(true));
+    expect(calls).toEqual([{ 0: '南軍', 1: '西軍' }, 'start']);
+    await act(async () => screen.unmount());
+  });
+
+  it('only shows the personality to the others', async () => {
+    const { screen, buttons } = await render({ isHost: false, currentSeatId: 'friend' });
+    expect(buttons()).toHaveLength(0);
+    expect(JSON.stringify(screen.toJSON())).toContain('気まぐれ');
+    await act(async () => screen.unmount());
+  });
+
+  it('offers nothing in a room without personalities', async () => {
+    const { screen, buttons } = await render({ isHost: true, room: { ...comRoom, settings: room.settings } });
+    expect(buttons()).toHaveLength(0);
+    await act(async () => screen.unmount());
   });
 });

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { GameTable } from '@/components/game/GameTable';
+import { ChatDock } from '@/components/social/ChatDock';
 import { PreGameTable } from '@/components/game/PreGameTable';
 import { Notification } from '@/components/shared/Notification';
 import { Navigation } from '@/components/layout/Navigation';
@@ -129,6 +130,8 @@ export default function Home() {
     prepareRematch,
     shuffleTeams,
     updateTeamNames,
+    comPersonalities,
+    updateComPersonality,
     removePlayerFromRoom,
     replacePlayerWithCOM,
     idleSeatIds = [],
@@ -245,9 +248,12 @@ export default function Home() {
                     isHost={isHost}
                     onStart={startGame}
                     onLeave={handleLeaveRoom}
+                    chat={<ChatDock roomId={currentRoomId} placement="waiting" />}
                     shuffleTeams={shuffleTeams}
                     teamNames={teamNames}
                     onUpdateTeamNames={updateTeamNames}
+                    comPersonalities={comPersonalities}
+                    onUpdateComPersonality={updateComPersonality}
                     onRemovePlayer={removePlayerFromRoom}
                   />
                 ) : (
