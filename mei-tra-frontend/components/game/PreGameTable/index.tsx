@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React from 'react';
 import { useTranslations } from 'next-intl';
 import { Player, TeamNames } from '@/types/game.types';
 import { PlayerAvatar } from '@/components/game/PlayerAvatar';
@@ -11,6 +11,7 @@ import { asSeatId } from '@contracts/ids';
 import type { ComPersonalityName } from '@contracts/game';
 import type { ComPersonalityChoices } from '@contracts/room';
 import { useComPersonalityChoices } from '@/hooks/useComPersonalityChoices';
+import { useTeamNameDrafts } from '@/hooks/useTeamNameDrafts';
 
 interface PreGameTableProps {
   players: Player[];
@@ -20,7 +21,7 @@ interface PreGameTableProps {
   onLeave: () => void;
   shuffleTeams?: () => void;
   teamNames?: TeamNames;
-  onUpdateTeamNames?: (teamNames: TeamNames) => void;
+  onUpdateTeamNames?: (teamNames: TeamNames) => Promise<boolean>;
   comPersonalities?: ComPersonalityChoices;
   onUpdateComPersonality?: (com: number, personality: ComPersonalityName | null) => void;
   onRemovePlayer?: (seatId: string) => void;
@@ -54,30 +55,6 @@ export const PreGameTable: React.FC<PreGameTableProps> = ({
 }) => {
   const tRoot = useTranslations();
   const personalities = useComPersonalityChoices(comPersonalities, onUpdateComPersonality);
-  const resolvedTeamNames = useMemo<TeamNames>(
-    () => ({
-      0: getTeamDisplayName(0, teamNames, (team) =>
-        tRoot(team === 0 ? 'gameInfo.teamRed' : 'gameInfo.teamBlack'),
-      ),
-      1: getTeamDisplayName(1, teamNames, (team) =>
-        tRoot(team === 0 ? 'gameInfo.teamRed' : 'gameInfo.teamBlack'),
-      ),
-    }),
-    [teamNames, tRoot],
-  );
-  const [draftTeamNames, setDraftTeamNames] =
-    useState<TeamNames>(resolvedTeamNames);
-
-  const { 0: redName, 1: blackName } = resolvedTeamNames;
-  // By name: every room update brings a new teamNames object, which must not
-  // erase what the host is typing.
-  useEffect(() => {
-    setDraftTeamNames({ 0: redName, 1: blackName });
-  }, [redName, blackName]);
-
-  const teamNamesChanged =
-    (draftTeamNames[0] ?? '').trim() !== redName || (draftTeamNames[1] ?? '').trim() !== blackName;
-
   const ordered = currentSeatId
     ? getConsistentTableOrderWithSelfBottom(players, currentSeatId)
     : new Array(4).fill(undefined);
@@ -88,6 +65,18 @@ export const PreGameTable: React.FC<PreGameTableProps> = ({
     getTeamDisplayName(team, teamNames, (fallbackTeam) =>
       tRoot(fallbackTeam === 0 ? 'gameInfo.teamRed' : 'gameInfo.teamBlack'),
     );
+
+  const teamNameDrafts = useTeamNameDrafts(
+    { 0: getTeamLabel(0), 1: getTeamLabel(1) },
+    { 0: tRoot('gameInfo.teamRed'), 1: tRoot('gameInfo.teamBlack') },
+    onUpdateTeamNames,
+  );
+
+  // A name still in a field is what the host sees, so the game starts with it.
+  // Names cannot change after the start: wait until this one is stored.
+  const handleStart = async () => {
+    if (await teamNameDrafts.save()) onStart();
+  };
 
   const personalityText = (choice: ComPersonalityName | null) => ({
     name: tRoot(`comPersonality.${choice ?? 'auto'}.name`),
@@ -118,12 +107,7 @@ export const PreGameTable: React.FC<PreGameTableProps> = ({
 
   const handleTeamNameSubmit = (event: React.FormEvent) => {
     event.preventDefault();
-    onUpdateTeamNames?.(draftTeamNames);
-    // An emptied name goes back to the default.
-    setDraftTeamNames({
-      0: draftTeamNames[0]?.trim() || tRoot('gameInfo.teamRed'),
-      1: draftTeamNames[1]?.trim() || tRoot('gameInfo.teamBlack'),
-    });
+    void teamNameDrafts.save();
   };
 
   return (
@@ -199,13 +183,8 @@ export const PreGameTable: React.FC<PreGameTableProps> = ({
                       <span>{tRoot('room.teamRedName')}</span>
                       <input
                         type="text"
-                        value={draftTeamNames[0] ?? ''}
-                        onChange={(event) =>
-                          setDraftTeamNames((current) => ({
-                            ...current,
-                            0: event.target.value,
-                          }))
-                        }
+                        value={teamNameDrafts.names[0]}
+                        onChange={(event) => teamNameDrafts.type(0, event.target.value)}
                         maxLength={16}
                       />
                     </label>
@@ -213,18 +192,13 @@ export const PreGameTable: React.FC<PreGameTableProps> = ({
                       <span>{tRoot('room.teamBlackName')}</span>
                       <input
                         type="text"
-                        value={draftTeamNames[1] ?? ''}
-                        onChange={(event) =>
-                          setDraftTeamNames((current) => ({
-                            ...current,
-                            1: event.target.value,
-                          }))
-                        }
+                        value={teamNameDrafts.names[1]}
+                        onChange={(event) => teamNameDrafts.type(1, event.target.value)}
                         maxLength={16}
                       />
                     </label>
                   </div>
-                  <button type="submit" className={styles.teamNameSaveButton} disabled={!teamNamesChanged}>
+                  <button type="submit" className={styles.teamNameSaveButton} disabled={!teamNameDrafts.changed}>
                     {tRoot('room.saveTeamNames')}
                   </button>
                 </form>
@@ -235,7 +209,7 @@ export const PreGameTable: React.FC<PreGameTableProps> = ({
                     {tRoot('room.shuffleTeams')}
                   </button>
                 )}
-                <button type="button" className={styles.startButton} onClick={onStart}>
+                <button type="button" className={styles.startButton} onClick={handleStart}>
                   {tRoot('room.start')}
                 </button>
               </div>

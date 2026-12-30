@@ -19,6 +19,7 @@ import { ChatPanel } from '@/components/social/ChatPanel';
 import { Button } from '@/components/ui/Button';
 import { ModalSheet } from '@/components/ui/ModalSheet';
 import { useComPersonalityChoices } from '@/hooks/useComPersonalityChoices';
+import { useTeamNameDrafts } from '@/hooks/useTeamNameDrafts';
 import { useKeyboardVisible } from '@/hooks/useKeyboardVisible';
 import { getTeamDisplayName } from '@/lib/team-labels';
 import { themedStyles, useTheme } from '@/theme/themed';
@@ -39,7 +40,7 @@ interface WaitingRoomProps {
   onLeave: () => void;
   onRemovePlayer: (seatId: string) => void;
   onReplaceWithCOM: (seatId: string) => void;
-  onUpdateTeamNames: (teamNames: TeamNames) => void;
+  onUpdateTeamNames: (teamNames: TeamNames) => Promise<boolean>;
   onUpdateComPersonality: (com: number, personality: ComPersonalityName | null) => void;
   actionsDisabled?: boolean;
 }
@@ -69,10 +70,6 @@ export function WaitingRoom({
   const keyboardVisible = useKeyboardVisible();
   const { width } = useWindowDimensions();
   const [showChat, setShowChat] = useState(false);
-  const [draftTeamNames, setDraftTeamNames] = useState<Record<0 | 1, string>>({
-    0: '',
-    1: '',
-  });
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   // The team names are the last item, so the keyboard would hide their fields.
   const typingTeamName = useRef(false);
@@ -82,16 +79,11 @@ export function WaitingRoom({
   const [pendingAction, setPendingAction] = useState<string | null>(null);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const redName = getTeamDisplayName(0, room.settings.teamNames);
-  const blackName = getTeamDisplayName(1, room.settings.teamNames);
-
-  // By name: every room update brings a new teamNames object, which must not
-  // erase what the host is typing.
-  useEffect(() => {
-    setDraftTeamNames({ 0: redName, 1: blackName });
-  }, [redName, blackName]);
-
-  const teamNamesChanged = draftTeamNames[0].trim() !== redName || draftTeamNames[1].trim() !== blackName;
+  const teamNames = useTeamNameDrafts(
+    { 0: getTeamDisplayName(0, room.settings.teamNames), 1: getTeamDisplayName(1, room.settings.teamNames) },
+    { 0: getTeamDisplayName(0), 1: getTeamDisplayName(1) },
+    onUpdateTeamNames,
+  );
 
   useEffect(() => {
     setPendingAction(null);
@@ -116,12 +108,13 @@ export function WaitingRoom({
 
   const saveTeamNames = () => {
     Keyboard.dismiss();
-    const names: TeamNames = {};
-    if (draftTeamNames[0].trim()) names[0] = draftTeamNames[0].trim();
-    if (draftTeamNames[1].trim()) names[1] = draftTeamNames[1].trim();
-    onUpdateTeamNames(names);
-    // An emptied name goes back to the default.
-    setDraftTeamNames({ 0: getTeamDisplayName(0, names), 1: getTeamDisplayName(1, names) });
+    void teamNames.save();
+  };
+
+  // A name still in a field is what the host sees, so the game starts with it.
+  // Names cannot change after the start: wait until this one is stored.
+  const startGame = async () => {
+    if (await teamNames.save()) onStart();
   };
 
   const footer = (
@@ -131,7 +124,7 @@ export function WaitingRoom({
           <Button
             disabled={!canStart || actionsDisabled || Boolean(pendingAction)}
             loading={pendingAction === 'start'}
-            onPress={() => runAction('start', onStart)}
+            onPress={() => runAction('start', startGame)}
             sound="forward"
             style={styles.startButton}
           >
@@ -321,7 +314,7 @@ export function WaitingRoom({
               <View style={styles.teamNameHeader}>
                 <Text style={styles.teamNamePanelTitle}>{t('waiting.teamNames')}</Text>
                 <Button
-                  disabled={actionsDisabled || !teamNamesChanged}
+                  disabled={actionsDisabled || !teamNames.changed}
                   onPress={saveTeamNames}
                   style={styles.teamNameSave}
                   variant="secondary"
@@ -339,14 +332,12 @@ export function WaitingRoom({
                         accessibilityLabel={`${t('waiting.teamNames')} ${color}`}
                         maxLength={16}
                         onBlur={() => { typingTeamName.current = false; }}
-                        onChangeText={(text) =>
-                          setDraftTeamNames((prev) => ({ ...prev, [team]: text }))
-                        }
+                        onChangeText={(text) => teamNames.type(team, text)}
                         onFocus={() => { typingTeamName.current = true; }}
                         placeholder={getTeamDisplayName(team)}
                         placeholderTextColor={colors.textMuted}
                         style={styles.teamNameInput}
-                        value={draftTeamNames[team]}
+                        value={teamNames.names[team]}
                       />
                     </View>
                   );

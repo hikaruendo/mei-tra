@@ -113,7 +113,7 @@ describe('WaitingRoom COM personalities', () => {
     await show(named('東軍'));
     expect(input().props.value).toBe('新しい名前');
     await show(named('南軍'));
-    expect(input().props.value).toBe('南軍');
+    expect(input().props.value).toBe('新しい名前');
     await act(async () => screen.unmount());
   });
 
@@ -130,7 +130,7 @@ describe('WaitingRoom COM personalities', () => {
   });
 
   it('saves a team name from fields that are always open', async () => {
-    const onUpdateTeamNames = jest.fn();
+    const onUpdateTeamNames = jest.fn().mockResolvedValue(true);
     const named: MobileRoom = { ...comRoom, settings: { ...comRoom.settings, teamNames: { 0: '東軍', 1: '西軍' } } };
     const { screen } = await render({ isHost: true, room: named, onUpdateTeamNames });
     const inputs = () => screen.root.findAll((node) => typeof node.props.onChangeText === 'function' && node.props.maxLength === 16);
@@ -142,6 +142,29 @@ describe('WaitingRoom COM personalities', () => {
     await act(async () => save().props.onPress());
     expect(onUpdateTeamNames).toHaveBeenCalledWith({ 0: '南軍' });
     expect(black().props.value).toBe('黒');
+    await act(async () => screen.unmount());
+  });
+
+  it('stores a name that was typed but not saved before it starts the game', async () => {
+    const calls: unknown[] = [];
+    let answer: (stored: boolean) => void = () => undefined;
+    const named: MobileRoom = { ...comRoom, settings: { ...comRoom.settings, teamNames: { 0: '東軍', 1: '西軍' } } };
+    const { screen } = await render({
+      isHost: true,
+      room: named,
+      onUpdateTeamNames: (names) => {
+        calls.push(names);
+        return new Promise((resolve) => { answer = resolve; });
+      },
+      onStart: () => calls.push('start'),
+    });
+    const input = screen.root.findAll((node) => typeof node.props.onChangeText === 'function' && node.props.maxLength === 16)[0];
+    await act(async () => input.props.onChangeText('南軍'));
+    const start = screen.root.find((node) => typeof node.props.onPress === 'function' && node.props.children === 'ゲーム開始');
+    await act(async () => start.props.onPress());
+    expect(calls).toEqual([{ 0: '南軍', 1: '西軍' }]);
+    await act(async () => answer(true));
+    expect(calls).toEqual([{ 0: '南軍', 1: '西軍' }, 'start']);
     await act(async () => screen.unmount());
   });
 

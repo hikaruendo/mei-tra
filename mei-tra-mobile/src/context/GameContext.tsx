@@ -513,7 +513,7 @@ interface GameContextValue extends MobileState {
   removePlayer: (targetSeatId: string) => void;
   replaceWithCOM: (targetSeatId: string) => void;
   changePlayerTeam: (teamChanges: Record<string, number>) => void;
-  updateTeamNames: (teamNames: TeamNames) => void;
+  updateTeamNames: (teamNames: TeamNames) => Promise<boolean>;
   updateComPersonality: (com: number, personality: ComPersonalityName | null) => void;
   clearFeedback: () => void;
   closeGameResult: () => void;
@@ -1773,15 +1773,14 @@ export function GameProvider({ children }: PropsWithChildren) {
   );
 
   const updateTeamNames = useCallback(
-    (teamNames: TeamNames) => {
-      if (!canSendServerAction()) return;
+    async (teamNames: TeamNames) => {
+      if (!canSendServerAction()) return false;
       const roomId =
         stateRef.current.game?.roomId ?? stateRef.current.currentRoom?.id;
-      if (!roomId) return;
-      (socketRef.current as unknown as { emit: (event: string, payload: unknown) => void })
-        ?.emit('update-team-names', { roomId, teamNames });
+      if (!roomId) return false;
+      return (await emitAck('update-team-names', { roomId, teamNames })).success;
     },
-    [canSendServerAction],
+    [canSendServerAction, emitAck],
   );
 
   const updateComPersonality = useCallback(

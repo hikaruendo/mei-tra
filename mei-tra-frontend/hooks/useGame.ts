@@ -1537,10 +1537,15 @@ export const useGame = () => {
 
   const updateTeamNames = (nextTeamNames: TeamNames) => {
     const selfSeatId = getCurrentUserSeatId();
-    if (!socket || !currentRoomId || !selfSeatId) return;
-    socket.emit('update-team-names', {
-      roomId: currentRoomId,
-      teamNames: nextTeamNames,
+    if (!socket?.connected || !currentRoomId || !selfSeatId) return Promise.resolve(false);
+    return new Promise<boolean>((resolve) => {
+      socket.timeout(15_000).emit(
+        'update-team-names',
+        { roomId: currentRoomId, teamNames: nextTeamNames },
+        (error: Error | null, response?: GatewayAck) => {
+          resolve(!error && response?.success === true);
+        },
+      );
     });
   };
 

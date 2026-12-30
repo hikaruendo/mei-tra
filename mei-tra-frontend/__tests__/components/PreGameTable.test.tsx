@@ -28,7 +28,7 @@ const table = (props: Partial<React.ComponentProps<typeof PreGameTable>> = {}) =
     players={players}
     currentSeatId="host"
     isHost
-    onStartGame={jest.fn()}
+    onStart={jest.fn()}
     comPersonalities={[null, 'whimsical', null]}
     {...props}
   />
@@ -64,18 +64,18 @@ describe('PreGameTable COM personalities', () => {
   });
 
   it('keeps the team name the host is typing when a tap updates the room', () => {
-    const room = (red: string) => table({ onUpdateTeamNames: jest.fn(), teamNames: { 0: red, 1: '西軍' } });
+    const room = (red: string) => table({ onUpdateTeamNames: jest.fn().mockResolvedValue(true), teamNames: { 0: red, 1: '西軍' } });
     const { rerender } = render(room('東軍'));
     const [red] = screen.getAllByRole('textbox');
     fireEvent.change(red, { target: { value: '新しい名前' } });
     rerender(room('東軍'));
     expect(red).toHaveValue('新しい名前');
     rerender(room('南軍'));
-    expect(red).toHaveValue('南軍');
+    expect(red).toHaveValue('新しい名前');
   });
 
   it('saves a team name from fields that are always open', () => {
-    const onUpdateTeamNames = jest.fn();
+    const onUpdateTeamNames = jest.fn().mockResolvedValue(true);
     render(table({ onUpdateTeamNames, teamNames: { 0: '東軍', 1: '西軍' } }));
     const [red, black] = screen.getAllByRole('textbox');
     const save = screen.getByRole('button', { name: '保存' });
@@ -83,8 +83,40 @@ describe('PreGameTable COM personalities', () => {
     fireEvent.change(red, { target: { value: '南軍' } });
     fireEvent.change(black, { target: { value: ' ' } });
     fireEvent.click(save);
-    expect(onUpdateTeamNames).toHaveBeenCalledWith({ 0: '南軍', 1: ' ' });
+    expect(onUpdateTeamNames).toHaveBeenCalledWith({ 0: '南軍' });
     expect(black).toHaveValue('黒');
+  });
+
+  it('keeps what is typed while the answer to a save is on its way', () => {
+    const room = (red: string) => table({ onUpdateTeamNames: jest.fn().mockResolvedValue(true), teamNames: { 0: red, 1: '西軍' } });
+    const { rerender } = render(room('東軍'));
+    const [red, black] = screen.getAllByRole('textbox');
+    fireEvent.change(red, { target: { value: '南軍' } });
+    fireEvent.click(screen.getByRole('button', { name: '保存' }));
+    fireEvent.change(black, { target: { value: '北軍' } });
+    rerender(room('南軍'));
+    expect(red).toHaveValue('南軍');
+    expect(black).toHaveValue('北軍');
+  });
+
+  it('stores a name that was typed but not saved before it starts the game', async () => {
+    const calls: unknown[] = [];
+    let answer: (stored: boolean) => void = () => undefined;
+    render(table({
+      teamNames: { 0: '東軍', 1: '西軍' },
+      onUpdateTeamNames: (names) => {
+        calls.push(names);
+        return new Promise((resolve) => { answer = resolve; });
+      },
+      onStart: () => calls.push('start'),
+    }));
+    const start = screen.getByText(messages.room.start);
+    await act(async () => { fireEvent.click(start); });
+    fireEvent.change(screen.getAllByRole('textbox')[0], { target: { value: '南軍' } });
+    await act(async () => { fireEvent.click(start); });
+    expect(calls).toEqual(['start', { 0: '南軍', 1: '西軍' }]);
+    await act(async () => answer(true));
+    expect(calls).toEqual(['start', { 0: '南軍', 1: '西軍' }, 'start']);
   });
 
   it('only shows the personality to the others', () => {

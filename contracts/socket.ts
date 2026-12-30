@@ -43,6 +43,7 @@ import type {
   RoomPlayerJoinedPayload,
   RoomSyncPayload,
   UpdateComPersonalityPayload,
+  UpdateTeamNamesPayload,
 } from './room';
 import type { SeatId } from './ids';
 
@@ -139,6 +140,7 @@ export interface ClientAckPayloads {
   'change-player-team': ChangePlayerTeamPayload;
   'shuffle-teams': RoomActionPayload;
   'fill-with-com': RoomActionPayload;
+  'update-team-names': UpdateTeamNamesPayload;
   'start-game': RoomActionPayload;
   'prepare-rematch': RoomActionPayload;
   'confirm-round-results': RoomActionPayload;
@@ -155,6 +157,7 @@ export interface ClientAckResponses {
   'change-player-team': GatewayAck;
   'shuffle-teams': GatewayAck;
   'fill-with-com': GatewayAck;
+  'update-team-names': GatewayAck;
   'start-game': GatewayAck;
   'prepare-rematch': GatewayAck;
   'confirm-round-results': GatewayAck;
@@ -196,6 +199,10 @@ export interface ClientToServerEvents {
     ack?: AckCallback,
   ) => void;
   'fill-with-com': (payload: RoomActionPayload, ack?: AckCallback) => void;
+  'update-team-names': (
+    payload: UpdateTeamNamesPayload,
+    ack?: AckCallback,
+  ) => void;
   'start-game': (payload: RoomActionPayload, ack?: AckCallback) => void;
   'prepare-rematch': (payload: RoomActionPayload, ack?: AckCallback) => void;
   'confirm-round-results': (payload: RoomActionPayload, ack?: AckCallback) => void;
