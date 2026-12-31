@@ -70,6 +70,20 @@ describe('useGame pro-mode reconnect', () => {
     expect(result.current.teamScores?.[1].total).toBe(5);
   });
 
+  it('remembers the room as soon as a seat is taken, so a reload returns there', () => {
+    renderHook(() => useGame());
+    act(() =>
+      mockHandlers.get('game-player-joined')?.({
+        seatId: 'seat-1',
+        roomId: 'pro-room',
+        isHost: false,
+        roomStatus: 'playing',
+        isSelf: true,
+      }),
+    );
+    expect(sessionStorage.getItem('roomId')).toBe('pro-room');
+  });
+
   it('clears the previous public hand when the next snapshot has no reveal', () => {
     const { result } = renderHook(() => useGame());
     act(() => mockHandlers.get('game-state')?.(snapshot(false)));

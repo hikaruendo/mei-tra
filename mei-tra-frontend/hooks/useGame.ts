@@ -934,6 +934,7 @@ export const useGame = () => {
           setCurrentSeatId(joinedSeatId);
           setCurrentRoomId(data.roomId);
           setIsHost(data.isHost);
+          sessionStorage.setItem('roomId', data.roomId);
         }
 
         if (joinedSeatId === currentSeatId) {

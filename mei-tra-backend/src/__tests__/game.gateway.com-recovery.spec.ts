@@ -933,7 +933,10 @@ describe('GameGateway COM recovery integration', () => {
   });
 
   describe('when a spectator opens a table', () => {
-    const watch = async (status: 'playing' | 'waiting') => {
+    const watch = async (
+      status: 'playing' | 'waiting',
+      seatedMeanwhile = false,
+    ) => {
       const gateway = createGateway();
       const testGateway = gateway as unknown as {
         activityTracker: { recordActivity: jest.Mock };
@@ -945,22 +948,27 @@ describe('GameGateway COM recovery integration', () => {
       testGateway.activityTracker = { recordActivity: jest.fn() };
       testGateway.playerRooms = new Map();
       testGateway.watchRoomUseCase = {
-        execute: jest.fn().mockResolvedValue({
-          success: true,
-          data: {
-            room: {
-              id: 'room-1',
-              name: 'Room',
-              hostSeatId: asSeatId('host'),
-              status,
-              players: [],
-              settings: { password: null },
-              createdAt: new Date(),
-              updatedAt: new Date(),
-              lastActivityAt: new Date(),
+        execute: jest.fn(() => {
+          if (seatedMeanwhile) {
+            testGateway.playerRooms.set('socket-watch', 'room-1');
+          }
+          return Promise.resolve({
+            success: true,
+            data: {
+              room: {
+                id: 'room-1',
+                name: 'Room',
+                hostSeatId: asSeatId('host'),
+                status,
+                players: [],
+                settings: { password: null },
+                createdAt: new Date(),
+                updatedAt: new Date(),
+                lastActivityAt: new Date(),
+              },
+              gameState: {},
             },
-            gameState: {},
-          },
+          });
         }),
       };
       testGateway.spectatorGatewayEffectsService = {
@@ -972,7 +980,11 @@ describe('GameGateway COM recovery integration', () => {
         { id: 'socket-watch', emit: jest.fn() } as unknown as Socket,
         { roomId: 'room-1' },
       );
-      return { result, trigger: testGateway.triggerComAutoPlayIfNeeded };
+      return {
+        result,
+        trigger: testGateway.triggerComAutoPlayIfNeeded,
+        watchRoom: testGateway.spectatorGatewayEffectsService.watchRoom,
+      };
     };
 
     // A game nobody owns is driven by COM alone, and after a restart nothing
@@ -982,6 +994,13 @@ describe('GameGateway COM recovery integration', () => {
 
       expect(result.success).toBe(true);
       expect(trigger).toHaveBeenCalledWith('room-1');
+    });
+
+    it('does not turn someone who just took a seat into a spectator', async () => {
+      const { result, watchRoom } = await watch('playing', true);
+
+      expect(result.success).toBe(false);
+      expect(watchRoom).not.toHaveBeenCalled();
     });
 
     it('leaves a waiting room alone', async () => {
@@ -994,6 +1013,7 @@ describe('GameGateway COM recovery integration', () => {
   describe('when someone sits down at a table', () => {
     const join = async (status: 'playing' | 'waiting', success = true) => {
       const gateway = createGateway();
+      const calls: string[] = [];
       const room = { id: 'room-1', status };
       const testGateway = gateway as unknown as {
         activityTracker: { recordActivity: jest.Mock };
@@ -1014,13 +1034,16 @@ describe('GameGateway COM recovery integration', () => {
         .fn()
         .mockResolvedValue(false);
       testGateway.spectatorGatewayEffectsService = {
-        leaveCurrentRoom: jest.fn().mockResolvedValue(undefined),
+        leaveCurrentRoom: jest.fn(() => calls.push('leave')),
       };
       testGateway.joinRoomUseCase = {
-        execute: jest.fn().mockResolvedValue({
-          success,
-          data: success ? {} : undefined,
-          normalizedUser: { userId: 'user-1' },
+        execute: jest.fn(() => {
+          calls.push('join');
+          return Promise.resolve({
+            success,
+            data: success ? {} : undefined,
+            normalizedUser: { userId: 'user-1' },
+          });
         }),
       };
       testGateway.joinRoomGatewayEffectsService = {
@@ -1045,6 +1068,7 @@ describe('GameGateway COM recovery integration', () => {
       );
       return {
         result,
+        calls,
         trigger: testGateway.triggerComAutoPlayIfNeeded,
       };
     };
@@ -1055,6 +1079,12 @@ describe('GameGateway COM recovery integration', () => {
 
       expect(result.success).toBe(true);
       expect(trigger).toHaveBeenCalledWith('room-1');
+    });
+
+    it('stops watching again after the seat is taken', async () => {
+      const { calls } = await join('playing');
+
+      expect(calls).toEqual(['leave', 'join', 'leave']);
     });
 
     it('leaves a waiting room alone', async () => {

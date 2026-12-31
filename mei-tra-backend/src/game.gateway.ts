@@ -1116,6 +1116,8 @@ export class GameGateway
       }
 
       this.playerRooms.set(client.id, data.roomId);
+      // A watch-room sent just before can register while the join was waiting.
+      await this.spectatorGatewayEffectsService.leaveCurrentRoom(client);
       await client.join(data.roomId);
 
       const joinEffects = await this.joinRoomGatewayEffectsService.buildEffects(
@@ -1182,6 +1184,11 @@ export class GameGateway
         }
         client.emit('error-message', errorMessage);
         return { success: false, error: errorMessage };
+      }
+
+      // A join can take a seat while the snapshot was being built.
+      if (this.playerRooms.has(client.id)) {
+        return { success: false, error: 'Already seated in a room' };
       }
 
       await this.spectatorGatewayEffectsService.watchRoom(
