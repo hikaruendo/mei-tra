@@ -15,6 +15,7 @@ const player = (overrides: Partial<Player> = {}) =>
 const show = async (element: React.ReactElement) => { await act(async () => { render(element); }); };
 
 beforeEach(() => {
+  fetchProfile.mockReset();
   clearPlayerProfileCache();
   fetchProfile.mockResolvedValue({ id: 'u', displayName: 'Alice', avatarUrl: null, wornTitle: 'senryo' });
 });
@@ -29,6 +30,21 @@ it('drops the title when a COM takes the seat over', async () => {
   await act(async () => { ({ rerender } = render(<PlayerAvatar player={player()} />)); });
   await act(async () => { rerender(<PlayerAvatar player={player({ isCOM: true, userId: undefined, name: 'COM' })} />); });
   expect(screen.queryByText('names.senryo')).not.toBeInTheDocument();
+});
+
+it('keeps the title when reading it again fails, but not for the next player', async () => {
+  const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+  let rerender!: (element: React.ReactElement) => void;
+  await act(async () => { ({ rerender } = render(<PlayerAvatar player={player()} />)); });
+  fetchProfile.mockRejectedValue(new Error('offline'));
+  clearPlayerProfileCache('u');
+  await act(async () => { rerender(<PlayerAvatar player={player({ profileRevision: 1 })} />); });
+  expect(fetchProfile).toHaveBeenCalledTimes(2);
+  expect(screen.getByText('names.senryo')).toBeInTheDocument();
+  await act(async () => { rerender(<PlayerAvatar player={player({ userId: 'next', name: 'Bob' })} />); });
+  expect(screen.getByText('Bob')).toBeInTheDocument();
+  expect(screen.queryByText('names.senryo')).not.toBeInTheDocument();
+  warn.mockRestore();
 });
 
 it.each([undefined, null, 'a-title-from-the-future'])('shows no title for %s', async (wornTitle) => {

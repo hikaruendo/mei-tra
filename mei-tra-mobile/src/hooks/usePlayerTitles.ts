@@ -5,6 +5,7 @@ import { ProfileApiError } from '@meitra/api-client/profile';
 import { useAuth } from '@/context/AuthContext';
 import { useGame } from '@/context/GameContext';
 import { playerTitlesApi } from '@/lib/player-titles-api';
+import { bumpProfileRevision } from '@/lib/profile-revisions';
 
 /**
  * The signed-in player's own titles. Pass null to load nothing, and a new
@@ -48,6 +49,8 @@ export function usePlayerTitles(loadKey: string | null) {
       setState((current) => current.titles
         ? { ...current, titles: { ...current.titles, worn: title } }
         : current);
+      // 自分の席は、通信が切れていて知らせが戻らないときも読み直す。
+      bumpProfileRevision(userId);
       announceProfileUpdate();
     } catch {
       setWearFailed(true);

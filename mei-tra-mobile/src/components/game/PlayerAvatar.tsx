@@ -1,7 +1,8 @@
 import { Text } from '@/components/ui/Text';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 import { isPlayerTitleKey, type PlayerTitleKey } from '@meitra/contracts/titles';
+import { ProfileApiError } from '@meitra/api-client/profile';
 import { loadPublicPlayerProfile } from '@meitra/api-client/public-player-profile';
 import { useAuth } from '@/context/AuthContext';
 import { useProfileRevision } from '@/lib/profile-revisions';
@@ -22,25 +23,33 @@ export function PlayerAvatar({ player, size, onWornTitle }: PlayerAvatarProps) {
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const profileRevision = useProfileRevision(player.userId);
   const [imageFailed, setImageFailed] = useState(false);
+  const loadedUserRef = useRef<string | null>(null);
 
   useEffect(() => {
     setImageFailed(false);
 
     if (player.isCOM || !player.userId || !player.isAuthenticated) {
+      loadedUserRef.current = null;
       setAvatarUrl(null);
       onWornTitle?.(null);
       return;
     }
 
+    const userId = player.userId;
     return loadPublicPlayerProfile({
       client: publicPlayerProfileApi,
-      userId: player.userId,
+      userId,
       getAccessToken,
       onLoaded: (profile) => {
+        loadedUserRef.current = userId;
         setAvatarUrl(profile.avatarUrl ?? null);
         onWornTitle?.(isPlayerTitleKey(profile.wornTitle) ? profile.wornTitle : null);
       },
-      onFailed: () => {
+      onFailed: (error) => {
+        // 対局中の読み直しに失敗しても、同じ人の絵と称号は残す。
+        const gone = error instanceof ProfileApiError && error.status === 404;
+        if (loadedUserRef.current === userId && !gone) return;
+        loadedUserRef.current = null;
         setAvatarUrl(null);
         onWornTitle?.(null);
       },

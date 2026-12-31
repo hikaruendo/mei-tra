@@ -1,3 +1,4 @@
+import { ProfileApiError } from '@meitra/api-client/profile';
 import { asSeatId } from '@meitra/contracts/ids';
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
@@ -47,6 +48,22 @@ it('follows a change made during the match, for that player only', async () => {
   expect(fetchProfile).toHaveBeenCalledTimes(1);
   await act(async () => { bumpProfileRevision('user'); });
   expect(shows('quartet')).toBe(true);
+  expect(shows('senryo')).toBe(false);
+});
+
+it('keeps the title when reading it again fails, until the player is gone', async () => {
+  fetchProfile.mockRejectedValueOnce(new Error('offline'));
+  await act(async () => { bumpProfileRevision('user'); });
+  expect(fetchProfile).toHaveBeenCalledTimes(2);
+  expect(shows('senryo')).toBe(true);
+  fetchProfile.mockRejectedValueOnce(new ProfileApiError('gone', 404));
+  await act(async () => { bumpProfileRevision('user'); });
+  expect(shows('senryo')).toBe(false);
+});
+
+it('does not keep the last player\'s title when the next one cannot be read', async () => {
+  fetchProfile.mockRejectedValueOnce(new Error('offline'));
+  await act(async () => { view.update(seat({ userId: 'next' })); });
   expect(shows('senryo')).toBe(false);
 });
 

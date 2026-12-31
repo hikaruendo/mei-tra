@@ -1,4 +1,5 @@
-import { playerTitleMeasure, type PlayerTitleDto } from '@meitra/contracts/titles';
+import { playerTitleMeasure, type PlayerTitleDto, type PlayerTitleKey } from '@meitra/contracts/titles';
+import { useEffect } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { TitleIcon } from './TitleIcon';
@@ -20,7 +21,14 @@ function progressText({ key, target, progress, earned }: PlayerTitleDto, worn: b
 export function PlayerTitlesCard() {
   const { palette } = useTheme();
   const styles = useStyles();
-  const { titles, loading, failed, saving, wearFailed, wear } = usePlayerTitles('records');
+  const { titles, loading, failed, saving, wearFailed, wear, markSeen } = usePlayerTitles('records');
+  const fresh = titles?.titles.filter((title) => title.isNew).map(({ key }) => key).join(',') ?? '';
+
+  // 一覧で見た称号を、次の対局の終わりにもう一度知らせない。
+  useEffect(() => {
+    if (fresh) void markSeen(fresh.split(',') as PlayerTitleKey[]);
+  }, [fresh, markSeen]);
+
   // 称号を止めているサーバーでは、見出しも出さない。
   if (!loading && !failed && !titles) return null;
 

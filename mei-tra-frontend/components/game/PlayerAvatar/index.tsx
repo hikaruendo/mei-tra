@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import { Player } from '@/types/game.types';
 import { getPlayerProfile, getDefaultAvatarUrl, PlayerProfile } from '@/lib/utils/profileUtils';
@@ -27,6 +27,7 @@ export const PlayerAvatar: React.FC<PlayerAvatarProps> = ({
   const { getAccessToken } = useAuth();
   const [profile, setProfile] = useState<PlayerProfile | null>(null);
   const [imageError, setImageError] = useState(false);
+  const loadedUserRef = useRef<string | null>(null);
   const {
     seatId,
     userId,
@@ -43,6 +44,10 @@ export const PlayerAvatar: React.FC<PlayerAvatarProps> = ({
       if (cancelled) {
         return;
       }
+
+      // 対局中の読み直しに失敗しても、同じ人の絵と称号は残す。
+      if (!nextProfile.isAuthenticated && userId && loadedUserRef.current === userId) return;
+      loadedUserRef.current = nextProfile.isAuthenticated ? userId ?? null : null;
 
       setProfile((previousProfile) => {
         if (

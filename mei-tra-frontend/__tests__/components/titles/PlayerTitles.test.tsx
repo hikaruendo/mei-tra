@@ -59,6 +59,13 @@ describe('PlayerTitlesSection', () => {
     expect(item('立役者').queryByRole('button')).not.toBeInTheDocument();
   });
 
+  it('does not announce at the next result what the list already showed', async () => {
+    api.fetchTitles.mockResolvedValue(titles(['debut', 'quartet'], null, ['debut', 'quartet']));
+    render(<PlayerTitlesSection />);
+    await waitFor(() => expect(api.markSeen).toHaveBeenCalledWith(['debut', 'quartet'], 'token'));
+    expect(api.markSeen).toHaveBeenCalledTimes(1);
+  });
+
   it('wears a title and takes it off, and tells the table each time', async () => {
     api.fetchTitles.mockResolvedValue(titles(['debut']));
     render(<PlayerTitlesSection />);

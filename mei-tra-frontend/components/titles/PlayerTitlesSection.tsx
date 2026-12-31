@@ -1,7 +1,8 @@
 'use client';
 
+import { useEffect } from 'react';
 import { useTranslations } from 'next-intl';
-import { playerTitleMeasure, type PlayerTitleDto } from '@contracts/titles';
+import { playerTitleMeasure, type PlayerTitleDto, type PlayerTitleKey } from '@contracts/titles';
 import { usePlayerTitles } from '@/hooks/usePlayerTitles';
 import { TitleIcon } from './TitleIcon';
 import styles from './PlayerTitlesSection.module.scss';
@@ -9,7 +10,14 @@ import styles from './PlayerTitlesSection.module.scss';
 /** 自分の称号の一覧。取ったものを押すと付け外しできる。 */
 export function PlayerTitlesSection() {
   const t = useTranslations('titles');
-  const { titles, loading, failed, saving, wearFailed, wear } = usePlayerTitles('records');
+  const { titles, loading, failed, saving, wearFailed, wear, markSeen } = usePlayerTitles('records');
+  const fresh = titles?.titles.filter((title) => title.isNew).map(({ key }) => key).join(',') ?? '';
+
+  // 一覧で見た称号を、次の対局の終わりにもう一度知らせない。
+  useEffect(() => {
+    if (fresh) void markSeen(fresh.split(',') as PlayerTitleKey[]);
+  }, [fresh, markSeen]);
+
   // 称号を止めているサーバーでは、見出しも出さない。
   if (!loading && !failed && !titles) return null;
 

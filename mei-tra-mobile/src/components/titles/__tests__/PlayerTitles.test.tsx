@@ -84,6 +84,13 @@ describe('PlayerTitlesCard', () => {
     expect(mockGame.announceProfileUpdate).toHaveBeenCalledTimes(2);
   });
 
+  it('does not announce at the next result what the list already showed', async () => {
+    api.fetchTitles.mockResolvedValue(titles(['debut', 'quartet'], null, ['debut', 'quartet']));
+    await show(<PlayerTitlesCard />);
+    expect(api.markSeen).toHaveBeenCalledTimes(1);
+    expect(api.markSeen).toHaveBeenCalledWith(['debut', 'quartet'], 'token');
+  });
+
   it('keeps the worn title when the change fails', async () => {
     api.fetchTitles.mockResolvedValue(titles(['debut']));
     api.wear.mockRejectedValue(new Error('offline'));
