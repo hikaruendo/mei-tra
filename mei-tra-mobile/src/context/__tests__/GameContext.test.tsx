@@ -778,37 +778,18 @@ describe('GameProvider realtime resync safety', () => {
     await screen.unmount();
   });
 
-  it('keeps showing a failed join while a spectator goes on watching', async () => {
+  it('explains in the app language why a join from the room list failed', async () => {
     const screen = await renderProvider();
-    const watching: GameStatePayload = {
-      ...createGameState(),
-      youSeatId: null,
-      isSpectator: true,
-    };
-
-    await act(async () => {
-      mockSocket.trigger('connect');
-      await flushPromises();
-      mockSocket.trigger('game-state', watching);
-      mockSocket.trigger('error-message', 'Something else');
-      mockSocket.trigger('game-state', watching);
-      await flushPromises();
-    });
-    expect(screen.latestGame.error).toBeNull();
-
     mockAckResponses.set('join-room', { success: false, error: 'Failed to join room' });
     await act(async () => {
-      await screen.latestGame.joinRoom('room-1');
-      mockSocket.trigger('game-state', watching);
+      mockSocket.trigger('connect');
+      mockSocket.trigger('rooms-list', []);
       await flushPromises();
+    });
+    await act(async () => {
+      await screen.latestGame.joinRoom('room-1');
     });
     expect(screen.latestGame.error).toEqual({ key: 'serverErrors.failedToJoinRoom' });
-
-    await act(async () => {
-      mockSocket.trigger('game-state', createGameState());
-      await flushPromises();
-    });
-    expect(screen.latestGame.error).toBeNull();
     await screen.unmount();
   });
 

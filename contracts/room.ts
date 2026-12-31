@@ -118,7 +118,11 @@ export interface RoomContract {
   createdAt: string;
   updatedAt: string;
   lastActivityAt: string;
-  /** 対局中の部屋の一覧にだけ付く。意味は GameStatePayload の同名の項目と同じ。 */
+  /**
+   * 対局中の部屋の一覧にだけ付く。「参加」を出す席ごとに、押せる人の userId。
+   * null は誰でも押せる席。通信が切れて本人を待っている席も null で入り、押した人には
+   * サーバーが理由を返す。
+   */
   joinSeatOwnerIds?: (string | null)[];
 }
 

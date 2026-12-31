@@ -105,8 +105,6 @@ interface GameBoardProps {
   onSetupChomboScenario?: (violationType: DevChomboScenarioType) => void;
   onSelectBaseSuit: (suit: string) => void;
   onReplaceWithCOM: (seatId: string) => void;
-  /** Set only while a spectator can take a COM seat. */
-  onJoin?: () => Promise<unknown>;
   onLeave: () => void;
   /** For a host screen with its own way out, such as the tutorial. */
   hideOptionsMenu?: boolean;
@@ -144,7 +142,6 @@ export function GameBoard({
   onSetupChomboScenario,
   onSelectBaseSuit,
   onReplaceWithCOM,
-  onJoin,
   onLeave,
   hideOptionsMenu = false,
   actionsDisabled = false,
@@ -167,13 +164,6 @@ export function GameBoard({
     setPendingActionState(action);
   }, []);
   const [leaving, setLeaving] = useState(false);
-  const [joining, setJoining] = useState(false);
-  const joinGame = async () => {
-    if (!onJoin) return;
-    setJoining(true);
-    await onJoin();
-    setJoining(false);
-  };
   const [showStrength, setShowStrength] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const [showChat, setShowChat] = useState(false);
@@ -549,7 +539,7 @@ export function GameBoard({
   };
 
   const handleLeave = () => {
-    if (actionsDisabled || leaving || joining) return;
+    if (actionsDisabled || leaving) return;
     setLeaving(true);
     onLeave();
     timeoutRef.current = setTimeout(() => setLeaving(false), 1800);
@@ -706,17 +696,6 @@ export function GameBoard({
           ) : null}
           {game.gamePhase === 'play' || game.gamePhase === 'round-end' ? (
             <TrickTally counts={teamFieldCounts} teamNames={game.teamNames} />
-          ) : null}
-          {onJoin ? (
-            <Button
-              disabled={actionsDisabled || joining}
-              onPress={() => void joinGame()}
-              sound="forward"
-              style={styles.joinButton}
-              testID="spectator-join"
-            >
-              {t('rooms.join')}
-            </Button>
           ) : null}
         </View>
 
@@ -1165,7 +1144,7 @@ export function GameBoard({
               </Button>
             ) : null}
             <Button
-              disabled={actionsDisabled || leaving || joining}
+              disabled={actionsDisabled || leaving}
               loading={leaving}
               onPress={() => {
                 setShowOptions(false);
@@ -1608,11 +1587,6 @@ const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   compactButton: {
     minHeight: 32,
     paddingHorizontal: 8,
-  },
-  joinButton: {
-    minHeight: 32,
-    paddingHorizontal: 16,
-    marginLeft: 'auto',
   },
   roundEndPanel: {
     alignItems: 'center',

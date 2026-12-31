@@ -138,8 +138,7 @@ describe('GameGateway COM recovery integration', () => {
       activityTracker: { recordActivity: jest.Mock };
       rejectInactiveMutatingAction: jest.Mock;
       spectatorGatewayEffectsService: {
-        takeSeat: jest.Mock;
-        isWatchingRoom: jest.Mock;
+        leaveCurrentRoom: jest.Mock;
       };
       connectionGatewayEffectsService: {
         findExistingControllerSocketId: jest.Mock;
@@ -160,8 +159,7 @@ describe('GameGateway COM recovery integration', () => {
       .fn()
       .mockResolvedValue(false);
     testGateway.spectatorGatewayEffectsService = {
-      takeSeat: jest.fn((_client: Socket, run: () => unknown) => run()),
-      isWatchingRoom: jest.fn().mockReturnValue(false),
+      leaveCurrentRoom: jest.fn().mockResolvedValue(undefined),
     };
     testGateway.connectionGatewayEffectsService = {
       findExistingControllerSocketId: jest.fn().mockResolvedValue(null),
@@ -994,19 +992,14 @@ describe('GameGateway COM recovery integration', () => {
   });
 
   describe('when someone sits down at a table', () => {
-    const join = async (
-      status: 'playing' | 'waiting',
-      success = true,
-      isWatchingRoom = jest.fn().mockReturnValue(false),
-    ) => {
+    const join = async (status: 'playing' | 'waiting', success = true) => {
       const gateway = createGateway();
       const room = { id: 'room-1', status };
       const testGateway = gateway as unknown as {
         activityTracker: { recordActivity: jest.Mock };
         rejectInactiveMutatingAction: jest.Mock;
         spectatorGatewayEffectsService: {
-          takeSeat: jest.Mock;
-          isWatchingRoom: jest.Mock;
+          leaveCurrentRoom: jest.Mock;
         };
         joinRoomUseCase: { execute: jest.Mock };
         joinRoomGatewayEffectsService: { buildEffects: jest.Mock };
@@ -1021,8 +1014,7 @@ describe('GameGateway COM recovery integration', () => {
         .fn()
         .mockResolvedValue(false);
       testGateway.spectatorGatewayEffectsService = {
-        takeSeat: jest.fn((_client: Socket, run: () => unknown) => run()),
-        isWatchingRoom,
+        leaveCurrentRoom: jest.fn().mockResolvedValue(undefined),
       };
       testGateway.joinRoomUseCase = {
         execute: jest.fn().mockResolvedValue({
@@ -1054,7 +1046,6 @@ describe('GameGateway COM recovery integration', () => {
       return {
         result,
         trigger: testGateway.triggerComAutoPlayIfNeeded,
-        execute: testGateway.joinRoomUseCase.execute,
       };
     };
 
@@ -1064,17 +1055,6 @@ describe('GameGateway COM recovery integration', () => {
 
       expect(result.success).toBe(true);
       expect(trigger).toHaveBeenCalledWith('room-1');
-    });
-
-    it('does not seat a spectator who left while the join was queued', async () => {
-      const isWatchingRoom = jest
-        .fn()
-        .mockReturnValueOnce(true)
-        .mockReturnValue(false);
-      const { result, execute } = await join('playing', true, isWatchingRoom);
-
-      expect(result.success).toBe(false);
-      expect(execute).not.toHaveBeenCalled();
     });
 
     it('leaves a waiting room alone', async () => {

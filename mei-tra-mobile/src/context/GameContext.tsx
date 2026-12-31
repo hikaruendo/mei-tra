@@ -132,8 +132,6 @@ interface MobileState {
   pendingGamePatches: Partial<MobileGameSnapshot> | null;
   connectionStatus: ConnectionStatus;
   error: FeedbackMessage | null;
-  /** The error is a failed join, which spectator snapshots must not clear. */
-  joinFailed: boolean;
   notice: NoticeMessage | null;
   recoveryNotice: FeedbackMessage | null;
   gameResult: GameResultSnapshot | null;
@@ -168,7 +166,7 @@ type Action =
   | { type: 'playerIdle'; seatId: string }
   | { type: 'playerIdleCleared'; seatId: string }
   | { type: 'playerConvertedToCom'; seatId: string }
-  | { type: 'error'; message: FeedbackMessage | null; joinFailed?: boolean }
+  | { type: 'error'; message: FeedbackMessage | null }
   | { type: 'notice'; message: NoticeMessage | null }
   | { type: 'recoveryNotice'; message: FeedbackMessage | null }
   | { type: 'gameResult'; result: GameResultSnapshot | null }
@@ -197,7 +195,6 @@ const initialState: MobileState = {
   pendingGamePatches: null,
   connectionStatus: 'disconnected',
   error: null,
-  joinFailed: false,
   notice: null,
   recoveryNotice: null,
   gameResult: null,
@@ -289,14 +286,11 @@ function reducer(state: MobileState, action: Action): MobileState {
       const game = state.pendingGamePatches
         ? { ...action.game, ...state.pendingGamePatches }
         : action.game;
-      // Spectators get a snapshot after every move, which would hide a failed join.
-      const keepsError = state.joinFailed && game.isSpectator && state.game?.isSpectator
-        && state.game.roomId === game.roomId;
       return {
         ...state,
         game,
         pendingGamePatches: null,
-        error: keepsError ? state.error : null,
+        error: null,
         notice: settleNegriPrompt(state.notice, game),
         gameResult: game.gameOver ? state.gameResult : null,
         closedRoomId: null,
@@ -425,7 +419,7 @@ function reducer(state: MobileState, action: Action): MobileState {
       };
     }
     case 'error':
-      return { ...state, error: action.message, joinFailed: Boolean(action.joinFailed) };
+      return { ...state, error: action.message };
     case 'notice':
       // The banner shows `error ?? notice` and an ordinary error only clears on
       // dismiss, so a newer notice takes the slot instead of being masked by a
@@ -1481,7 +1475,6 @@ export function GameProvider({ children }: PropsWithChildren) {
           message: response.error
             ? serverErrorFeedback(response.error)
             : { key: 'game.joinRoomFailed' },
-          joinFailed: true,
         });
         return false;
       }

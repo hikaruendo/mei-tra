@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { BlowAction, BlowDeclaration, Player } from '@/types/game.types';
 import styles from './index.module.scss';
@@ -9,7 +8,6 @@ interface BlowSpectatorPanelProps {
   blowActionHistory: BlowAction[];
   currentHighestDeclaration: BlowDeclaration | null;
   players: Player[];
-  action?: ReactNode;
 }
 
 export function BlowSpectatorPanel({
@@ -18,7 +16,6 @@ export function BlowSpectatorPanel({
   blowActionHistory,
   currentHighestDeclaration,
   players,
-  action,
 }: BlowSpectatorPanelProps) {
   const t = useTranslations('blowControls');
   const playerMap = new Map<string, Player>(
@@ -122,8 +119,6 @@ export function BlowSpectatorPanel({
           <p className={styles.emptyHistory}>{t('noHistory')}</p>
         )}
       </div>
-
-      {action}
     </section>
   );
 }

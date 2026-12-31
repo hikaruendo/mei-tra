@@ -1,7 +1,6 @@
 import { useModalDismissGate } from '@/hooks/useModalDismissGate';
 import { Text } from '@/components/ui/Text';
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
-import { canTakeSeat } from "@meitra/game-client/joinable-seat";
 import { useCallback, useEffect, useRef } from "react";
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
@@ -46,7 +45,6 @@ export default function RoomScreen() {
     startGame,
     prepareRematch,
     confirmRoundResults,
-    joinRoom,
     leaveRoom,
     declareBlow,
     passBlow,
@@ -192,11 +190,6 @@ export default function RoomScreen() {
             isHost={isHost}
             onDeclare={declareBlow}
             onConfirmRoundResults={confirmRoundResults}
-            onJoin={
-              game.isSpectator && canTakeSeat(game.joinSeatOwnerIds, user.id)
-                ? () => joinRoom(game.roomId)
-                : undefined
-            }
             onLeave={() => void doLeave()}
             onPass={passBlow}
             onPlayCard={playCard}
