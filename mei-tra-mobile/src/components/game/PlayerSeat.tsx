@@ -7,12 +7,13 @@ import { PlayingCard } from '@/components/game/PlayingCard';
 import { MiniCard } from '@/components/game/MiniCard';
 import { NegriCard } from '@/components/game/NegriCard';
 import { DealtCard } from '@/components/game/DealtCard';
-import { SuitMarks } from '@/components/game/SuitMarks';
+import { BidBadge } from '@/components/game/BidBadge';
 import { TurnClock } from '@/components/game/TurnClock';
 import { PlayerIdentity } from '@/components/game/PlayerIdentity';
 import { cardStackMargin } from '@/theme/cards';
 import { themedStyles } from '@/theme/themed';
 import { PLAYER_SEAT_WIDTH } from '@/theme/players';
+import type { BlowDeclarationContract } from '@meitra/contracts/game';
 import type { MobilePlayer } from '@/types/game';
 import { t } from '@/i18n';
 import { comPersonalityLabel } from '@/lib/com-personality';
@@ -26,8 +27,10 @@ interface PlayerSeatProps {
   avatarSize: number;
   isTurn: boolean;
   isSelf?: boolean;
-  declaration?: string;
-  isBlowWinner?: boolean;
+  /** The highest bid so far, passed only to the seat that made it. */
+  winningBid?: BlowDeclarationContract;
+  /** Keeps the bid to one line on a small screen, where the seat's own name says who. */
+  compactBid?: boolean;
   /** Passed in this round's blow, shown on the seat so the history sheet is not needed. */
   hasPassed?: boolean;
   isDisconnected?: boolean;
@@ -45,8 +48,8 @@ export function PlayerSeat({
   avatarSize,
   isTurn,
   isSelf = false,
-  declaration,
-  isBlowWinner = false,
+  winningBid,
+  compactBid = false,
   hasPassed = false,
   isDisconnected = false,
   isIdle = false,
@@ -109,12 +112,13 @@ export function PlayerSeat({
         (isDisconnected || isIdle) && styles.unresponsive,
       ]}
     >
-      {isBlowWinner && declaration ? (
-        <View style={styles.declarationBadge}>
-          <Text style={styles.declarationBadgeText}>
-            <SuitMarks>{t('seat.winningBid', { declaration })}</SuitMarks>
-          </Text>
-        </View>
+      {winningBid ? (
+        <BidBadge
+          name={compactBid ? undefined : player.name}
+          pairs={winningBid.numberOfPairs}
+          testID={`player-seat-bid-${player.seatId}`}
+          trumpType={winningBid.trumpType}
+        />
       ) : hasPassed ? (
         <View style={styles.passBadge} testID={`player-seat-pass-${player.seatId}`}>
           <Text style={styles.passBadgeText}>{t('seat.passed')}</Text>
@@ -223,20 +227,6 @@ const useStyles = themedStyles(({ colors }) => StyleSheet.create({
     color: colors.warning,
     fontSize: 11,
     fontWeight: '700',
-  },
-  declarationBadge: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.gold,
-    backgroundColor: colors.backgroundElevated,
-  },
-  declarationBadgeText: {
-    color: colors.goldText,
-    fontSize: 9,
-    fontWeight: '800',
-    textAlign: 'center',
   },
   passBadge: {
     paddingHorizontal: 6,

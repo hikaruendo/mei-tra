@@ -200,6 +200,7 @@ describe('PlayerSeat layout', () => {
   });
 
   it('labels a seat that passed in the blow, and the highest bid over it', async () => {
+    const winningBid = { seatId: asSeatId('seat-2'), trumpType: 'herz' as const, numberOfPairs: 6, timestamp: 1 };
     const player = {
       socketId: 'socket-2', seatId: asSeatId('seat-2'), name: 'Player 2', team: 1 as const,
       handCount: 10, isHost: false, isCOM: false, hasRequiredBroken: false,
@@ -217,10 +218,18 @@ describe('PlayerSeat layout', () => {
     expect(renderer.root.findAllByProps({ children: 'パス' })).not.toHaveLength(0);
 
     await act(async () => renderer.update(
-      <PlayerSeat avatarSize={56} isTurn={false} hasPassed isBlowWinner declaration="ヘル 6" player={player} />,
+      <PlayerSeat avatarSize={56} isTurn={false} hasPassed winningBid={winningBid} player={player} />,
     ));
     expect(renderer.root.findAllByProps({ children: 'パス' })).toHaveLength(0);
-    expect(renderer.root.findAllByProps({ children: '宣言: ヘル 6' })).not.toHaveLength(0);
+    expect(renderer.root.findAllByProps({ children: 'Player 2の吹き' })).not.toHaveLength(0);
+    expect(renderer.root.findAllByProps({ children: 'ヘル (♥) 6組' })).not.toHaveLength(0);
+
+    await act(async () => renderer.update(
+      <PlayerSeat avatarSize={56} compactBid isTurn={false} winningBid={winningBid} player={player} />,
+    ));
+    expect(renderer.root.findAllByProps({ children: 'Player 2の吹き' })).toHaveLength(0);
+    expect(renderer.root.findAllByProps({ children: '吹き' })).not.toHaveLength(0);
+    expect(renderer.root.findAllByProps({ children: 'ヘル (♥) 6組' })).not.toHaveLength(0);
 
     await act(async () => renderer.unmount());
   });

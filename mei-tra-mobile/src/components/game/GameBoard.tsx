@@ -31,12 +31,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { PropsWithChildren } from 'react';
 import { AccessibilityInfo, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ViewInstance } from 'react-native';
 
+import { BidBadge } from '@/components/game/BidBadge';
 import { BlowControls } from '@/components/game/BlowControls';
 import { GameHistory } from '@/components/game/GameHistory';
 import { PlayerSeat } from '@/components/game/PlayerSeat';
 import { SuitMarks } from '@/components/game/SuitMarks';
 import { PlayerIdentity } from '@/components/game/PlayerIdentity';
-import { PLAYER_SEAT_WIDTH, playerAvatarSize } from '@/theme/players';
+import { isCompactBoard, PLAYER_SEAT_WIDTH, playerAvatarSize } from '@/theme/players';
 import { StartPlayerJanken } from '@/components/game/StartPlayerJanken';
 import { CompletedTrickPiles } from '@/components/game/CompletedTrickPiles';
 import { FieldMat } from '@/components/game/FieldMat';
@@ -249,7 +250,9 @@ export function GameBoard({
     (player) => player.seatId === perspectiveSeatId,
   );
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
-  const avatarSize = playerAvatarSize(windowWidth, boardHeight || windowHeight);
+  const boardSize = [windowWidth, boardHeight || windowHeight] as const;
+  const avatarSize = playerAvatarSize(...boardSize);
+  const compactSeats = isCompactBoard(...boardSize);
   const preferredFieldMatSize = useFieldMatSize();
   const fieldMatSize = Math.min(preferredFieldMatSize,
     fieldAreaHeight === null ? preferredFieldMatSize : Math.max(0, Math.floor(fieldAreaHeight) - 1));
@@ -336,6 +339,7 @@ export function GameBoard({
     return counts;
   }, [game.fields]);
   const highest = game.blowState.currentHighestDeclaration;
+  const bidder = highest && game.players.find((player) => player.seatId === highest.seatId);
   const isProMode = game.gameMode === 'pro';
   const hasFourJacksAfterAgari = canCallFourJacksAfterAgari({
     gamePhase: game.gamePhase,
@@ -657,6 +661,13 @@ export function GameBoard({
           : isMyTurn) && styles.selfCardTurn,
       ]}
     >
+      {highest?.seatId === self.seatId ? (
+        <BidBadge
+          pairs={highest.numberOfPairs}
+          testID="self-bid"
+          trumpType={highest.trumpType}
+        />
+      ) : null}
       <PlayerIdentity player={self} avatarSize={avatarSize} />
     </View>
   ) : null;
@@ -701,7 +712,17 @@ export function GameBoard({
           ) : null}
           {highest ? (
             <Text style={styles.trumpBadge}>
-              <SuitMarks>{`${trumpLabel(highest.trumpType)} ${highest.numberOfPairs}`}</SuitMarks>
+              <SuitMarks>
+                {t('seat.bid', {
+                  trump: trumpLabel(highest.trumpType),
+                  pairs: highest.numberOfPairs,
+                })}
+              </SuitMarks>
+            </Text>
+          ) : null}
+          {bidder ? (
+            <Text numberOfLines={1} style={styles.bidder} testID="bid-summary">
+              {t('seat.bidder', { name: bidder.name })}
             </Text>
           ) : null}
           {game.gamePhase === 'play' || game.gamePhase === 'round-end' ? (
@@ -763,12 +784,8 @@ export function GameBoard({
                 key={player.seatId}
                 avatarSize={avatarSize}
                 agariCard={hasAgari ? game.revealedAgari ?? undefined : undefined}
-                declaration={
-                  highest && highest.seatId === player.seatId
-                    ? `${trumpLabel(highest.trumpType)} ${highest.numberOfPairs}`
-                    : undefined
-                }
-                isBlowWinner={blowWinnerId === player.seatId}
+                compactBid={compactSeats}
+                winningBid={highest?.seatId === player.seatId ? highest : undefined}
                 hasPassed={
                   game.gamePhase === 'blow' &&
                   game.blowState.actionHistory.some(
@@ -1335,6 +1352,15 @@ const useStyles = themedStyles(({ colors }) => StyleSheet.create({
     borderRadius: 6,
     backgroundColor: colors.panelStrong,
     overflow: 'hidden',
+  },
+  // Only takes the width left in the row. A long name is cut rather than
+  // pushing the trick counts to a second line, which would shrink the field.
+  bidder: {
+    flex: 1,
+    minWidth: 0,
+    color: colors.goldText,
+    fontSize: 12,
+    fontWeight: '800',
   },
   optionsButtonSurface: {
     width: 40,

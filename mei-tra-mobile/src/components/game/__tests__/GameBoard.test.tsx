@@ -1904,6 +1904,36 @@ describe('GameBoard large-card layout', () => {
     await act(async () => renderer.unmount());
   });
 
+  it.each(['blow', 'play'] as const)('names the bidder at the top in %s, and marks the own seat only for an own bid', async (phase) => {
+    const rival = { ...game.players[0], seatId: asSeatId('player-2'), userId: 'user-2', name: 'Player 2', team: 1 as const };
+    const board = (seatId: string) => (
+      <GameBoard
+        game={{
+          ...game, gamePhase: phase, players: [game.players[0], rival],
+          blowState: {
+            ...game.blowState,
+            currentHighestDeclaration: { seatId: asSeatId(seatId), trumpType: 'herz', numberOfPairs: 6, timestamp: 1 },
+          },
+        }}
+        isHost onDeclare={jest.fn()} onLeave={jest.fn()} onPass={jest.fn()} onPlayCard={jest.fn()}
+        onReplaceWithCOM={jest.fn()} onSelectBaseSuit={jest.fn()} onSelectNegri={jest.fn()}
+      />
+    );
+    let renderer!: {
+      root: { findAllByProps: (props: Record<string, unknown>) => LayoutNode[] };
+      update: (element: React.ReactElement) => void;
+      unmount: () => void;
+    };
+    await act(async () => { renderer = TestRenderer.create(board('player-2')) as unknown as typeof renderer; });
+    expect(renderer.root.findAllByProps({ testID: 'bid-summary', children: 'Player 2の吹き' })).not.toHaveLength(0);
+    expect(renderer.root.findAllByProps({ testID: 'self-bid' })).toHaveLength(0);
+
+    await act(async () => renderer.update(board('player-1')));
+    expect(renderer.root.findAllByProps({ testID: 'bid-summary', children: 'Player 1の吹き' })).not.toHaveLength(0);
+    expect(ancestors(renderer.root.findAllByProps({ testID: 'self-bid' })[0])).toContain('self-player-info');
+    await act(async () => renderer.unmount());
+  });
+
   it('keeps the Negri target beside the field on a short screen', async () => {
     const native = require('react-native') as typeof import('react-native');
     const dimensions = jest.spyOn(native, 'useWindowDimensions').mockReturnValue({ width: 375, height: 667, scale: 1, fontScale: 1 });
