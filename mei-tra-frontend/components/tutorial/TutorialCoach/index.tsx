@@ -186,6 +186,11 @@ export function TutorialCoach({
   const { rect: handRect } = useTargetRect(HAND_TARGET);
   const bubbleRef = useRef<HTMLElement>(null);
   const [bubbleHeight, setBubbleHeight] = useState(0);
+  // The server has no viewport to place the bubble in. The first browser render
+  // leaves the place out as well, because React keeps the server's style when
+  // the two differ. This runs before the first paint.
+  const [mounted, setMounted] = useState(false);
+  useLayoutEffect(() => setMounted(true), []);
 
   useLayoutEffect(() => {
     const bubble = bubbleRef.current;
@@ -208,8 +213,8 @@ export function TutorialCoach({
   // Cards land on the field while the table plays, so the bubble stays where it
   // started instead of following the field as it grows.
   const placement = usePinned(
-    autoplaying && measured,
-    typeof window === 'undefined'
+    mounted && autoplaying && measured,
+    !mounted
       ? undefined
       : bubblePlacement(
           rect,

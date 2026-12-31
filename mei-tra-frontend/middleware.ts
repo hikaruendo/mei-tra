@@ -1,6 +1,7 @@
 import createMiddleware from 'next-intl/middleware';
 import { NextRequest } from 'next/server';
 import { routing } from './i18n/routing';
+import { isPrivatePath } from './lib/seo';
 
 const intlMiddleware = createMiddleware(routing);
 
@@ -10,6 +11,8 @@ export default function middleware(request: NextRequest) {
 
   if (host.endsWith('.vercel.app')) {
     response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
+  } else if (isPrivatePath(request.nextUrl.pathname)) {
+    response.headers.set('X-Robots-Tag', 'noindex');
   }
 
   return response;
