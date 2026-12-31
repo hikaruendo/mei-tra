@@ -34,6 +34,16 @@ export function BidBadge({ name, trumpType, pairs, testID }: BidBadgeProps) {
   );
 }
 
+/** 自分の席に付ける印。何を何組で吹いたかは盤の左上に出る。 */
+export function BidMark({ testID }: { testID?: string }) {
+  const styles = useStyles();
+  return (
+    <Text numberOfLines={1} style={[styles.bidder, styles.mark]} testID={testID}>
+      {t('seat.bidMark')}
+    </Text>
+  );
+}
+
 const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   badge: {
     alignSelf: 'stretch',
@@ -60,6 +70,7 @@ const useStyles = themedStyles(({ colors }) => StyleSheet.create({
     fontWeight: '800',
     textAlign: 'center',
   },
+  mark: { alignSelf: 'center', borderRadius: 4, overflow: 'hidden' },
   oneLine: { flexDirection: 'row', alignItems: 'center' },
   oneLineBidder: { flexShrink: 0, paddingHorizontal: 3, fontSize: 10 },
   oneLineBid: { flex: 1, minWidth: 0, paddingHorizontal: 0, fontSize: 10 },

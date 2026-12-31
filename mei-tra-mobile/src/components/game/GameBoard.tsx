@@ -31,7 +31,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { PropsWithChildren } from 'react';
 import { AccessibilityInfo, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ViewInstance } from 'react-native';
 
-import { BidBadge } from '@/components/game/BidBadge';
+import { BidMark } from '@/components/game/BidBadge';
 import { BlowControls } from '@/components/game/BlowControls';
 import { GameHistory } from '@/components/game/GameHistory';
 import { PlayerSeat } from '@/components/game/PlayerSeat';
@@ -252,7 +252,6 @@ export function GameBoard({
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const boardSize = [windowWidth, boardHeight || windowHeight] as const;
   const avatarSize = playerAvatarSize(...boardSize);
-  const compactSeats = isCompactBoard(...boardSize);
   const preferredFieldMatSize = useFieldMatSize();
   const fieldMatSize = Math.min(preferredFieldMatSize,
     fieldAreaHeight === null ? preferredFieldMatSize : Math.max(0, Math.floor(fieldAreaHeight) - 1));
@@ -291,6 +290,10 @@ export function GameBoard({
   // 手札には情報枠を含めず、実測した横幅から扇の内側の余白を引く。
   const fanAvailableWidth = (handAreaWidth || windowWidth - 20) - HAND_FAN_HORIZONTAL_PADDING * 2;
   const textScale = useTextScale();
+  // Larger text makes the same screen hold less, as a smaller one would.
+  const compactSeats = isCompactBoard(boardSize[0], boardSize[1] / textScale);
+  // Below this width a longer bid or a name would push the tally to a second row.
+  const bidderFits = windowWidth / textScale >= 240;
   const handScale = Math.min(1, (boardHeight || windowHeight) / 620);
   // One card is drawn at the largest size. Holding that height keeps the field
   // the same size as the hand runs down to nothing.
@@ -661,14 +664,10 @@ export function GameBoard({
           : isMyTurn) && styles.selfCardTurn,
       ]}
     >
-      {highest?.seatId === self.seatId ? (
-        <BidBadge
-          pairs={highest.numberOfPairs}
-          testID="self-bid"
-          trumpType={highest.trumpType}
-        />
-      ) : null}
-      <PlayerIdentity player={self} avatarSize={avatarSize} />
+      <PlayerIdentity player={self} avatarSize={avatarSize}>
+        {/* Beside the avatar: a taller card would cover the card played on the left. */}
+        {highest?.seatId === self.seatId ? <BidMark testID="self-bid" /> : null}
+      </PlayerIdentity>
     </View>
   ) : null;
 
@@ -713,14 +712,16 @@ export function GameBoard({
           {highest ? (
             <Text style={styles.trumpBadge}>
               <SuitMarks>
-                {t('seat.bid', {
-                  trump: trumpLabel(highest.trumpType),
-                  pairs: highest.numberOfPairs,
-                })}
+                {bidderFits
+                  ? t('seat.bid', {
+                      trump: trumpLabel(highest.trumpType),
+                      pairs: highest.numberOfPairs,
+                    })
+                  : `${trumpLabel(highest.trumpType)} ${highest.numberOfPairs}`}
               </SuitMarks>
             </Text>
           ) : null}
-          {bidder ? (
+          {bidder && bidderFits ? (
             <Text numberOfLines={1} style={styles.bidder} testID="bid-summary">
               {t('seat.bidder', { name: bidder.name })}
             </Text>
