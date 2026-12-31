@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Script from "next/script";
+import { getLocale } from "next-intl/server";
 import "./globals.scss";
 import { NORMALIZED_FONT_SIZE_PRESETS } from "@/lib/preferences";
 import { INTERNAL_TRAFFIC_KEY } from "@/lib/analytics";
@@ -34,15 +35,16 @@ const preferenceBootstrapScript = `
   })();
 `;
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const locale = await getLocale();
   const gaId = process.env.NEXT_PUBLIC_GA_ID;
 
   return (
-    <html suppressHydrationWarning>
+    <html lang={locale} suppressHydrationWarning>
       <head>
         <script
           dangerouslySetInnerHTML={{ __html: preferenceBootstrapScript }}

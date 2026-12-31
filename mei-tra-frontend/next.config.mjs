@@ -13,6 +13,9 @@ const backendBaseUrl = normalizeBackendUrl(process.env.NEXT_PUBLIC_BACKEND_URL);
 
 const nextConfig = {
   reactStrictMode: true,
+  // Next streams metadata into <body> for browsers and Googlebot, but Google only
+  // accepts a canonical link in <head>. Matching every user agent turns that off.
+  htmlLimitedBots: /.*/,
   sassOptions: {
     // Compressed Sass output starts with a BOM when it has non-ASCII text.
     // Next joins modules into one file, so the BOM lands mid-file and breaks

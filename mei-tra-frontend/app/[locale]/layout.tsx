@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
+import { HtmlLang } from '@/components/layout/HtmlLang';
 import { routing } from '@/i18n/routing';
-
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://meitra.kando1.com';
+import { localizedUrl, SITE_URL, socialImageUrl } from '@/lib/seo';
 
 export async function generateMetadata({
   params,
@@ -19,12 +19,8 @@ export async function generateMetadata({
   const hero = await getTranslations({ locale, namespace: 'landing.hero' });
   const description = [hero('title'), hero('highlight'), hero('note'), hero('summary')]
     .join(locale === 'ja' ? '' : ' ');
-  const path = locale === 'ja' ? '/' : `/${locale}`;
-  const url = new URL(path, SITE_URL).toString();
-  const socialImage = new URL(
-    locale === 'ja' ? '/landing/og-ja.png' : '/landing/og-en.png',
-    SITE_URL,
-  ).toString();
+  const url = localizedUrl('/', locale);
+  const socialImage = socialImageUrl(locale);
 
   return {
     metadataBase: new URL(SITE_URL),
@@ -33,13 +29,6 @@ export async function generateMetadata({
     keywords: locale === 'ja'
       ? ['明専トランプ', '明専トランプとは', 'Mei-Tra', 'トランプゲーム', 'オンライン対戦']
       : ['Meisen Trump', 'Mei-Tra', 'what is meisen trump', 'online card game'],
-    alternates: {
-      canonical: url,
-      languages: {
-        ja: new URL('/', SITE_URL).toString(),
-        en: new URL('/en', SITE_URL).toString(),
-      },
-    },
     openGraph: {
       title,
       description,
@@ -114,6 +103,7 @@ export default async function LocaleLayout({
 
   return (
     <NextIntlClientProvider messages={messages}>
+      <HtmlLang locale={locale} />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

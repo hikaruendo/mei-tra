@@ -28,7 +28,8 @@ export function ProtectedRoute({
     }
   }, [loading, requireAuth, user]);
 
-  if (loading) {
+  // Public pages render at once, so their text is in the server's HTML.
+  if (loading && requireAuth) {
     return (
       <div className={styles.loadingContainer}>
         <div className={styles.loadingContent}>
