@@ -43,6 +43,7 @@ jest.mock('@/hooks/usePublicPlayerProfile', () => ({
   usePublicPlayerProfile: () => ({ profile: null, loading: false, error: null }),
 }));
 jest.mock('@/lib/profile-api', () => ({ updateProfile: (...args: unknown[]) => mockUpdate(...args) }));
+jest.mock('@/components/titles/PlayerTitlesCard', () => ({ PlayerTitlesCard: () => null }));
 jest.mock('@/components/support/SupportAdminLink', () => ({ SupportAdminLink: () => null }));
 jest.mock('@/lib/config', () => ({ config: { supportUrl: 'https://support.example' } }));
 jest.mock('@/components/settings/SettingsScaffold', () => ({

@@ -1,6 +1,7 @@
 import { Text, TextInput } from '@/components/ui/Text';
 import type { ComPersonalityName, TeamNames } from '@meitra/contracts/game';
-import { type ComponentRef, useEffect, useRef, useState } from 'react';
+import type { PlayerTitleKey } from '@meitra/contracts/titles';
+import { type ComponentRef, type PropsWithChildren, useEffect, useRef, useState } from 'react';
 import {
   Alert,
   Keyboard,
@@ -15,6 +16,7 @@ import { PlayerAvatar } from '@/components/game/PlayerAvatar';
 import { FramedPage } from '@/components/menu/MenuScaffold';
 import { CardBackFrame, LabelOrnaments } from '@/components/menu/Motifs';
 import { SettingsCard } from '@/components/settings/SettingsScaffold';
+import { WornTitle } from '@/components/titles/WornTitle';
 import { ChatPanel } from '@/components/social/ChatPanel';
 import { Button } from '@/components/ui/Button';
 import { ModalSheet } from '@/components/ui/ModalSheet';
@@ -43,6 +45,24 @@ interface WaitingRoomProps {
   onUpdateTeamNames: (teamNames: TeamNames) => Promise<boolean>;
   onUpdateComPersonality: (com: number, personality: ComPersonalityName | null) => void;
   actionsDisabled?: boolean;
+}
+
+/** 席の人の画像と名前。称号は画像と同じプロフィールから届く。 */
+function SeatMember({ player, children }: PropsWithChildren<{ player: MobileRoom['players'][number] | undefined }>) {
+  const styles = useStyles();
+  const [wornTitle, setWornTitle] = useState<PlayerTitleKey | null>(null);
+  return (
+    <>
+      {player ? <PlayerAvatar onWornTitle={setWornTitle} player={player} size={44} /> : <View style={styles.emptyAvatar} />}
+      <View style={styles.seatText}>
+        <Text numberOfLines={1} style={styles.playerName}>
+          {player?.name ?? t('waiting.emptySeat')}
+        </Text>
+        {wornTitle && !player?.isCOM ? <WornTitle fontSize={12} title={wornTitle} /> : null}
+        {children}
+      </View>
+    </>
+  );
 }
 
 export function WaitingRoom({
@@ -241,11 +261,7 @@ export function WaitingRoom({
                         accessibilityRole="text"
                         style={[styles.seat, canTap && styles.tappableSeat]}
                       >
-                        {player ? <PlayerAvatar key={player.userId ?? player.seatId} player={player} size={44} /> : <View style={styles.emptyAvatar} />}
-                        <View style={styles.seatText}>
-                          <Text numberOfLines={1} style={styles.playerName}>
-                            {player?.name ?? t('waiting.emptySeat')}
-                          </Text>
+                        <SeatMember key={player?.userId ?? player?.seatId ?? 'empty'} player={player}>
                           <Text style={[styles.ready, canTap && styles.tappable]}>
                             {player?.isHost
                               ? t('waiting.host')
@@ -255,7 +271,7 @@ export function WaitingRoom({
                                   ? t('waiting.joined')
                                   : t('waiting.waitingJoin')}
                           </Text>
-                        </View>
+                        </SeatMember>
                       </View>
                     );
                     if (canRemove) {

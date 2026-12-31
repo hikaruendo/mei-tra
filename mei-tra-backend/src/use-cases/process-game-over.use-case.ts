@@ -7,6 +7,7 @@ import { IRoomService } from '../services/interfaces/room-service.interface';
 import { IGameEventLogService } from '../services/interfaces/game-event-log.service.interface';
 import { SessionUser } from '../types/session.types';
 import type { SeatId } from '@contracts/ids';
+import { PlayerTitlesService } from '../services/player-titles.service';
 
 @Injectable()
 export class ProcessGameOverUseCase implements IProcessGameOverUseCase {
@@ -17,6 +18,7 @@ export class ProcessGameOverUseCase implements IProcessGameOverUseCase {
     @Optional()
     @Inject('IGameEventLogService')
     private readonly gameEventLogService?: IGameEventLogService,
+    @Optional() private readonly playerTitles?: PlayerTitlesService,
   ) {}
 
   async execute(request: ProcessGameOverRequest): Promise<void> {
@@ -85,6 +87,8 @@ export class ProcessGameOverUseCase implements IProcessGameOverUseCase {
         );
       }
     });
+    await this.awardTitles(authenticatedPlayers.map(({ userId }) => userId));
+
     const updatedPlayers = results.flatMap((result) =>
       result.status === 'fulfilled' ? [result.value.seatId] : [],
     );
@@ -115,6 +119,19 @@ export class ProcessGameOverUseCase implements IProcessGameOverUseCase {
     });
 
     await this.gameEventLogService?.pruneFinishedRoomHistory?.();
+  }
+
+  /** A title missed here is saved when the player next opens their titles. */
+  private async awardTitles(userIds: string[]): Promise<void> {
+    await Promise.all(
+      userIds.map(async (userId) => {
+        try {
+          await this.playerTitles?.award(userId);
+        } catch (error) {
+          this.logger.error(`Failed to award titles to user ${userId}:`, error);
+        }
+      }),
+    );
   }
 
   private resolveAuthenticatedUserId(

@@ -22,6 +22,10 @@
     "./support": {
       "types": "./support.ts",
       "default": "./support.ts"
+    },
+    "./player-titles": {
+      "types": "./player-titles.ts",
+      "default": "./player-titles.ts"
     }
   }
 }

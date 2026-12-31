@@ -14,6 +14,7 @@ import { ScreenTapBoundary } from "@/components/ui/ScreenTapBoundary";
 import { Screen } from "@/components/ui/Screen";
 import { useAuth } from "@/context/AuthContext";
 import { useGame } from "@/context/GameContext";
+import { usePlayerTitles } from "@/hooks/usePlayerTitles";
 import { useGameKeepAwake } from "@/hooks/useGameKeepAwake";
 import { useGameHistory } from "@/hooks/useGameHistory";
 import { themedStyles, useTheme } from '@/theme/themed';
@@ -71,6 +72,10 @@ export default function RoomScreen() {
     pendingHandCard,
     pendingHandCardToField,
   } = useGame();
+  // 結果の演出の間に読み終えて、結果の表と一緒に出す。
+  const playerTitles = usePlayerTitles(
+    gameResult && !game?.isSpectator ? String(gameResult.token) : null,
+  );
 
   useGameKeepAwake();
   const { blocked: resultBlocked, onPresent, onDismiss } = useModalDismissGate({});
@@ -226,6 +231,7 @@ export default function RoomScreen() {
             onPrepareRematch={isHost && !game?.isSpectator ? prepareRematch : undefined}
             waitingForHost={!isHost && !game?.isSpectator}
             showTableBackdrop={Boolean(game)}
+            playerTitles={playerTitles}
             onClose={() => {
               // leaveRoom reads the room before closeGameResult clears it.
               void leaveRoom();

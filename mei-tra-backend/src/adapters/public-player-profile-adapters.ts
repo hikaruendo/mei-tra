@@ -27,5 +27,9 @@ export function toPublicPlayerProfileDto(
       normal: toRecord(value.records.normal),
       pro: toRecord(value.records.pro),
     },
+    ...(value.titles && {
+      wornTitle: value.titles.worn,
+      titles: value.titles.earned,
+    }),
   };
 }

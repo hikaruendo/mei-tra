@@ -657,6 +657,45 @@
     "hint": "Tap a COM to change its personality",
     "label": "{com} personality: {personality}"
   },
+  "titles": {
+    "title": "Titles",
+    "hint": "You earn these by playing. Pick one to show under your name at the table.",
+    "loading": "Loading titles…",
+    "error": "Could not load your titles. Please open this page again later.",
+    "wear": "Wear",
+    "takeOff": "Take off",
+    "worn": "Wearing",
+    "earned": "Earned",
+    "wearLabel": "Wear the title {title}",
+    "takeOffLabel": "Take off the title {title}",
+    "wearFailed": "Could not change your title. Please try again.",
+    "received": "You earned a title",
+    "seatLabel": "Title: {title}",
+    "remaining": {
+      "matches": "{count} to go",
+      "humanMatches": "{count} to go",
+      "partnerWins": "{count} to go",
+      "people": "{count} to go"
+    },
+    "conditions": {
+      "matches": "Matches played: {target}",
+      "humanMatches": "Finish a match with four human players",
+      "partnerWins": "Win {target} matches with the same partner",
+      "people": "Play with {target} different people in all-human matches"
+    },
+    "names": {
+      "debut": "First Stage",
+      "kaomise": "New Face",
+      "hanamichi": "Hanamichi",
+      "tateyakusha": "Leading Actor",
+      "kanban": "Headliner",
+      "senryo": "Senryo Star",
+      "manryo": "Manryo Star",
+      "quartet": "Table of Four",
+      "duo": "Great Partners",
+      "circle": "Well Connected"
+    }
+  },
   "waiting": {
     "members": "Players",
     "seats": "{current}/{max} seats · ",

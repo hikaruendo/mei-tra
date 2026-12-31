@@ -1,0 +1,65 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
+import { playerTitleMeasure, type PlayerTitleDto } from '@contracts/titles';
+import { usePlayerTitles } from '@/hooks/usePlayerTitles';
+import { TitleIcon } from './TitleIcon';
+import styles from './PlayerTitlesSection.module.scss';
+
+/** 自分の称号の一覧。取ったものを押すと付け外しできる。 */
+export function PlayerTitlesSection() {
+  const t = useTranslations('titles');
+  const { titles, loading, failed, saving, wearFailed, wear } = usePlayerTitles('records');
+  // 称号を止めているサーバーでは、見出しも出さない。
+  if (!loading && !failed && !titles) return null;
+
+  const progressText = ({ key, target, progress, earned }: PlayerTitleDto) => {
+    if (titles?.worn === key) return t('worn');
+    if (earned) return t('earned');
+    return t(`remaining.${playerTitleMeasure(key)}`, { count: (target - progress).toLocaleString('en-US') });
+  };
+
+  return (
+    <section className={styles.section} aria-label={t('title')}>
+      <h3 className={styles.heading}>{t('title')}</h3>
+      <p className={styles.hint}>{t('hint')}</p>
+      {loading && <p role="status" className={styles.hint}>{t('loading')}</p>}
+      {failed && <p role="alert" className={styles.error}>{t('error')}</p>}
+      {wearFailed && <p role="alert" className={styles.error}>{t('wearFailed')}</p>}
+      {titles && (
+        <ul className={styles.grid}>
+          {titles.titles.map((title) => {
+            const name = t(`names.${title.key}`);
+            const worn = titles.worn === title.key;
+            const body = <>
+              <TitleIcon title={title.key} size={72} plain={!title.earned} />
+              <span className={styles.name}>{name}</span>
+              <span className={styles.condition}>
+                {t(`conditions.${playerTitleMeasure(title.key)}`, { target: title.target.toLocaleString('en-US') })}
+              </span>
+              <span className={worn ? styles.wornText : styles.progress}>{progressText(title)}</span>
+            </>;
+            return (
+              <li key={title.key}>
+                {title.earned ? (
+                  <button
+                    type="button"
+                    className={`${styles.item} ${worn ? styles.worn : ''}`}
+                    aria-pressed={worn}
+                    title={t(worn ? 'takeOffLabel' : 'wearLabel', { title: name })}
+                    disabled={saving}
+                    onClick={() => { void wear(worn ? null : title.key); }}
+                  >
+                    {body}
+                  </button>
+                ) : (
+                  <div className={styles.item}>{body}</div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}

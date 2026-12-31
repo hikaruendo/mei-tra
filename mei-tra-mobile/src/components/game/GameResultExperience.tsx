@@ -10,6 +10,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button } from "@/components/ui/Button";
 import { LiquidGlassSurface } from "@/components/ui/LiquidGlassSurface";
+import { NewTitles } from "@/components/titles/NewTitles";
+import type { PlayerTitlesState } from "@/hooks/usePlayerTitles";
 import { t } from "@/i18n";
 import { getTeamDisplayName } from "@/lib/team-labels";
 import { themedStyles } from '@/theme/themed';
@@ -22,6 +24,8 @@ interface Props {
   onPrepareRematch?: () => Promise<boolean>;
   waitingForHost?: boolean;
   showTableBackdrop?: boolean;
+  /** 登録済みの、対局した人だけに渡す。 */
+  playerTitles?: PlayerTitlesState;
 }
 
 const SUITS = ["♠", "♥", "♦", "♣"];
@@ -34,6 +38,7 @@ export function GameResultExperience({
   onPrepareRematch,
   waitingForHost,
   showTableBackdrop = false,
+  playerTitles,
 }: Props) {
   const styles = useStyles();
   const [revealing, setRevealing] = useState(true);
@@ -223,6 +228,7 @@ export function GameResultExperience({
                   </View>
                 </View>
               ))}
+              {playerTitles ? <NewTitles state={playerTitles} /> : null}
               {onRegister ? (
                 <View style={styles.guestBox}>
                   <Text style={styles.guestText}>{t("board.guestPrompt")}</Text>

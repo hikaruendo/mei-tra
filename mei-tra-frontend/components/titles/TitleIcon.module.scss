@@ -1,0 +1,11 @@
+.icon {
+  display: inline-block;
+  flex: none;
+  width: var(--title-size);
+  height: var(--title-size);
+  background: var(--title-dark) center / contain no-repeat;
+}
+
+:global(html[data-theme='light']) .icon {
+  background-image: var(--title-light);
+}

@@ -137,6 +137,8 @@
 // 左右の席は縦に組んで、座布団の両脇に置く。
 .left .seatContent,
 .right .seatContent {
+  --player-identity-align: center;
+
   grid-template-areas:
     "avatar"
     "name"

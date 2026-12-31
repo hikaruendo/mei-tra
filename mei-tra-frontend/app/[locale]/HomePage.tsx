@@ -18,6 +18,7 @@ import { UpgradeAccountModal } from '@/components/auth/UpgradeAccountModal';
 import { GameResultExperience } from '@/components/game/GameResultExperience';
 import { useAuth } from '@/hooks/useAuth';
 import { useBgmTable } from '@/contexts/BgmContext';
+import { usePlayerTitles } from '@/hooks/usePlayerTitles';
 import { isAnyTeamAtReach } from '@/lib/bgm-track';
 import styles from './index.module.css';
 
@@ -35,6 +36,10 @@ export function HomePage() {
     reach: Boolean(gameState?.teamScores && isAnyTeamAtReach(gameState.teamScores, gameState.pointsToWin ?? 0)),
     showingResult: Boolean(gameState?.gameResult),
   });
+  // 結果の演出の間に読み終えて、ボタンの位置が後から動かないようにする。
+  const playerTitles = usePlayerTitles(
+    gameState?.gameResult && !gameState.isSpectator ? String(gameState.gameResult.token) : null,
+  );
 
   const openAuthModal = (mode: 'signin' | 'signup') => {
     setAuthMode(mode);
@@ -208,6 +213,7 @@ export function HomePage() {
             onRematch={isHost && !isSpectator ? startGame : undefined}
             onPrepareRematch={isHost && !isSpectator ? prepareRematch : undefined}
             waitingForHost={!isHost && !isSpectator}
+            playerTitles={playerTitles}
             onClose={handleResultClose}
             onRegister={user?.isAnonymous ? () => {
               handleResultClose();

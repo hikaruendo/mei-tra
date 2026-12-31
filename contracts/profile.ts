@@ -1,5 +1,6 @@
 import type { GameMode } from './room';
 import type { LeaderboardSelf } from './leaderboard';
+import type { PlayerTitleKey } from './titles';
 
 export type PublicPlayerRecord = Pick<LeaderboardSelf, 'gamesPlayed' | 'gamesWon' | 'winRate'> & {
   gamesLost: number;
@@ -10,6 +11,10 @@ export interface PublicPlayerProfileDto {
   displayName: string;
   avatarUrl: string | null;
   records: Record<GameMode, PublicPlayerRecord>;
+  /** 席の名前の下に付けている称号。称号を止めているサーバーと、古いサーバーは付けない。 */
+  wornTitle?: PlayerTitleKey | null;
+  /** 取った称号。並びは PLAYER_TITLES と同じ。 */
+  titles?: PlayerTitleKey[];
 }
 
 export type FontSizePreset = 'standard' | 'large' | 'xlarge' | 'xxlarge';

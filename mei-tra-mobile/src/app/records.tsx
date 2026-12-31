@@ -2,6 +2,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback } from 'react';
 import { ActivityIndicator, StyleSheet } from 'react-native';
 
+import { PlayerTitlesCard } from '@/components/titles/PlayerTitlesCard';
 import { MenuGate } from '@/components/menu/MenuGate';
 import { ModeRecords } from '@/components/menu/ModeRecords';
 import { PlayerPlate } from '@/components/menu/PlayerPlate';
@@ -73,6 +74,7 @@ function Records({ user, goHome }: { user: MobileAuthUser; goHome: () => void })
           onPress={() => router.push('/game-history')}
         />
       </SettingsCard>
+      {user.isAnonymous ? null : <PlayerTitlesCard />}
       {/* Guests have no public profile to read these from. */}
       {user.isAnonymous ? null : <HumanMatchRecords userId={user.id} />}
     </SettingsScaffold>

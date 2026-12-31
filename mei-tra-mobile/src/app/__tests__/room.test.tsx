@@ -23,6 +23,10 @@ jest.mock('@/context/GameContext', () => ({ useGame: () => mockGame }));
 jest.mock('@/context/LocaleContext', () => ({ useLocale: jest.fn() }));
 jest.mock('@/hooks/useGameKeepAwake', () => ({ useGameKeepAwake: jest.fn() }));
 const mockUseGameHistory = jest.fn((..._args: unknown[]) => null);
+const mockUsePlayerTitles = jest.fn((_loadKey: string | null) => ({}));
+jest.mock('@/hooks/usePlayerTitles', () => ({
+  usePlayerTitles: (loadKey: string | null) => mockUsePlayerTitles(loadKey),
+}));
 jest.mock('@/hooks/useGameHistory', () => ({
   useGameHistory: (...args: unknown[]) => mockUseGameHistory(...args),
 }));
@@ -76,6 +80,14 @@ describe('RoomScreen after a finished spectator game', () => {
       notice: null,
       recoveryNotice: null,
     };
+  });
+
+  it.each([[false, '7'], [true, null]])('reads new titles for the result when spectating is %s: %s', async (isSpectator, loadKey) => {
+    mockGame = { ...mockGame, gameResult: { token: 7 }, game: { roomId: 'room-1', gamePhase: 'play', isSpectator } };
+    await act(async () => {
+      TestRenderer.create(<RoomScreen />);
+    });
+    expect(mockUsePlayerTitles).toHaveBeenLastCalledWith(loadKey);
   });
 
   it('reads the history of the current match only, including after a rematch', async () => {

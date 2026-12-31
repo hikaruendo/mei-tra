@@ -47,6 +47,10 @@
     "./support": {
       "types": "./support.ts",
       "default": "./support.ts"
+    },
+    "./titles": {
+      "types": "./titles.ts",
+      "default": "./titles.ts"
     }
   }
 }

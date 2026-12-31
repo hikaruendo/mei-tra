@@ -462,6 +462,35 @@ export type Database = {
           },
         ];
       };
+      player_titles: {
+        Row: {
+          earned_at: string;
+          seen_at: string | null;
+          title: string;
+          user_id: string;
+        };
+        Insert: {
+          earned_at?: string;
+          seen_at?: string | null;
+          title: string;
+          user_id: string;
+        };
+        Update: {
+          earned_at?: string;
+          seen_at?: string | null;
+          title?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'player_titles_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'user_profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       push_receipts: {
         Row: {
           attempt_count: number;
@@ -892,6 +921,7 @@ export type Database = {
           total_score: number | null;
           updated_at: string | null;
           username: string;
+          worn_title: string | null;
         };
         Insert: {
           account_deletion_started_at?: string | null;
@@ -907,6 +937,7 @@ export type Database = {
           total_score?: number | null;
           updated_at?: string | null;
           username: string;
+          worn_title?: string | null;
         };
         Update: {
           account_deletion_started_at?: string | null;
@@ -922,8 +953,17 @@ export type Database = {
           total_score?: number | null;
           updated_at?: string | null;
           username?: string;
+          worn_title?: string | null;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: 'user_profiles_worn_title_fkey';
+            columns: ['id', 'worn_title'];
+            isOneToOne: false;
+            referencedRelation: 'player_titles';
+            referencedColumns: ['user_id', 'title'];
+          },
+        ];
       };
     };
     Views: {
@@ -1047,6 +1087,7 @@ export type Database = {
         Args: { p_match_id: string; p_revision: number };
         Returns: boolean;
       };
+      get_player_title_state: { Args: { p_user_id: string }; Returns: Json };
       get_win_rate_leaderboard: {
         Args: { p_mode: string; p_viewer_id: string };
         Returns: Json;

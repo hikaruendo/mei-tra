@@ -1,6 +1,9 @@
 import { Text } from '@/components/ui/Text';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { ActivityIndicator, StyleSheet } from 'react-native';
+import { isPlayerTitleKey } from '@meitra/contracts/titles';
+import { OwnedTitles } from '@/components/titles/OwnedTitles';
+import { WornTitle } from '@/components/titles/WornTitle';
 import { ModeRecords } from '@/components/menu/ModeRecords';
 import { PlayerPlate } from '@/components/menu/PlayerPlate';
 import { SettingsCard, SettingsScaffold } from '@/components/settings/SettingsScaffold';
@@ -25,8 +28,11 @@ export default function PublicPlayerProfileScreen() {
       : error || !profile ? <Text accessibilityRole="alert" style={styles.message}>{t(`publicProfile.${error ?? 'error'}`)}</Text>
       : <>
         <SettingsCard>
-          <PlayerPlate name={profile.displayName} uri={profile.avatarUrl} />
+          <PlayerPlate name={profile.displayName} uri={profile.avatarUrl}>
+            {isPlayerTitleKey(profile.wornTitle) ? <WornTitle align="left" fontSize={13} title={profile.wornTitle} /> : null}
+          </PlayerPlate>
         </SettingsCard>
+        <OwnedTitles titles={(profile.titles ?? []).filter(isPlayerTitleKey)} />
         <Text accessibilityRole="header" style={styles.title}>{t('publicProfile.recordTitle')}</Text>
         <Text style={styles.message}>{t('publicProfile.hint')}</Text>
         <Text style={styles.message}>{t('publicProfile.calculation')}</Text>

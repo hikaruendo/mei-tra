@@ -1,0 +1,20 @@
+@use '../../styles/base/typography' as typography;
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  max-width: 100%;
+  min-width: 0;
+  color: var(--mt-text-secondary);
+  font-size: min(typography.scale(0.72rem), 0.95rem);
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

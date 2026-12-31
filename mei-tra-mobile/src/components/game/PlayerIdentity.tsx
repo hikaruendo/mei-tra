@@ -1,7 +1,9 @@
-import type { PropsWithChildren } from 'react';
+import { useState, type PropsWithChildren } from 'react';
+import type { PlayerTitleKey } from '@meitra/contracts/titles';
 import { StyleSheet, View } from 'react-native';
 
 import { PlayerAvatar } from '@/components/game/PlayerAvatar';
+import { WornTitle } from '@/components/titles/WornTitle';
 import { Text } from '@/components/ui/Text';
 import { comPersonalityLabel } from '@/lib/com-personality';
 import { getTeamDisplayName } from '@/lib/team-labels';
@@ -17,11 +19,12 @@ interface PlayerIdentityProps extends PropsWithChildren {
 export function PlayerIdentity({ player, avatarSize, children }: PlayerIdentityProps) {
   const { teamColors } = useTheme();
   const styles = useStyles();
+  const [wornTitle, setWornTitle] = useState<PlayerTitleKey | null>(null);
   const personality = comPersonalityLabel(player);
   return (
     <View style={styles.container} testID={`player-identity-${player.seatId}`}>
       <View style={styles.row} testID={`player-info-row-${player.seatId}`}>
-        <PlayerAvatar player={player} size={avatarSize} />
+        <PlayerAvatar player={player} size={avatarSize} onWornTitle={setWornTitle} />
         <View style={styles.details}>
           <View style={styles.teamMeta}>
             {/* A seat has room for the colour only, not for a name the room gave the team. */}
@@ -47,6 +50,7 @@ export function PlayerIdentity({ player, avatarSize, children }: PlayerIdentityP
           {personality.name}
         </Text>
       ) : null}
+      {wornTitle && !player.isCOM ? <WornTitle fontSize={9} title={wornTitle} /> : null}
     </View>
   );
 }

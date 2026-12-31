@@ -1,0 +1,58 @@
+import { asSeatId } from '@meitra/contracts/ids';
+import React from 'react';
+import TestRenderer, { act } from 'react-test-renderer';
+
+import { PlayerIdentity } from '@/components/game/PlayerIdentity';
+import { bumpProfileRevision } from '@/lib/profile-revisions';
+import { publicPlayerProfileApi } from '@/lib/public-player-profile-api';
+import type { MobilePlayer } from '@/types/game';
+
+const mockAuth = { getAccessToken: async () => 'token' };
+jest.mock('@/context/AuthContext', () => ({ useAuth: () => mockAuth }));
+jest.mock('@/lib/public-player-profile-api', () => ({ publicPlayerProfileApi: { fetchProfile: jest.fn() } }));
+
+const fetchProfile = publicPlayerProfileApi.fetchProfile as jest.Mock;
+const player = (overrides: Partial<MobilePlayer> = {}): MobilePlayer => ({
+  socketId: 'socket', seatId: asSeatId('seat'), userId: 'user', name: 'Alice', team: 0, handCount: 0,
+  isAuthenticated: true, isCOM: false, ...overrides,
+});
+const seat = (overrides?: Partial<MobilePlayer>) => <PlayerIdentity avatarSize={40} player={player(overrides)} />;
+
+interface Renderer {
+  root: { findAllByProps: (props: Record<string, unknown>) => unknown[] };
+  update: (element: React.ReactElement) => void;
+  unmount: () => void;
+}
+let view: Renderer;
+const shows = (title: string) => view.root.findAllByProps({ testID: `worn-title-${title}` }).length > 0;
+
+beforeEach(async () => {
+  fetchProfile.mockReset().mockResolvedValue({ wornTitle: 'senryo' });
+  await act(async () => { view = TestRenderer.create(seat()) as unknown as Renderer; });
+});
+afterEach(async () => { await act(async () => view.unmount()); });
+
+it('shows the worn title under the name', () => {
+  expect(shows('senryo')).toBe(true);
+});
+
+it('drops the title when a COM takes the seat over', async () => {
+  await act(async () => { view.update(seat({ isCOM: true, userId: undefined, name: 'COM' })); });
+  expect(shows('senryo')).toBe(false);
+});
+
+it('follows a change made during the match, for that player only', async () => {
+  fetchProfile.mockResolvedValue({ wornTitle: 'quartet' });
+  await act(async () => { bumpProfileRevision('someone-else'); });
+  expect(fetchProfile).toHaveBeenCalledTimes(1);
+  await act(async () => { bumpProfileRevision('user'); });
+  expect(shows('quartet')).toBe(true);
+  expect(shows('senryo')).toBe(false);
+});
+
+it('ignores a title this build does not know', async () => {
+  fetchProfile.mockResolvedValue({ wornTitle: 'a-title-from-the-future' });
+  await act(async () => { bumpProfileRevision('user'); });
+  expect(view.root.findAllByProps({ numberOfLines: 1 }).length).toBeGreaterThan(0);
+  expect(shows('a-title-from-the-future')).toBe(false);
+});

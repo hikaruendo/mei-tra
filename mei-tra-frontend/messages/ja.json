@@ -995,6 +995,45 @@
     "hint": "COMをタップすると性格が変わります",
     "label": "{com}の性格: {personality}"
   },
+  "titles": {
+    "title": "称号",
+    "hint": "対局を重ねるともらえます。1つ選んで、席の名前の下に付けられます。",
+    "loading": "称号を読み込み中…",
+    "error": "称号を取得できませんでした。時間をおいて再度開いてください。",
+    "wear": "付ける",
+    "takeOff": "外す",
+    "worn": "付けています",
+    "earned": "もらいました",
+    "wearLabel": "称号「{title}」を付ける",
+    "takeOffLabel": "称号「{title}」を外す",
+    "wearFailed": "称号を変えられませんでした。もう一度お試しください。",
+    "received": "称号をもらいました",
+    "seatLabel": "称号: {title}",
+    "remaining": {
+      "matches": "あと{count}局",
+      "humanMatches": "あと{count}局",
+      "partnerWins": "あと{count}勝",
+      "people": "あと{count}人"
+    },
+    "conditions": {
+      "matches": "{target}局遊ぶ",
+      "humanMatches": "4人とも人の対局を最後まで遊ぶ",
+      "partnerWins": "同じ人と組んで{target}勝する",
+      "people": "4人とも人の対局で、違う{target}人と遊ぶ"
+    },
+    "names": {
+      "debut": "初舞台",
+      "kaomise": "顔見世",
+      "hanamichi": "花道",
+      "tateyakusha": "立役者",
+      "kanban": "看板役者",
+      "senryo": "千両役者",
+      "manryo": "万両役者",
+      "quartet": "四人衆",
+      "duo": "名コンビ",
+      "circle": "顔が広い"
+    }
+  },
   "playerStatus": {
     "disconnected": "切断中",
     "reconnecting": "再接続待ち",

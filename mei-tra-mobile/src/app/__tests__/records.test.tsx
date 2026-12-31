@@ -26,6 +26,12 @@ jest.mock('@/components/settings/SettingsScaffold', () => ({
   SettingsCard: ({ children }: React.PropsWithChildren) => children,
   SettingsLinkRow: () => null,
 }));
+jest.mock('@/components/titles/PlayerTitlesCard', () => ({
+  PlayerTitlesCard: () => {
+    const { Text } = jest.requireActual('react-native');
+    return <Text testID="titles-card">titles</Text>;
+  },
+}));
 jest.mock('@/hooks/usePublicPlayerProfile', () => ({ usePublicPlayerProfile: () => mockHumanRecords }));
 
 type Node = { props: Record<string, unknown>; children: (Node | string)[] };
@@ -83,4 +89,10 @@ it('does not ask for records between people for a guest', async () => {
   mockHumanRecords.error = 'notFound';
   await render();
   expect(view.root.findAllByType(Text).map(textOf)).not.toContain(t('publicProfile.notFound'));
+});
+
+it.each([[false, true], [true, false]])('shows the titles when guest is %s: %s', async (guest, shown) => {
+  mockGuest = guest;
+  await render();
+  expect(view.root.findAllByProps({ testID: 'titles-card' }).length > 0).toBe(shown);
 });

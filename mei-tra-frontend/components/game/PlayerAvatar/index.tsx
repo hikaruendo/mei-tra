@@ -5,6 +5,7 @@ import { getPlayerProfile, getDefaultAvatarUrl, PlayerProfile } from '@/lib/util
 import { useAuth } from '@/hooks/useAuth';
 import { ComPersonalityTag } from '@/components/game/ComPersonalityTag';
 import { PlayerIdentityChip } from '@/components/game/PlayerIdentityChip';
+import { WornTitle } from '@/components/titles/WornTitle';
 import styles from './index.module.scss';
 
 interface PlayerAvatarProps {
@@ -102,6 +103,18 @@ export const PlayerAvatar: React.FC<PlayerAvatarProps> = ({
   const isDefaultAvatar = imageError || !profile?.avatarUrl;
   const avatarSrc = getAvatarSrc();
 
+  const identity = showName && (
+    <>
+      <PlayerIdentityChip
+        name={displayName}
+        size={size === 'small' ? 'compact' : 'default'}
+        align={layout === 'inline' ? 'left' : 'center'}
+        className={styles.playerName}
+      />
+      {!isCOM && profile?.wornTitle && <WornTitle title={profile.wornTitle} />}
+    </>
+  );
+
   return (
     <div className={`${styles.playerAvatar} ${styles[size]} ${layout === 'inline' ? styles.inline : ''} ${className}`}>
       <div className={styles.avatarContainer}>
@@ -121,14 +134,7 @@ export const PlayerAvatar: React.FC<PlayerAvatarProps> = ({
           </div>
         )}
       </div>
-      {showName && (
-        <PlayerIdentityChip
-          name={displayName}
-          size={size === 'small' ? 'compact' : 'default'}
-          align={layout === 'inline' ? 'left' : 'center'}
-          className={styles.playerName}
-        />
-      )}
+      {layout === 'inline' ? <div className={styles.identity}>{identity}</div> : identity}
       {showName && layout === 'stacked' && <ComPersonalityTag player={player} />}
     </div>
   );
