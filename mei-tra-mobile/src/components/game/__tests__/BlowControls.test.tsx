@@ -5,7 +5,8 @@ import { Modal, ScrollView, type StyleProp, type ViewStyle } from 'react-native'
 import TestRenderer, { act } from 'react-test-renderer';
 
 import { BlowControls } from '../BlowControls';
-import { getLocale, setLocale } from '@/i18n';
+import { ModalSheet } from '@/components/ui/ModalSheet';
+import { getLocale, setLocale, t } from '@/i18n';
 import { flattenStyle } from '@/test-utils/flatten-style';
 
 const player = {
@@ -212,6 +213,32 @@ describe('BlowControls', () => {
     );
     expect(props.onDeclare).toHaveBeenCalledWith('zuppe', 6);
     act(() => renderer.unmount());
+  });
+
+  it('keeps the compact history off the screen edges without repeating its title', () => {
+    let renderer!: RendererHandle;
+    act(() => {
+      renderer = TestRenderer.create(
+        <BlowControls
+          actionHistory={[{ type: 'declare', seatId: player.seatId, trumpType: 'zuppe', numberOfPairs: 7, timestamp: 1 }]}
+          compact
+          currentSeatId={player.seatId}
+          currentTurn={player.seatId}
+          highest={null}
+          onDeclare={jest.fn()}
+          onPass={jest.fn()}
+          players={[player]}
+        />,
+      ) as unknown as RendererHandle;
+    });
+    act(() => renderer.root.findByProps({ testID: 'blow-history-trigger' }).props.onPress());
+
+    const sheet = (renderer as unknown as TestRenderer.ReactTestRenderer).root.findByType(ModalSheet);
+    expect(sheet.props.title).toBe(t('blow.history'));
+    expect(flattenStyle(sheet.props.contentStyle as StyleProp<ViewStyle>).paddingHorizontal).toBe(16);
+    expect(
+      sheet.findAll((node) => (node.type as unknown) === 'Text' && node.props.children === t('blow.history')),
+    ).toHaveLength(1);
   });
 
   it("shows every player's blow action in the history without scrolling it", () => {
