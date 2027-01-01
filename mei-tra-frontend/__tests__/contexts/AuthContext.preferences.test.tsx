@@ -39,6 +39,7 @@ describe('AuthContext の表示設定の保存', () => {
   beforeEach(() => {
     jest.useFakeTimers();
     localStorage.clear();
+    sessionStorage.clear();
     updateMock.mockReset();
     jest.spyOn(console, 'log').mockImplementation(() => {});
     const { fetchUserProfileViaApi } = jest.requireMock('@/lib/api/user-profile');
@@ -84,5 +85,32 @@ describe('AuthContext の表示設定の保存', () => {
     expect(sentThemes()).toEqual(['light']);
     await act(async () => { await jest.advanceTimersByTimeAsync(10_000); });
     expect(sentThemes()).toEqual(['light', 'dark']);
+  });
+
+  it('プロフィールを読み込む前に押すと、変えた設定だけを送り、読み込んだあとも残す', async () => {
+    const { fetchUserProfileViaApi } = jest.requireMock('@/lib/api/user-profile');
+    let finishLoad!: () => void;
+    fetchUserProfileViaApi.mockImplementationOnce(() => new Promise((resolve) => {
+      finishLoad = () => resolve({
+        id: 'user-1',
+        username: 'u',
+        displayName: 'u',
+        preferences: { ...DEFAULT_USER_PREFERENCES, sound: false, gameLogLearningEnabled: false },
+      });
+    }));
+    updateMock.mockResolvedValue({} as never);
+    render(<AuthProvider><ThemeButton /></AuthProvider>);
+    await act(async () => { await jest.advanceTimersByTimeAsync(100); });
+    fireEvent.click(screen.getByRole('button', { name: 'dark' }));
+    await act(async () => { await jest.advanceTimersByTimeAsync(100); });
+    expect(updateMock.mock.calls.map(([, , payload]) => payload)).toEqual([{ preferences: { theme: 'light' } }]);
+
+    await act(async () => {
+      finishLoad();
+      await jest.advanceTimersByTimeAsync(100);
+    });
+    expect(screen.getByRole('button', { name: 'light' })).toBeInTheDocument();
+    expect(JSON.parse(sessionStorage.getItem('auth_profile_cache')!).profile.preferences)
+      .toMatchObject({ theme: 'light', sound: false, gameLogLearningEnabled: false });
   });
 });
