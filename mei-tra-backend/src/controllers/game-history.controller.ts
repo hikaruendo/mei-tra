@@ -144,7 +144,7 @@ export class GameHistoryController {
       );
     return this.withViewerStartingHands(
       replayWithMembership,
-      scope.viewerSeatId,
+      scope.viewerSeats,
       playerNames,
       scope.matchAccess,
     );
@@ -172,13 +172,10 @@ export class GameHistoryController {
       roomId,
       parsedQuery,
     );
-    const readableMatches = new Set(
-      scope.matchAccess.map((match) => match.matchId),
-    );
     return history.map((entry) =>
       this.withSanitizedActionData(
         entry,
-        readableMatches.has(entry.gameStateId) ? scope.viewerSeatId : null,
+        scope.viewerSeats.get(entry.gameStateId) ?? null,
       ),
     );
   }
@@ -263,7 +260,7 @@ export class GameHistoryController {
     { needsAccess = true }: { needsAccess?: boolean } = {},
   ): Promise<{
     matchAccess: GameHistoryMatchAccess[];
-    viewerSeatId: SeatId | null;
+    viewerSeats: ReadonlyMap<string, SeatId>;
     membershipQuery: GameHistoryQuery;
   }> {
     const matchAccess =
@@ -273,17 +270,20 @@ export class GameHistoryController {
     if (!query.matchId) {
       return {
         matchAccess,
-        viewerSeatId: context.participant?.seatId ?? null,
+        viewerSeats: needsAccess
+          ? await this.findViewerSeats(matchAccess, userId, context)
+          : new Map(),
         membershipQuery: query,
       };
     }
 
     const access = matchAccess.find((match) => match.matchId === query.matchId);
-    const [periods, matchSeatId] = await Promise.all([
+    const readableMatches = access ? [access] : [];
+    const [periods, viewerSeats] = await Promise.all([
       this.roomRepository.findMatchPeriodsByRoomId(roomId),
-      access
-        ? this.roomRepository.findHistoryViewerSeatId(query.matchId, userId)
-        : null,
+      needsAccess
+        ? this.findViewerSeats(readableMatches, userId, context)
+        : new Map<string, SeatId>(),
     ]);
     const isCurrentMatch = periods.some(
       (period) =>
@@ -297,20 +297,47 @@ export class GameHistoryController {
       throw new NotFoundException('Match not found');
     }
     return {
-      matchAccess: access ? [access] : [],
-      viewerSeatId: matchSeatId ?? context.participant?.seatId ?? null,
+      matchAccess: readableMatches,
+      viewerSeats,
       membershipQuery: withinMatchWindow(query, window),
     };
   }
 
+  /**
+   * 同じ部屋でも対局ごとに座った席が違うことがあるので、席は対局ごとに引く。
+   * 名簿の無い対局は、読む対局が1つのときだけ部屋の席で補う。
+   */
+  private async findViewerSeats(
+    matches: GameHistoryMatchAccess[],
+    userId: string,
+    context: RoomParticipantContext,
+  ): Promise<Map<string, SeatId>> {
+    const fallback =
+      matches.length === 1 ? (context.participant?.seatId ?? null) : null;
+    const seats = await Promise.all(
+      matches.map(async ({ matchId }) => ({
+        matchId,
+        seatId:
+          (await this.roomRepository.findHistoryViewerSeatId(
+            matchId,
+            userId,
+          )) ?? fallback,
+      })),
+    );
+    return new Map(
+      seats.flatMap(({ matchId, seatId }): [string, SeatId][] =>
+        seatId ? [[matchId, seatId]] : [],
+      ),
+    );
+  }
+
   private withViewerStartingHands(
     replay: GameHistoryReplayView,
-    viewerSeatId: SeatId | null,
+    viewerSeats: ReadonlyMap<string, SeatId>,
     playerNames: Record<string, string>,
     matchAccess: GameHistoryMatchAccess[],
   ): GameHistoryReplayView {
     // 履歴DTOのgameStateIdは対局ID。部屋への参加だけで別の対局の手札を公開しない。
-    const readableMatches = new Set(matchAccess.map((match) => match.matchId));
     const completedMatchIds = new Set(
       matchAccess
         .filter((match) => match.status === 'completed')
@@ -319,20 +346,18 @@ export class GameHistoryController {
     return {
       ...replay,
       rounds: replay.rounds.map((round) => {
-        const readableEntries = new Set(
-          round.entries
-            .filter((entry) => readableMatches.has(entry.gameStateId))
-            .map((entry) => entry.id),
+        const seatByEntryId = new Map(
+          round.entries.map((entry) => [
+            entry.id,
+            viewerSeats.get(entry.gameStateId) ?? null,
+          ]),
         );
         return {
           ...round,
           viewerStartingHand:
-            this.resolveViewerStartingHand(
-              round.events.filter((event) => readableEntries.has(event.id)),
-              viewerSeatId,
-            ) ?? [],
+            this.resolveViewerStartingHand(round.events, seatByEntryId) ?? [],
           handSnapshots:
-            viewerSeatId &&
+            matchAccess.length > 0 &&
             process.env.GAME_HISTORY_ALL_HANDS_ENABLED !== 'false'
               ? buildGameHistoryHandSnapshots(
                   round.entries,
@@ -343,14 +368,14 @@ export class GameHistoryController {
           entries: round.entries.map((entry) =>
             this.withSanitizedActionData(
               entry,
-              readableEntries.has(entry.id) ? viewerSeatId : null,
+              seatByEntryId.get(entry.id) ?? null,
             ),
           ),
           events: round.events.map((event) => ({
             ...event,
             actionData: this.sanitizeActionData(
               event.actionData,
-              readableEntries.has(event.id) ? viewerSeatId : null,
+              seatByEntryId.get(event.id) ?? null,
             ),
           })),
         };
@@ -360,12 +385,14 @@ export class GameHistoryController {
 
   private resolveViewerStartingHand(
     events: GameHistoryReplayEvent[],
-    viewerSeatId: SeatId | null,
+    seatByEntryId: ReadonlyMap<string, SeatId | null>,
   ): string[] | null {
     return events.reduce<string[] | null>((latestHand, event) => {
       return (
-        this.extractViewerStartingHand(event.actionData, viewerSeatId) ??
-        latestHand
+        this.extractViewerStartingHand(
+          event.actionData,
+          seatByEntryId.get(event.id) ?? null,
+        ) ?? latestHand
       );
     }, null);
   }

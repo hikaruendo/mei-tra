@@ -59,6 +59,7 @@ export interface GameHistorySummaryContract {
   status: 'completed' | 'in_progress';
   winningTeam: number | null;
   lastActionType: GameHistoryReplayActionType | null;
+  /** 遊んだラウンドごとに1件。再戦した部屋を全部読むと、同じ番号が対局の数だけ入る。 */
   roundNumbers: number[];
   firstTimestamp: string | null;
   lastTimestamp: string | null;
@@ -84,6 +85,8 @@ export interface GameHistoryHandSnapshotContract {
 }
 
 export interface GameHistoryReplayRoundContract {
+  /** このラウンドの対局。入退室だけのまとまりと、前の版のbackendには無い。 */
+  matchId?: string;
   roundNumber: number | null;
   startedAt: string | null;
   endedAt: string | null;

@@ -1,8 +1,10 @@
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import { Fragment, useCallback, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
+import { listReplayRounds } from '@meitra/game-client/replay-rounds';
+import { buildRoundBidHistory } from '@meitra/game-client/round-bid-history';
 import { useGameHistory } from '@/hooks/useGameHistory';
 import { Link } from '@/i18n/routing';
 import { GameHistoryHands } from '@/components/game/GameHistoryHands';
@@ -175,41 +177,39 @@ export function GameHistoryDock({
     },
   );
   const resolvedSummary = summaryOverride ?? summary;
-  const orderedRounds = useMemo(() => {
-    if (!replay) {
-      return [];
-    }
-
-    return [...replay.rounds].sort((left, right) => {
-      const leftValue = left.roundNumber ?? -1;
-      const rightValue = right.roundNumber ?? -1;
-      return rightValue - leftValue;
-    });
-  }, [replay]);
+  const orderedRounds = useMemo(
+    () => listReplayRounds(replay?.rounds ?? []),
+    [replay],
+  );
 
   const displayRounds = useMemo(
     () =>
       variant === 'page'
-        ? orderedRounds.filter((round) => round.roundNumber !== null)
+        ? orderedRounds.filter(({ round }) => round.roundNumber !== null)
         : orderedRounds,
     [orderedRounds, variant],
   );
   const roundScoreDeltas = useMemo(() => {
     const deltasByEventId = new Map<string, Record<string, number>>();
-    const previousTotals: Record<string, number> = {};
+    const totalsByMatch = new Map<
+      string | undefined,
+      Record<string, number>
+    >();
 
     if (!replay) {
       return deltasByEventId;
     }
 
     const chronologicalEvents = replay.rounds
-      .flatMap((round) => round.events)
+      .flatMap((round) =>
+        round.events.map((event) => ({ event, matchId: round.matchId })),
+      )
       .sort(
         (left, right) =>
-          left.timestamp.getTime() - right.timestamp.getTime(),
+          left.event.timestamp.getTime() - right.event.timestamp.getTime(),
       );
 
-    for (const event of chronologicalEvents) {
+    for (const { event, matchId: eventMatchId } of chronologicalEvents) {
       if (event.actionType !== 'round_completed') {
         continue;
       }
@@ -223,6 +223,7 @@ export function GameHistoryDock({
       }
 
       const currentTotals = extractScoreTotals(scoreDetail.value.scores);
+      const previousTotals = totalsByMatch.get(eventMatchId) ?? {};
       const eventDeltas = Object.fromEntries(
         Object.entries(currentTotals).map(([teamKey, total]) => [
           teamKey,
@@ -231,7 +232,7 @@ export function GameHistoryDock({
       );
 
       deltasByEventId.set(event.id, eventDeltas);
-      Object.assign(previousTotals, currentTotals);
+      totalsByMatch.set(eventMatchId, { ...previousTotals, ...currentTotals });
     }
 
     return deltasByEventId;
@@ -352,8 +353,8 @@ export function GameHistoryDock({
   const roundTableRows = useMemo(
     () =>
       orderedRounds
-        .filter((round) => round.roundNumber !== null)
-        .map((round) => {
+        .filter(({ round }) => round.roundNumber !== null)
+        .map(({ round, key, matchNumber }) => {
           const events = [...round.events].sort(
             (left, right) => left.timestamp.getTime() - right.timestamp.getTime(),
           );
@@ -416,6 +417,8 @@ export function GameHistoryDock({
             : t('unknownValue');
 
           return {
+            key,
+            matchNumber,
             roundNumber: round.roundNumber!,
             blower: blowerId
               ? blowerName
@@ -424,6 +427,7 @@ export function GameHistoryDock({
               : t('participant'),
             declaration,
             scores,
+            events,
           };
         }),
     [
@@ -733,6 +737,59 @@ export function GameHistoryDock({
     </div>
   );
 
+  const renderBidHistory = (events: GameHistoryReplayEvent[]) => {
+    const auctions = buildRoundBidHistory(events);
+    if (auctions.length === 0) {
+      return null;
+    }
+
+    return (
+      <details className={styles.bidHistory}>
+        <summary>{t('bidHistory')}</summary>
+        {auctions.map((auction) => (
+          <div key={auction.id} className={styles.bidAuction}>
+            {auction.redealt ? (
+              <p className={styles.bidRedealt}>{t('bidRedealt')}</p>
+            ) : null}
+            <ol className={styles.bidList}>
+              {auction.actions.map(({ event, passed, role, won }) => (
+                <li key={event.id} className={styles.bidItem}>
+                  <span className={styles.bidPlayer}>
+                    <span className={styles.bidPlayerName}>
+                      {formatPlayer(
+                        event.actorSeatId,
+                        getPlayerNameFromActionData(event, event.actorSeatId),
+                      ) ?? t('unknownPlayer')}
+                    </span>
+                    {role ? (
+                      <span className={styles.bidRole}>
+                        {t(role === 'first' ? 'firstBidder' : 'lastBidder')}
+                      </span>
+                    ) : null}
+                  </span>
+                  <span
+                    className={`${styles.bidValue} ${
+                      passed ? styles.bidPassed : won ? styles.bidWon : ''
+                    }`}
+                  >
+                    {passed ? (
+                      t('bidPass')
+                    ) : (
+                      <SuitMarks>
+                        {getDetailValue(event, 'declaration') ??
+                          t('unknownValue')}
+                      </SuitMarks>
+                    )}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        ))}
+      </details>
+    );
+  };
+
   const renderRoundTimeline = (
     round: GameHistoryReplayRound,
     events: GameHistoryReplayEvent[],
@@ -917,7 +974,7 @@ export function GameHistoryDock({
             <section className={styles.roundSections}>
               <h4 className={styles.breakdownTitle}>{t('roundBreakdown')}</h4>
               <div className={styles.roundSectionList}>
-                {displayRounds.map((round, index) => {
+                {displayRounds.map(({ round, key, matchNumber }, index) => {
                   const chronologicalEvents = [...round.events].sort(
                     (left, right) =>
                       left.timestamp.getTime() - right.timestamp.getTime(),
@@ -931,13 +988,16 @@ export function GameHistoryDock({
 
                   return (
                     <details
-                      key={round.roundNumber ?? 'pre-game'}
+                      key={key}
                       className={styles.roundSection}
                       open={index === 0}
                     >
                       <summary className={styles.roundSectionSummary}>
                         <div className={styles.roundSectionHeading}>
                           <span className={styles.roundSectionTitle}>
+                            {matchNumber === null
+                              ? null
+                              : `${t('match', { match: matchNumber })} · `}
                             {round.roundNumber === null
                               ? t('preGame')
                               : t('round', { round: round.roundNumber })}
@@ -967,6 +1027,7 @@ export function GameHistoryDock({
                             ))}
                           </div>
                         ) : null}
+                        {renderBidHistory(chronologicalEvents)}
                         {renderRoundTimeline(round, chronologicalEvents)}
                       </div>
                     </details>
@@ -987,38 +1048,58 @@ export function GameHistoryDock({
                   </tr>
                 </thead>
                 <tbody>
-                  {roundTableRows.map((row) => (
-                    <tr key={row.roundNumber}>
-                      <th scope="row">{row.roundNumber}</th>
-                      <td>{row.blower}</td>
-                      <td><SuitMarks>{row.declaration}</SuitMarks></td>
-                      <td>
-                        {row.scores.length > 0 ? (
-                          <div className={styles.roundTeamScores}>
-                            {row.scores.map(({ team, delta }) => (
-                              <div
-                                key={team}
-                                className={`${styles.roundTeamScore} ${
-                                  team === 0 ? styles.teamRed : styles.teamBlack
-                                }`}
-                              >
-                                <span className={styles.roundTeamLabel}>
-                                  {formatTeam(team)}
-                                </span>
-                                <strong className={styles.roundTeamDelta}>
-                                  {delta === null ? '—' : delta > 0 ? `+${delta}` : delta}
-                                </strong>
+                  {roundTableRows.map((row, index) => {
+                    const bidHistory = renderBidHistory(row.events);
+
+                    return (
+                      <Fragment key={row.key}>
+                        {row.matchNumber !== null &&
+                        row.matchNumber !==
+                          roundTableRows[index - 1]?.matchNumber ? (
+                          <tr className={styles.matchRow}>
+                            <th scope="rowgroup" colSpan={4}>
+                              {t('match', { match: row.matchNumber })}
+                            </th>
+                          </tr>
+                        ) : null}
+                        <tr className={bidHistory ? styles.roundResultRow : undefined}>
+                          <th scope="row">{row.roundNumber}</th>
+                          <td>{row.blower}</td>
+                          <td><SuitMarks>{row.declaration}</SuitMarks></td>
+                          <td>
+                            {row.scores.length > 0 ? (
+                              <div className={styles.roundTeamScores}>
+                                {row.scores.map(({ team, delta }) => (
+                                  <div
+                                    key={team}
+                                    className={`${styles.roundTeamScore} ${
+                                      team === 0 ? styles.teamRed : styles.teamBlack
+                                    }`}
+                                  >
+                                    <span className={styles.roundTeamLabel}>
+                                      {formatTeam(team)}
+                                    </span>
+                                    <strong className={styles.roundTeamDelta}>
+                                      {delta === null ? '—' : delta > 0 ? `+${delta}` : delta}
+                                    </strong>
+                                  </div>
+                                ))}
                               </div>
-                            ))}
-                          </div>
-                        ) : (
-                          <span className={styles.roundInProgress}>
-                            {t('roundInProgress')}
-                          </span>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
+                            ) : (
+                              <span className={styles.roundInProgress}>
+                                {t('roundInProgress')}
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                        {bidHistory ? (
+                          <tr>
+                            <td colSpan={4}>{bidHistory}</td>
+                          </tr>
+                        ) : null}
+                      </Fragment>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

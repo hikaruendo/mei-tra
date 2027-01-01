@@ -107,7 +107,7 @@ export class GameEventLogService implements IGameEventLogService {
     > = {};
     const actorSeatIds = new Set<SeatId>();
     const playerNames: Record<string, string> = {};
-    const roundNumbers = new Set<number>();
+    const playedRounds = new Map<string, number>();
 
     history.forEach((entry) => {
       byActionType[entry.actionType] =
@@ -118,7 +118,7 @@ export class GameEventLogService implements IGameEventLogService {
 
       const roundNumber = this.extractRoundNumber(entry);
       if (typeof roundNumber === 'number') {
-        roundNumbers.add(roundNumber);
+        playedRounds.set(`${entry.gameStateId}:${roundNumber}`, roundNumber);
       }
 
       Object.assign(playerNames, this.extractPlayerNames(entry));
@@ -135,7 +135,7 @@ export class GameEventLogService implements IGameEventLogService {
         : 'in_progress',
       winningTeam: this.extractWinningTeam(history),
       lastActionType: history.at(-1)?.actionType ?? null,
-      roundNumbers: [...roundNumbers].sort((a, b) => a - b),
+      roundNumbers: [...playedRounds.values()].sort((a, b) => a - b),
       firstTimestamp: history[0]?.timestamp ?? null,
       lastTimestamp: history.at(-1)?.timestamp ?? null,
     };
@@ -150,14 +150,23 @@ export class GameEventLogService implements IGameEventLogService {
       await this.listByRoomId(roomId, query),
       playerNameOverrides,
     );
-    const rounds = new Map<number | null, GameHistoryReplayRound>();
+    // 再戦はラウンド番号が1に戻るので、対局ごとに分ける。
+    const matches = new Map<
+      string,
+      Map<number | null, GameHistoryReplayRound>
+    >();
 
     history.forEach((entry) => {
       const roundNumber = this.extractRoundNumber(entry);
+      const rounds =
+        matches.get(entry.gameStateId) ??
+        new Map<number | null, GameHistoryReplayRound>();
+      matches.set(entry.gameStateId, rounds);
       const existingRound = rounds.get(roundNumber);
 
       if (!existingRound) {
         rounds.set(roundNumber, {
+          matchId: entry.gameStateId,
           roundNumber,
           startedAt: entry.timestamp,
           endedAt: entry.timestamp,
@@ -186,15 +195,17 @@ export class GameEventLogService implements IGameEventLogService {
     return {
       roomId,
       totalEntries: history.length,
-      rounds: [...rounds.values()].sort((left, right) => {
-        if (left.roundNumber === null) {
-          return -1;
-        }
-        if (right.roundNumber === null) {
-          return 1;
-        }
-        return left.roundNumber - right.roundNumber;
-      }),
+      rounds: [...matches.values()].flatMap((rounds) =>
+        [...rounds.values()].sort((left, right) => {
+          if (left.roundNumber === null) {
+            return -1;
+          }
+          if (right.roundNumber === null) {
+            return 1;
+          }
+          return left.roundNumber - right.roundNumber;
+        }),
+      ),
     };
   }
 

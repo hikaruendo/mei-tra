@@ -440,6 +440,93 @@
   border-bottom: none;
 }
 
+.roundTable .matchRow th {
+  background: var(--mt-surface-raised-2);
+  color: var(--mt-text-primary);
+}
+
+.roundTable .roundResultRow th,
+.roundTable .roundResultRow td {
+  border-bottom: none;
+}
+
+.roundTable .roundResultRow + tr td {
+  padding-top: 0;
+}
+
+.bidHistory {
+  font-size: 0.75rem;
+
+  > summary {
+    width: fit-content;
+    padding: 0.35rem 0;
+    color: var(--mt-text-secondary);
+    font-weight: 700;
+    cursor: pointer;
+  }
+}
+
+.bidAuction + .bidAuction {
+  margin-top: 0.6rem;
+}
+
+.bidRedealt {
+  margin: 0 0 0.2rem;
+  color: var(--mt-text-secondary);
+}
+
+.bidList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bidItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.35rem 0;
+  border-top: 1px solid var(--mt-border-hairline);
+}
+
+.bidPlayer {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.bidPlayerName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bidRole {
+  flex-shrink: 0;
+  padding: 0.05rem 0.35rem;
+  border: 1px solid var(--mt-border-hairline);
+  border-radius: 4px;
+  color: var(--mt-text-secondary);
+  font-size: 0.9em;
+  white-space: nowrap;
+}
+
+.bidValue {
+  flex-shrink: 0;
+  font-weight: 700;
+}
+
+.bidPassed {
+  color: var(--mt-text-secondary);
+  font-weight: 400;
+}
+
+.bidWon {
+  color: var(--mt-accent-strong);
+}
+
 .roundTeamScores {
   display: flex;
   flex-direction: column;
@@ -617,7 +704,8 @@
 
   .subtitle,
   .actionButton,
-  .openPageLink {
+  .openPageLink,
+  .bidHistory {
     font-size: typography.scale(0.75rem);
   }
 
@@ -645,8 +733,14 @@
 
   .metric,
   .badge,
-  .eventTimestamp {
+  .eventTimestamp,
+  .roundTable {
     font-size: typography.scale(0.7rem);
+  }
+
+  .roundTable thead th,
+  .roundInProgress {
+    font-size: typography.scale(0.64rem);
   }
 
   .roundSectionTitle,
@@ -670,6 +764,53 @@
 }
 
 :global(html[data-font-size='xlarge']) {
+  // 大きい文字では4列が1〜2文字ずつ折り返すので、見出しを省いて縦に並べる。
+  .roundTable,
+  .roundTable tbody,
+  .roundTable tr,
+  .roundTable tbody th,
+  .roundTable tbody td {
+    display: block;
+    width: auto;
+  }
+
+  .roundTable thead {
+    display: none;
+  }
+
+  .roundTable .roundResultRow {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+
+  .roundTable .roundResultRow td:nth-child(2) {
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+  }
+
+  .roundTable .roundResultRow td:nth-child(3) {
+    flex-basis: 100%;
+  }
+
+  .roundTable .roundResultRow td:nth-child(4) {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .bidItem {
+    flex-wrap: wrap;
+  }
+
+  .bidPlayer {
+    max-width: 100%;
+  }
+
+  .bidValue {
+    margin-left: auto;
+  }
+
   .pageOverview,
   .pageBreakdowns {
     grid-template-columns: 1fr;

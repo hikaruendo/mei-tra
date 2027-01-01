@@ -619,6 +619,11 @@
     "failedToChangeTheComPersonality": "COMの性格を変更できませんでした"
   },
   "gameHistoryDock": {
+    "bidHistory": "宣言履歴",
+    "firstBidder": "吹き始め",
+    "lastBidder": "吹き上げ",
+    "bidPass": "パス",
+    "bidRedealt": "配り直し後",
     "title": "対局ログ",
     "reportLabel": "Audit report",
     "summary": "{rounds}ラウンド / {entries}件",
@@ -628,6 +633,7 @@
     "minimize": "閉じる",
     "loading": "ログを読み込み中...",
     "empty": "表示できる対局ログがありません",
+    "match": "対局 {match}",
     "preGame": "ラウンド開始前",
     "round": "ラウンド {round}",
     "roundFilter": "表示ラウンド",

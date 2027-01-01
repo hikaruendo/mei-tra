@@ -713,6 +713,11 @@
     "leave": "退出"
   },
   "gameLog": {
+    "bidHistory": "宣言履歴",
+    "firstBidder": "吹き始め",
+    "lastBidder": "吹き上げ",
+    "bidPass": "パス",
+    "bidRedealt": "配り直し後",
     "inProgress": "進行中",
     "joined": "入室",
     "reconnected": "再接続",
@@ -729,6 +734,7 @@
     "score": "得点",
     "startingHands": "開始時の手札",
     "preGame": "開始前",
+    "matchN": "対局{n}",
     "roundN": "{n}ラウンド",
     "proEvents": "チョンボ・ブロークン・オープン失敗",
     "chomboReported": "{player}が{violator}の{violation}を指摘。{team}に5点",

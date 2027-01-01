@@ -5,7 +5,7 @@ import type {
   GameHistoryReplayViewContract,
   GameHistorySummaryContract,
 } from '@meitra/contracts/game-history';
-import { useMemo } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -17,9 +17,12 @@ import {
 import {
   buildProEventRows,
   buildRoundTableRows,
+  replayRoundLabel,
+  type BidAuctionRow,
   type ProEventRow,
   type RoundRow,
 } from '@/lib/game-log-rows';
+import { listReplayRounds } from '@meitra/game-client/replay-rounds';
 import { themedStyles, useTheme } from '@/theme/themed';
 import type { MobilePlayer } from '@/types/game';
 import { GameHistoryHands } from './GameHistoryHands';
@@ -51,34 +54,112 @@ const COL = {
   score: 2.0,
 } as const;
 
+function BidHistory({
+  auctions,
+  id,
+  label,
+}: {
+  auctions: BidAuctionRow[];
+  id: string;
+  label: string;
+}) {
+  const styles = useStyles();
+  const [open, setOpen] = useState(false);
+  return (
+    <View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        accessibilityLabel={`${label} ${t('gameLog.bidHistory')}`}
+        onPress={() => setOpen((current) => !current)}
+        style={styles.bidToggle}
+        testID={`game-history-bids-${id}`}
+      >
+        <View style={[styles.triangle, open && styles.triangleOpen]} />
+        <Text style={styles.bidToggleText}>{t('gameLog.bidHistory')}</Text>
+      </Pressable>
+      {open
+        ? auctions.map((auction) => (
+            <View key={auction.id} style={styles.bidAuction}>
+              {auction.redealt ? (
+                <Text style={styles.bidRedealt}>{t('gameLog.bidRedealt')}</Text>
+              ) : null}
+              {auction.actions.map((action) => (
+                <View key={action.id} style={styles.bidRow}>
+                  <View
+                    style={[
+                      styles.bidPlayer,
+                      action.role && styles.bidPlayerWithRole,
+                    ]}
+                  >
+                    <Text numberOfLines={1} style={styles.bidPlayerName}>
+                      {action.player}
+                    </Text>
+                    {action.role ? (
+                      <Text style={styles.bidRole}>
+                        {t(
+                          action.role === 'first'
+                            ? 'gameLog.firstBidder'
+                            : 'gameLog.lastBidder',
+                        )}
+                      </Text>
+                    ) : null}
+                  </View>
+                  <Text
+                    style={[
+                      styles.bidValue,
+                      action.passed && styles.bidPassed,
+                      action.won && styles.bidWon,
+                    ]}
+                  >
+                    <SuitMarks>{action.bid}</SuitMarks>
+                  </Text>
+                </View>
+              ))}
+            </View>
+          ))
+        : null}
+    </View>
+  );
+}
+
 function Row({ row, index }: { row: RoundRow; index: number }) {
   const { teamColors } = useTheme();
   const styles = useStyles();
   return (
-    <View style={[styles.row, index % 2 === 1 && styles.rowAlt]}>
-      <Text style={[styles.cell, styles.roundCell, { flex: COL.round }]}>
-        {row.roundNumber}
-      </Text>
-      <Text numberOfLines={1} style={[styles.cell, { flex: COL.blower }]}>
-        {row.blower}
-      </Text>
-      <Text numberOfLines={2} style={[styles.cell, { flex: COL.bid }]}>
-        <SuitMarks>{row.bid}</SuitMarks>
-      </Text>
-      <View style={[styles.scoreCell, { flex: COL.score }]}>
-        {row.inProgress ? (
-          <Text style={styles.inProgress}>{t('gameLog.inProgress')}</Text>
-        ) : (
-          row.scores.map((score) => (
-            <Text key={score.team} style={styles.scoreLine}>
-              <Text style={{ color: teamColors[score.team] }}>
-                {score.label}
+    <View style={[styles.rowGroup, index % 2 === 1 && styles.rowAlt]}>
+      <View style={styles.row}>
+        <Text style={[styles.cell, styles.roundCell, { flex: COL.round }]}>
+          {row.roundNumber}
+        </Text>
+        <Text numberOfLines={1} style={[styles.cell, { flex: COL.blower }]}>
+          {row.blower}
+        </Text>
+        <Text numberOfLines={2} style={[styles.cell, { flex: COL.bid }]}>
+          <SuitMarks>{row.bid}</SuitMarks>
+        </Text>
+        <View style={[styles.scoreCell, { flex: COL.score }]}>
+          {row.inProgress ? (
+            <Text style={styles.inProgress}>{t('gameLog.inProgress')}</Text>
+          ) : (
+            row.scores.map((score) => (
+              <Text key={score.team} style={styles.scoreLine}>
+                <Text style={{ color: teamColors[score.team] }}>
+                  {score.label}
+                </Text>
+                <Text style={styles.scoreValue}> {score.delta}</Text>
               </Text>
-              <Text style={styles.scoreValue}> {score.delta}</Text>
-            </Text>
-          ))
-        )}
+            ))
+          )}
+        </View>
       </View>
+      {row.auctions.length > 0 ? (
+        <BidHistory
+          auctions={row.auctions}
+          id={row.key}
+          label={replayRoundLabel(row.roundNumber, row.matchNumber)}
+        />
+      ) : null}
     </View>
   );
 }
@@ -188,19 +269,23 @@ export function GameHistory({
         : [],
     [replay, showMembershipEvents],
   );
+  const oldestFirstRounds = useMemo(
+    () => listReplayRounds(replay?.rounds ?? []).reverse(),
+    [replay],
+  );
   const startingHands = useMemo(
     () =>
-      (replay?.rounds ?? []).filter(
-        (round) => !round.handSnapshots?.length && (round.viewerStartingHand?.length ?? 0) > 0,
+      oldestFirstRounds.filter(
+        ({ round }) => !round.handSnapshots?.length && (round.viewerStartingHand?.length ?? 0) > 0,
       ),
-    [replay],
+    [oldestFirstRounds],
   );
 
   const completedHandRounds = useMemo(
-    () => (replay?.rounds ?? []).filter(
-      (round) => (round.handSnapshots?.length ?? 0) > 0,
+    () => oldestFirstRounds.filter(
+      ({ round }) => (round.handSnapshots?.length ?? 0) > 0,
     ),
-    [replay],
+    [oldestFirstRounds],
   );
 
   if (loading) {
@@ -271,7 +356,15 @@ export function GameHistory({
                   </Text>
                 </View>
                 {rows.map((row, index) => (
-                  <Row index={index} key={row.roundNumber} row={row} />
+                  <Fragment key={row.key}>
+                    {row.matchNumber !== null &&
+                    row.matchNumber !== rows[index - 1]?.matchNumber ? (
+                      <Text style={styles.matchHeading}>
+                        {t('gameLog.matchN', { n: row.matchNumber })}
+                      </Text>
+                    ) : null}
+                    <Row index={index} row={row} />
+                  </Fragment>
                 ))}
               </View>
             ) : null}
@@ -294,21 +387,19 @@ export function GameHistory({
             {startingHands.length > 0 ? (
               <View style={styles.section}>
                 <Text style={styles.sectionTitle}>{t('gameLog.startingHands')}</Text>
-                {startingHands.map((round) => (
+                {startingHands.map(({ round, key, matchNumber }) => (
                   <View
-                    key={`starting-hand-${round.roundNumber ?? 'pre-game'}`}
+                    key={`starting-hand-${key}`}
                     style={styles.handRow}
                   >
                     <Text style={styles.handLabel}>
-                      {round.roundNumber == null
-                        ? t('gameLog.preGame')
-                        : t('gameLog.roundN', { n: round.roundNumber })}
+                      {replayRoundLabel(round.roundNumber, matchNumber)}
                     </Text>
                     <View style={styles.handCards}>
                       {round.viewerStartingHand?.map((card, index) => (
                         <MiniCard
                           card={card}
-                          key={`${round.roundNumber ?? 'pre-game'}-${card}-${index}`}
+                          key={`${key}-${card}-${index}`}
                         />
                       ))}
                     </View>
@@ -343,11 +434,106 @@ const useStyles = themedStyles(({ colors }) => StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     paddingVertical: 10,
+  },
+  matchHeading: {
+    color: colors.goldText,
+    fontSize: 13,
+    fontWeight: '700',
+    paddingTop: 14,
+    paddingBottom: 6,
+  },
+  rowGroup: {
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.border,
   },
   rowAlt: {
     backgroundColor: colors.panelStrong,
+  },
+  bidToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 8,
+    minHeight: 44,
+    paddingHorizontal: 12,
+  },
+  bidToggleText: {
+    color: colors.goldText,
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  triangle: {
+    width: 0,
+    height: 0,
+    borderTopWidth: 5,
+    borderBottomWidth: 5,
+    borderLeftWidth: 8,
+    borderTopColor: 'transparent',
+    borderBottomColor: 'transparent',
+    borderLeftColor: colors.goldText,
+  },
+  triangleOpen: {
+    transform: [{ rotate: '90deg' }],
+  },
+  bidAuction: {
+    paddingHorizontal: 12,
+    paddingBottom: 10,
+  },
+  bidRedealt: {
+    color: colors.textMuted,
+    fontSize: 12,
+    paddingBottom: 4,
+  },
+  bidRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    columnGap: 12,
+    rowGap: 4,
+    paddingVertical: 8,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+  },
+  bidPlayer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexShrink: 1,
+    gap: 8,
+  },
+  // Keeps the name readable: a long bid moves to the next line instead.
+  bidPlayerWithRole: {
+    flexBasis: 150,
+    flexGrow: 1,
+  },
+  bidPlayerName: {
+    color: colors.text,
+    flexShrink: 1,
+    fontSize: 13,
+  },
+  bidRole: {
+    color: colors.textMuted,
+    borderColor: colors.border,
+    borderRadius: 4,
+    borderWidth: 1,
+    flexShrink: 0,
+    fontSize: 11,
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+  },
+  bidValue: {
+    color: colors.text,
+    flexShrink: 0,
+    marginLeft: 'auto',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  bidPassed: {
+    color: colors.textMuted,
+    fontWeight: '400',
+  },
+  bidWon: {
+    color: colors.goldText,
   },
   headRow: {
     borderBottomWidth: 1,

@@ -1,3 +1,5 @@
+@use '../../styles/base/typography' as typography;
+
 .snapshots {
   display: grid;
   gap: 18px;
@@ -54,4 +56,14 @@
   aspect-ratio: 2 / 3;
   flex-shrink: 0;
   border-radius: 5px;
+}
+
+:global(html[data-font-size]) {
+  .snapshot h5 {
+    font-size: typography.scale(1rem);
+  }
+
+  .playerHeading span {
+    font-size: typography.scale(0.8rem);
+  }
 }

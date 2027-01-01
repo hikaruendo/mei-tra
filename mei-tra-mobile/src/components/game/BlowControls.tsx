@@ -231,7 +231,9 @@ export function BlowControls({
           visible={showHistory}
           onClose={() => setShowHistory(false)}
         >
-          <Text style={styles.historyLabel}>{t('blow.history')}</Text>
+          {compact ? null : (
+            <Text style={styles.historyLabel}>{t('blow.history')}</Text>
+          )}
           <View testID="blow-history">
             {actionHistory.map((action, index) => {
               const name =
@@ -247,13 +249,23 @@ export function BlowControls({
                   testID="blow-history-entry"
                   style={[
                     styles.historyEntry,
+                    compact && styles.compactHistoryEntry,
                     isHighest && styles.historyEntryHighest,
                   ]}
                 >
-                  <Text style={styles.historyName}>{name}</Text>
+                  <Text
+                    numberOfLines={compact ? 1 : undefined}
+                    style={[
+                      styles.historyName,
+                      compact && styles.compactHistoryText,
+                    ]}
+                  >
+                    {name}
+                  </Text>
                   <Text
                     style={[
                       styles.historyAction,
+                      compact && styles.compactHistoryText,
                       action.type === 'pass' && styles.historyPass,
                     ]}
                   >
@@ -294,6 +306,7 @@ function HistorySection({
       visible={visible}
       onClose={onClose}
       closeLabel={t('board.close')}
+      contentStyle={styles.historySheetContent}
       testID="blow-history-sheet"
     >
       <ScrollView>{children}</ScrollView>
@@ -420,9 +433,22 @@ const useStyles = themedStyles(({ colors }) => StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 12,
     paddingVertical: 5,
     paddingHorizontal: 8,
     borderRadius: 6,
+  },
+  historySheetContent: {
+    paddingHorizontal: 16,
+    paddingTop: 6,
+    paddingBottom: 16,
+  },
+  compactHistoryEntry: {
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+  },
+  compactHistoryText: {
+    fontSize: 16,
   },
   historyEntryHighest: {
     borderWidth: 1,
@@ -430,11 +456,14 @@ const useStyles = themedStyles(({ colors }) => StyleSheet.create({
     backgroundColor: colors.backgroundElevated,
   },
   historyName: {
+    flexShrink: 1,
     color: colors.text,
     fontSize: 13,
     fontWeight: '700',
   },
   historyAction: {
+    flexShrink: 0,
+    maxWidth: '70%',
     color: colors.goldText,
     fontSize: 13,
     fontWeight: '700',

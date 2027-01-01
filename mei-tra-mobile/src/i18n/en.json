@@ -713,6 +713,11 @@
     "leave": "Leave"
   },
   "gameLog": {
+    "bidHistory": "Bid history",
+    "firstBidder": "First bidder",
+    "lastBidder": "Last bidder",
+    "bidPass": "Pass",
+    "bidRedealt": "After the redeal",
     "inProgress": "In progress",
     "joined": "joined",
     "reconnected": "reconnected",
@@ -729,6 +734,7 @@
     "score": "Points",
     "startingHands": "Starting hands",
     "preGame": "Before start",
+    "matchN": "Match {n}",
     "roundN": "Round {n}",
     "proEvents": "Chombos, broken hands and failed opens",
     "chomboReported": "{player} reported {violator} for {violation}. 5 points to {team}",

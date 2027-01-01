@@ -123,3 +123,53 @@ describe('GameHistory membership events', () => {
     await act(async () => renderer.unmount());
   });
 });
+
+describe('GameHistory bid history', () => {
+  it('stays closed until the round toggle is pressed', async () => {
+    const bids = ['a', 'b', 'c', 'd'].map(
+      (seat, index) =>
+        ({
+          ...membershipEvent('player_joined'),
+          id: seat,
+          actionType: index === 1 ? 'blow_declared' : 'blow_passed',
+          actorSeatId: seat,
+          actionData: { playerNames: { [seat]: `Player ${seat}` } },
+          detailItems:
+            index === 1
+              ? [
+                  {
+                    labelKey: 'declaration',
+                    value: { kind: 'text', text: '6 pair(s) / herz' },
+                  },
+                ]
+              : [],
+        }) as unknown as GameHistoryReplayEventContract,
+    );
+    let renderer!: RenderedHistory;
+    await act(async () => {
+      renderer = TestRenderer.create(
+        <GameHistory
+          replay={{
+            ...replay,
+            rounds: [{ ...replay.rounds[0], roundNumber: 1, events: bids }],
+          }}
+          summary={null}
+          loading={false}
+          error={null}
+          onRefresh={jest.fn()}
+        />,
+      ) as unknown as RenderedHistory;
+    });
+    expect(JSON.stringify(renderer.toJSON())).not.toContain('吹き始め');
+
+    const toggle = renderer.root.findAllByProps({
+      testID: 'game-history-bids-1',
+    })[0] as { props: { onPress: () => void } };
+    await act(async () => toggle.props.onPress());
+    const opened = JSON.stringify(renderer.toJSON());
+    for (const text of ['Player a', 'Player d', '吹き始め', '吹き上げ', 'パス']) {
+      expect(opened).toContain(text);
+    }
+    await act(async () => renderer.unmount());
+  });
+});

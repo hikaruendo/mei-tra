@@ -43,6 +43,14 @@
       "types": "./guest-name.ts",
       "default": "./guest-name.ts"
     },
+    "./replay-rounds": {
+      "types": "./replay-rounds.ts",
+      "default": "./replay-rounds.ts"
+    },
+    "./round-bid-history": {
+      "types": "./round-bid-history.ts",
+      "default": "./round-bid-history.ts"
+    },
     "./suit-marks": {
       "types": "./suit-marks.ts",
       "default": "./suit-marks.ts"
