@@ -148,7 +148,8 @@ export default function SignInScreen() {
 
   const isInvalid =
     !email.trim() ||
-    password.length < 6 ||
+    // 8文字に上げる前に作られた短いパスワードでも、ログインはできる。
+    password.length < (mode === 'signUp' ? 8 : 1) ||
     (mode === 'signUp' && !displayName.trim());
 
   return (
@@ -235,7 +236,7 @@ export default function SignInScreen() {
               mode === 'signIn' ? 'current-password' : 'new-password'
             }
             onChangeText={setPassword}
-            placeholder={t('auth.passwordMin6')}
+            placeholder={t(mode === 'signUp' ? 'auth.passwordMin8' : 'auth.password')}
             placeholderTextColor={colors.textMuted}
             secureTextEntry
             style={styles.input}

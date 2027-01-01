@@ -218,7 +218,9 @@ export function AuthForm({ mode, onSuccess, onModeChange, onGuestRequested, retu
               name="password"
               type="password"
               required
-              minLength={6}
+              // 8文字に上げる前に作られた短いパスワードでも、ログインはできる。
+              minLength={mode === 'signup' ? 8 : undefined}
+              placeholder={mode === 'signup' ? t('upgrade.passwordHint') : undefined}
               value={formData.password}
               onChange={handleInputChange}
               className={styles.input}

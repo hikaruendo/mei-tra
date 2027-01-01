@@ -40,7 +40,6 @@
     "displayName": "Display name",
     "email": "Email",
     "password": "Password",
-    "passwordMin6": "Password (6+ characters)",
     "passwordMin8": "Password (8+ characters)",
     "toSignUp": "New here? Create an account",
     "toSignIn": "Already have an account?",

@@ -40,7 +40,6 @@
     "displayName": "表示名",
     "email": "メールアドレス",
     "password": "パスワード",
-    "passwordMin6": "パスワード（6文字以上）",
     "passwordMin8": "パスワード（8文字以上）",
     "toSignUp": "初めての方はこちら",
     "toSignIn": "アカウントをお持ちの方",

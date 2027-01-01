@@ -59,3 +59,12 @@ it("signs in with a password through the existing auth provider", async () => {
   });
   expect(screen.queryByText("noAccount")).not.toBeInTheDocument();
 });
+it("asks for 8 characters only when a new password is being chosen", () => {
+  const { rerender } = render(<AuthForm mode="signup" />);
+  expect(screen.getByLabelText("password")).toHaveAttribute("minlength", "8");
+  expect(screen.getByPlaceholderText("upgrade.passwordHint")).toBeVisible();
+
+  rerender(<AuthForm mode="signin" />);
+  expect(screen.getByLabelText("password")).not.toHaveAttribute("minlength");
+  expect(screen.queryByPlaceholderText("upgrade.passwordHint")).toBeNull();
+});
