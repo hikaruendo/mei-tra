@@ -20,6 +20,8 @@ const PITCH = 20;
 const ACTIVATE_PX = 8;
 /** Must clear classifyCardDrop's threshold to count as a play or negri drop. */
 const DROP_PX = 120;
+/** Lifts a card above the default Negri target and the strip over it. */
+const CLEAR_OF_NEGRI_PX = 200;
 const START_X = 200;
 const START_Y = 500;
 
@@ -486,11 +488,40 @@ describe('HandFan', () => {
     const onDropAction = jest.fn();
     const renderer = render({ onDropAction, negriDropTarget: negriTarget() });
 
-    startDrag(renderer, 'A', 0, -DROP_PX).release();
+    startDrag(renderer, 'A', 0, -CLEAR_OF_NEGRI_PX).release();
     expect(onDropAction).toHaveBeenNthCalledWith(1, 'A', 'play');
 
     startDrag(renderer, 'B', OVER_NEGRI_TARGET_DX).release();
     expect(onDropAction).toHaveBeenNthCalledWith(2, 'B', 'negri');
+  });
+
+  it('plays nothing for a card that just misses the Negri target', () => {
+    const onDropAction = jest.fn();
+    const onDropPreview = jest.fn();
+    const renderer = render({
+      dropActions: ['play', 'negri'],
+      negriDropTarget: negriTarget({ left: 240, top: 280, width: 40, height: 40 }),
+      onDropAction,
+      onDropPreview,
+    });
+
+    const gesture = startDrag(renderer, 'A', 0, -CLEAR_OF_NEGRI_PX);
+    expect(onDropPreview).not.toHaveBeenCalledWith('play');
+    gesture.release();
+
+    expect(onDropAction).not.toHaveBeenCalled();
+  });
+
+  it('takes the Negri when the raised card covers the target and the finger is below it', () => {
+    const onDropAction = jest.fn();
+    const renderer = render({
+      onDropAction,
+      negriDropTarget: negriTarget({ left: 180, top: 380, width: 40, height: 40 }),
+    });
+
+    startDrag(renderer, 'A', 0, -60).release();
+
+    expect(onDropAction).toHaveBeenCalledWith('A', 'negri');
   });
 
   it('places no Negri for a card only dragged down', () => {
@@ -548,7 +579,7 @@ describe('HandFan', () => {
     });
 
     // Not this player's turn: an upward drag would play nothing.
-    const gesture = startDrag(renderer, 'A', 0, -DROP_PX);
+    const gesture = startDrag(renderer, 'A', 0, -CLEAR_OF_NEGRI_PX);
     expect(onDropPreview).not.toHaveBeenCalledWith('play');
     // Holding a card away from the target says nothing about the Negri.
     expect(onDropPreview).not.toHaveBeenCalledWith('negri');

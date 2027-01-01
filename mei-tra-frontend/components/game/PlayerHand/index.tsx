@@ -25,8 +25,6 @@ import {
 import { shouldPlayCardSelectionSound } from '@meitra/game-client/sound-effects';
 import {
   classifyCardDrop,
-  isPointInRect,
-  negriDropRect,
   type CardDropAction,
 } from '@meitra/game-client/drag-action';
 import {
@@ -246,8 +244,10 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
   const showAgariPanel = Boolean(isCurrentPlayer && agariCard && isWinningPlayer);
   const showOwnAgari = position === 'bottom' && showAgariPanel;
   const ownNegriCard = negriCard && negriSeatId === player.seatId ? negriCard : null;
-  // The bottom seat keeps its Negri and Agari at the top right of the hand, as
-  // the mobile app does (GameBoard selfSpecialCards).
+  // The bottom seat keeps its Agari at the top right of the hand, as the mobile
+  // app does (GameBoard selfSpecialCards). Normal mode puts the Negri by it. Pro
+  // mode drags the Negri, so it goes above the player's own seat, away from the
+  // way up to the field.
   const showOwnNegri = position === 'bottom' && ownNegriCard !== null;
   const showNegriFrame = position === 'bottom' && (shouldSelectNegri || canPlaceProNegri);
   const hasPlacedOwnNegri = canActAsCurrentPlayer && ownNegriCard !== null;
@@ -481,11 +481,6 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
     };
   };
 
-  const isOverNegriFrame = (point: { x: number; y: number }) => {
-    const frame = negriTargetRef.current?.getBoundingClientRect();
-    return frame !== undefined && isPointInRect(point, negriDropRect(frame));
-  };
-
   const updatePointerDropPlacement = (event: React.PointerEvent<HTMLDivElement>) => {
     if (!draggingCard) {
       return;
@@ -570,10 +565,11 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
     const pointer = dndPointer(event);
     const action = classifyCardDrop({
       deltaY: event.delta.y,
-      overNegriTarget:
-        canPlaceProNegri &&
-        pointer !== null &&
-        isOverNegriFrame(pointer),
+      pointer,
+      negriArea: canPlaceProNegri
+        ? negriTargetRef.current?.getBoundingClientRect() ?? null
+        : null,
+      field: document.querySelector('[data-field-mat]')?.getBoundingClientRect() ?? null,
     });
     if (action === 'negri') return 'negri';
     if (action === 'play' && canPlayNow) return 'play';
@@ -932,34 +928,27 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
       )}
     </div>
   );
-  const hasOwnSpecialCards = showNegriFrame || showOwnNegri || showOwnAgari;
-  const ownSpecialCards = hasOwnSpecialCards ? (
-    <div className={styles.ownSpecialCards} data-testid="own-special-cards">
+  const hasOwnNegri = showNegriFrame || showOwnNegri;
+  const hasOwnSpecialCards = hasOwnNegri || showOwnAgari;
+  const ownNegri = hasOwnNegri ? (
+    <>
       {showNegriFrame && (
-        <>
-          {showNegriGuide && (
-            <span className={styles.negriGuide} role="status">
-              {t('negriGuide')}
-            </span>
-          )}
-          <div className={styles.ownSpecialCard}>
-            <span className={styles.agariTakenLabel}>{t('negri')}</span>
-            <div
-              ref={negriTargetRef}
-              className={`${styles.negriFrame} ${showNegriGuide ? styles.negriFrameGuided : ''} ${dropAction === 'negri' ? styles.negriFrameOver : ''} ${selectedNegriCard ? styles.negriFrameReady : ''}`}
-              data-testid="negri-frame"
-              data-over={dropAction === 'negri' || undefined}
-              // Normal mode: a chosen card goes here on a tap.
-              onClick={selectedNegriCard
-                ? () => submitHandCard(selectedNegriCard, 'negri')
-                : undefined}
-            >
-              {showNegriGuide && !activeDragCard && (
-                <NegriGuideCard handCount={shownHand.length} />
-              )}
-            </div>
+        <div className={styles.ownSpecialCard}>
+          <span className={styles.agariTakenLabel}>{t('negri')}</span>
+          <div
+            className={`${styles.negriFrame} ${showNegriGuide ? styles.negriFrameGuided : ''} ${dropAction === 'negri' ? styles.negriFrameOver : ''} ${selectedNegriCard ? styles.negriFrameReady : ''}`}
+            data-testid="negri-frame"
+            data-over={dropAction === 'negri' || undefined}
+            // Normal mode: a chosen card goes here on a tap.
+            onClick={selectedNegriCard
+              ? () => submitHandCard(selectedNegriCard, 'negri')
+              : undefined}
+          >
+            {showNegriGuide && !activeDragCard && (
+              <NegriGuideCard handCount={shownHand.length} />
+            )}
           </div>
-        </>
+        </div>
       )}
       {showOwnNegri && ownNegriCard && (
         <div className={`${styles.ownSpecialCard} ${styles.ownNegriCard}`}>
@@ -971,6 +960,11 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
           />
         </div>
       )}
+    </>
+  ) : null;
+  const ownSpecialCards = hasOwnSpecialCards ? (
+    <div className={styles.ownSpecialCards} data-testid="own-special-cards">
+      {gameMode !== 'pro' && ownNegri}
       {showOwnAgari && (
         <div className={styles.ownSpecialCard}>
           <span className={styles.agariTakenLabel}>{t('agari')}</span>
@@ -979,12 +973,27 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
       )}
     </div>
   ) : null;
+  const proNegri = gameMode === 'pro' && ownNegri ? (
+    <div ref={negriTargetRef} className={styles.proNegri} data-testid="pro-negri">
+      {ownNegri}
+      {showNegriGuide && (
+        <span className={styles.negriGuide} role="status">
+          {t('negriGuide')}
+        </span>
+      )}
+    </div>
+  ) : null;
   const hasBottomStatus = position === 'bottom' && Boolean(
     declarationBadge || hasOwnSpecialCards,
   );
   const bottomStatusZone = hasBottomStatus ? (
     <div className={styles.bottomStatusZone}>
-      {declarationBadge}
+      {proNegri ? (
+        <div className={styles.proNegriColumn}>
+          {proNegri}
+          {declarationBadge}
+        </div>
+      ) : declarationBadge}
       {ownSpecialCards}
     </div>
   ) : null;

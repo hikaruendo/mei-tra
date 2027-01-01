@@ -46,7 +46,7 @@ export const GameField: React.FC<GameFieldProps> = ({
         {/* The cushion is set on the table for the whole hand, so it stays put
             between tricks — the cards land on it rather than it appearing with
             them. Decorative, so it is hidden from assistive tech. */}
-        <div className={styles.fieldMat} aria-hidden="true" />
+        <div className={styles.fieldMat} aria-hidden="true" data-field-mat />
 
         <div className={styles.fieldContainerInner}>
           {playedCards.map((card: string, index: number) => {

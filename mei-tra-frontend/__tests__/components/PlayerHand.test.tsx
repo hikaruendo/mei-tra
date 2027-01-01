@@ -927,12 +927,21 @@ describe('PlayerHand', () => {
     } as const;
     const GUIDE = 'Place your Negri here';
 
-    it('sits left of the Agari, with the guide beside it', () => {
+    it('sits above the own seat with the guide beside it, away from the Agari', () => {
       renderPlayerHand(owesNegri);
 
-      const row = screen.getByTestId('own-special-cards');
-      expect(row).toContainElement(screen.getByTestId('negri-frame'));
-      expect(row.textContent).toMatch(/Place your Negri here.*Negri.*Agari/);
+      const area = screen.getByTestId('pro-negri');
+      expect(area).toContainElement(screen.getByTestId('negri-frame'));
+      expect(area.textContent).toMatch(/Negri.*Place your Negri here/);
+      expect(screen.getByTestId('own-special-cards').textContent).toMatch(/^Agari/);
+    });
+
+    it('keeps the placed Negri there, and the row that holds the hand in place', () => {
+      renderPlayerHand({ ...owesNegri, agariCard: null, negriCard: 'S-2', negriSeatId: 'player-2' });
+
+      expect(screen.queryByTestId('negri-frame')).not.toBeInTheDocument();
+      expect(screen.getByTestId('pro-negri').textContent).toMatch(/Negri/);
+      expect(screen.getByTestId('own-special-cards')).toBeEmptyDOMElement();
     });
 
     it('guides only the first Negri of a match', () => {
@@ -963,6 +972,7 @@ describe('PlayerHand', () => {
         const row = screen.getByTestId('own-special-cards');
         expect(row).toContainElement(screen.getByTestId('negri-frame'));
         expect(row.textContent).toMatch(/^Negri.*Agari/);
+        expect(screen.queryByTestId('pro-negri')).not.toBeInTheDocument();
         expect(screen.queryByTestId('negri-guide-card')).not.toBeInTheDocument();
       });
 
@@ -1217,10 +1227,10 @@ describe('PlayerHand pro mode drag', () => {
     jest.mocked(gameActions.selectNegri).mockClear();
   });
 
-  // jsdom lays nothing out, so the Negri frame is given a rect by hand. The
+  // jsdom lays nothing out, so the Negri area is given a rect by hand. The
   // drags below start at x = 300 and end over it at x = 50.
   const placeNegriFrame = () => {
-    const frame = screen.queryByTestId('negri-frame');
+    const frame = screen.queryByTestId('pro-negri');
     if (!frame) return;
     Object.defineProperty(frame, 'getBoundingClientRect', {
       configurable: true,
@@ -1447,6 +1457,16 @@ describe('PlayerHand pro mode drag', () => {
     expect(frameMarked()).toBe(false);
     expect(negriLabels()).toBe(1);
     expect(onHandReorder).not.toHaveBeenCalled();
+  });
+
+  it('plays nothing when a card is let go just beside the Negri area', async () => {
+    renderPlayerHand({ ...negriOpen, whoseTurn: 'player-2' });
+    placeNegriFrame();
+
+    await drag(handCards()[0], { x: 300, y: 300 }, { x: 130, y: 100 });
+
+    expect(gameActions.selectNegri).not.toHaveBeenCalled();
+    expect(gameActions.playCard).not.toHaveBeenCalled();
   });
 
   it('marks nothing while the held card is away from the frame', async () => {

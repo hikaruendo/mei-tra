@@ -782,7 +782,7 @@
 
 /* The Negri place belongs to the declaring seat, so every mode and every
    viewer gets the same seat-relative location. The bottom seat shows its
-   Negri at the top right of the hand instead (ownSpecialCards). */
+   Negri bigger instead (ownSpecialCards, proNegri). */
 .seatMarks {
   display: flex;
   align-items: center;
@@ -932,7 +932,49 @@
   justify-content: flex-end;
   gap: 0.45rem;
   min-width: 0;
+  // Holds the row once a pro-mode Negri, which hangs above it, is all that is left.
+  min-height: calc(var(--mt-taken-card-height) + 0.5rem);
   margin-left: auto;
+}
+
+.proNegriColumn {
+  position: relative;
+}
+
+// Hangs above the seat, so the row and the field under it never move.
+.proNegri {
+  --mt-taken-card-width: calc(2.5rem * var(--mt-card-scale));
+  --mt-taken-card-height: calc(3.25rem * var(--mt-card-scale));
+  position: absolute;
+  bottom: calc(100% + 0.3rem);
+  left: 0;
+  width: max-content;
+
+  .negriGuide {
+    position: absolute;
+    top: 50%;
+    right: auto;
+    bottom: auto;
+    left: calc(100% + 0.4rem);
+    width: max-content;
+    max-width: 12rem;
+    padding: 0.25rem 0.5rem;
+    border: 1px solid var(--mt-border-hairline);
+    border-radius: 0.5rem;
+    background: var(--mt-surface-raised);
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+
+  // On a phone held sideways the left seat is right beside it.
+  @media (orientation: landscape) and (max-height: 500px) {
+    .negriGuide {
+      top: auto;
+      bottom: calc(100% + 0.3rem);
+      left: 0;
+      transform: none;
+    }
+  }
 }
 
 .ownSpecialCard {
