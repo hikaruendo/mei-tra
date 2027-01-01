@@ -3,13 +3,11 @@ import { useTranslations } from 'next-intl';
 import { BlowAction, BlowDeclaration, Player, TrumpType } from '@/types/game.types';
 import {
   BLOW_MAX_PAIRS,
+  BLOW_TRUMP_ORDER,
   getValidBlowPairValues,
   isBlowDeclarationValid,
 } from '@meitra/game-client/blow';
 import styles from './index.module.scss';
-
-// 弱い順。モバイルの並びと同じ。
-const TRUMP_ORDER: TrumpType[] = ['zuppe', 'club', 'daiya', 'herz', 'tra'];
 
 interface BlowControlsProps {
   isCurrentPlayer: boolean;
@@ -135,7 +133,7 @@ export function BlowControls({
               aria-label={t('selectTrump')}
               className={styles.trumpOptions}
             >
-              {TRUMP_ORDER.map((trump) => (
+              {BLOW_TRUMP_ORDER.map((trump) => (
                 <button
                   key={trump}
                   type="button"
