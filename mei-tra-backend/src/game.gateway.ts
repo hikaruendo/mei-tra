@@ -1604,48 +1604,56 @@ export class GameGateway
       return;
     }
 
-    const waitingRoomSnapshot =
-      await this.reconnectionUseCase.getWaitingRoomSnapshot({
-        roomId,
-        authenticatedUser,
-      });
-    if (!waitingRoomSnapshot) {
-      // No seat here any more: send the socket to the lobby so the client
-      // drops the stored room. No code, because a failed connect-time restore
-      // already sent one with its notice. A spectator, or a socket now in
-      // another room, stays where it is.
-      const boundRoomId = this.playerRooms.get(client.id);
-      if (
-        !this.spectatorGatewayEffectsService.isSpectatorSocket(client.id) &&
-        (!boundRoomId || boundRoomId === roomId)
-      ) {
-        await this.connectionGatewayEffectsService.sendSocketBackToLobby({
-          server: this.server,
-          playerRooms: this.playerRooms,
-          socketId: client.id,
+    const user = authenticatedUser;
+    // Read and sent in the room's queue. A snapshot read before a change but
+    // sent after it would put the old room back on the screen.
+    const returnedToRoom = await this.roomGameActionQueueService.run(
+      roomId,
+      async () => {
+        const snapshot = await this.reconnectionUseCase.getWaitingRoomSnapshot({
           roomId,
+          authenticatedUser: user,
         });
-      }
-      return;
-    }
+        if (!snapshot) return false;
 
-    this.playerRooms.set(client.id, roomId);
-    await client.join(roomId);
-    const roomEntryEvents =
-      await this.joinRoomGatewayEffectsService.buildRoomEntryEvents({
-        clientId: client.id,
-        room: waitingRoomSnapshot.room,
-        selfPlayer: {
-          seatId: waitingRoomSnapshot.selfSeatId,
-          name: waitingRoomSnapshot.selfName,
-          team: waitingRoomSnapshot.selfTeam,
-        },
-        isHost: waitingRoomSnapshot.isHost,
-        roomStatus: waitingRoomSnapshot.room.status,
-        roomsList: waitingRoomSnapshot.roomsList,
-        roomsListScope: 'socket',
+        this.playerRooms.set(client.id, roomId);
+        await client.join(roomId);
+        this.dispatchEvents(
+          await this.joinRoomGatewayEffectsService.buildRoomEntryEvents({
+            clientId: client.id,
+            room: snapshot.room,
+            selfPlayer: {
+              seatId: snapshot.selfSeatId,
+              name: snapshot.selfName,
+              team: snapshot.selfTeam,
+            },
+            isHost: snapshot.isHost,
+            roomStatus: snapshot.room.status,
+            roomsList: snapshot.roomsList,
+            roomsListScope: 'socket',
+          }),
+        );
+        return true;
+      },
+    );
+    if (returnedToRoom) return;
+
+    // No seat here any more: send the socket to the lobby so the client
+    // drops the stored room. No code, because a failed connect-time restore
+    // already sent one with its notice. A spectator, or a socket now in
+    // another room, stays where it is.
+    const boundRoomId = this.playerRooms.get(client.id);
+    if (
+      !this.spectatorGatewayEffectsService.isSpectatorSocket(client.id) &&
+      (!boundRoomId || boundRoomId === roomId)
+    ) {
+      await this.connectionGatewayEffectsService.sendSocketBackToLobby({
+        server: this.server,
+        playerRooms: this.playerRooms,
+        socketId: client.id,
+        roomId,
       });
-    this.dispatchEvents(roomEntryEvents);
+    }
   }
 
   @SubscribeMessage('change-player-team')

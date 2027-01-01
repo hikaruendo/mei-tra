@@ -4,7 +4,9 @@ import { comNumber, nextComPersonality, type ComPersonalityChoices } from '@cont
 
 type Choice = ComPersonalityName | null;
 
-/** 'unanswered': 接続が切れていて、サーバーに届いたか分からない。 */
+const RESEND_MS = 5000;
+
+/** 'unanswered': サーバーに届いたか分からない（切断中、または返事が来ない）。 */
 export type ComPersonalityResult = 'saved' | 'refused' | 'unanswered';
 
 interface Tap {
@@ -16,7 +18,7 @@ interface Tap {
 /**
  * 待合室で、COMをタップするたびに性格を次へ送る。サーバーの返事が来るまでは
  * 押した結果を見せ続け、断られたときだけ元に戻す。届かなかったものは、
- * つながり直して部屋の最新の状態が届いたら送り直す。
+ * 返事が来るまで送り直す（同じ性格を何度送っても結果は同じ）。
  */
 export function useComPersonalityChoices(
   choices: ComPersonalityChoices | undefined,
@@ -50,9 +52,15 @@ export function useComPersonalityChoices(
     };
   });
 
+  const unsent = Object.values(taps).some(({ waiting }) => !waiting);
   useEffect(() => {
     if (ready) resend.current();
   }, [choices, ready]);
+  useEffect(() => {
+    if (!ready || !unsent) return;
+    const timer = setInterval(() => resend.current(), RESEND_MS);
+    return () => clearInterval(timer);
+  }, [ready, unsent]);
 
   const ofCom = (com: number): Choice | undefined => {
     const saved = choices?.[com - 1];
@@ -63,8 +71,8 @@ export function useComPersonalityChoices(
     /** undefined のときは、性格を選べない席。 */
     ofSeat: (seat: { name: string; isCOM?: boolean }): Choice | undefined =>
       seat.isCOM ? ofCom(comNumber(seat.name) ?? 0) : undefined,
-    /** 接続が戻ったら送るものが残っている。この間に開始すると、開始が先に届いてしまう。 */
-    unsent: Object.values(taps).some(({ waiting }) => !waiting),
+    /** 送り直すものが残っている。この間に開始すると、開始が先に届いてしまう。 */
+    unsent,
     lastTapped: lastTapped === null ? undefined : ofCom(lastTapped),
     lastTappedName: `COM ${lastTapped}`,
     tap: (name: string) => {

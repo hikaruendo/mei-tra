@@ -123,6 +123,22 @@ describe('PreGameTable COM personalities', () => {
     expect(onUpdateComPersonality).toHaveBeenCalledTimes(2);
   });
 
+  it('keeps sending a tap the server did not answer while nothing else happens', async () => {
+    jest.useFakeTimers();
+    const onUpdateComPersonality = jest.fn().mockResolvedValueOnce('unanswered').mockResolvedValueOnce('unanswered').mockResolvedValue('refused');
+    render(table({ onUpdateComPersonality, comPersonalities: [null, null, null] }));
+    fireEvent.click(com(1)!);
+    await act(async () => undefined);
+    await act(async () => jest.advanceTimersByTime(5_000));
+    expect(onUpdateComPersonality).toHaveBeenCalledTimes(2);
+    expect(com(1)).toHaveTextContent('強気');
+    await act(async () => jest.advanceTimersByTime(5_000));
+    expect(com(1)).toHaveTextContent('おまかせ');
+    await act(async () => jest.advanceTimersByTime(20_000));
+    expect(onUpdateComPersonality).toHaveBeenCalledTimes(3);
+    jest.useRealTimers();
+  });
+
   it('keeps the team name the host is typing when a tap updates the room', () => {
     const room = (red: string) => table({ onUpdateTeamNames: jest.fn().mockResolvedValue(true), teamNames: { 0: red, 1: '西軍' } });
     const { rerender } = render(room('東軍'));

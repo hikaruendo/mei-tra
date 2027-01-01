@@ -539,18 +539,20 @@ describe('GameGateway COM recovery integration', () => {
       },
     ];
 
+    const waitingRoomSnapshot = {
+      roomId: 'room-1',
+      roomsList: [],
+      room,
+      selfSeatId: asSeatId('seat-1'),
+      selfName: 'User 1',
+      selfTeam: 0,
+      isHost: true,
+    };
+
     testGateway.reconnectionUseCase = {
       execute: jest.fn(),
       getActiveGameSnapshot: jest.fn().mockResolvedValue(null),
-      getWaitingRoomSnapshot: jest.fn().mockResolvedValue({
-        roomId: 'room-1',
-        roomsList: [],
-        room,
-        selfSeatId: asSeatId('seat-1'),
-        selfName: 'User 1',
-        selfTeam: 0,
-        isHost: true,
-      }),
+      getWaitingRoomSnapshot: jest.fn(),
     };
     testGateway.connectionGatewayEffectsService = {
       findExistingControllerSocketId: jest.fn().mockResolvedValue(null),
@@ -570,7 +572,40 @@ describe('GameGateway COM recovery integration', () => {
       emit: jest.fn(),
     } as unknown as Socket;
 
-    await gateway.handleSyncGameState(client, { roomId: 'room-1' });
+    // The room is read after the change before it and sent before the next one.
+    const order: string[] = [];
+    testGateway.reconnectionUseCase.getWaitingRoomSnapshot.mockImplementationOnce(
+      () => {
+        order.push('read');
+        return Promise.resolve(waitingRoomSnapshot);
+      },
+    );
+    testGateway.dispatchEvents.mockImplementation(() => order.push('sent'));
+    const queue = (
+      gateway as unknown as {
+        roomGameActionQueueService: RoomGameActionQueueService;
+      }
+    ).roomGameActionQueueService;
+    let finishEarlier = () => {};
+    const earlier = queue.run(
+      'room-1',
+      () =>
+        new Promise<void>((resolve) => {
+          finishEarlier = () => {
+            order.push('earlier change');
+            resolve();
+          };
+        }),
+    );
+    const sync = gateway.handleSyncGameState(client, { roomId: 'room-1' });
+    await new Promise(setImmediate);
+    const later = queue.run('room-1', () => {
+      order.push('later change');
+      return Promise.resolve();
+    });
+    finishEarlier();
+    await Promise.all([earlier, sync, later]);
+    expect(order).toEqual(['earlier change', 'read', 'sent', 'later change']);
 
     expect(
       testGateway.joinRoomGatewayEffectsService.buildRoomEntryEvents,

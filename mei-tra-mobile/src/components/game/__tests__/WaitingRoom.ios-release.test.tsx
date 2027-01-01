@@ -181,6 +181,22 @@ describe('WaitingRoom COM personalities', () => {
     await act(async () => screen.unmount());
   });
 
+  it('keeps sending a tap the server did not answer while nothing else happens', async () => {
+    jest.useFakeTimers();
+    const onUpdateComPersonality = jest.fn().mockResolvedValueOnce('unanswered').mockResolvedValueOnce('unanswered').mockResolvedValue('refused');
+    const { screen, button } = await render({ isHost: true, onUpdateComPersonality });
+    await act(async () => button('COM 1')?.props.onPress());
+    await act(async () => { jest.advanceTimersByTime(5_000); });
+    expect(onUpdateComPersonality).toHaveBeenCalledTimes(2);
+    expect(button('COM 1')?.props.accessibilityLabel).toBe('COM 1の性格: 強気');
+    await act(async () => { jest.advanceTimersByTime(5_000); });
+    expect(button('COM 1')?.props.accessibilityLabel).toBe('COM 1の性格: おまかせ');
+    await act(async () => { jest.advanceTimersByTime(20_000); });
+    expect(onUpdateComPersonality).toHaveBeenCalledTimes(3);
+    await act(async () => screen.unmount());
+    jest.useRealTimers();
+  });
+
   it('keeps the team name the host is typing when a tap updates the room', async () => {
     const named = (red: string): MobileRoom => ({ ...comRoom, settings: { ...comRoom.settings, teamNames: { 0: red, 1: '西軍' } } });
     const { screen } = await render({ isHost: true, room: named('東軍') });

@@ -113,15 +113,14 @@ describe('useGame joining a game in progress', () => {
 
 describe('useGame COM personality', () => {
   beforeEach(() => { mockHandlers.clear(); sessionStorage.clear(); });
-  afterEach(() => { mockSocket.connected = true; mockSocket.timeout.mockReset(); });
+  afterEach(() => { mockSocket.timeout.mockReset(); });
 
-  it('tells an answer, a refusal, a server that stays silent and a lost connection apart', async () => {
+  it('tells an answer, a refusal and no answer apart, and waits for the room after a reconnect', async () => {
     const { result } = renderHook(() => useGame());
     act(() => mockHandlers.get('game-state')?.(snapshot(false)));
     const tap = (error: Error | null, success?: boolean) => {
       mockSocket.timeout.mockReturnValue({
         emit: (_event: string, _payload: unknown, ack: (error: Error | null, response?: { success: boolean }) => void) => {
-          if (error?.message === 'disconnected') mockSocket.connected = false;
           ack(error, success === undefined ? undefined : { success });
         },
       });
@@ -134,8 +133,7 @@ describe('useGame COM personality', () => {
     }));
     await expect(tap(null, true)).resolves.toBe('saved');
     await expect(tap(null, false)).resolves.toBe('refused');
-    await expect(tap(new Error('timed out'))).resolves.toBe('refused');
-    await expect(tap(new Error('disconnected'))).resolves.toBe('unanswered');
+    await expect(tap(new Error('operation has timed out'))).resolves.toBe('unanswered');
   });
 });
 
