@@ -86,25 +86,41 @@ const measure = (target: TutorialTarget | undefined): Rect | null => {
     : rect;
 };
 
+/** The score bar while it sticks to the top of the window and covers what scrolls under it. */
+const stickyScoreBar = (): Element | null => {
+  const bar = document.querySelector('[data-game-area="score-bar"]');
+  return bar && getComputedStyle(bar).position === 'sticky' ? bar : null;
+};
+
 /**
- * Scrolls the target into view when part of it is outside the window. Returns
- * false while the target is not on the page yet. The scroll is instant, so the
- * bubble is placed from where the target ends up.
+ * Scrolls the target into view when part of it is outside the window or under
+ * the score bar. Returns false while the target is not on the page yet. The
+ * scroll is instant, so the bubble is placed from where the target ends up.
  */
 const reveal = (target: TutorialTarget): boolean => {
   const elements = Array.from(document.querySelectorAll(selectorFor(target))).filter(
     (element) => element.getBoundingClientRect().height > 0,
   );
-  const rect = unionRect(elements.map((element) => element.getBoundingClientRect()));
-  if (!rect) return false;
-  const isVisible =
-    rect.top >= HEADER_HEIGHT && rect.top + rect.height <= window.innerHeight - EDGE;
-  if (!isVisible) {
-    elements[Math.floor(elements.length / 2)].scrollIntoView({
-      block: 'center',
-      inline: 'nearest',
-      behavior: 'instant',
-    });
+  if (elements.length === 0) return false;
+  const bar = stickyScoreBar();
+  const staysInWindow = getComputedStyle(elements[0]).position === 'fixed';
+  if (staysInWindow || bar?.contains(elements[0])) return true;
+
+  const hiddenAbove = () => {
+    const top = Math.min(...elements.map((element) => element.getBoundingClientRect().top));
+    return (bar ? bar.getBoundingClientRect().bottom : HEADER_HEIGHT) - top;
+  };
+  const bottom = Math.max(...elements.map((element) => element.getBoundingClientRect().bottom));
+  if (hiddenAbove() <= 0 && bottom <= window.innerHeight - EDGE) return true;
+
+  elements[Math.floor(elements.length / 2)].scrollIntoView({
+    block: 'center',
+    inline: 'nearest',
+    behavior: 'instant',
+  });
+  // A target too tall to center under the bar keeps its top in view.
+  if (bar && hiddenAbove() > 0) {
+    window.scrollBy({ top: -hiddenAbove(), behavior: 'instant' });
   }
   return true;
 };

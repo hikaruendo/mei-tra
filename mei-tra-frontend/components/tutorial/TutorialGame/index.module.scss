@@ -15,6 +15,16 @@
     overflow-x: hidden;
     overflow-y: auto;
   }
+
+  /* Large text makes the table taller than the window, so the page scrolls, as in a match. */
+  @media (min-width: 769px) {
+    :global(html[data-font-size='xlarge']) & {
+      height: auto;
+      min-height: calc(100dvh - 4.5rem);
+      overflow-x: clip;
+      overflow-y: visible;
+    }
+  }
 }
 
 .tutorialActions {

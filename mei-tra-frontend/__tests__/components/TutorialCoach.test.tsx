@@ -24,9 +24,19 @@ const placeTarget = (top: number) => {
   const element = document.createElement('div');
   element.dataset.gameArea = 'taken-count';
   element.getBoundingClientRect = () =>
-    ({ left: 10, top, width: 50, height: 40 }) as DOMRect;
+    ({ left: 10, top, width: 50, height: 40, bottom: top + 40 }) as DOMRect;
   element.scrollIntoView = scrollIntoView;
   document.body.append(element);
+  return element;
+};
+
+const placeStickyBar = (bottom: number) => {
+  const bar = document.createElement('div');
+  bar.dataset.gameArea = 'score-bar';
+  bar.style.position = 'sticky';
+  bar.getBoundingClientRect = () => ({ top: 8, bottom }) as DOMRect;
+  document.body.append(bar);
+  return bar;
 };
 
 const originalResizeObserver = window.ResizeObserver;
@@ -57,6 +67,21 @@ describe('TutorialCoach', () => {
 
   it('leaves a visible target where it is', () => {
     placeTarget(200);
+    render(coach(TAKEN, '1 / 2'));
+    expect(scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  it('scrolls to a target under the sticky score bar', () => {
+    window.scrollBy = jest.fn();
+    placeStickyBar(174);
+    placeTarget(109);
+    render(coach(TAKEN, '1 / 2'));
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(window.scrollBy).toHaveBeenCalledWith({ top: -65, behavior: 'instant' });
+  });
+
+  it('does not scroll to a target inside the sticky score bar', () => {
+    placeStickyBar(102).append(placeTarget(20));
     render(coach(TAKEN, '1 / 2'));
     expect(scrollIntoView).not.toHaveBeenCalled();
   });
