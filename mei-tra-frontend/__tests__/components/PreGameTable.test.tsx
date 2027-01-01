@@ -105,14 +105,18 @@ describe('PreGameTable COM personalities', () => {
     const onUpdateComPersonality = jest.fn().mockResolvedValueOnce('unanswered').mockResolvedValue('saved');
     const room = (choice: ComPersonalityName | null) => table({ onUpdateComPersonality, comPersonalities: [choice, null, null] });
     const { rerender } = render(room(null));
+    const start = screen.getByText(messages.room.start).closest('button');
+    expect(start).toBeEnabled();
     fireEvent.click(com(1)!);
     await act(async () => undefined);
     expect(com(1)).toHaveTextContent('強気');
     expect(onUpdateComPersonality).toHaveBeenCalledTimes(1);
+    expect(start).toBeDisabled();
 
     rerender(room(null));
     expect(com(1)).toHaveTextContent('強気');
     expect(onUpdateComPersonality.mock.calls).toEqual([[1, 'bold'], [1, 'bold']]);
+    expect(start).toBeEnabled();
     rerender(room('bold'));
     await act(async () => undefined);
     expect(com(1)).toHaveTextContent('強気');

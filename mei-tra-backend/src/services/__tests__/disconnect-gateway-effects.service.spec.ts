@@ -198,8 +198,12 @@ describe('DisconnectGatewayEffectsService', () => {
     const disconnectEvent = result?.events.find(
       (event) => event.event === 'player-disconnected',
     );
+    expect(
+      result?.events.find((event) => event.event === 'player-left'),
+    ).toEqual(expect.objectContaining({ excludeUserId: 'user-1' }));
     expect(disconnectEvent).toEqual(
       expect.objectContaining({
+        excludeUserId: 'user-1',
         payload: {
           seatId: 'player-1',
           playerName: 'Host Display',

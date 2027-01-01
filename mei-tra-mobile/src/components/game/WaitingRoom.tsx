@@ -199,7 +199,7 @@ export function WaitingRoom({
     if (await teamNames.save()) onStart();
   };
 
-  const startDisabled = !canStart || actionsDisabled || Boolean(pendingAction);
+  const startDisabled = !canStart || actionsDisabled || personalities.unsent || Boolean(pendingAction);
 
   const renderSeat = (position: SeatPosition) => {
     const index = POSITIONS.indexOf(position);

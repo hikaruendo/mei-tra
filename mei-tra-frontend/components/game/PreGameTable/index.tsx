@@ -219,7 +219,7 @@ export const PreGameTable: React.FC<PreGameTableProps> = ({
               {chat}
             </div>
             {isHost && (
-              <button type="button" className={styles.startButton} onClick={handleStart}>
+              <button type="button" className={styles.startButton} onClick={handleStart} disabled={personalities.unsent}>
                 <span className={styles.startLabel}>{tRoot('room.start')}</span>
               </button>
             )}

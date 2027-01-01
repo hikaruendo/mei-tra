@@ -1797,7 +1797,8 @@ export function GameProvider({ children }: PropsWithChildren) {
         comNumber: com,
         personality,
       });
-      if (!answer) return 'unanswered';
+      // 接続したまま返事が来ないときは、サーバーにある値の表示に戻す。
+      if (!answer) return socket.connected ? 'refused' : 'unanswered';
       return answer.success ? 'saved' : 'refused';
     },
     [canSendServerAction],

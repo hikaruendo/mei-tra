@@ -875,7 +875,11 @@ describe('GameProvider realtime resync safety', () => {
     };
     await expect(tap((ack) => ack(null, { success: true }))).resolves.toBe('saved');
     await expect(tap((ack) => ack(null, { success: false }))).resolves.toBe('refused');
-    await expect(tap((ack) => ack(new Error('socket has been disconnected')))).resolves.toBe('unanswered');
+    await expect(tap((ack) => ack(new Error('operation has timed out')))).resolves.toBe('refused');
+    await expect(tap((ack) => {
+      mockSocket.connected = false;
+      ack(new Error('socket has been disconnected'));
+    })).resolves.toBe('unanswered');
     await screen.unmount();
   });
 

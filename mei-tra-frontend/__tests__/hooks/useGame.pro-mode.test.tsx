@@ -111,6 +111,34 @@ describe('useGame joining a game in progress', () => {
   });
 });
 
+describe('useGame COM personality', () => {
+  beforeEach(() => { mockHandlers.clear(); sessionStorage.clear(); });
+  afterEach(() => { mockSocket.connected = true; mockSocket.timeout.mockReset(); });
+
+  it('tells an answer, a refusal, a server that stays silent and a lost connection apart', async () => {
+    const { result } = renderHook(() => useGame());
+    act(() => mockHandlers.get('game-state')?.(snapshot(false)));
+    const tap = (error: Error | null, success?: boolean) => {
+      mockSocket.timeout.mockReturnValue({
+        emit: (_event: string, _payload: unknown, ack: (error: Error | null, response?: { success: boolean }) => void) => {
+          if (error?.message === 'disconnected') mockSocket.connected = false;
+          ack(error, success === undefined ? undefined : { success });
+        },
+      });
+      return result.current.updateComPersonality(2, 'steady');
+    };
+    await expect(tap(null, true)).resolves.toBe('unanswered');
+    act(() => mockHandlers.get('room-sync')?.({
+      room: { id: 'pro-room', status: 'waiting', players: [], settings: {}, hostSeatId: 'viewer' },
+      players: [],
+    }));
+    await expect(tap(null, true)).resolves.toBe('saved');
+    await expect(tap(null, false)).resolves.toBe('refused');
+    await expect(tap(new Error('timed out'))).resolves.toBe('refused');
+    await expect(tap(new Error('disconnected'))).resolves.toBe('unanswered');
+  });
+});
+
 describe('useGame Agari reveal', () => {
   beforeEach(() => { mockHandlers.clear(); sessionStorage.clear(); });
   const beforeNegri = { ...snapshot(false), negriCard: null, negriSeatId: null, openDeclared: false, openResolved: false };

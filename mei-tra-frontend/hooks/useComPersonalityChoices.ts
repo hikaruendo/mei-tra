@@ -4,7 +4,7 @@ import { comNumber, nextComPersonality, type ComPersonalityChoices } from '@cont
 
 type Choice = ComPersonalityName | null;
 
-/** 'unanswered': サーバーに届いたか分からない（切断中、または返事が来ない）。 */
+/** 'unanswered': 接続が切れていて、サーバーに届いたか分からない。 */
 export type ComPersonalityResult = 'saved' | 'refused' | 'unanswered';
 
 interface Tap {
@@ -63,6 +63,8 @@ export function useComPersonalityChoices(
     /** undefined のときは、性格を選べない席。 */
     ofSeat: (seat: { name: string; isCOM?: boolean }): Choice | undefined =>
       seat.isCOM ? ofCom(comNumber(seat.name) ?? 0) : undefined,
+    /** 接続が戻ったら送るものが残っている。この間に開始すると、開始が先に届いてしまう。 */
+    unsent: Object.values(taps).some(({ waiting }) => !waiting),
     lastTapped: lastTapped === null ? undefined : ofCom(lastTapped),
     lastTappedName: `COM ${lastTapped}`,
     tap: (name: string) => {

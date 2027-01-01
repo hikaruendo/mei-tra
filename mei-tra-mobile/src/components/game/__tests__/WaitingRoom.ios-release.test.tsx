@@ -163,12 +163,18 @@ describe('WaitingRoom COM personalities', () => {
           room={{ ...comRoom, settings: { ...comRoom.settings, comPersonalities: [choice, 'whimsical', null] } }}
         />,
       ));
+    const startDisabled = () =>
+      screen.root.find((node) => typeof node.props.onPress === 'function' && node.props.children === 'ゲーム開始').props.disabled;
+    await show(null, false);
+    expect(startDisabled()).toBe(false);
     await act(async () => button('COM 1')?.props.onPress());
+    expect(startDisabled()).toBe(true);
     await show(null, true);
     expect(button('COM 1')?.props.accessibilityLabel).toBe('COM 1の性格: 強気');
     expect(onUpdateComPersonality).toHaveBeenCalledTimes(1);
     await show(null, false);
     expect(onUpdateComPersonality.mock.calls).toEqual([[1, 'bold'], [1, 'bold']]);
+    expect(startDisabled()).toBe(false);
     await show('bold', false);
     expect(button('COM 1')?.props.accessibilityLabel).toBe('COM 1の性格: 強気');
     expect(onUpdateComPersonality).toHaveBeenCalledTimes(2);

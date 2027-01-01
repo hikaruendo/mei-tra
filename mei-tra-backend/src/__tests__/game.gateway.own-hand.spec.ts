@@ -120,7 +120,11 @@ describe('GameGateway own-hand delivery', () => {
           rooms.get(room)?.forEach((id) => {
             if (!except.includes(id)) received[id].push(payload);
           }),
-        except: (ids: string | string[]) => target(room, [ids].flat()),
+        except: (ids: string | string[]) =>
+          target(
+            room,
+            [ids].flat().flatMap((id) => [...(rooms.get(id) ?? [])]),
+          ),
       });
       gateway.server = {
         to: (room: string) => target(room, []),
@@ -137,6 +141,21 @@ describe('GameGateway own-hand delivery', () => {
       gateway.dispatchEvents(events);
       return received;
     }
+
+    it('does not tell a player who is already back about their own disconnect', () => {
+      const payload = { seatId: 'seat-a', playerName: 'A', roomId: 'room-1' };
+      expect(
+        receivedBy([
+          {
+            scope: 'room',
+            roomId: 'room-1',
+            excludeUserId: 'user-a',
+            event: 'player-disconnected',
+            payload,
+          },
+        ]),
+      ).toEqual({ a1: [], aLobby: [], b1: [payload], c1: [payload] });
+    });
 
     const flaggedSeats = (players: unknown) =>
       (players as ReturnType<typeof seat>[])

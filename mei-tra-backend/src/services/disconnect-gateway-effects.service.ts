@@ -99,6 +99,7 @@ export class DisconnectGatewayEffectsService {
       roomId,
       player,
       playerName: displayName ?? player.name,
+      userId,
       room,
       roomGameState,
     });
@@ -299,10 +300,11 @@ export class DisconnectGatewayEffectsService {
     roomId: string;
     player: DomainPlayer;
     playerName: string;
+    userId: string | undefined;
     room: Room | null;
     roomGameState: Awaited<ReturnType<IRoomService['getRoomGameState']>>;
   }): Promise<GatewayEvent[]> {
-    const { roomId, player, playerName, roomGameState } = params;
+    const { roomId, player, playerName, userId, roomGameState } = params;
     let room = params.room;
     const events: GatewayEvent[] = [];
 
@@ -338,6 +340,7 @@ export class DisconnectGatewayEffectsService {
         roomId,
         player,
         playerName,
+        userId,
         room,
         roomGameState,
       }),
@@ -369,15 +372,19 @@ export class DisconnectGatewayEffectsService {
     roomId: string;
     player: DomainPlayer;
     playerName: string;
+    userId: string | undefined;
     room: Room | null;
     roomGameState: Awaited<ReturnType<IRoomService['getRoomGameState']>>;
   }): GatewayEvent[] {
-    const { roomId, player, playerName, room, roomGameState } = params;
+    const { roomId, player, playerName, userId, room, roomGameState } = params;
 
+    // 切れた本人が先につなぎ直していると、自分の切断の知らせを受け取り、
+    // player-left を自分の退出と読んで部屋を閉じてしまう。
     return [
       {
         scope: 'room',
         roomId,
+        excludeUserId: userId,
         event: 'player-left',
         payload: {
           seatId: asSeatId(player.seatId),
@@ -387,6 +394,7 @@ export class DisconnectGatewayEffectsService {
       {
         scope: 'room',
         roomId,
+        excludeUserId: userId,
         event: 'player-disconnected',
         payload: {
           seatId: asSeatId(player.seatId),

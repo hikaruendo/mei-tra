@@ -1543,7 +1543,14 @@ export const useGame = () => {
         'update-com-personality',
         { roomId: currentRoomId, comNumber: com, personality } satisfies UpdateComPersonalityPayload,
         (error: Error | null, response?: GatewayAck) =>
-          resolve(error ? 'unanswered' : response?.success ? 'saved' : 'refused'),
+          // 接続したまま返事が来ないときは、サーバーにある値の表示に戻す。
+          resolve(
+            error && !socket.connected
+              ? 'unanswered'
+              : response?.success
+                ? 'saved'
+                : 'refused',
+          ),
       );
     });
 

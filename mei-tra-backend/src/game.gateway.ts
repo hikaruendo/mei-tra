@@ -337,13 +337,15 @@ export class GameGateway
     payload: unknown,
     {
       excludeSocketId,
+      excludeUserId,
       ownCopy: eventCopy,
-    }: Pick<GatewayEvent, 'excludeSocketId' | 'ownCopy'> = {},
+    }: Pick<GatewayEvent, 'excludeSocketId' | 'excludeUserId' | 'ownCopy'> = {},
   ): void {
     const ownerIds = new Set([
       ...flaggedUserIdsIn(payload),
       ...(eventCopy ? [eventCopy.userId] : []),
     ]);
+    if (excludeUserId) ownerIds.delete(excludeUserId);
     const ownCopies = new Map<string, unknown>();
     if (ownerIds.size > 0) {
       const { rooms } = this.server.sockets.adapter;
@@ -365,6 +367,7 @@ export class GameGateway
 
     const excluded = [
       ...(excludeSocketId ? [excludeSocketId] : []),
+      ...(excludeUserId ? [userRoomName(excludeUserId)] : []),
       ...ownCopies.keys(),
     ];
     const roomEmitter = this.server.to(roomId);
