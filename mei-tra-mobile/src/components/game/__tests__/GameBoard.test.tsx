@@ -2020,6 +2020,7 @@ describe('GameBoard large-card layout', () => {
       });
       const row = renderer.root.findByProps({ testID: 'hand-instruction-row' });
       expect(flattenStyle(row.props.style as ViewStyle).minHeight).toBeCloseTo(height);
+      await act(async () => renderer.unmount());
     },
   );
 
