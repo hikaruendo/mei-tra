@@ -115,7 +115,9 @@ mei-tra-mobile/src/app/
 ├── room/[roomId].tsx         # 待機室または対局画面
 ├── settings/index.tsx        # オプション
 ├── settings/account.tsx      # アカウント・退会
-├── settings/preferences.tsx  # ゲーム設定（部屋作成時の勝利点数・言語・表示・手札順）
+├── settings/display.tsx      # 画面・言語（画面の色・文字サイズ・言語）
+├── settings/sound.tsx        # 音・演出（BGM・効果音・じゃんけん演出）
+├── settings/preferences.tsx  # ゲーム設定（部屋作成時の勝利点数・カード・手札順）
 ├── settings/profile.tsx      # プロフィール
 ├── settings/support.tsx      # AIチャット（ホームの下部メニューから開く）
 └── settings/help.tsx         # 利用規約・プライバシー、運営会社

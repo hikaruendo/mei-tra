@@ -6,8 +6,6 @@ import { SettingsScaffold } from '@/components/settings/SettingsScaffold';
 import { Screen } from '@/components/ui/Screen';
 import { CardDesignSettings } from '@/components/settings/CardDesignSettings';
 import { DefaultVictoryPointsSettings } from '@/components/settings/DefaultVictoryPointsSettings';
-import { FontSizeSettings } from '@/components/settings/FontSizeSettings';
-import { LanguageSettings } from '@/components/settings/LanguageSettings';
 import { HandSortSettings } from '@/components/settings/HandSortSettings';
 import { useAuth } from '@/context/AuthContext';
 import { t } from '@/i18n';
@@ -36,8 +34,6 @@ export default function PreferencesSettingsScreen() {
       title={t('settings.preferences')}
     >
       <DefaultVictoryPointsSettings />
-      <LanguageSettings />
-      <FontSizeSettings />
       <CardDesignSettings />
       <HandSortSettings />
     </SettingsScaffold>
