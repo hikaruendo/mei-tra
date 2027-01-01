@@ -42,7 +42,7 @@ backend がゲームロジックの source of truth だとしても、frontend �
 - テーマ、文字サイズ、言語
 - backend 起動状況
 
-文字サイズは「標準」「特大」の2段階です。保存済みの `large`・`xxlarge` は `lib/preferences.ts` の共通対応表で `xlarge` に揃え、初期描画のbootstrapとプロフィールの読み取りに適用します。特大表示では手札と場の領域を広げ、場の十字配置を保ちます。高さが足りない画面では縦にスクロールできます。
+文字サイズは「小」（`standard`）「大」（`xlarge`）の2段階です。保存済みの `large`・`xxlarge` は `lib/preferences.ts` の共通対応表で `xlarge` に揃え、初期描画のbootstrapとプロフィールの読み取りに適用します。「大」では手札と場の領域を広げ、場の十字配置を保ちます。高さが足りない画面では縦にスクロールできます。
 
 ### 1.3 ルーティングと公開サイト機能
 
@@ -437,10 +437,8 @@ UI では RoomList がこれを使って、「backend 起動中」「接続中�
 
 `Navigation` は単なるヘッダではありません。次を一箇所で扱います。
 
-- locale switch
-- theme switch
-- font size switch
-- profile access
+- BGM・theme・font size・locale の切り替え（どれも1回押すと反対に切り替わる。選択メニューは出さない）
+- profile access（コミュニティの Discord と X へのリンクもこのメニューの中）
 - mobile menu
 
 さらに、トップページで room 内にいるときは locale switch を隠します。理由は locale 変更による page remount が socket 接続断に繋がるためです。ここには、UI コンポーネントに見えて接続安定性の制約が埋め込まれています。
