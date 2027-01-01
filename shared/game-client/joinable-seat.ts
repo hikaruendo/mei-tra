@@ -1,5 +1,5 @@
 /** 「参加」を出すか。null は誰でも、userId はその本人だけが押せる席。 */
-export function canTakeSeat(
+function canTakeSeat(
   joinSeatOwnerIds: readonly (string | null | undefined)[] | undefined,
   viewerUserId: string | null | undefined,
 ): boolean {

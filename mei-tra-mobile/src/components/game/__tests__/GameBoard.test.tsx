@@ -1453,7 +1453,7 @@ describe('GameBoard repeated tap play', () => {
     root: {
       findByProps: (props: Record<string, unknown>) => { props: { onTouchEndCapture?: () => void; onPress?: () => void } };
       findByType: (type: typeof HandFan) => { props: React.ComponentProps<typeof HandFan> };
-      findAllByProps: (props: Record<string, unknown>) => { props: { disabled?: boolean; onPress?: () => void } }[];
+      findAllByProps: (props: Record<string, unknown>) => { props: { onPress?: () => void } }[];
       findAllByType: (type: typeof Text) => { props: { children?: React.ReactNode } }[];
     };
     update: (element: React.ReactElement) => void;
@@ -1537,18 +1537,10 @@ describe('GameBoard repeated tap play', () => {
     await act(async () => board.renderer.unmount());
   });
 
-  it('offers a spectator a seat only while one can be taken, and blocks a second tap', async () => {
-    let finish!: () => void;
-    const onJoin = jest.fn(() => new Promise<void>((resolve) => { finish = resolve; }));
+  it('leaves joining to the room list while watching', async () => {
     const board = await mount({ game: { ...game, isSpectator: true } });
-    const join = () => board.renderer.root.findAllByProps({ testID: 'spectator-join' })[0];
-    expect(join()).toBeUndefined();
-    await board.update({ game: { ...game, isSpectator: true }, onJoin });
-    await act(async () => { join().props.onPress?.(); });
-    expect(onJoin).toHaveBeenCalledTimes(1);
-    expect(join().props.disabled).toBe(true);
-    await act(async () => finish());
-    expect(join().props.disabled).toBe(false);
+    const labels = board.renderer.root.findAllByType(Text).map((node) => node.props.children);
+    expect(labels).not.toContain('rooms.join');
     await act(async () => board.renderer.unmount());
   });
 

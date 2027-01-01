@@ -115,12 +115,6 @@ export interface GameStatePayload {
   /** 観戦者のスナップショットにだけ付く、全席の手札。 */
   spectatorHands?: Partial<Record<SeatId, string[]>>;
   isSpectator?: boolean;
-  /**
-   * 観戦者のスナップショットにだけ付く。「参加」を出す席ごとに、押せる人の userId。
-   * null は誰でも押せる席。通信が切れて本人を待っている席も null で入り、押した人には
-   * サーバーが理由を返す。参加できない部屋では空になる。
-   */
-  joinSeatOwnerIds?: (string | null)[];
   negriCard: string | null;
   negriSeatId: SeatId | null;
   revealedAgari?: string | null;

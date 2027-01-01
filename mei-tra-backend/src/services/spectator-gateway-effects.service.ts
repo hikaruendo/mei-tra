@@ -7,7 +7,6 @@ type BuildSpectatorSnapshot = () => Promise<GameStatePayload | null>;
 @Injectable()
 export class SpectatorGatewayEffectsService {
   private readonly spectatorRooms = new Map<string, string>();
-  private readonly takingSeat = new Set<string>();
   private readonly snapshotTimers = new Map<string, NodeJS.Timeout>();
 
   isSpectatorSocket(socketId: string): boolean {
@@ -16,26 +15,6 @@ export class SpectatorGatewayEffectsService {
 
   isWatchingRoom(socketId: string, roomId: string): boolean {
     return this.spectatorRooms.get(socketId) === roomId;
-  }
-
-  /**
-   * Runs a join for a spectator. Leaving is refused meanwhile, so nobody ends up
-   * in a seat after they left. A failed join keeps them watching.
-   */
-  async takeSeat<T extends { success: boolean }>(
-    client: Socket,
-    join: () => Promise<T>,
-  ): Promise<T> {
-    this.takingSeat.add(client.id);
-    try {
-      const result = await join();
-      if (result.success) {
-        await this.leaveCurrentRoom(client);
-      }
-      return result;
-    } finally {
-      this.takingSeat.delete(client.id);
-    }
   }
 
   rejectAction(client: Socket, actionName: string): boolean {
@@ -74,7 +53,7 @@ export class SpectatorGatewayEffectsService {
 
   async leaveRoom(client: Socket, roomId: string): Promise<boolean> {
     const currentRoomId = this.spectatorRooms.get(client.id);
-    if (currentRoomId !== roomId || this.takingSeat.has(client.id)) {
+    if (currentRoomId !== roomId) {
       return false;
     }
 
