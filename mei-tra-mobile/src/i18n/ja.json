@@ -263,6 +263,9 @@
   "publicProfile": {
     "title": "プレイヤー情報",
     "open": "{name}のプロフィールを見る",
+    "enlargeAvatar": "{name}のアイコンを大きく見る",
+    "avatar": "{name}のアイコン",
+    "closeAvatar": "閉じる",
     "back": "ランキングに戻る",
     "loading": "プレイヤー情報を読み込み中…",
     "notFound": "このプレイヤーの情報は表示できません。",

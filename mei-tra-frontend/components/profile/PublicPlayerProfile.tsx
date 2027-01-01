@@ -1,6 +1,5 @@
 'use client';
 
-import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import { isKnownPlayerTitle } from '@contracts/titles';
 import { GAME_MODES } from '@contracts/room';
@@ -11,6 +10,7 @@ import { Navigation } from '@/components/layout/Navigation';
 import { OwnedTitles } from '@/components/titles/OwnedTitles';
 import { WornTitle } from '@/components/titles/WornTitle';
 import { Footer } from '@/components/layout/Footer';
+import { EnlargeableAvatar } from './EnlargeableAvatar';
 import { Link } from '@/i18n/routing';
 import styles from './PublicPlayerProfile.module.scss';
 
@@ -26,7 +26,7 @@ export function PublicPlayerProfile({ userId }: { userId: string }) {
       <section className={styles.panel} aria-label={t('title')}>
         {loading ? <p role="status">{t('loading')}</p> : error || !profile ? <p role="alert">{t(error ?? 'error')}</p> : <>
           <div className={styles.identity}>
-            {profile.avatarUrl ? <Image className={styles.avatar} src={profile.avatarUrl} alt="" width={80} height={80} unoptimized /> : <span className={styles.placeholder} aria-hidden="true">{profile.displayName.charAt(0)}</span>}
+            {profile.avatarUrl ? <EnlargeableAvatar name={profile.displayName} url={profile.avatarUrl} /> : <span className={styles.placeholder} aria-hidden="true">{profile.displayName.charAt(0)}</span>}
             <div className={styles.names}>
               <h1>{profile.displayName}</h1>
               {isKnownPlayerTitle(profile.wornTitle) && <WornTitle title={profile.wornTitle} />}

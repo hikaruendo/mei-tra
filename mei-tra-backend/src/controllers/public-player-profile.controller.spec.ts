@@ -16,6 +16,7 @@ describe('Public player profiles', () => {
   const findById = jest.fn();
   const getWinRateLeaderboard = jest.fn();
   const getState = jest.fn();
+  const add = jest.fn();
   const validateToken = jest.fn();
 
   beforeAll(async () => {
@@ -25,7 +26,7 @@ describe('Public player profiles', () => {
         GetPublicPlayerProfileUseCase,
         AuthGuard,
         PlayerTitlesService,
-        { provide: 'IPlayerTitleRepository', useValue: { getState } },
+        { provide: 'IPlayerTitleRepository', useValue: { getState, add } },
         { provide: AuthService, useValue: { validateToken } },
         { provide: 'IIdentityProvider', useValue: { findUserById } },
         { provide: 'IUserProfileRepository', useValue: { findById } },
@@ -195,6 +196,18 @@ describe('Public player profiles', () => {
           'titles',
         ].sort(),
       );
+    });
+
+    it('gives a player who never opened their own titles the ones they have earned', async () => {
+      const state = (await getState()) as { counts: object; titles: object[] };
+      getState.mockResolvedValue({
+        ...state,
+        counts: { matches: 60, humanMatches: 1, partnerWins: 0, people: 3 },
+        worn: null,
+        titles: state.titles.map((title) => ({ ...title, earned: false })),
+      });
+      expect((await load()).titles).toEqual([kaomise, hanamichi, quartet]);
+      expect(add).toHaveBeenCalledWith(id, ['kaomise', 'hanamichi', 'quartet']);
     });
 
     it('still returns the profile when titles are off or fail to load', async () => {

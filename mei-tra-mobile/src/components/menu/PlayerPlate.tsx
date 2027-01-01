@@ -1,18 +1,21 @@
 import type { PropsWithChildren } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { EnlargeableAvatar } from './EnlargeableAvatar';
 import { MenuAvatar } from './MenuAvatar';
 import { CardBackFrame } from './Motifs';
 import { Text } from '@/components/ui/Text';
 import { themedStyles } from '@/theme/themed';
 
 /** The player's own portrait and name, with one line about them. */
-export function PlayerPlate({ name, uri, note, children }: PropsWithChildren<{ name: string; uri?: string | null; note?: string }>) {
+export function PlayerPlate({ name, uri, note, enlargeable = false, children }: PropsWithChildren<{ name: string; uri?: string | null; note?: string; enlargeable?: boolean }>) {
   const styles = useStyles();
   return (
     <View style={styles.plate}>
       <CardBackFrame />
-      <MenuAvatar name={name} size={64} uri={uri} />
+      {enlargeable && uri
+        ? <EnlargeableAvatar name={name} size={64} uri={uri} />
+        : <MenuAvatar name={name} size={64} uri={uri} />}
       <View style={styles.copy}>
         <Text numberOfLines={2} style={styles.name}>{name}</Text>
         {note ? <Text numberOfLines={2} style={styles.note}>{note}</Text> : null}

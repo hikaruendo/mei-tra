@@ -211,6 +211,8 @@
   "publicProfile": {
     "title": "Player profile",
     "open": "View {name}’s profile",
+    "enlargeAvatar": "Enlarge {name}’s avatar",
+    "avatar": "{name}’s avatar",
     "back": "Back to leaderboard",
     "loading": "Loading player profile…",
     "notFound": "This player’s profile is unavailable.",

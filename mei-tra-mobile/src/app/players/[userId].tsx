@@ -28,7 +28,7 @@ export default function PublicPlayerProfileScreen() {
       : error || !profile ? <Text accessibilityRole="alert" style={styles.message}>{t(`publicProfile.${error ?? 'error'}`)}</Text>
       : <>
         <SettingsCard>
-          <PlayerPlate name={profile.displayName} uri={profile.avatarUrl}>
+          <PlayerPlate enlargeable name={profile.displayName} uri={profile.avatarUrl}>
             {isKnownPlayerTitle(profile.wornTitle) ? <WornTitle align="left" fontSize={13} title={profile.wornTitle} /> : null}
           </PlayerPlate>
         </SettingsCard>

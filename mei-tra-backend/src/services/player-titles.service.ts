@@ -18,7 +18,7 @@ export class PlayerTitlesService {
 
   /**
    * Saves the titles whose conditions the player now meets. It runs when a match
-   * ends and when a player opens their own titles, which is also what gives the
+   * ends and when anyone opens the player's titles, which is also what gives the
    * matches played before titles existed their titles.
    */
   async award(userId: string): Promise<PlayerTitleState | null> {
@@ -37,8 +37,7 @@ export class PlayerTitlesService {
   }
 
   async getPublic(userId: string): Promise<PublicPlayerTitles | null> {
-    if (!playerTitlesEnabled()) return null;
-    const state = await this.titles.getState(userId);
+    const state = await this.award(userId);
     return state ? toPublicPlayerTitles(state) : null;
   }
 

@@ -1,6 +1,6 @@
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
-import { Text } from 'react-native';
+import { Modal, Text } from 'react-native';
 import LeaderboardScreen from '../leaderboard';
 import PublicPlayerProfileScreen from '../players/[userId]';
 import { SettingsScaffold } from '@/components/settings/SettingsScaffold';
@@ -10,7 +10,7 @@ const mockBack = jest.fn();
 const mockReplace = jest.fn();
 let mockCanGoBack = true;
 const mockProfile = {
-  id: 'player-id', displayName: 'Sample', avatarUrl: null,
+  id: 'player-id', displayName: 'Sample', avatarUrl: null as string | null,
   records: { normal: { gamesPlayed: 7, gamesWon: 4, gamesLost: 3, winRate: 57.1 }, pro: { gamesPlayed: 0, gamesWon: 0, gamesLost: 0, winRate: 0 } },
 };
 const mockState = { profile: mockProfile, loading: false, error: null as 'notFound' | null };
@@ -39,7 +39,7 @@ async function render(element: React.ReactElement) {
   return renderer;
 }
 afterEach(async () => { await act(async () => { renderer?.unmount(); }); });
-beforeEach(() => { jest.clearAllMocks(); mockState.error = null; mockCanGoBack = true; });
+beforeEach(() => { jest.clearAllMocks(); mockState.error = null; mockProfile.avatarUrl = null; mockCanGoBack = true; });
 
 it('opens the player from the whole leaderboard row', async () => {
   const view = await render(<LeaderboardScreen />);
@@ -73,4 +73,22 @@ it.each([true, false])('returns to the ranking with history=%s', async (hasHisto
   await act(async () => { (view.root.findByType(SettingsScaffold).props.onBack as () => void)(); });
   if (hasHistory) expect(mockBack).toHaveBeenCalledTimes(1);
   else expect(mockReplace).toHaveBeenCalledWith('/leaderboard');
+});
+
+it('enlarges the avatar when it is pressed and closes it again', async () => {
+  mockProfile.avatarUrl = 'https://example.test/avatar.webp';
+  const view = await render(<PublicPlayerProfileScreen />);
+  const press = async (testID: string) => act(async () => {
+    (view.root.findAllByProps({ testID }).find((node) => node.props.onPress)!.props.onPress as () => void)();
+  });
+  expect(view.root.findByType(Modal).props.visible).toBe(false);
+  await press('enlarge-avatar');
+  expect(view.root.findByType(Modal).props.visible).toBe(true);
+  await press('enlarged-avatar');
+  expect(view.root.findByType(Modal).props.visible).toBe(false);
+});
+
+it('has nothing to enlarge for a player without an avatar', async () => {
+  const view = await render(<PublicPlayerProfileScreen />);
+  expect(view.root.findAllByProps({ testID: 'enlarge-avatar' })).toHaveLength(0);
 });
