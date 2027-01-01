@@ -41,7 +41,7 @@ function Options({ user, goHome }: { user: MobileAuthUser; goHome: () => void })
 
       <SettingsCard title={t('settings.settingsAndSupport')}>
         <SettingsLinkRow
-          description={t('settings.profileRowHint')}
+          description={t(user.isAnonymous ? 'settings.profileRowHintGuest' : 'settings.profileRowHint')}
           label={t('settings.profile')}
           onPress={() => router.push('/settings/profile')}
         />

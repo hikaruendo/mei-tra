@@ -494,6 +494,7 @@
     "leaderboardHint": "Compare win rates against other players by mode",
     "profile": "Profile",
     "profileRowHint": "Change your name, picture, and title",
+    "profileRowHintGuest": "Change your name",
     "profileEditHint": "Change the name and image shown during games.",
     "changeAvatar": "Change avatar",
     "uploading": "Uploading...",

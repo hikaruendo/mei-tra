@@ -494,6 +494,7 @@
     "leaderboardHint": "対人戦の勝率をモード別に比べる",
     "profile": "プロフィール",
     "profileRowHint": "名前・アイコン・称号を変える",
+    "profileRowHintGuest": "名前を変える",
     "profileEditHint": "対局中に表示される名前と画像を変更できます。",
     "changeAvatar": "アバターを変更",
     "uploading": "アップロード中...",

@@ -63,6 +63,7 @@ type Node = { type: unknown; findAllByType: (type: unknown) => Node[]; props: {
   title: string;
   children: unknown;
   label: string;
+  description?: string;
   onPress: () => void;
   accessibilityState: { checked: boolean };
 } };
@@ -92,6 +93,7 @@ it('opens the profile and every setting from a row, and leaves the records to th
     t('settings.profile'), t('settings.displayAndLanguage'), t('settings.effectsAndSound'), t('settings.preferences'),
     t('settings.legal'), t('settings.accountManagement'),
   ]);
+  expect(settingsLinks[0].props.description).toBe(t('settings.profileRowHint'));
   expect(cards.some((node) => node.props.title === t('settings.cumulativeTitle'))).toBe(false);
   const routes = [
     '/settings/profile', '/settings/display', '/settings/sound', '/settings/preferences', '/settings/help', '/settings/account',
@@ -120,6 +122,8 @@ it('still offers a guest to register from the options', async () => {
   const register = renderer.root.findAllByType(Button).find((node) => node.props.children === t('settings.upgradeCta'))!;
   act(() => register.props.onPress());
   expect(mockPush).toHaveBeenLastCalledWith('/upgrade-account');
+  // Guests can change only their name.
+  expect(renderer.root.findAllByType(SettingsLinkRow)[0].props.description).toBe(t('settings.profileRowHintGuest'));
 });
 
 it('opens the operating company from the terms and privacy screen', async () => {
