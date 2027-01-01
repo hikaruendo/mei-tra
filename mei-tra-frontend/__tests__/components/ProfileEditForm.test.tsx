@@ -34,13 +34,13 @@ it('saves the chosen design with the existing settings and restores it on reopen
   fireEvent.click(screen.getByRole('radio', { name: 'cardDesign_densho' }));
   fireEvent.click(screen.getByRole('button', { name: 'save' }));
   await waitFor(() => expect(onSave).toHaveBeenCalledWith(updated));
-  expect(updateMock).toHaveBeenCalledWith('viewer', 'test-token', expect.objectContaining({ preferences: { ...updated.preferences, fontSize: 'xlarge' } }));
+  expect(updateMock).toHaveBeenCalledWith('viewer', 'test-token', expect.objectContaining({ preferences: { ...updated.preferences, theme: undefined, fontSize: undefined } }));
   expect(refreshMock).toHaveBeenCalledTimes(1);
   rerender(<ProfileEditForm key="reopened" profile={updated} onSave={onSave} onCancel={jest.fn()} />);
   expect(screen.getByRole('radio', { name: 'cardDesign_densho' })).toBeChecked();
   fireEvent.click(screen.getByRole('radio', { name: 'cardDesign_standard' }));
   fireEvent.click(screen.getByRole('button', { name: 'save' }));
-  await waitFor(() => expect(updateMock).toHaveBeenLastCalledWith('viewer', 'test-token', expect.objectContaining({ preferences: { ...profile.preferences, fontSize: 'xlarge', cardDesign: 'standard' } })));
+  await waitFor(() => expect(updateMock).toHaveBeenLastCalledWith('viewer', 'test-token', expect.objectContaining({ preferences: { ...profile.preferences, theme: undefined, fontSize: undefined, cardDesign: 'standard' } })));
 });
 
 it('keeps failed and cancelled edits out of the saved profile', async () => {
@@ -67,7 +67,7 @@ it('saves and restores hand order without losing the other profile settings', as
   fireEvent.click(screen.getByRole('radio', { name: 'handSortDirection_strong-left' }));
   fireEvent.click(screen.getByRole('button', { name: 'save' }));
   await waitFor(() => expect(onSave).toHaveBeenCalledWith(updated));
-  expect(updateMock).toHaveBeenCalledWith('viewer', 'test-token', expect.objectContaining({ preferences: { ...updated.preferences, fontSize: 'xlarge' } }));
+  expect(updateMock).toHaveBeenCalledWith('viewer', 'test-token', expect.objectContaining({ preferences: { ...updated.preferences, theme: undefined, fontSize: undefined } }));
   rerender(<ProfileEditForm key="reopen-sort" profile={updated} onSave={onSave} onCancel={jest.fn()} />);
   expect(screen.getByRole('radio', { name: 'handSortDirection_strong-left' })).toBeChecked();
 });
@@ -86,4 +86,13 @@ it('ゲストは点数の設定を送信せず、ほかのプロフィールは�
   fireEvent.click(screen.getByRole('button', { name: 'save' }));
   await waitFor(() => expect(updateMock).toHaveBeenCalled());
   expect(JSON.parse(JSON.stringify(updateMock.mock.calls[0][2])).preferences).not.toHaveProperty('defaultPointsToWin');
+});
+it('この画面に無いテーマと文字サイズは送らない', async () => {
+  updateMock.mockResolvedValue(profile);
+  render(<ProfileEditForm profile={profile} onSave={jest.fn()} onCancel={jest.fn()} />);
+  fireEvent.click(screen.getByRole('button', { name: 'save' }));
+  await waitFor(() => expect(updateMock).toHaveBeenCalled());
+  const { preferences } = JSON.parse(JSON.stringify(updateMock.mock.calls[0][2]));
+  expect(preferences).not.toHaveProperty('theme');
+  expect(preferences).not.toHaveProperty('fontSize');
 });
