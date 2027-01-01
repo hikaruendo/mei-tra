@@ -86,6 +86,29 @@ const measure = (target: TutorialTarget | undefined): Rect | null => {
     : rect;
 };
 
+/**
+ * Scrolls the target into view when part of it is outside the window. Returns
+ * false while the target is not on the page yet. The scroll is instant, so the
+ * bubble is placed from where the target ends up.
+ */
+const reveal = (target: TutorialTarget): boolean => {
+  const elements = Array.from(document.querySelectorAll(selectorFor(target))).filter(
+    (element) => element.getBoundingClientRect().height > 0,
+  );
+  const rect = unionRect(elements.map((element) => element.getBoundingClientRect()));
+  if (!rect) return false;
+  const isVisible =
+    rect.top >= HEADER_HEIGHT && rect.top + rect.height <= window.innerHeight - EDGE;
+  if (!isVisible) {
+    elements[Math.floor(elements.length / 2)].scrollIntoView({
+      block: 'center',
+      inline: 'nearest',
+      behavior: 'instant',
+    });
+  }
+  return true;
+};
+
 const sameRect = (a: Rect | null, b: Rect | null) =>
   a === b ||
   (a !== null &&
@@ -183,6 +206,18 @@ export function TutorialCoach({
   onBack,
   onMinimize,
 }: TutorialCoachProps) {
+  // Runs before the target is measured below. Each target is revealed once, so
+  // the player can still scroll away from it.
+  const revealedRef = useRef<{ target: TutorialTarget; stepLabel: string } | null>(null);
+  useLayoutEffect(() => {
+    if (
+      !target ||
+      (revealedRef.current?.target === target && revealedRef.current.stepLabel === stepLabel)
+    ) {
+      return;
+    }
+    if (reveal(target)) revealedRef.current = { target, stepLabel };
+  });
   const { rect, measured } = useTargetRect(target);
   const { rect: fieldRect } = useTargetRect(FIELD_TARGET);
   const { rect: handRect } = useTargetRect(HAND_TARGET);
