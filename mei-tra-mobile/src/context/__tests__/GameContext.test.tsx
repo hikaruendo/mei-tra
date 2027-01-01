@@ -860,12 +860,22 @@ describe('GameProvider realtime resync safety', () => {
       mockSocket.trigger('game-state', createGameState());
       await flushPromises();
     });
-    act(() => screen.latestGame.updateComPersonality(2, 'steady'));
-    expect(mockSocket.emit).toHaveBeenCalledWith('update-com-personality', {
-      roomId: createRoom().id,
-      comNumber: 2,
-      personality: 'steady',
-    });
+    const tap = async (answer: (ack: (error: Error | null, response?: { success: boolean }) => void) => void) => {
+      const emit = mockSocket.timeout().emit;
+      emit.mockClear();
+      emit.mockImplementationOnce(() => mockSocket.timeout());
+      const result = screen.latestGame.updateComPersonality(2, 'steady');
+      expect(emit).toHaveBeenCalledWith(
+        'update-com-personality',
+        { roomId: createRoom().id, comNumber: 2, personality: 'steady' },
+        expect.any(Function),
+      );
+      answer(emit.mock.calls[0][2]);
+      return result;
+    };
+    await expect(tap((ack) => ack(null, { success: true }))).resolves.toBe('saved');
+    await expect(tap((ack) => ack(null, { success: false }))).resolves.toBe('refused');
+    await expect(tap((ack) => ack(new Error('socket has been disconnected')))).resolves.toBe('unanswered');
     await screen.unmount();
   });
 

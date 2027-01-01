@@ -118,7 +118,7 @@ describe('WaitingRoom COM personalities', () => {
   });
 
   it('goes to the next personality on every tap of a COM', async () => {
-    const onUpdateComPersonality = jest.fn();
+    const onUpdateComPersonality = jest.fn(() => new Promise<'saved'>(() => undefined));
     const { screen, button } = await render({ isHost: true, onUpdateComPersonality });
     expect(button('COM 1')?.props.accessibilityLabel).toBe('COM 1の性格: おまかせ');
     await act(async () => button('COM 1')?.props.onPress());
@@ -126,6 +126,75 @@ describe('WaitingRoom COM personalities', () => {
     expect(onUpdateComPersonality.mock.calls).toEqual([[1, 'bold'], [1, 'trump-saver']]);
     expect(button('COM 1')?.props.accessibilityLabel).toBe('COM 1の性格: キリ温存');
     await act(async () => screen.unmount());
+  });
+
+  it('shows the server value again when a tap was refused', async () => {
+    const { screen, button } = await render({ isHost: true, onUpdateComPersonality: jest.fn().mockResolvedValue('refused') });
+    await act(async () => button('COM 1')?.props.onPress());
+    expect(button('COM 1')?.props.accessibilityLabel).toBe('COM 1の性格: おまかせ');
+    await act(async () => screen.unmount());
+  });
+
+  it('keeps the last tap however long a slow server takes', async () => {
+    jest.useFakeTimers();
+    const answers: ((result: 'saved') => void)[] = [];
+    const onUpdateComPersonality = jest.fn(() => new Promise<'saved'>((resolve) => answers.push(resolve)));
+    const { screen, button } = await render({ isHost: true, onUpdateComPersonality });
+    await act(async () => button('COM 1')?.props.onPress());
+    await act(async () => button('COM 1')?.props.onPress());
+    await act(async () => { jest.advanceTimersByTime(10_000); });
+    await act(async () => answers[0]('saved'));
+    expect(button('COM 1')?.props.accessibilityLabel).toBe('COM 1の性格: キリ温存');
+    await act(async () => screen.unmount());
+    jest.useRealTimers();
+  });
+
+  it('sends a tap lost in a disconnect again once the room is back', async () => {
+    const onUpdateComPersonality = jest.fn().mockResolvedValueOnce('unanswered').mockResolvedValue('saved');
+    const { screen, button } = await render({ isHost: true, onUpdateComPersonality });
+    const show = (choice: 'bold' | null, actionsDisabled: boolean) =>
+      act(async () => screen.update(
+        <WaitingRoom
+          {...props}
+          actionsDisabled={actionsDisabled}
+          currentSeatId="host"
+          isHost
+          onUpdateComPersonality={onUpdateComPersonality}
+          room={{ ...comRoom, settings: { ...comRoom.settings, comPersonalities: [choice, 'whimsical', null] } }}
+        />,
+      ));
+    const startDisabled = () =>
+      screen.root.find((node) => typeof node.props.onPress === 'function' && node.props.children === 'ゲーム開始').props.disabled;
+    await show(null, false);
+    expect(startDisabled()).toBe(false);
+    await act(async () => button('COM 1')?.props.onPress());
+    expect(startDisabled()).toBe(true);
+    await show(null, true);
+    expect(button('COM 1')?.props.accessibilityLabel).toBe('COM 1の性格: 強気');
+    expect(onUpdateComPersonality).toHaveBeenCalledTimes(1);
+    await show(null, false);
+    expect(onUpdateComPersonality.mock.calls).toEqual([[1, 'bold'], [1, 'bold']]);
+    expect(startDisabled()).toBe(false);
+    await show('bold', false);
+    expect(button('COM 1')?.props.accessibilityLabel).toBe('COM 1の性格: 強気');
+    expect(onUpdateComPersonality).toHaveBeenCalledTimes(2);
+    await act(async () => screen.unmount());
+  });
+
+  it('keeps sending a tap the server did not answer while nothing else happens', async () => {
+    jest.useFakeTimers();
+    const onUpdateComPersonality = jest.fn().mockResolvedValueOnce('unanswered').mockResolvedValueOnce('unanswered').mockResolvedValue('refused');
+    const { screen, button } = await render({ isHost: true, onUpdateComPersonality });
+    await act(async () => button('COM 1')?.props.onPress());
+    await act(async () => { jest.advanceTimersByTime(5_000); });
+    expect(onUpdateComPersonality).toHaveBeenCalledTimes(2);
+    expect(button('COM 1')?.props.accessibilityLabel).toBe('COM 1の性格: 強気');
+    await act(async () => { jest.advanceTimersByTime(5_000); });
+    expect(button('COM 1')?.props.accessibilityLabel).toBe('COM 1の性格: おまかせ');
+    await act(async () => { jest.advanceTimersByTime(20_000); });
+    expect(onUpdateComPersonality).toHaveBeenCalledTimes(3);
+    await act(async () => screen.unmount());
+    jest.useRealTimers();
   });
 
   it('keeps the team name the host is typing when a tap updates the room', async () => {

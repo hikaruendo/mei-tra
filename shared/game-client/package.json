@@ -23,6 +23,10 @@
       "types": "./card-legality.ts",
       "default": "./card-legality.ts"
     },
+    "./com-personality-taps": {
+      "types": "./com-personality-taps.ts",
+      "default": "./com-personality-taps.ts"
+    },
     "./completed-field": {
       "types": "./completed-field.ts",
       "default": "./completed-field.ts"

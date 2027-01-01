@@ -141,6 +141,7 @@ export interface ClientAckPayloads {
   'shuffle-teams': RoomActionPayload;
   'fill-with-com': RoomActionPayload;
   'update-team-names': UpdateTeamNamesPayload;
+  'update-com-personality': UpdateComPersonalityPayload;
   'start-game': RoomActionPayload;
   'prepare-rematch': RoomActionPayload;
   'confirm-round-results': RoomActionPayload;
@@ -158,6 +159,7 @@ export interface ClientAckResponses {
   'shuffle-teams': GatewayAck;
   'fill-with-com': GatewayAck;
   'update-team-names': GatewayAck;
+  'update-com-personality': GatewayAck;
   'start-game': GatewayAck;
   'prepare-rematch': GatewayAck;
   'confirm-round-results': GatewayAck;

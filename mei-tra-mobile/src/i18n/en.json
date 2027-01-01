@@ -493,6 +493,8 @@
     "historyMenuHint": "Review past games, rounds, and hands",
     "leaderboardHint": "Compare win rates against other players by mode",
     "profile": "Profile",
+    "profileRowHint": "Change your name, picture, and title",
+    "profileRowHintGuest": "Change your name",
     "profileEditHint": "Change the name and image shown during games.",
     "changeAvatar": "Change avatar",
     "uploading": "Uploading...",
@@ -661,9 +663,7 @@
   },
   "titles": {
     "title": "Titles",
-    "hint": "You earn these by playing. Choose the one to wear at the top of this page.",
-    "none": "None",
-    "pickerEmpty": "Once you earn a title, you can pick it here to show at your seat.",
+    "hint": "You earn these by playing. Pick one to show at your seat.",
     "loading": "Loading titles…",
     "error": "Could not load your titles. Please open this page again later.",
     "wear": "Wear",
@@ -930,11 +930,12 @@
     "play": "Play",
     "items": {
       "ranking": "Ranking",
-      "profile": "Profile",
+      "records": "Records",
       "rules": "Rules",
       "chat": "AI chat",
       "options": "Options"
     },
+    "records": "Records",
     "ruleBasics": "Basic rules",
     "rulePlayers": "Players",
     "rulePlayersValue": "4 (teams of 2)",

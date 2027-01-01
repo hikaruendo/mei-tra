@@ -1,47 +1,70 @@
-import { useEffect, useState } from 'react';
-import type { ComPersonalityName } from '@contracts/game';
+import { useEffect, useRef, useState } from 'react';
 import { comNumber, nextComPersonality, type ComPersonalityChoices } from '@contracts/room';
-
-const SERVER_ANSWER_MS = 3000;
-
-type Choice = ComPersonalityName | null;
+import {
+  COM_PERSONALITY_RESEND_MS,
+  addTap,
+  comOfSeat,
+  settleTap,
+  shownPersonality,
+  unsentTaps,
+  type ComPersonalityChoice,
+  type ComPersonalityResult,
+  type ComPersonalityTaps,
+} from '@meitra/game-client/com-personality-taps';
 
 /**
- * 待合室で、COMをタップするたびに性格を次へ送る。サーバーの返事を待つ間は、
- * 押した結果を先に見せる。続けて押しても1つずつ進み、断られたら元に戻る。
+ * 待合室で、COMをタップするたびに性格を次へ送る。サーバーの返事が来るまでは
+ * 押した結果を見せ続け、断られたときだけ元に戻す。届かなかったものは、
+ * 返事が来るまで送り直す（同じ性格を何度送っても結果は同じ）。
+ * 判断は @meitra/game-client/com-personality-taps にあり、Web とモバイルで同じ。
  */
 export function useComPersonalityChoices(
   choices: ComPersonalityChoices | undefined,
-  onChange?: (com: number, personality: Choice) => void,
+  onChange?: (com: number, personality: ComPersonalityChoice) => Promise<ComPersonalityResult>,
+  ready = true,
 ) {
-  const [tapped, setTapped] = useState<Record<number, Choice>>({});
+  const [taps, setTaps] = useState<ComPersonalityTaps>({});
   const [lastTapped, setLastTapped] = useState<number | null>(null);
+  const lastId = useRef(0);
 
-  useEffect(() => {
-    if (Object.keys(tapped).length === 0) return;
-    const timer = setTimeout(() => setTapped({}), SERVER_ANSWER_MS);
-    return () => clearTimeout(timer);
-  }, [tapped]);
-
-  const ofCom = (com: number): Choice | undefined => {
-    const saved = choices?.[com - 1];
-    return saved === undefined ? undefined : com in tapped ? tapped[com] : saved;
+  const send = async (com: number, choice: ComPersonalityChoice) => {
+    const id = ++lastId.current;
+    setTaps((before) => addTap(before, com, choice, id));
+    const result = (await onChange?.(com, choice)) ?? 'refused';
+    setTaps((before) => settleTap(before, com, id, result));
   };
+
+  const resend = useRef(() => {});
+  useEffect(() => {
+    resend.current = () => {
+      for (const { com, choice } of unsentTaps(taps)) void send(com, choice);
+    };
+  });
+
+  const unsent = unsentTaps(taps).length > 0;
+  useEffect(() => {
+    if (ready) resend.current();
+  }, [choices, ready]);
+  useEffect(() => {
+    if (!ready || !unsent) return;
+    const timer = setInterval(() => resend.current(), COM_PERSONALITY_RESEND_MS);
+    return () => clearInterval(timer);
+  }, [ready, unsent]);
 
   return {
     /** undefined のときは、性格を選べない席。 */
-    ofSeat: (seat: { name: string; isCOM?: boolean }): Choice | undefined =>
-      seat.isCOM ? ofCom(comNumber(seat.name) ?? 0) : undefined,
-    lastTapped: lastTapped === null ? undefined : ofCom(lastTapped),
+    ofSeat: (seat: { name: string; isCOM?: boolean }) =>
+      shownPersonality(choices, taps, comOfSeat(seat)),
+    /** 送り直すものが残っている。この間に開始すると、開始が先に届いてしまう。 */
+    unsent,
+    lastTapped: lastTapped === null ? undefined : shownPersonality(choices, taps, lastTapped),
     lastTappedName: `COM ${lastTapped}`,
     tap: (name: string) => {
       const com = comNumber(name) ?? 0;
-      const current = ofCom(com);
+      const current = shownPersonality(choices, taps, com);
       if (current === undefined) return;
-      const next = nextComPersonality(current);
-      setTapped((before) => ({ ...before, [com]: next }));
       setLastTapped(com);
-      onChange?.(com, next);
+      void send(com, nextComPersonality(current));
     },
   };
 }

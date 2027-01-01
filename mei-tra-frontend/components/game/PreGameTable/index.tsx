@@ -11,6 +11,7 @@ import { asSeatId } from '@contracts/ids';
 import type { ComPersonalityName } from '@contracts/game';
 import type { ComPersonalityChoices } from '@contracts/room';
 import { useComPersonalityChoices } from '@/hooks/useComPersonalityChoices';
+import type { ComPersonalityResult } from '@meitra/game-client/com-personality-taps';
 import { useTeamNameDrafts } from '@/hooks/useTeamNameDrafts';
 
 interface PreGameTableProps {
@@ -25,7 +26,7 @@ interface PreGameTableProps {
   teamNames?: TeamNames;
   onUpdateTeamNames?: (teamNames: TeamNames) => Promise<boolean>;
   comPersonalities?: ComPersonalityChoices;
-  onUpdateComPersonality?: (com: number, personality: ComPersonalityName | null) => void;
+  onUpdateComPersonality?: (com: number, personality: ComPersonalityName | null) => Promise<ComPersonalityResult>;
   onRemovePlayer?: (seatId: string) => void;
 }
 
@@ -219,7 +220,7 @@ export const PreGameTable: React.FC<PreGameTableProps> = ({
               {chat}
             </div>
             {isHost && (
-              <button type="button" className={styles.startButton} onClick={handleStart}>
+              <button type="button" className={styles.startButton} onClick={handleStart} disabled={personalities.unsent}>
                 <span className={styles.startLabel}>{tRoot('room.start')}</span>
               </button>
             )}

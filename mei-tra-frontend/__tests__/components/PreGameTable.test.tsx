@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import type { ComPersonalityName } from '@contracts/game';
 import { PreGameTable } from '@/components/game/PreGameTable';
 import messages from '@/messages/ja.json';
 import type { Player } from '@/types/game.types';
@@ -34,6 +35,7 @@ const table = (props: Partial<React.ComponentProps<typeof PreGameTable>> = {}) =
   />
 );
 
+const unanswered = new Promise<'saved'>(() => undefined);
 const com = (number: number) => screen.queryByRole('button', { name: new RegExp(`COM ${number}`) });
 
 describe('PreGameTable buttons', () => {
@@ -54,7 +56,7 @@ describe('PreGameTable buttons', () => {
 
 describe('PreGameTable COM personalities', () => {
   it('goes to the next personality on every tap, before the server answers', () => {
-    const onUpdateComPersonality = jest.fn();
+    const onUpdateComPersonality = jest.fn(() => unanswered);
     render(table({ onUpdateComPersonality }));
     expect(com(1)).toHaveTextContent('おまかせ');
 
@@ -69,13 +71,71 @@ describe('PreGameTable COM personalities', () => {
     expect(onUpdateComPersonality).toHaveBeenLastCalledWith(2, null);
   });
 
-  it('shows the server value again when a tap was refused', () => {
-    jest.useFakeTimers();
-    render(table());
+  it('shows the server value again when a tap was refused', async () => {
+    render(table({ onUpdateComPersonality: jest.fn().mockResolvedValue('refused') }));
     fireEvent.click(com(1)!);
     expect(com(1)).toHaveTextContent('強気');
-    act(() => jest.advanceTimersByTime(3000));
+    await act(async () => undefined);
     expect(com(1)).toHaveTextContent('おまかせ');
+  });
+
+  it('keeps the last tap while a slow server works through the earlier ones', async () => {
+    jest.useFakeTimers();
+    const answers: ((result: 'saved') => void)[] = [];
+    const onUpdateComPersonality = jest.fn(() => new Promise<'saved'>((resolve) => answers.push(resolve)));
+    const room = (choice: ComPersonalityName | null) => table({ onUpdateComPersonality, comPersonalities: [choice, null, null] });
+    const { rerender } = render(room(null));
+    fireEvent.click(com(1)!);
+    fireEvent.click(com(1)!);
+    await act(async () => jest.advanceTimersByTime(10_000));
+    expect(com(1)).toHaveTextContent('キリ温存');
+
+    rerender(room('bold'));
+    await act(async () => answers[0]('saved'));
+    expect(com(1)).toHaveTextContent('キリ温存');
+
+    rerender(room('trump-saver'));
+    await act(async () => answers[1]('saved'));
+    expect(com(1)).toHaveTextContent('キリ温存');
+    expect(onUpdateComPersonality).toHaveBeenCalledTimes(2);
+    jest.useRealTimers();
+  });
+
+  it('sends a tap lost in a disconnect again when the room comes back', async () => {
+    const onUpdateComPersonality = jest.fn().mockResolvedValueOnce('unanswered').mockResolvedValue('saved');
+    const room = (choice: ComPersonalityName | null) => table({ onUpdateComPersonality, comPersonalities: [choice, null, null] });
+    const { rerender } = render(room(null));
+    const start = screen.getByText(messages.room.start).closest('button');
+    expect(start).toBeEnabled();
+    fireEvent.click(com(1)!);
+    await act(async () => undefined);
+    expect(com(1)).toHaveTextContent('強気');
+    expect(onUpdateComPersonality).toHaveBeenCalledTimes(1);
+    expect(start).toBeDisabled();
+
+    rerender(room(null));
+    expect(com(1)).toHaveTextContent('強気');
+    expect(onUpdateComPersonality.mock.calls).toEqual([[1, 'bold'], [1, 'bold']]);
+    expect(start).toBeEnabled();
+    rerender(room('bold'));
+    await act(async () => undefined);
+    expect(com(1)).toHaveTextContent('強気');
+    expect(onUpdateComPersonality).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps sending a tap the server did not answer while nothing else happens', async () => {
+    jest.useFakeTimers();
+    const onUpdateComPersonality = jest.fn().mockResolvedValueOnce('unanswered').mockResolvedValueOnce('unanswered').mockResolvedValue('refused');
+    render(table({ onUpdateComPersonality, comPersonalities: [null, null, null] }));
+    fireEvent.click(com(1)!);
+    await act(async () => undefined);
+    await act(async () => jest.advanceTimersByTime(5_000));
+    expect(onUpdateComPersonality).toHaveBeenCalledTimes(2);
+    expect(com(1)).toHaveTextContent('強気');
+    await act(async () => jest.advanceTimersByTime(5_000));
+    expect(com(1)).toHaveTextContent('おまかせ');
+    await act(async () => jest.advanceTimersByTime(20_000));
+    expect(onUpdateComPersonality).toHaveBeenCalledTimes(3);
     jest.useRealTimers();
   });
 

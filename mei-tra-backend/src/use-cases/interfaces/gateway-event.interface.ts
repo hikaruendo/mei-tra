@@ -10,6 +10,8 @@ export interface GatewayEvent<
   socketId?: string;
   userId?: string;
   excludeSocketId?: string;
+  /** room 宛てのうち、この人のどの接続にも送らない。 */
+  excludeUserId?: string;
   payload?: TPayload;
   /**
    * room 宛てのうち、この人の接続にだけ payload の代わりに送る内容。
