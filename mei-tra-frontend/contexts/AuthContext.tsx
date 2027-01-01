@@ -47,6 +47,7 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 const TOKEN_REFRESH_SKEW_SECONDS = 60;
+const PREFERENCE_SAVE_WAIT_MS = 10_000;
 
 function getJwtExpiresAt(token: string): number | null {
   try {
@@ -544,7 +545,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     delete nextPreferences.defaultPointsToWin;
 
     // 続けて切り替えたとき、古い設定があとから保存されないように順番に送る。
-    preferenceSaveRef.current = preferenceSaveRef.current.then(async () => {
+    // 前の保存が止まっても、次の保存は待ち時間の上限で送る。
+    const previousSave = Promise.race([
+      preferenceSaveRef.current,
+      new Promise<void>((resolve) => setTimeout(resolve, PREFERENCE_SAVE_WAIT_MS)),
+    ]);
+    preferenceSaveRef.current = previousSave.then(async () => {
       try {
         const accessToken = await getAccessToken();
         if (!accessToken) return;
