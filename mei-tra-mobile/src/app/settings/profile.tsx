@@ -15,7 +15,7 @@ import {
   SettingsScaffold,
 } from '@/components/settings/SettingsScaffold';
 import { ProfileRecords } from '@/components/profile/ProfileRecords';
-import { TitlePicker } from '@/components/titles/TitlePicker';
+import { PlayerTitlesSection } from '@/components/titles/PlayerTitlesSection';
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
 import { useAuth } from '@/context/AuthContext';
@@ -181,19 +181,14 @@ export default function ProfileSettingsScreen() {
         >
           {t('settings.save')}
         </Button>
-        <TitlePicker state={titles} />
-        <Text style={styles.email}>
-          {user.isAnonymous
-            ? t('settings.guestAccount')
-            : user.email ?? t('settings.noEmail')}
-        </Text>
         {profileError ? (
           <Text accessibilityRole="alert" style={styles.error}>
             {profileError}
           </Text>
         ) : null}
+        <PlayerTitlesSection state={titles} />
       </SettingsCard>
-      <ProfileRecords titles={titles} user={user} />
+      <ProfileRecords user={user} />
     </SettingsScaffold>
   );
 }
@@ -255,10 +250,6 @@ const useStyles = themedStyles(({ colors }) => StyleSheet.create({
     color: colors.text,
     backgroundColor: colors.backgroundElevated,
     fontSize: 17,
-  },
-  email: {
-    color: colors.textMuted,
-    fontSize: 15,
   },
   error: {
     color: colors.dangerText,

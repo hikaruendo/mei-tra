@@ -5,8 +5,7 @@ import { Text } from 'react-native';
 import TestRenderer, { act } from 'react-test-renderer';
 
 import { NewTitles } from '../NewTitles';
-import { PlayerTitlesCard } from '../PlayerTitlesCard';
-import { TitlePicker } from '../TitlePicker';
+import { PlayerTitlesSection } from '../PlayerTitlesSection';
 import { usePlayerTitles } from '@/hooks/usePlayerTitles';
 import { playerTitlesApi } from '@/lib/player-titles-api';
 
@@ -64,8 +63,7 @@ function Result({ loadKey }: { loadKey: string | null }) {
 }
 
 function Profile() {
-  const state = usePlayerTitles('profile');
-  return <><TitlePicker state={state} /><PlayerTitlesCard state={state} /></>;
+  return <PlayerTitlesSection state={usePlayerTitles('profile')} />;
 }
 
 beforeEach(() => {
@@ -98,27 +96,21 @@ describe('the profile screen', () => {
   it('wears a title and takes it off, and tells the table each time', async () => {
     api.fetchTitles.mockResolvedValue(titles(['debut']));
     await show(<Profile />);
-    await press('pick-title-debut');
+    await press('title-debut');
     expect(api.wear).toHaveBeenLastCalledWith('debut', 'token');
-    expect(item('pick-title-debut').props.accessibilityState).toMatchObject({ checked: true });
+    expect(item('title-debut').props.accessibilityState).toMatchObject({ selected: true });
     expect(textOf(item('title-debut'))).toContain('付けています');
-    await press('pick-title-none');
+    await press('title-debut');
     expect(api.wear).toHaveBeenLastCalledWith(null, 'token');
     expect(textOf(item('title-debut'))).toContain('もらいました');
     expect(mockGame.announceProfileUpdate).toHaveBeenCalledTimes(2);
   });
 
-  it('offers only earned titles, and says so before the first one', async () => {
+  it('lets only earned titles be pressed', async () => {
     api.fetchTitles.mockResolvedValue(titles(['debut']));
     await show(<Profile />);
-    expect(item('pick-title-none')).toBeTruthy();
-    expect(item('pick-title-debut')).toBeTruthy();
-    expect(item('pick-title-kaomise')).toBeUndefined();
-    await act(async () => view.unmount());
-    api.fetchTitles.mockResolvedValue(titles([]));
-    await show(<Profile />);
-    expect(item('pick-title-none')).toBeUndefined();
-    expect(allText()).toContain('称号をもらうと、ここで');
+    expect(item('title-debut').props.onPress).toBeInstanceOf(Function);
+    expect(item('title-kaomise').props.onPress).toBeUndefined();
   });
 
   it('does not announce at the next result what the list already showed', async () => {
@@ -132,8 +124,10 @@ describe('the profile screen', () => {
     api.fetchTitles.mockResolvedValue(titles(['debut']));
     api.wear.mockRejectedValue(new Error('offline'));
     await show(<Profile />);
-    await press('pick-title-debut');
-    expect(allText()).toContain('称号を変えられませんでした');
+    await press('title-debut');
+    // 一覧は画面より長いので、押した組の中で知らせる。
+    expect(textOf(item('titles-matches'))).toContain('称号を変えられませんでした');
+    expect(textOf(item('titles-people'))).not.toContain('称号を変えられませんでした');
     expect(textOf(item('title-debut'))).toContain('もらいました');
     expect(mockGame.announceProfileUpdate).not.toHaveBeenCalled();
   });

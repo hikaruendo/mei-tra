@@ -660,9 +660,7 @@
   },
   "titles": {
     "title": "Titles",
-    "hint": "You earn these by playing. Choose the one to wear at the top of this page.",
-    "none": "None",
-    "pickerEmpty": "Once you earn a title, you can pick it here to show at your seat.",
+    "hint": "You earn these by playing. Pick one to show at your seat.",
     "loading": "Loading titles…",
     "error": "Could not load your titles. Please open this page again later.",
     "wear": "Wear",

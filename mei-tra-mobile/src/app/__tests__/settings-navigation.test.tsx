@@ -111,6 +111,7 @@ it('keeps the profile editing and the records on one screen apart from the setti
 
   await act(async () => renderer.unmount());
   await render(<ProfileSettingsScreen />);
+  expect(renderer.root.findAllByProps({ children: 'viewer@example.com' })).toHaveLength(0);
   const recordLinks = renderer.root.findAllByType(SettingsLinkRow);
   expect(recordLinks.map((node) => node.props.label)).toEqual([t('settings.gameHistory')]);
   act(() => recordLinks[0].props.onPress());
@@ -234,7 +235,9 @@ it('changes the worn title beside the name and the avatar', async () => {
     await render(<ProfileSettingsScreen />);
     const editing = renderer.root.findAllByType(SettingsCard)[0];
     expect(editing.findAllByType(TextInput)).toHaveLength(1);
-    const pick = (editing as unknown as typeof renderer.root).findAllByProps({ testID: 'pick-title-debut' })[0];
+    const pick = (editing as unknown as typeof renderer.root).findAllByProps({ testID: 'title-debut' })[0];
+    expect(renderer.root.findAllByProps({ testID: 'player-titles' }).length)
+      .toBe((editing as unknown as typeof renderer.root).findAllByProps({ testID: 'player-titles' }).length);
     act(() => pick.props.onPress());
     expect(mockTitles.wear).toHaveBeenCalledWith('debut');
   } finally {

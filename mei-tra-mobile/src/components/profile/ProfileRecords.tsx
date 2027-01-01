@@ -2,7 +2,6 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback } from 'react';
 import { ActivityIndicator, StyleSheet } from 'react-native';
 
-import { PlayerTitlesCard } from '@/components/titles/PlayerTitlesCard';
 import { ModeRecords } from '@/components/menu/ModeRecords';
 import { ValueRow } from '@/components/menu/ValueRow';
 import {
@@ -11,14 +10,13 @@ import {
 } from '@/components/settings/SettingsScaffold';
 import { Text } from '@/components/ui/Text';
 import { useAuth } from '@/context/AuthContext';
-import type { PlayerTitlesState } from '@/hooks/usePlayerTitles';
 import { usePublicPlayerProfile } from '@/hooks/usePublicPlayerProfile';
 import { t } from '@/i18n';
 import { themedStyles, useTheme } from '@/theme/themed';
 import type { MobileAuthUser } from '@/types/auth';
 
-/** 累計戦績、対局履歴、称号、対人戦の戦績。プロフィールの画面で、名前とアイコンの編集の下に並べる。 */
-export function ProfileRecords({ user, titles }: { user: MobileAuthUser; titles: PlayerTitlesState }) {
+/** 累計戦績、対局履歴、対人戦の戦績。プロフィールの画面で、名前とアイコンの編集の下に並べる。 */
+export function ProfileRecords({ user }: { user: MobileAuthUser }) {
   const styles = useStyles();
   const router = useRouter();
   const { refreshProfile } = useAuth();
@@ -56,7 +54,6 @@ export function ProfileRecords({ user, titles }: { user: MobileAuthUser; titles:
           onPress={() => router.push('/game-history')}
         />
       </SettingsCard>
-      {user.isAnonymous ? null : <PlayerTitlesCard state={titles} />}
       {/* Guests have no public profile to read these from. */}
       {user.isAnonymous ? null : <HumanMatchRecords userId={user.id} />}
     </>
