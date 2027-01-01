@@ -2,8 +2,8 @@ import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { Text } from 'react-native';
 import type { PublicPlayerProfileDto } from '@meitra/contracts/profile';
-import type { MobileAuthUser, MobileUserProfile } from '@/types/auth';
-import { ProfileRecords } from '../ProfileRecords';
+import type { MobileUserProfile } from '@/types/auth';
+import RecordsScreen from '../records';
 import { t } from '@/i18n';
 
 let mockProfile: MobileUserProfile | null;
@@ -18,10 +18,11 @@ jest.mock('expo-router', () => ({
     React.useEffect(callback, [callback]);
   },
 }));
-jest.mock('@/context/AuthContext', () => ({ useAuth: () => ({ getAccessToken: jest.fn(), refreshProfile: mockRefresh }) }));
+jest.mock('@/context/AuthContext', () => ({ useAuth: () => ({ user: { id: 'viewer', isAnonymous: mockGuest, profile: mockProfile }, loading: false, refreshProfile: mockRefresh }) }));
 jest.mock('@/context/GameContext', () => ({ useGame: () => ({ connectionStatus: 'connected', refreshRooms: jest.fn() }) }));
 jest.mock('@/context/LocaleContext', () => ({ useLocale: jest.fn() }));
 jest.mock('@/components/settings/SettingsScaffold', () => ({
+  SettingsScaffold: ({ children, header }: React.PropsWithChildren<{ header: React.ReactNode }>) => <>{header}{children}</>,
   SettingsCard: ({ children }: React.PropsWithChildren) => children,
   SettingsLinkRow: () => null,
 }));
@@ -32,7 +33,7 @@ type Renderer = { root: { findAllByType: (type: unknown) => Node[]; findAllByPro
 const textOf = (n: Node | string): string => typeof n === 'string' ? n : n.children.map(textOf).join('');
 let view: Renderer;
 const render = async () => {
-  await act(async () => { view = TestRenderer.create(<ProfileRecords user={{ id: 'viewer', isAnonymous: mockGuest, profile: mockProfile } as MobileAuthUser} />) as unknown as Renderer; });
+  await act(async () => { view = TestRenderer.create(<RecordsScreen />) as unknown as Renderer; });
 };
 beforeEach(() => {
   jest.clearAllMocks();

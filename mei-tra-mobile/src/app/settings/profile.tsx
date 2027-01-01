@@ -14,7 +14,6 @@ import {
   SettingsCard,
   SettingsScaffold,
 } from '@/components/settings/SettingsScaffold';
-import { ProfileRecords } from '@/components/profile/ProfileRecords';
 import { PlayerTitlesSection } from '@/components/titles/PlayerTitlesSection';
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
@@ -130,7 +129,7 @@ export default function ProfileSettingsScreen() {
 
   return (
     <SettingsScaffold
-      onBack={() => (router.canGoBack() ? router.back() : router.replace('/home'))}
+      onBack={() => (router.canGoBack() ? router.back() : router.replace('/settings'))}
       title={t('settings.profile')}
     >
       <SettingsCard description={t('settings.profileEditHint')}>
@@ -188,7 +187,6 @@ export default function ProfileSettingsScreen() {
         ) : null}
         <PlayerTitlesSection state={titles} />
       </SettingsCard>
-      <ProfileRecords user={user} />
     </SettingsScaffold>
   );
 }

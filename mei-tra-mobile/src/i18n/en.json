@@ -493,6 +493,7 @@
     "historyMenuHint": "Review past games, rounds, and hands",
     "leaderboardHint": "Compare win rates against other players by mode",
     "profile": "Profile",
+    "profileRowHint": "Change your name, picture, and title",
     "profileEditHint": "Change the name and image shown during games.",
     "changeAvatar": "Change avatar",
     "uploading": "Uploading...",
@@ -921,11 +922,12 @@
     "play": "Play",
     "items": {
       "ranking": "Ranking",
-      "profile": "Profile",
+      "records": "Records",
       "rules": "Rules",
       "chat": "AI chat",
       "options": "Options"
     },
+    "records": "Records",
     "ruleBasics": "Basic rules",
     "rulePlayers": "Players",
     "rulePlayersValue": "4 (teams of 2)",

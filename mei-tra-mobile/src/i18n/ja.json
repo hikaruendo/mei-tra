@@ -493,6 +493,7 @@
     "historyMenuHint": "過去の対局と各ラウンドの手札を確認",
     "leaderboardHint": "対人戦の勝率をモード別に比べる",
     "profile": "プロフィール",
+    "profileRowHint": "名前・アイコン・称号を変える",
     "profileEditHint": "対局中に表示される名前と画像を変更できます。",
     "changeAvatar": "アバターを変更",
     "uploading": "アップロード中...",
@@ -921,11 +922,12 @@
     "play": "対局",
     "items": {
       "ranking": "ランキング",
-      "profile": "プロフィール",
+      "records": "戦績",
       "rules": "ルール",
       "chat": "AIチャット",
       "options": "オプション"
     },
+    "records": "戦績",
     "ruleBasics": "基本ルール",
     "rulePlayers": "人数",
     "rulePlayersValue": "4人（2人1組）",

@@ -3,7 +3,6 @@ import { useCallback } from 'react';
 import { StyleSheet } from 'react-native';
 
 import { MenuGate } from '@/components/menu/MenuGate';
-import { PlayerPlate } from '@/components/menu/PlayerPlate';
 import {
   SettingsCard,
   SettingsLinkRow,
@@ -14,7 +13,6 @@ import { Button } from '@/components/ui/Button';
 import { Text } from '@/components/ui/Text';
 import { useAuth } from '@/context/AuthContext';
 import { t } from '@/i18n';
-import { displayNameOf } from '@/lib/display-name';
 import { themedStyles } from '@/theme/themed';
 import type { MobileAuthUser } from '@/types/auth';
 
@@ -32,26 +30,21 @@ function Options({ user, goHome }: { user: MobileAuthUser; goHome: () => void })
 
   return (
     <SettingsScaffold onBack={goHome} title={t('menu.options')}>
-      <SettingsCard>
-        <PlayerPlate
-          name={displayNameOf(user)}
-          note={user.isAnonymous ? t('settings.guestAccount') : user.email ?? t('settings.noEmail')}
-          uri={user.profile?.avatarUrl}
-        />
-        <Button onPress={() => router.push('/settings/profile')} sound="forward" variant="secondary">
-          {t('settings.profile')}
-        </Button>
-        {user.isAnonymous ? (
-          <>
-            <Button onPress={() => router.push('/upgrade-account')} sound="forward">
-              {t('settings.upgradeCta')}
-            </Button>
-            <Text style={styles.hint}>{t('settings.upgradeHint')}</Text>
-          </>
-        ) : null}
-      </SettingsCard>
+      {user.isAnonymous ? (
+        <SettingsCard>
+          <Button onPress={() => router.push('/upgrade-account')} sound="forward">
+            {t('settings.upgradeCta')}
+          </Button>
+          <Text style={styles.hint}>{t('settings.upgradeHint')}</Text>
+        </SettingsCard>
+      ) : null}
 
       <SettingsCard title={t('settings.settingsAndSupport')}>
+        <SettingsLinkRow
+          description={t('settings.profileRowHint')}
+          label={t('settings.profile')}
+          onPress={() => router.push('/settings/profile')}
+        />
         <SettingsLinkRow
           description={t('settings.displayAndLanguageHint')}
           label={t('settings.displayAndLanguage')}
