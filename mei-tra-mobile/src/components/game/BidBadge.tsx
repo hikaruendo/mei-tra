@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { SuitMarks } from '@/components/game/SuitMarks';
 import { Text } from '@/components/ui/Text';
+import { useTextScale } from '@/context/FontSizeContext';
 import { t } from '@/i18n';
 import { trumpLabel } from '@/lib/trump-labels';
 import { themedStyles } from '@/theme/themed';
@@ -12,17 +13,22 @@ interface BidBadgeProps {
   name?: string;
   trumpType: TrumpType;
   pairs: number;
+  /** Inside a seat card, whose width is fixed. Large text then has room for the bid only. */
+  inSeat?: boolean;
   testID?: string;
 }
 
 /** 吹いた人の席に付ける札。誰が、何を、何組で吹いたかを出す。 */
-export function BidBadge({ name, trumpType, pairs, testID }: BidBadgeProps) {
+export function BidBadge({ name, trumpType, pairs, inSeat, testID }: BidBadgeProps) {
   const styles = useStyles();
+  const textScale = useTextScale();
   return (
     <View style={[styles.badge, !name && styles.oneLine]} testID={testID}>
-      <Text numberOfLines={1} style={[styles.bidder, !name && styles.oneLineBidder]}>
-        {name ? t('seat.bidder', { name }) : t('seat.bidMark')}
-      </Text>
+      {name || !inSeat || textScale === 1 ? (
+        <Text numberOfLines={1} style={[styles.bidder, !name && styles.oneLineBidder]}>
+          {name ? t('seat.bidder', { name }) : t('seat.bidMark')}
+        </Text>
+      ) : null}
       <Text
         adjustsFontSizeToFit
         numberOfLines={1}
@@ -31,16 +37,6 @@ export function BidBadge({ name, trumpType, pairs, testID }: BidBadgeProps) {
         <SuitMarks>{t('seat.bid', { trump: trumpLabel(trumpType), pairs })}</SuitMarks>
       </Text>
     </View>
-  );
-}
-
-/** 自分の席に付ける印。何を何組で吹いたかは盤の左上に出る。 */
-export function BidMark({ testID }: { testID?: string }) {
-  const styles = useStyles();
-  return (
-    <Text numberOfLines={1} style={[styles.bidder, styles.mark]} testID={testID}>
-      {t('seat.bidMark')}
-    </Text>
   );
 }
 
@@ -70,8 +66,7 @@ const useStyles = themedStyles(({ colors }) => StyleSheet.create({
     fontWeight: '800',
     textAlign: 'center',
   },
-  mark: { alignSelf: 'center', borderRadius: 4, overflow: 'hidden' },
   oneLine: { flexDirection: 'row', alignItems: 'center' },
   oneLineBidder: { flexShrink: 0, paddingHorizontal: 3, fontSize: 10 },
-  oneLineBid: { flex: 1, minWidth: 0, paddingHorizontal: 0, fontSize: 10 },
+  oneLineBid: { flexGrow: 1, flexShrink: 1, minWidth: 0, fontSize: 10 },
 }));

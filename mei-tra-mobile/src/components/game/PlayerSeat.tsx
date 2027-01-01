@@ -114,6 +114,7 @@ export function PlayerSeat({
     >
       {winningBid ? (
         <BidBadge
+          inSeat
           name={compactBid ? undefined : player.name}
           pairs={winningBid.numberOfPairs}
           testID={`player-seat-bid-${player.seatId}`}

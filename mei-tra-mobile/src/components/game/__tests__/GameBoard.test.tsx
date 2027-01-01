@@ -1904,7 +1904,7 @@ describe('GameBoard large-card layout', () => {
     await act(async () => renderer.unmount());
   });
 
-  it.each(['blow', 'play'] as const)('names the bidder at the top in %s, and marks the own seat only for an own bid', async (phase) => {
+  it.each(['blow', 'play', 'round-end'] as const)('shows the winning bid once in %s, at the seat that made it', async (phase) => {
     const rival = { ...game.players[0], seatId: asSeatId('player-2'), userId: 'user-2', name: 'Player 2', team: 1 as const };
     const board = (seatId: string) => (
       <GameBoard
@@ -1925,12 +1925,18 @@ describe('GameBoard large-card layout', () => {
       unmount: () => void;
     };
     await act(async () => { renderer = TestRenderer.create(board('player-2')) as unknown as typeof renderer; });
-    expect(renderer.root.findAllByProps({ testID: 'bid-summary', children: 'Player 2の吹き' })).not.toHaveLength(0);
-    expect(renderer.root.findAllByProps({ testID: 'self-bid' })).toHaveLength(0);
+    const ownBids = () => renderer.root.findAllByProps({ trumpType: 'herz', pairs: 6 });
+    const rivalBid = () => renderer.root.findAllByProps({ player: rival })
+      .filter(({ props }) => 'winningBid' in props && props.winningBid);
+    expect(ownBids()).toHaveLength(0);
+    expect(rivalBid()).toHaveLength(1);
 
     await act(async () => renderer.update(board('player-1')));
-    expect(renderer.root.findAllByProps({ testID: 'bid-summary', children: 'Player 1の吹き' })).not.toHaveLength(0);
-    expect(ancestors(renderer.root.findAllByProps({ testID: 'self-bid' })[0])).toContain('self-player-info');
+    expect(ownBids()).toHaveLength(1);
+    expect(rivalBid()).toHaveLength(0);
+    // In play it sits under the own card, which must not grow over the field.
+    expect(ancestors(renderer.root.findAllByProps({ testID: 'self-bid' })[0]))
+      .toContain({ blow: 'self-player-info', play: 'hand-instruction-row', 'round-end': 'game-board' }[phase]);
     await act(async () => renderer.unmount());
   });
 
