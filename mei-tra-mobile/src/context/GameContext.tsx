@@ -97,7 +97,7 @@ import { roomStorage } from '@/lib/room-storage';
 import { serverErrorTranslation } from '@meitra/game-client/server-errors';
 import { PENDING_HAND_CARD_TIMEOUT_MS } from '@meitra/game-client/pending-hand-card';
 import { getTeamDisplayName } from '@/lib/team-labels';
-import type { ComPersonalityResult } from '@/hooks/useComPersonalityChoices';
+import type { ComPersonalityResult } from '@meitra/game-client/com-personality-taps';
 import { useSoundEffects } from '@/hooks/useSoundEffects';
 import { trackEvent } from '@/lib/analytics';
 import type {

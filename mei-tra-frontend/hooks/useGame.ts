@@ -49,7 +49,7 @@ import type {
   UpdateComPersonalityPayload,
 } from '@contracts/room';
 import type { GatewayAck } from '@contracts/socket';
-import type { ComPersonalityResult } from './useComPersonalityChoices';
+import type { ComPersonalityResult } from '@meitra/game-client/com-personality-taps';
 import { useSocket } from './useSocket';
 import { useAuth } from './useAuth';
 import { trackEvent } from '../lib/analytics';

@@ -10,7 +10,8 @@ import styles from './index.module.scss';
 import { asSeatId } from '@contracts/ids';
 import type { ComPersonalityName } from '@contracts/game';
 import type { ComPersonalityChoices } from '@contracts/room';
-import { useComPersonalityChoices, type ComPersonalityResult } from '@/hooks/useComPersonalityChoices';
+import { useComPersonalityChoices } from '@/hooks/useComPersonalityChoices';
+import type { ComPersonalityResult } from '@meitra/game-client/com-personality-taps';
 import { useTeamNameDrafts } from '@/hooks/useTeamNameDrafts';
 
 interface PreGameTableProps {
