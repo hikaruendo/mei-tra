@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
+import type { PlayerTitleLabel } from '@contracts/titles';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { PublicPlayerProfile } from '@/components/profile/PublicPlayerProfile';
 import LeaderboardPage from '@/app/[locale]/leaderboard/page';
 
-const mockProfile = { id: 'player-id', displayName: 'Sample', avatarUrl: null as string | null, records: { normal: { gamesPlayed: 1, gamesWon: 0, gamesLost: 1, winRate: 0 }, pro: { gamesPlayed: 0, gamesWon: 0, gamesLost: 0, winRate: 0 } } };
+const mockProfile = { id: 'player-id', displayName: 'Sample', avatarUrl: null as string | null, wornTitle: undefined as PlayerTitleLabel | null | undefined, titles: undefined as PlayerTitleLabel[] | undefined, records: { normal: { gamesPlayed: 1, gamesWon: 0, gamesLost: 1, winRate: 0 }, pro: { gamesPlayed: 0, gamesWon: 0, gamesLost: 0, winRate: 0 } } };
 const mockState = { profile: mockProfile, loading: false, error: null as 'notFound' | null };
 jest.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'viewer' }, getAccessToken: jest.fn() }) }));
 jest.mock('@/hooks/usePublicPlayerProfile', () => ({ usePublicPlayerProfile: () => mockState }));
@@ -26,7 +27,7 @@ beforeEach(() => {
   HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
   HTMLDialogElement.prototype.close = function () { this.removeAttribute('open'); };
 });
-afterEach(() => { mockState.error = null; mockProfile.avatarUrl = null; });
+afterEach(() => { mockState.error = null; mockProfile.avatarUrl = null; mockProfile.wornTitle = undefined; mockProfile.titles = undefined; });
 
 it('makes the entire ranking row a player profile link', () => {
   view(<LeaderboardPage />);
@@ -69,4 +70,25 @@ it('enlarges the avatar when it is pressed, and closes it from the picture or th
 it('has nothing to enlarge for a player without an avatar', () => {
   view(<PublicPlayerProfile userId="player-id" />);
   expect(screen.queryByRole('button', { name: /アイコン/ })).not.toBeInTheDocument();
+});
+
+it('shows only the title the player is wearing, or an empty sticker', () => {
+  const kaomise: PlayerTitleLabel = { key: 'kaomise', name: { ja: '顔見世', en: 'New Face' } };
+  const quartet: PlayerTitleLabel = { key: 'quartet', name: { ja: '四人衆', en: 'Table of Four' } };
+  mockProfile.titles = [kaomise, quartet];
+  mockProfile.wornTitle = kaomise;
+  const { unmount } = view(<PublicPlayerProfile userId="player-id" />);
+  expect(screen.getAllByText('顔見世')).toHaveLength(1);
+  expect(screen.queryByText('四人衆')).not.toBeInTheDocument();
+  unmount();
+
+  mockProfile.wornTitle = null;
+  view(<PublicPlayerProfile userId="player-id" />);
+  expect(screen.getByText('称号なし')).toBeInTheDocument();
+  expect(screen.queryByText('顔見世')).not.toBeInTheDocument();
+});
+
+it('shows no title sticker while the server has titles switched off', () => {
+  view(<PublicPlayerProfile userId="player-id" />);
+  expect(screen.queryByText('称号なし')).not.toBeInTheDocument();
 });

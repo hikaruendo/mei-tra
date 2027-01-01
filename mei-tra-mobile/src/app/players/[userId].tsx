@@ -2,8 +2,7 @@ import { Text } from '@/components/ui/Text';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { ActivityIndicator, StyleSheet } from 'react-native';
 import { isKnownPlayerTitle } from '@meitra/contracts/titles';
-import { OwnedTitles } from '@/components/titles/OwnedTitles';
-import { WornTitle } from '@/components/titles/WornTitle';
+import { TitleSticker } from '@/components/titles/TitleSticker';
 import { ModeRecords } from '@/components/menu/ModeRecords';
 import { PlayerPlate } from '@/components/menu/PlayerPlate';
 import { SettingsCard, SettingsScaffold } from '@/components/settings/SettingsScaffold';
@@ -22,17 +21,21 @@ export default function PublicPlayerProfileScreen() {
   const userId = (Array.isArray(params.userId) ? params.userId[0] : params.userId) ?? '';
   const { user, loading: authLoading, getAccessToken } = useAuth();
   const { profile, loading, error } = usePublicPlayerProfile(userId, user?.id, getAccessToken);
+  // 称号を止めているサーバーは wornTitle を返さない。null は、付けていない人。
+  const titled = profile?.wornTitle === null || isKnownPlayerTitle(profile?.wornTitle);
   if (!authLoading && !user) return <Redirect href="/sign-in" />;
   return <SettingsScaffold title={t('publicProfile.title')} onBack={() => router.canGoBack() ? router.back() : router.replace('/leaderboard')}>
     {loading || authLoading ? <ActivityIndicator color={colors.gold} accessibilityLabel={t('publicProfile.loading')} />
       : error || !profile ? <Text accessibilityRole="alert" style={styles.message}>{t(`publicProfile.${error ?? 'error'}`)}</Text>
       : <>
         <SettingsCard>
-          <PlayerPlate enlargeable name={profile.displayName} uri={profile.avatarUrl}>
-            {isKnownPlayerTitle(profile.wornTitle) ? <WornTitle align="left" fontSize={13} title={profile.wornTitle} /> : null}
-          </PlayerPlate>
+          <PlayerPlate
+            enlargeable
+            name={profile.displayName}
+            sticker={titled ? <TitleSticker title={profile.wornTitle ?? null} /> : null}
+            uri={profile.avatarUrl}
+          />
         </SettingsCard>
-        <OwnedTitles titles={(profile.titles ?? []).filter(isKnownPlayerTitle)} />
         <Text accessibilityRole="header" style={styles.title}>{t('publicProfile.recordTitle')}</Text>
         <Text style={styles.message}>{t('publicProfile.hint')}</Text>
         <Text style={styles.message}>{t('publicProfile.calculation')}</Text>

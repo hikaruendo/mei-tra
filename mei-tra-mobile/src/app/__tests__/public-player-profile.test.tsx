@@ -1,6 +1,7 @@
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { Modal, Text } from 'react-native';
+import type { PlayerTitleLabel } from '@meitra/contracts/titles';
 import LeaderboardScreen from '../leaderboard';
 import PublicPlayerProfileScreen from '../players/[userId]';
 import { SettingsScaffold } from '@/components/settings/SettingsScaffold';
@@ -11,6 +12,7 @@ const mockReplace = jest.fn();
 let mockCanGoBack = true;
 const mockProfile = {
   id: 'player-id', displayName: 'Sample', avatarUrl: null as string | null,
+  wornTitle: undefined as PlayerTitleLabel | null | undefined, titles: undefined as PlayerTitleLabel[] | undefined,
   records: { normal: { gamesPlayed: 7, gamesWon: 4, gamesLost: 3, winRate: 57.1 }, pro: { gamesPlayed: 0, gamesWon: 0, gamesLost: 0, winRate: 0 } },
 };
 const mockState = { profile: mockProfile, loading: false, error: null as 'notFound' | null };
@@ -28,7 +30,7 @@ jest.mock('@/components/settings/SettingsScaffold', () => ({
   SettingsCard: ({ children, title }: React.PropsWithChildren<{ title?: string }>) => <>{title}{children}</>,
 }));
 jest.mock('@/components/ui/Button', () => ({ Button: () => null }));
-jest.mock('@/i18n', () => ({ t: (key: string) => key }));
+jest.mock('@/i18n', () => ({ t: (key: string) => key, getLocale: () => 'ja' }));
 
 type Node = { props: Record<string, unknown>; children: (Node | string)[] };
 type Renderer = { root: { findAllByType: (type: unknown) => Node[]; findAllByProps: (props: Record<string, unknown>) => Node[]; findByType: (type: unknown) => Node }; unmount: () => void };
@@ -39,7 +41,7 @@ async function render(element: React.ReactElement) {
   return renderer;
 }
 afterEach(async () => { await act(async () => { renderer?.unmount(); }); });
-beforeEach(() => { jest.clearAllMocks(); mockState.error = null; mockProfile.avatarUrl = null; mockCanGoBack = true; });
+beforeEach(() => { jest.clearAllMocks(); mockState.error = null; mockProfile.displayName = 'Sample'; mockProfile.avatarUrl = null; mockProfile.wornTitle = undefined; mockProfile.titles = undefined; mockCanGoBack = true; });
 
 it('opens the player from the whole leaderboard row', async () => {
   const view = await render(<LeaderboardScreen />);
@@ -91,4 +93,32 @@ it('enlarges the avatar when it is pressed and closes it again', async () => {
 it('has nothing to enlarge for a player without an avatar', async () => {
   const view = await render(<PublicPlayerProfileScreen />);
   expect(view.root.findAllByProps({ testID: 'enlarge-avatar' })).toHaveLength(0);
+});
+
+it.each([true, false])('shows only the title the player is wearing (wearing=%s)', async (wearing) => {
+  const kaomise: PlayerTitleLabel = { key: 'kaomise', name: { ja: '顔見世', en: 'New Face' } };
+  const quartet: PlayerTitleLabel = { key: 'quartet', name: { ja: '四人衆', en: 'Table of Four' } };
+  mockProfile.titles = [kaomise, quartet];
+  mockProfile.wornTitle = wearing ? kaomise : null;
+  const view = await render(<PublicPlayerProfileScreen />);
+  const texts = view.root.findAllByType(Text).map(textOf);
+  expect(texts.filter((text) => text === '顔見世')).toHaveLength(wearing ? 1 : 0);
+  expect(texts.filter((text) => text === 'titles.none')).toHaveLength(wearing ? 0 : 1);
+  expect(texts).not.toContain('四人衆');
+});
+
+it('shows no title sticker while the server has titles switched off', async () => {
+  const view = await render(<PublicPlayerProfileScreen />);
+  expect(view.root.findAllByType(Text).map(textOf)).not.toContain('titles.none');
+});
+
+it('shows a long name in full, below the portrait and the title sticker', async () => {
+  const name = 'さくらの花びらが舞い散る春の夜に';
+  mockProfile.displayName = name;
+  mockProfile.wornTitle = null;
+  const view = await render(<PublicPlayerProfileScreen />);
+  const texts = view.root.findAllByType(Text);
+  const shown = texts.find((text) => textOf(text) === name)!;
+  expect(shown.props.numberOfLines).toBeUndefined();
+  expect(texts.indexOf(shown)).toBeGreaterThan(texts.findIndex((text) => textOf(text) === 'titles.none'));
 });

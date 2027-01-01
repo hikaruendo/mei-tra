@@ -1016,6 +1016,7 @@
     "wearFailed": "称号を変えられませんでした。もう一度お試しください。",
     "received": "称号をもらいました",
     "seatLabel": "称号: {title}",
+    "none": "称号なし",
     "groups": {
       "matches": "対局数",
       "people": "一緒に遊んだ人"

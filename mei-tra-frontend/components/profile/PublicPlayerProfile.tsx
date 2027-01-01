@@ -7,8 +7,7 @@ import { LEADERBOARD_MODE_LABEL_KEYS } from '@meitra/game-client/leaderboard-sta
 import { useAuth } from '@/hooks/useAuth';
 import { usePublicPlayerProfile } from '@/hooks/usePublicPlayerProfile';
 import { Navigation } from '@/components/layout/Navigation';
-import { OwnedTitles } from '@/components/titles/OwnedTitles';
-import { WornTitle } from '@/components/titles/WornTitle';
+import { TitleSticker } from '@/components/titles/TitleSticker';
 import { Footer } from '@/components/layout/Footer';
 import { EnlargeableAvatar } from './EnlargeableAvatar';
 import { Link } from '@/i18n/routing';
@@ -27,12 +26,9 @@ export function PublicPlayerProfile({ userId }: { userId: string }) {
         {loading ? <p role="status">{t('loading')}</p> : error || !profile ? <p role="alert">{t(error ?? 'error')}</p> : <>
           <div className={styles.identity}>
             {profile.avatarUrl ? <EnlargeableAvatar name={profile.displayName} url={profile.avatarUrl} /> : <span className={styles.placeholder} aria-hidden="true">{profile.displayName.charAt(0)}</span>}
-            <div className={styles.names}>
-              <h1>{profile.displayName}</h1>
-              {isKnownPlayerTitle(profile.wornTitle) && <WornTitle title={profile.wornTitle} />}
-            </div>
+            <h1 className={[...profile.displayName].length > 10 ? styles.longName : undefined}>{profile.displayName}</h1>
+            {(profile.wornTitle === null || isKnownPlayerTitle(profile.wornTitle)) && <TitleSticker title={profile.wornTitle} />}
           </div>
-          <OwnedTitles titles={(profile.titles ?? []).filter(isKnownPlayerTitle)} />
           <h2>{t('recordTitle')}</h2>
           <p className={styles.hint}>{t('hint')}</p>
           <p className={styles.hint}>{t('calculation')}</p>

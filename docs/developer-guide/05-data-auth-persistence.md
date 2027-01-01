@@ -53,7 +53,7 @@ Webとモバイルは公開キーをSupabase Authだけに使い、`public`の�
 | `user_profiles.created_at`、`user_profiles.updated_at`、`user_profiles.last_seen_at` | 登録・更新・最終アクセス日時 |
 | `user_profiles.games_played`、`user_profiles.games_won`、`user_profiles.total_score` | 累計の戦績 |
 | `titles` | 称号のマスタ。名前、条件、並び順、いま取れるか。増やすときは行を足すmigrationと、`contracts/titles.ts` の key、Webとモバイルの絵を一緒に足す |
-| `player_titles`、`user_profiles.worn_title` | もらった称号と、本人が選んで付けている称号。取った行は消さない。判定は対局の終了時と、本人の一覧かプレイヤー情報が開かれたとき |
+| `player_titles`、`user_profiles.worn_title` | もらった称号と、本人が選んで付けている称号。取った行は消さない。判定は対局の終了時と本人が一覧を開いたとき |
 | `user_profiles.preferences` | テーマ・音・文字サイズ・カードデザイン・手札の並び順・学習利用などの設定 |
 | `user_profiles.is_support_pilot` | 運営者が管理する問い合わせの限定公開対象フラグ |
 

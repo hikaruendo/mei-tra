@@ -1,10 +1,19 @@
 .main { max-width: 52rem; margin: 0 auto; padding: 1.5rem; min-height: 70vh; color: var(--mt-text-primary); }
 .back { display: inline-block; margin-bottom: 1rem; color: var(--mt-text-secondary); }
 .panel { padding: clamp(1rem, 4vw, 2rem); border: 1px solid var(--mt-border-hairline); border-radius: var(--radius-lg); background: var(--mt-surface-raised); }
-.identity { display: flex; align-items: center; gap: 1rem; margin-bottom: 2rem; }
-.names { display: flex; flex-direction: column; gap: .25rem; min-width: 0; }
+.identity { display: flex; align-items: center; gap: 1rem; margin: 2rem 0; padding: 1.25rem; border: 1.5px solid var(--mt-accent); border-radius: var(--radius-lg); background: var(--mt-surface-raised-2); }
 .identity h1 { margin: 0; overflow-wrap: anywhere; min-width: 0; }
-.placeholder { width: 80px; height: 80px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--mt-surface-raised-2); font-size: 2rem; }
+@media (max-width: 30rem) {
+  .main { padding: 1rem; }
+  .identity { flex-wrap: wrap; gap: .75rem; padding: 1rem; }
+  .identity h1 { flex: 1; font-size: 1.35rem; }
+  // 顔とシールの間に収まらない名前は、下の段で横幅いっぱいに出す。
+  .identity .longName { order: 1; flex-basis: 100%; }
+}
+@media (max-width: 22rem) {
+  .identity h1 { order: 1; flex-basis: 100%; }
+}
+.placeholder { width: 80px; height: 80px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--mt-surface-raised); font-size: 2rem; }
 .hint { margin: .5rem 0 1.25rem; color: var(--mt-text-secondary); line-height: 1.6; }
 .records { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1rem; }
 .record { border: 1px solid var(--mt-border-hairline); border-radius: var(--radius-md); padding: 1rem; }
