@@ -922,7 +922,7 @@
       "title": "Chombo (Violation) System [Pro Mode]",
       "description": "Chombo means making a card play that breaks the rules. Examples include forgetting Negri, playing an illegal suit, playing while holding all four jacks, or failing to play Tanzen by your second-to-last card. The play is not blocked or shown immediately; the opposing team can report it during the round for adjudication.",
       "proControls": "Pro Mode Controls",
-      "proControlsDesc": "Cards are moved by dragging. Drag a card up and let go to play it; let go over the “Negri” frame at the top right of your hand to set it as Negri. The first time you set a Negri in a match, a card moves from your hand to the frame to show where it goes. No other hints, such as which cards you may play, are shown.",
+      "proControlsDesc": "Cards are moved by dragging. Drag a card up and let go to play it; let go over the “Negri” frame below your own player card to set it as Negri. The first time you set a Negri in a match, a card moves from your hand to the frame to show where it goes. No other hints, such as which cards you may play, are shown.",
       "proControlsExample": "After winning the bid, drag a card from your hand onto the “Negri” frame → it becomes your Negri",
       "negriForget": "Negri Forget",
       "negriForgetDesc": "The declaration winner lets the first card of the round be played before placing the Negri.",

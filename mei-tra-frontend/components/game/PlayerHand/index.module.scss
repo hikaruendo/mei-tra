@@ -782,7 +782,7 @@
 
 /* The Negri place belongs to the declaring seat, so every mode and every
    viewer gets the same seat-relative location. The bottom seat shows its
-   Negri at the top right of the hand instead (ownSpecialCards). */
+   Negri bigger (ownNegri). */
 .seatMarks {
   display: flex;
   align-items: center;
@@ -922,17 +922,30 @@
    to be recognised before picking a Negri, so these are drawn larger than the
    taken cards whose chip they share. All three states of the row are the same
    height, so placing the Negri moves nothing. */
-.ownSpecialCards {
+.ownSpecialCards,
+.ownNegri {
   --mt-taken-card-width: calc(2.5rem * var(--mt-card-scale));
   --mt-taken-card-height: calc(3.25rem * var(--mt-card-scale));
   --mt-taken-rank-size: calc(1.4rem * var(--mt-card-scale));
   --mt-taken-suit-size: calc(1.55rem * var(--mt-card-scale));
+}
+
+.ownSpecialCards {
   display: flex;
   align-items: center;
   justify-content: flex-end;
   gap: 0.45rem;
   min-width: 0;
+  // Keeps the row, so the hand stays put once the Agari is gone.
+  min-height: calc(var(--mt-taken-card-height) + 0.5rem);
   margin-left: auto;
+}
+
+// Under the seat box, as for the other seats.
+.ownNegri {
+  position: relative;
+  width: max-content;
+  margin-top: 0.3rem;
 }
 
 .ownSpecialCard {
@@ -980,11 +993,26 @@
 }
 
 .negriGuide {
-  min-width: 0;
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 0.4rem);
+  width: max-content;
+  max-width: 12rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--mt-border-hairline);
+  border-radius: 0.5rem;
+  background: var(--mt-surface-raised);
+  transform: translateY(-50%);
+  pointer-events: none;
   color: var(--mt-text-primary);
   font-size: typography.scale(0.82rem);
   font-weight: 800;
   line-height: 1.25;
+}
+
+// The hand starts right beside the frame, so the guide lies over its first cards.
+.playerPosition.bottom .playerInfoGroup:has(.negriGuide) {
+  z-index: calc(var(--z-index-card) + 1);
 }
 
 .negriGuideCard {
@@ -1337,11 +1365,15 @@
   }
 
   /* The size the mobile app draws them at (MINI_CARD_DIMENSIONS.large). */
-  .ownSpecialCards {
+  .ownSpecialCards,
+  .ownNegri {
     --mt-taken-card-width: calc(2rem * var(--mt-card-scale));
     --mt-taken-card-height: calc(2.625rem * var(--mt-card-scale));
     --mt-taken-rank-size: calc(1.1rem * var(--mt-card-scale));
     --mt-taken-suit-size: calc(1.2rem * var(--mt-card-scale));
+  }
+
+  .ownSpecialCards {
     position: relative;
     gap: 0.3rem;
   }
@@ -1356,21 +1388,9 @@
     padding: 0.14rem 0.22rem;
   }
 
-  /* The row has no width to spare for the guide, so it hangs under the bid
-     badge. Out of flow, it also leaves the hand in place when it goes. */
   .negriGuide {
-    position: absolute;
-    right: calc(100% + 0.3rem);
-    bottom: 0;
-    width: max-content;
-    max-width: calc(100vw - 100% - 1.2rem);
     font-size: typography.scale(0.72rem);
     line-height: 1.2;
-  }
-
-  .negriGuideArrow {
-    width: 1.25rem;
-    height: 1.25rem;
   }
 
   .declarationLabel {
@@ -1598,22 +1618,25 @@
         "fields fields";
     }
 
-    // At this size the guide takes a line of its own over the cards.
-    .ownSpecialCards {
-      flex-wrap: wrap;
-    }
-
-    .negriGuide {
-      position: static;
-      width: 100%;
-      max-width: none;
-      justify-content: flex-end;
-      font-size: typography.scale(0.64rem);
-    }
-
     .playerPosition.bottom .handContainer {
       padding-top: 2.5rem;
       padding-bottom: 3rem;
     }
+  }
+}
+
+// On a phone held sideways the frame would be cut off at the bottom of the
+// screen, so it is smaller and the seat moves up, without moving the hand. The
+// narrowest phones keep the upright layout, which scrolls instead.
+@media (min-width: 769px) and (orientation: landscape) and (max-height: 500px) {
+  .ownNegri {
+    --mt-taken-card-width: calc(1.25rem * var(--mt-card-scale));
+    --mt-taken-card-height: calc(1.65rem * var(--mt-card-scale));
+    margin-top: 0.1rem;
+  }
+
+  .playerInfo:has(.ownNegri) :is(.seatInfo, .declarationBadge) {
+    position: relative;
+    bottom: 1.4rem;
   }
 }

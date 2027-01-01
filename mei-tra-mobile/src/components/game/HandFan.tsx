@@ -34,9 +34,9 @@ import {
   HAND_FAN_HORIZONTAL_PADDING,
 } from '@/theme/cards';
 import {
+  NEGRI_TOUCH_SLOP_PX,
+  PLAY_DROP_THRESHOLD_PX,
   classifyCardDrop,
-  isPointInRect,
-  negriDropRect,
   type CardDropAction,
   type DropTargetRect,
 } from '@meitra/game-client/drag-action';
@@ -84,10 +84,12 @@ interface HandFanProps {
    */
   dropActions?: readonly CardDropAction[];
   /**
-   * The empty Negri frame. Letting a card go over it places the Negri, so it
+   * Where the Negri goes. Letting a card go over it places the Negri, so it
    * is passed only while a Negri can be placed.
    */
   negriDropTarget?: RefObject<ViewInstance | null>;
+  /** Where cards are played, measured with the Negri target. */
+  fieldDropTarget?: RefObject<ViewInstance | null>;
   /** What letting go right now would do, among the drops that act. */
   onDropPreview?: (action: CardDropAction | null) => void;
   /** ドラッグ中の状態を親へ通知する。 */
@@ -110,6 +112,7 @@ export function HandFan({
   onDropAction,
   dropActions = [],
   negriDropTarget,
+  fieldDropTarget,
   onDropPreview,
   onDragActiveChange,
 }: HandFanProps) {
@@ -126,6 +129,7 @@ export function HandFan({
   const dropRef = useRef<HandDropPlacement | null>(null);
   // ドラッグ開始時のネグリ対象枠を画面座標で保持し、離した位置を判定する。
   const negriRectRef = useRef<DropTargetRect | null>(null);
+  const fieldRectRef = useRef<DropTargetRect | null>(null);
   const syncedHandRef = useRef(cards);
 
   useEffect(() => {
@@ -173,23 +177,34 @@ export function HandFan({
   const pitch = handFanPitch(cardWidth, cardMargin);
   const total = order.length;
 
-  const measureNegriTarget = () => {
+  const measureDropTargets = () => {
+    const measure = (
+      target: RefObject<ViewInstance | null> | undefined,
+      onRect: (rect: DropTargetRect) => void,
+    ) =>
+      target?.current?.measure((_x, _y, width, height, pageX, pageY) =>
+        onRect({ left: pageX, top: pageY, width, height }),
+      );
     negriRectRef.current = null;
-    negriDropTarget?.current?.measure(
-      (_x, _y, width, height, pageX, pageY) => {
-        negriRectRef.current = negriDropRect({ left: pageX, top: pageY, width, height });
-      },
-    );
+    fieldRectRef.current = null;
+    measure(negriDropTarget, (rect) => {
+      negriRectRef.current = rect;
+    });
+    measure(fieldDropTarget, (rect) => {
+      fieldRectRef.current = rect;
+    });
   };
 
   // What letting go at this point would do. The finger's screen position
-  // (moveX, moveY) is compared with the target measured at the drag start.
+  // (moveX, moveY) is compared with the targets measured at the drag start.
   const dropActionAt = ({ dy, moveX, moveY }: DragPoint) =>
     classifyCardDrop({
       deltaY: dy,
-      overNegriTarget:
-        negriDropTarget !== undefined &&
-        isPointInRect({ x: moveX, y: moveY }, negriRectRef.current),
+      pointer: { x: moveX, y: moveY },
+      negriArea: negriDropTarget ? negriRectRef.current : null,
+      field: fieldRectRef.current,
+      raisedBy: DRAG_LIFT,
+      negriSlop: NEGRI_TOUCH_SLOP_PX,
     });
 
   const endDrag = (
@@ -264,10 +279,15 @@ export function HandFan({
               const preview =
                 action !== null && dropActions.includes(action) ? action : null;
               setDropPreview(preview);
-              // Over the Negri target the finger has left the fan, so no slot
-              // is marked and letting go does not reorder.
+              // Over the Negri target, or dropped on the way to it, the finger has
+              // left the fan, so no slot is marked and letting go does not reorder.
+              const leftFan =
+                preview === 'negri' ||
+                (negriDropTarget !== undefined &&
+                  action === null &&
+                  point.dy <= -PLAY_DROP_THRESHOLD_PX);
               const next =
-                preview === 'negri'
+                leftFan
                   ? null
                   : handDropPlacement(orderRef.current, card, point.dx, pitch);
               if (samePlacement(next, dropRef.current)) return;
@@ -278,7 +298,7 @@ export function HandFan({
               dropRef.current = null;
               setDraggingCard(card);
               setDrop(null);
-              measureNegriTarget();
+              measureDropTargets();
             }}
             onPress={onSelectCard ? () => onSelectCard(card) : undefined}
             reducedMotion={reducedMotion}

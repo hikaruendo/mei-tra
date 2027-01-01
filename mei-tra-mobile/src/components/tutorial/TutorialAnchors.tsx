@@ -8,7 +8,7 @@ export interface TutorialAnchorNode {
 }
 
 /**
- * Anchor ids: `field`, `blow`, `score`, `takenCount`, `settlement`, `seat:<seatId>` and
+ * Anchor ids: `field`, `blow`, `score`, `takenCount`, `negri`, `settlement`, `seat:<seatId>` and
  * `card:<card>` for each card in the player's hand.
  */
 export type TutorialAnchors = Map<string, TutorialAnchorNode>;
