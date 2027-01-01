@@ -15,6 +15,10 @@ alter function public.update_updated_at_column() set search_path = '';
 
 -- user_profiles は誰でも全員分を読めた（最終ログイン時刻や設定も含む）。
 revoke all on all tables in schema public from anon, authenticated;
+alter default privileges for role postgres in schema public revoke all on tables from anon, authenticated;
+drop policy if exists "Public profiles are viewable by everyone" on public.user_profiles;
+drop policy if exists "Users can view public rooms" on public.chat_rooms;
+drop policy if exists "Users can view messages in their rooms" on public.chat_messages;
 
 -- 公開バケットの画像は URL で見られるので、一覧を許すポリシーは要らない。
 -- アップロードと削除は backend が検査してから service_role で行う。

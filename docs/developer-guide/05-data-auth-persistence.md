@@ -38,7 +38,7 @@ Webの`AuthContext`とSupabaseクライアントは、サインアップ・サ�
 
 ### RLSとサービス権限
 
-クライアントに渡す公開キーとユーザーセッションでDBへアクセスする場合は、`anon`・`authenticated`に付与した権限とRLSが適用されます。バックエンドの`SupabaseService`はサービス権限を使うため、API・Socket側で本人確認と操作の許可判定を行います。RLSだけでバックエンド経由の操作を制限できるとは扱いません。
+Webとモバイルは公開キーをSupabase Authだけに使い、`public`の表と`storage.objects`には`anon`・`authenticated`の権限を付けません。`game-match-client-access.spec.sql`がCIで確かめます。クライアントに渡す公開キーとユーザーセッションでDBへアクセスするようにする場合は、`anon`・`authenticated`に付与した権限とRLSが適用されます。バックエンドの`SupabaseService`はサービス権限を使うため、API・Socket側で本人確認と操作の許可判定を行います。RLSだけでバックエンド経由の操作を制限できるとは扱いません。
 
 プロフィール更新とアバター更新は`AuthGuard`と本人確認で保護します。運営専用の設定・非公開ログ・削除処理用データは、一般クライアントから直接操作させません。サービスキーを`NEXT_PUBLIC_*`やmobileの公開設定へ入れてはいけません。
 

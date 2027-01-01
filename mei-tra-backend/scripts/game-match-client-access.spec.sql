@@ -1,5 +1,5 @@
 -- 公開キー（anon）やサインインした人（authenticated）が、backend を通らずに
--- DB を直接触れないことを確かめる。表や関数を足したときもここで止まる。
+-- DB を直接触れないことを確かめる。表や SECURITY DEFINER の関数を足したときもここで止まる。
 begin;
 do $$ declare found_list text;begin
  select string_agg(p.oid::regprocedure::text,', ') into found_list
@@ -20,6 +20,15 @@ do $$ declare found_list text;begin
  select string_agg(policyname,', ') into found_list
  from pg_policies where schemaname='storage' and tablename='objects';
  if found_list is not null then raise exception 'clients can reach storage.objects directly: %',found_list;end if;
+end $$;
+
+-- これから作る表にも、最初から権限が付かない。
+create table public.client_access_probe(id int);
+do $$ begin
+ if has_table_privilege('anon','public.client_access_probe','select,insert,update,delete')
+  or has_table_privilege('authenticated','public.client_access_probe','select,insert,update,delete') then
+  raise exception 'new tables are open to clients by default';
+ end if;
 end $$;
 
 -- 権限を外しても、新しい利用者のプロフィールは作られる。
