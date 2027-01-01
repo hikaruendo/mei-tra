@@ -46,7 +46,8 @@ const umbrella=c=>`<g transform="translate(48 50) rotate(18)">
   <path d="M-4-33Q0-39 4-33Z"/></g>${petal(17,24,5,30,c.petal)}${petal(80,70,5.5,-50,c.petal)}${petal(24,76,6,70,c.petal)}`;
 
 // 隈取の顔（中心0,0、高さ約56）
-const makeup=c=>`<g fill="none" stroke="${c.red}" stroke-linecap="round">
+const face=c=>`<path d="M-20-22C-20-32 20-32 20-22C23-6 19 12 11 22C6 28-6 28-11 22C-19 12-23-6-20-22Z" fill="${c.paper}"/>
+  <g fill="none" stroke="${c.red}" stroke-linecap="round">
    <path d="M-5-10C-9-17-14-20-17-26M5-10C9-17 14-20 17-26" stroke-width="3.6"/>
    <path d="M-6 3C-12 3-16-1-19-8M6 3C12 3 16-1 19-8" stroke-width="3"/>
    <path d="M-6 8C-10 12-14 9-17 5M6 8C10 12 14 9 17 5" stroke-width="2.6"/>
@@ -56,8 +57,6 @@ const makeup=c=>`<g fill="none" stroke="${c.red}" stroke-linecap="round">
   <path d="M-4.4-3.4C-8-6.6-12.4-6.8-15.4-4.6C-12.4-1.4-7.6-.8-4.4-3.4ZM4.4-3.4C8-6.6 12.4-6.8 15.4-4.6C12.4-1.4 7.6-.8 4.4-3.4Z"/>
   <circle cx="-9" cy="-3.9" r="1.3" fill="${c.paper}"/><circle cx="9" cy="-3.9" r="1.3" fill="${c.paper}"/>
   <path d="M-8.4 15.4C-5 12.8-2 13.6 0 14.6C2 13.6 5 12.8 8.4 15.4C5 20.4-5 20.4-8.4 15.4Z" fill="${c.red}"/><path d="M-8.4 15.4C-4 16.6 4 16.6 8.4 15.4" stroke="${c.shadow}" stroke-width="1.3" fill="none"/>`;
-const face=c=>`<path d="M-20-22C-20-32 20-32 20-22C23-6 19 12 11 22C6 28-6 28-11 22C-19 12-23-6-20-22Z" fill="${c.paper}"/>
-  ${makeup(c)}`;
 
 // 看板役者: 小屋の正面に掛かる絵看板
 const kanban=c=>`<path d="M16 24L48 9L80 24V29H16Z"/><rect x="20" y="28" width="56" height="60" fill="${c.shadow}"/><rect x="24" y="32" width="48" height="52" fill="${c.gold}"/>
@@ -93,13 +92,24 @@ const pair=c=>`<g><g transform="translate(34 44) rotate(-13)"><rect x="-17" y="-
   ${[[0,c.red],[2.8,c.gold],[5.6,c.red]].map(([d,f])=>`<g fill="none" stroke="${f}" stroke-width="2.1" stroke-linecap="round"><path d="M10 ${58+d}Q48 ${66+d} 86 ${58+d}"/><path d="M48 65C${36-d} ${48+d} ${22-d} ${55+d} ${27+d*.4} ${66-d*.4}S42 70 48 65C${60+d} ${48+d} ${74+d} ${55+d} ${69-d*.4} ${66-d*.4}S54 70 48 65"/><path d="M48 66Q${42-d} 78 ${31-d*1.2} ${86-d*.4}M48 66Q${54+d} 78 ${65+d*1.2} ${86-d*.4}"/></g>`).join('')}
   <circle cx="48" cy="66" r="4.4" fill="${c.red}" stroke="${c.shadow}" stroke-width=".8"/></g>`;
 
-// 引っ張りだこ: 鉢巻きの蛸が、8本の足を四方へ引かれる。顔は看板役者と同じ隈取
-const octopus=c=>{
-  const legs=[[34,50,-4,40],[35,54,-2,66],[39,58,14,90],[45,60,36,102],[51,60,60,102],[57,58,82,90],[61,54,98,66],[62,50,100,40]];
-  return `${legs.map(([a,b,x,y],i)=>{const d=`M${a} ${b}Q${(a+x)/2+(i<4?-3:3)} ${(b+y)/2-5} ${x} ${y}`;return `<g fill="none"><path d="${d}" stroke="${c.shadow}" stroke-width="8.6"/><path d="${d}" stroke="${c.red}" stroke-width="6.2"/><path d="${d}" stroke="${c.paper}" stroke-width="2" stroke-dasharray="0 5" stroke-linecap="round"/></g>`;}).join('')}
-  <path d="M48 10C29 10 24 24 27 36C28 44 31 47 32 54C38 64 58 64 64 54C65 47 68 44 69 36C72 24 67 10 48 10Z" fill="${c.red}" stroke="${c.shadow}" stroke-width="1.6"/>
-  <path d="M33 35C36 29 60 29 63 35C65 47 59 59 48 59S31 47 33 35Z" fill="${c.paper}" stroke="${c.shadow}" stroke-width="1"/><g transform="translate(48 45) scale(.68)">${makeup(c)}</g>
-  <path d="M29 23C38 17 58 17 67 23L68 29C58 23 38 23 28 29Z" fill="${c.paper}" stroke="${c.shadow}" stroke-width="1"/><path d="M66 24L77 18L74 26L79 31L67 29Z" fill="${c.paper}" stroke="${c.shadow}" stroke-width="1"/>${blossom(48,22,4.6,c.petal,c.paper)}`;};
+// 先細りの足。吸盤は片側に並ぶ
+const limb=(c,p,w0,w1,side=1,n=4)=>{
+  const P=t=>{const u=1-t;return [0,1].map(k=>u*u*u*p[0][k]+3*u*u*t*p[1][k]+3*u*t*t*p[2][k]+t*t*t*p[3][k]);};
+  const N=t=>{const [a,b]=P(Math.max(0,t-.01)),[x,y]=P(Math.min(1,t+.01));const l=Math.hypot(x-a,y-b);return [-(y-b)/l,(x-a)/l];};
+  const W=t=>w0+(w1-w0)*t;const L=[],R=[];
+  for(let i=0;i<=24;i++){const t=i/24,[x,y]=P(t),[a,b]=N(t),w=W(t)/2;L.push(`${(x+a*w).toFixed(2)} ${(y+b*w).toFixed(2)}`);R.unshift(`${(x-a*w).toFixed(2)} ${(y-b*w).toFixed(2)}`);}
+  let d='';for(let i=0;i<n;i++){const t=.16+i*.8/n,[x,y]=P(t),[a,b]=N(t),w=W(t);const r=w*.23;d+=`<circle cx="${(x+side*a*w*.27).toFixed(2)}" cy="${(y+side*b*w*.27).toFixed(2)}" r="${r.toFixed(2)}" fill="${c.paper}" stroke="${c.shadow}" stroke-width=".5"/>`;}
+  return `<path d="M${L.join('L')}L${R.join('L')}Z" fill="${c.red}" stroke="${c.shadow}" stroke-width="1.3" stroke-linejoin="round"/>${d}`;};
+// ねじり鉢巻き
+const twist=(c,x0,x1,y,sag)=>{const Q=t=>[x0+(x1-x0)*t,y-sag*4*t*(1-t)];let s='';const n=7;
+  for(let i=0;i<n;i++){const [x,yy]=Q((i+.5)/n);const k=Math.atan2(-sag*4*(1-2*(i+.5)/n),x1-x0)*180/Math.PI;s+=`<ellipse cx="${x.toFixed(2)}" cy="${yy.toFixed(2)}" rx="${((x1-x0)/n*.66).toFixed(2)}" ry="3.2" transform="rotate(${(k-24).toFixed(1)} ${x.toFixed(2)} ${yy.toFixed(2)})" fill="${i%2?c.petal:c.paper}" stroke="${c.shadow}" stroke-width=".9"/>`;}
+  return s;};
+const spout=(c,x,y,r=0)=>`<g transform="translate(${x} ${y}) rotate(${r})"><path d="M-4.6-3C-3 1-3.4 4-5 8H5C3.4 4 3 1 4.6-3" fill="${c.red}" stroke="${c.shadow}" stroke-width="1.4"/><ellipse cy="8" rx="5" ry="2" fill="${c.paper}" stroke="${c.shadow}" stroke-width="1.2"/><ellipse cy="8" rx="2.5" ry=".9"/></g>`;
+// 引っ張りだこ: 鉢巻きの蛸が、8本の足を四方へ引かれる。横向きで、目は1つ
+const octopus=c=>`${[[[40,60],[24,54],[14,44],[-4,46],-1],[[40,64],[26,68],[14,66],[-2,78],-1],[[44,68],[36,78],[24,80],[18,100],-1],[[50,69],[48,80],[40,86],[42,102],-1],[[62,58],[76,56],[84,48],[100,56],1],[[61,63],[74,68],[84,70],[96,86],1],[[59,65],[70,73],[78,80],[84,98],1],[[56,67],[63,76],[66,84],[62,102],1]].map(([a,b,d,e,k])=>limb(c,[a,b,d,e],10.5,5.5,k)).join('')}
+  <path d="M30 12C14 18 15 38 28 45C35 49 36 54 37 60C42 70 60 69 64 59C66 52 63 46 62 38C61 20 46 6 30 12Z" fill="${c.red}" stroke="${c.shadow}" stroke-width="1.6"/><path d="M26 20C21 25 21 31 24 36" stroke="${c.paper}" stroke-width="1.6" stroke-linecap="round" fill="none" opacity=".55"/>
+  ${[[33,17,1.5],[40,17,1.1],[46,21,1.5],[35,23,1]].map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c.shadow}" opacity=".35"/>`).join('')}<g transform="rotate(-24 46 38)">${twist(c,25,67,40,4)}</g>
+  <path d="M43 50C46 45.6 53 45 57 48.4C54 53 47 54 43 50Z" fill="${c.paper}" stroke="${c.shadow}" stroke-width="1.2"/><circle cx="51.4" cy="49.2" r="2.2"/><path d="M42 46C46 41.6 53 41 58 44" stroke="${c.shadow}" stroke-width="2" stroke-linecap="round" fill="none"/>${spout(c,63,55,-76)}`;
 
 /** [絵, 縁の格]。キーは contracts/titles.ts と同じ。格 0: 影の色、1: 朱、2: 金、3: 金に金の地。 */
 export const TITLES = {
