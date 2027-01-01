@@ -37,7 +37,7 @@ export default function GameHistoryIndexScreen() {
 
   return (
     <SettingsScaffold
-      onBack={() => router.dismissTo('/profile')}
+      onBack={() => router.dismissTo('/settings/profile')}
       title={t('settings.gameHistory')}
     >
       <SettingsCard

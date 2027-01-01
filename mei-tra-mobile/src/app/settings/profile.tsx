@@ -14,6 +14,7 @@ import {
   SettingsCard,
   SettingsScaffold,
 } from '@/components/settings/SettingsScaffold';
+import { ProfileRecords } from '@/components/profile/ProfileRecords';
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
 import { useAuth } from '@/context/AuthContext';
@@ -126,8 +127,8 @@ export default function ProfileSettingsScreen() {
 
   return (
     <SettingsScaffold
-      onBack={() => router.dismissTo('/profile')}
-      title={t('settings.editProfile')}
+      onBack={() => (router.canGoBack() ? router.back() : router.replace('/home'))}
+      title={t('settings.profile')}
     >
       <SettingsCard description={t('settings.profileEditHint')}>
         <View style={styles.avatarRow}>
@@ -188,6 +189,7 @@ export default function ProfileSettingsScreen() {
           </Text>
         ) : null}
       </SettingsCard>
+      <ProfileRecords user={user} />
     </SettingsScaffold>
   );
 }

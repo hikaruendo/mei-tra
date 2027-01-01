@@ -13,7 +13,7 @@ import { themedStyles } from '@/theme/themed';
 
 const ITEMS = [
   { key: 'ranking', href: '/leaderboard' },
-  { key: 'profile', href: '/profile' },
+  { key: 'profile', href: '/settings/profile' },
   { key: 'rules', href: '/rules' },
   { key: 'chat', href: '/settings/support' },
   { key: 'options', href: '/settings' },
