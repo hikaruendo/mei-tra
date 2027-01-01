@@ -31,6 +31,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { PropsWithChildren } from 'react';
 import { AccessibilityInfo, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ViewInstance } from 'react-native';
 
+import { BidMark } from '@/components/game/BidMark';
 import { BlowControls } from '@/components/game/BlowControls';
 import { GameHistory } from '@/components/game/GameHistory';
 import { PlayerSeat } from '@/components/game/PlayerSeat';
@@ -288,6 +289,9 @@ export function GameBoard({
   // 手札には情報枠を含めず、実測した横幅から扇の内側の余白を引く。
   const fanAvailableWidth = (handAreaWidth || windowWidth - 20) - HAND_FAN_HORIZONTAL_PADDING * 2;
   const textScale = useTextScale();
+  // In play, a longer bid or a name below this width would push the tally to a
+  // second row, which shrinks the field.
+  const bidderFits = game.gamePhase !== 'play' || windowWidth / textScale >= 240;
   const handScale = Math.min(1, (boardHeight || windowHeight) / 620);
   // One card is drawn at the largest size. Holding that height keeps the field
   // the same size as the hand runs down to nothing.
@@ -336,6 +340,7 @@ export function GameBoard({
     return counts;
   }, [game.fields]);
   const highest = game.blowState.currentHighestDeclaration;
+  const bidder = highest && game.players.find((player) => player.seatId === highest.seatId);
   const isProMode = game.gameMode === 'pro';
   const hasFourJacksAfterAgari = canCallFourJacksAfterAgari({
     gamePhase: game.gamePhase,
@@ -606,16 +611,23 @@ export function GameBoard({
   // of play, and while a selected card hides the row.
   const holdsSpecialCards =
     Boolean(game.revealedAgari) || (self != null && highest?.seatId === self.seatId);
+  // Their names hang into the gap above the fan, so the field keeps its size.
   const selfSpecialCards = self ? (
-    <View style={styles.selfSpecialCards}>
+    <View
+      style={[
+        styles.selfSpecialCards,
+        { marginBottom: -styles.selfSpecialLabel.lineHeight * textScale },
+      ]}
+      testID="self-special-cards"
+    >
       {game.gamePhase === 'play' && game.negriCard && highest?.seatId === self.seatId ? (
-        <View style={styles.selfSpecialRow}>
+        <View style={styles.selfSpecialCard}>
           <NegriCard canReveal card={game.negriCard} size="large" />
           <Text style={styles.selfSpecialLabel}>{t('seat.negri')}</Text>
         </View>
       ) : canPlaceProNegri || mustSelectNegri ? (
         // Normal mode places the Negri with the button; its frame shows where it goes.
-        <View style={styles.selfSpecialRow}>
+        <View style={styles.selfSpecialCard}>
           <View
             // Androidでもネグリのドロップ先を実測できるようにする。
             collapsable={false}
@@ -634,7 +646,7 @@ export function GameBoard({
         </View>
       ) : null}
       {game.gamePhase === 'play' && game.revealedAgari ? (
-        <View style={styles.selfSpecialRow}>
+        <View style={styles.selfSpecialCard}>
           <MiniCard card={game.revealedAgari} size="large" />
           <Text style={styles.selfSpecialLabel}>{t('seat.agariShort')}</Text>
         </View>
@@ -657,7 +669,9 @@ export function GameBoard({
           : isMyTurn) && styles.selfCardTurn,
       ]}
     >
-      <PlayerIdentity player={self} avatarSize={avatarSize} />
+      <PlayerIdentity player={self} avatarSize={avatarSize}>
+        {highest?.seatId === self.seatId ? <BidMark testID="self-bid" /> : null}
+      </PlayerIdentity>
     </View>
   ) : null;
 
@@ -700,9 +714,24 @@ export function GameBoard({
             </Text>
           ) : null}
           {highest ? (
-            <Text style={styles.trumpBadge}>
-              <SuitMarks>{`${trumpLabel(highest.trumpType)} ${highest.numberOfPairs}`}</SuitMarks>
-            </Text>
+            <View
+              style={[styles.bidSummary, bidderFits && game.gamePhase === 'play' && [styles.bidSummaryFill, { minWidth: 92 * textScale }]]}
+              testID="bid-summary"
+            >
+              {bidder && bidderFits ? (
+                <Text numberOfLines={1} style={styles.bidder}>{bidder.name}</Text>
+              ) : null}
+              <Text numberOfLines={1} style={styles.trumpBadge}>
+                <SuitMarks>
+                  {bidderFits
+                    ? t('seat.bid', {
+                        trump: trumpLabel(highest.trumpType),
+                        pairs: highest.numberOfPairs,
+                      })
+                    : `${trumpLabel(highest.trumpType)} ${highest.numberOfPairs}`}
+                </SuitMarks>
+              </Text>
+            </View>
           ) : null}
           {game.gamePhase === 'play' || game.gamePhase === 'round-end' ? (
             <TrickTally counts={teamFieldCounts} teamNames={game.teamNames} />
@@ -763,12 +792,7 @@ export function GameBoard({
                 key={player.seatId}
                 avatarSize={avatarSize}
                 agariCard={hasAgari ? game.revealedAgari ?? undefined : undefined}
-                declaration={
-                  highest && highest.seatId === player.seatId
-                    ? `${trumpLabel(highest.trumpType)} ${highest.numberOfPairs}`
-                    : undefined
-                }
-                isBlowWinner={blowWinnerId === player.seatId}
+                hasWinningBid={highest?.seatId === player.seatId}
                 hasPassed={
                   game.gamePhase === 'blow' &&
                   game.blowState.actionHistory.some(
@@ -1327,6 +1351,7 @@ const useStyles = themedStyles(({ colors }) => StyleSheet.create({
     fontWeight: '700',
   },
   trumpBadge: {
+    flexShrink: 0,
     color: colors.goldText,
     fontSize: 11,
     fontWeight: '700',
@@ -1335,6 +1360,19 @@ const useStyles = themedStyles(({ colors }) => StyleSheet.create({
     borderRadius: 6,
     backgroundColor: colors.panelStrong,
     overflow: 'hidden',
+  },
+  bidSummary: { flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: '100%' },
+  // Only takes the width left in the row. A long name is cut rather than
+  // pushing the trick counts to a second line, which would shrink the field.
+  // The minimum width set in place holds the bid alone, so that it never runs
+  // into the trick counts.
+  bidSummaryFill: { flex: 1 },
+  bidder: {
+    flexShrink: 1,
+    minWidth: 0,
+    color: colors.goldText,
+    fontSize: 12,
+    fontWeight: '800',
   },
   optionsButtonSurface: {
     width: 40,
@@ -1562,14 +1600,13 @@ const useStyles = themedStyles(({ colors }) => StyleSheet.create({
     borderColor: colors.turnRing,
     borderWidth: 2,
   },
-  selfSpecialRow: {
-    flexDirection: 'row',
+  selfSpecialCard: {
     alignItems: 'center',
-    gap: 2,
   },
   selfSpecialLabel: {
     color: colors.textMuted,
-    fontSize: 12,
+    fontSize: 11,
+    lineHeight: 14,
     fontWeight: '700',
   },
   handArea: {

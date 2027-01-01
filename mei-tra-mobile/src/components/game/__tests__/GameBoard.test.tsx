@@ -1904,6 +1904,42 @@ describe('GameBoard large-card layout', () => {
     await act(async () => renderer.unmount());
   });
 
+  it.each(['blow', 'play', 'round-end'] as const)('names the bidder and the bid at the top in %s, and marks that seat', async (phase) => {
+    const rival = { ...game.players[0], seatId: asSeatId('player-2'), userId: 'user-2', name: 'Player 2', team: 1 as const };
+    const board = (seatId: string) => (
+      <GameBoard
+        game={{
+          ...game, gamePhase: phase, players: [game.players[0], rival],
+          blowState: {
+            ...game.blowState,
+            currentHighestDeclaration: { seatId: asSeatId(seatId), trumpType: 'herz', numberOfPairs: 6, timestamp: 1 },
+          },
+        }}
+        isHost onDeclare={jest.fn()} onLeave={jest.fn()} onPass={jest.fn()} onPlayCard={jest.fn()}
+        onReplaceWithCOM={jest.fn()} onSelectBaseSuit={jest.fn()} onSelectNegri={jest.fn()}
+      />
+    );
+    let renderer!: {
+      root: { findAllByProps: (props: Record<string, unknown>) => LayoutNode[] };
+      update: (element: React.ReactElement) => void;
+      unmount: () => void;
+    };
+    await act(async () => { renderer = TestRenderer.create(board('player-2')) as unknown as typeof renderer; });
+    const summary = (name: string) => renderer.root.findAllByProps({ children: name })
+      .filter((node) => ancestors(node).includes('bid-summary'));
+    const rivalMarked = () => renderer.root.findAllByProps({ player: rival, hasWinningBid: true }).length > 0;
+    const ownMarked = () => renderer.root.findAllByProps({ testID: 'self-bid' }).length > 0;
+    expect(summary('Player 2')).not.toHaveLength(0);
+    expect(summary('ヘル (♥) 6組')).not.toHaveLength(0);
+    expect([rivalMarked(), ownMarked()]).toEqual([true, false]);
+
+    await act(async () => renderer.update(board('player-1')));
+    expect(summary('Player 1')).not.toHaveLength(0);
+    // The own seat is not drawn on the round result.
+    expect([rivalMarked(), ownMarked()]).toEqual([false, phase !== 'round-end']);
+    await act(async () => renderer.unmount());
+  });
+
   it('keeps the Negri target beside the field on a short screen', async () => {
     const native = require('react-native') as typeof import('react-native');
     const dimensions = jest.spyOn(native, 'useWindowDimensions').mockReturnValue({ width: 375, height: 667, scale: 1, fontScale: 1 });
@@ -2012,6 +2048,9 @@ describe('GameBoard large-card layout', () => {
       renderer.root.findByProps({ testID: 'hand-instruction-row' }).props.style as ViewStyle,
     ).minHeight;
     expect(rowHeight()).toBe(42);
+    // The name sits under the frame and takes no height from the field.
+    const specialCards = renderer.root.findByProps({ testID: 'self-special-cards' });
+    expect(flattenStyle(specialCards.props.style as ViewStyle).marginBottom).toBe(-14);
     const fan = renderer.root.findByType(HandFan) as unknown as { props: { onSelectCard?: (card: string) => void } };
     await act(async () => fan.props.onSelectCard?.(game.ownHand[0]));
     expect(renderer.root.findByProps({ testID: 'selected-card-actions' })).toBeDefined();

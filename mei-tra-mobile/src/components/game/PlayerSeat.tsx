@@ -7,7 +7,7 @@ import { PlayingCard } from '@/components/game/PlayingCard';
 import { MiniCard } from '@/components/game/MiniCard';
 import { NegriCard } from '@/components/game/NegriCard';
 import { DealtCard } from '@/components/game/DealtCard';
-import { SuitMarks } from '@/components/game/SuitMarks';
+import { BidMark } from '@/components/game/BidMark';
 import { TurnClock } from '@/components/game/TurnClock';
 import { PlayerIdentity } from '@/components/game/PlayerIdentity';
 import { cardStackMargin } from '@/theme/cards';
@@ -26,8 +26,8 @@ interface PlayerSeatProps {
   avatarSize: number;
   isTurn: boolean;
   isSelf?: boolean;
-  declaration?: string;
-  isBlowWinner?: boolean;
+  /** Made the highest bid so far. What was bid is at the top of the board. */
+  hasWinningBid?: boolean;
   /** Passed in this round's blow, shown on the seat so the history sheet is not needed. */
   hasPassed?: boolean;
   isDisconnected?: boolean;
@@ -45,8 +45,7 @@ export function PlayerSeat({
   avatarSize,
   isTurn,
   isSelf = false,
-  declaration,
-  isBlowWinner = false,
+  hasWinningBid = false,
   hasPassed = false,
   isDisconnected = false,
   isIdle = false,
@@ -109,13 +108,7 @@ export function PlayerSeat({
         (isDisconnected || isIdle) && styles.unresponsive,
       ]}
     >
-      {isBlowWinner && declaration ? (
-        <View style={styles.declarationBadge}>
-          <Text style={styles.declarationBadgeText}>
-            <SuitMarks>{t('seat.winningBid', { declaration })}</SuitMarks>
-          </Text>
-        </View>
-      ) : hasPassed ? (
+      {hasPassed && !hasWinningBid ? (
         <View style={styles.passBadge} testID={`player-seat-pass-${player.seatId}`}>
           <Text style={styles.passBadgeText}>{t('seat.passed')}</Text>
         </View>
@@ -126,6 +119,7 @@ export function PlayerSeat({
         </View>
       ) : null}
       <PlayerIdentity player={player} avatarSize={avatarSize}>
+        {hasWinningBid ? <BidMark testID={`player-seat-bid-${player.seatId}`} /> : null}
         {!revealedRows && faceDownCount > 0 ? (
           <View
             style={[styles.cardRow, styles.hiddenHandRow]}
@@ -158,13 +152,13 @@ export function PlayerSeat({
       ) : null}
       {negriCard || agariCard ? <View style={styles.specialCards}>
       {negriCard ? (
-        <View style={styles.specialCardRow}>
+        <View style={styles.specialCard}>
           <NegriCard canReveal={false} card={negriCard} />
           <Text style={styles.specialCardLabel}>{t('seat.negri')}</Text>
         </View>
       ) : null}
       {agariCard ? (
-        <View style={styles.specialCardRow}>
+        <View style={styles.specialCard}>
           <PlayingCard card={agariCard} size="seat" width={SEAT_CARD_WIDTH} />
           <Text style={styles.specialCardLabel}>{t('seat.agariShort')}</Text>
         </View>
@@ -224,20 +218,6 @@ const useStyles = themedStyles(({ colors }) => StyleSheet.create({
     fontSize: 11,
     fontWeight: '700',
   },
-  declarationBadge: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.gold,
-    backgroundColor: colors.backgroundElevated,
-  },
-  declarationBadgeText: {
-    color: colors.goldText,
-    fontSize: 9,
-    fontWeight: '800',
-    textAlign: 'center',
-  },
   passBadge: {
     paddingHorizontal: 6,
     paddingVertical: 2,
@@ -252,10 +232,8 @@ const useStyles = themedStyles(({ colors }) => StyleSheet.create({
     fontWeight: '800',
     textAlign: 'center',
   },
-  specialCardRow: {
-    flexDirection: 'row',
+  specialCard: {
     alignItems: 'center',
-    gap: 3,
   },
   specialCards: {
     flexDirection: 'row',
@@ -265,6 +243,7 @@ const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   specialCardLabel: {
     color: colors.textMuted,
     fontSize: 9,
+    lineHeight: 12,
     fontWeight: '700',
   },
   cardRow: {
