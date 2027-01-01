@@ -566,9 +566,10 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
     const action = classifyCardDrop({
       deltaY: event.delta.y,
       pointer,
-      negriArea: canPlaceProNegri
-        ? negriTargetRef.current?.getBoundingClientRect() ?? null
-        : null,
+      negriAreas:
+        canPlaceProNegri && negriTargetRef.current
+          ? [negriTargetRef.current.getBoundingClientRect()]
+          : null,
       field: document.querySelector('[data-field-mat]')?.getBoundingClientRect() ?? null,
     });
     if (action === 'negri') return 'negri';

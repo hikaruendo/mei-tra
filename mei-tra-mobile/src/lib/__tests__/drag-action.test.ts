@@ -1,7 +1,7 @@
-import { classifyCardDrop, isPointInRect, negriDropRect } from '@meitra/game-client/drag-action';
+import { classifyCardDrop, isPointInRect } from '@meitra/game-client/drag-action';
 
 describe('classifyCardDrop', () => {
-  const noNegri = { pointer: { x: 200, y: 400 }, negriArea: null, field: null };
+  const noNegri = { pointer: { x: 200, y: 400 }, negriAreas: null, field: null };
 
   it('plays a card lifted far enough above the hand', () => {
     expect(classifyCardDrop({ deltaY: -100, ...noNegri })).toBe('play');
@@ -18,10 +18,13 @@ describe('classifyCardDrop', () => {
   describe('while a Negri can be placed', () => {
     // A 390 x 844 phone: the Negri and the seat under it at the left of the
     // field, and a hand that starts near 650.
-    const negriArea = { left: 6, top: 400, width: 110, height: 160 };
+    const negriAreas = [
+      { left: 6, top: 400, width: 32, height: 55 },
+      { left: 6, top: 457, width: 110, height: 102 },
+    ];
     const field = { left: 62, top: 224, width: 266, height: 264 };
     const drop = (x: number, y: number, deltaY: number, raisedBy = 34) =>
-      classifyCardDrop({ deltaY, pointer: { x, y }, negriArea, field, raisedBy });
+      classifyCardDrop({ deltaY, pointer: { x, y }, negriAreas, field, raisedBy });
 
     it('places the Negri over its area, however far the card was lifted', () => {
       expect(drop(22, 420, 0)).toBe('negri');
@@ -39,9 +42,15 @@ describe('classifyCardDrop', () => {
     it.each([
       ['right of', 150, 500],
       ['above', 40, 370],
+      // The corner of the cushion next to the frame: neither is certain.
+      ['on the field beside', 75, 430],
       ['below the field, short of', 200, 560],
     ])('plays nothing when let go %s the area', (_where, x, y) => {
-      expect(drop(x, y, -160)).toBeNull();
+      expect(drop(x, y, -150)).toBeNull();
+    });
+
+    it('plays a long lift that ends below the field, as on a tall screen', () => {
+      expect(drop(200, 560, -170)).toBe('play');
     });
 
     it('still plays a card carried to the field', () => {
@@ -55,7 +64,7 @@ describe('classifyCardDrop', () => {
     expect(classifyCardDrop({
       deltaY: -100,
       pointer: { x: 0, y: 400 },
-      negriArea: empty,
+      negriAreas: [empty],
       field: empty,
     })).toBe('play');
   });
@@ -80,17 +89,5 @@ describe('isPointInRect', () => {
     expect(
       isPointInRect({ x: 0, y: 0 }, { left: 0, top: 0, width: 0, height: 0 }),
     ).toBe(false);
-  });
-});
-
-describe('negriDropRect', () => {
-  it('reaches past the area, but not down towards the hand', () => {
-    expect(negriDropRect({ left: 100, top: 200, width: 32, height: 42 })).toEqual({
-      left: 80, top: 180, width: 72, height: 62,
-    });
-  });
-
-  it('takes nothing while the area is not laid out', () => {
-    expect(negriDropRect({ left: 0, top: 0, width: 0, height: 0 })).toBeNull();
   });
 });

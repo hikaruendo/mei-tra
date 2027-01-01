@@ -922,11 +922,15 @@
    to be recognised before picking a Negri, so these are drawn larger than the
    taken cards whose chip they share. All three states of the row are the same
    height, so placing the Negri moves nothing. */
-.ownSpecialCards {
+.ownSpecialCards,
+.proNegri {
   --mt-taken-card-width: calc(2.5rem * var(--mt-card-scale));
   --mt-taken-card-height: calc(3.25rem * var(--mt-card-scale));
   --mt-taken-rank-size: calc(1.4rem * var(--mt-card-scale));
   --mt-taken-suit-size: calc(1.55rem * var(--mt-card-scale));
+}
+
+.ownSpecialCards {
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -943,38 +947,10 @@
 
 // Hangs above the seat, so the row and the field under it never move.
 .proNegri {
-  --mt-taken-card-width: calc(2.5rem * var(--mt-card-scale));
-  --mt-taken-card-height: calc(3.25rem * var(--mt-card-scale));
   position: absolute;
   bottom: calc(100% + 0.3rem);
   left: 0;
   width: max-content;
-
-  .negriGuide {
-    position: absolute;
-    top: 50%;
-    right: auto;
-    bottom: auto;
-    left: calc(100% + 0.4rem);
-    width: max-content;
-    max-width: 12rem;
-    padding: 0.25rem 0.5rem;
-    border: 1px solid var(--mt-border-hairline);
-    border-radius: 0.5rem;
-    background: var(--mt-surface-raised);
-    transform: translateY(-50%);
-    pointer-events: none;
-  }
-
-  // On a phone held sideways the left seat is right beside it.
-  @media (orientation: landscape) and (max-height: 500px) {
-    .negriGuide {
-      top: auto;
-      bottom: calc(100% + 0.3rem);
-      left: 0;
-      transform: none;
-    }
-  }
 }
 
 .ownSpecialCard {
@@ -1022,11 +998,29 @@
 }
 
 .negriGuide {
-  min-width: 0;
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 0.4rem);
+  width: max-content;
+  max-width: 12rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--mt-border-hairline);
+  border-radius: 0.5rem;
+  background: var(--mt-surface-raised);
+  transform: translateY(-50%);
+  pointer-events: none;
   color: var(--mt-text-primary);
   font-size: typography.scale(0.82rem);
   font-weight: 800;
   line-height: 1.25;
+
+  // On a phone held sideways the left seat is right beside it.
+  @media (orientation: landscape) and (max-height: 500px) {
+    top: auto;
+    bottom: calc(100% + 0.3rem);
+    left: 0;
+    transform: none;
+  }
 }
 
 .negriGuideCard {
@@ -1379,11 +1373,15 @@
   }
 
   /* The size the mobile app draws them at (MINI_CARD_DIMENSIONS.large). */
-  .ownSpecialCards {
+  .ownSpecialCards,
+  .proNegri {
     --mt-taken-card-width: calc(2rem * var(--mt-card-scale));
     --mt-taken-card-height: calc(2.625rem * var(--mt-card-scale));
     --mt-taken-rank-size: calc(1.1rem * var(--mt-card-scale));
     --mt-taken-suit-size: calc(1.2rem * var(--mt-card-scale));
+  }
+
+  .ownSpecialCards {
     position: relative;
     gap: 0.3rem;
   }
@@ -1401,11 +1399,6 @@
   /* The row has no width to spare for the guide, so it hangs under the bid
      badge. Out of flow, it also leaves the hand in place when it goes. */
   .negriGuide {
-    position: absolute;
-    right: calc(100% + 0.3rem);
-    bottom: 0;
-    width: max-content;
-    max-width: calc(100vw - 100% - 1.2rem);
     font-size: typography.scale(0.72rem);
     line-height: 1.2;
   }
@@ -1640,16 +1633,12 @@
         "fields fields";
     }
 
-    // At this size the guide takes a line of its own over the cards.
-    .ownSpecialCards {
-      flex-wrap: wrap;
-    }
-
+    // Beside the frame it would run into the Agari.
     .negriGuide {
-      position: static;
-      width: 100%;
-      max-width: none;
-      justify-content: flex-end;
+      top: auto;
+      bottom: calc(100% + 0.3rem);
+      left: 0;
+      transform: none;
       font-size: typography.scale(0.64rem);
     }
 

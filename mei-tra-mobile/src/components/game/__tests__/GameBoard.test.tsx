@@ -738,7 +738,7 @@ describe('GameBoard pro drag gating', () => {
           cards?: string[];
           onDropAction?: (card: string, action: 'play' | 'negri') => void;
           onDragActiveChange?: (active: boolean) => void;
-          negriDropTarget?: unknown;
+          negriDropTargets?: unknown;
           onDropPreview?: (action: 'play' | 'negri' | null) => void;
         };
       };
@@ -828,7 +828,7 @@ describe('GameBoard pro drag gating', () => {
     const renderer = renderProBoard('blow', handlers);
 
     const handFan = renderer.root.findByType(HandFan);
-    expect(handFan.props.negriDropTarget).toBeUndefined();
+    expect(handFan.props.negriDropTargets).toBeUndefined();
     act(() => {
       handFan.props.onDropAction?.('S-3', 'play');
       handFan.props.onDropAction?.('S-3', 'negri');
@@ -867,19 +867,19 @@ describe('GameBoard pro drag gating', () => {
   it('makes the frame the Negri target only while a Negri can be placed', () => {
     const handlers = { onPlayCard: jest.fn(), onSelectNegri: jest.fn() };
     const open = renderProBoard('play', handlers);
-    expect(open.root.findByType(HandFan).props.negriDropTarget).toBeDefined();
+    expect(open.root.findByType(HandFan).props.negriDropTargets).toBeDefined();
     act(() => open.unmount());
 
     const placed = renderProBoard('play', handlers, null, {
       negriCard: 'H-4',
       negriSeatId: asSeatId('player-1'),
     });
-    expect(placed.root.findByType(HandFan).props.negriDropTarget).toBeUndefined();
+    expect(placed.root.findByType(HandFan).props.negriDropTargets).toBeUndefined();
     act(() => placed.unmount());
 
     // Normal mode only shows the frame; the button places the Negri.
     const normal = renderProBoard('play', handlers, null, { gameMode: 'normal' });
-    expect(normal.root.findByType(HandFan).props.negriDropTarget).toBeUndefined();
+    expect(normal.root.findByType(HandFan).props.negriDropTargets).toBeUndefined();
     act(() => normal.unmount());
   });
 

@@ -1,5 +1,7 @@
 export type CardDropAction = 'play' | 'negri';
-const PLAY_DROP_THRESHOLD_PX = 80;
+
+/** How far up a card must be dragged to be played. */
+export const PLAY_DROP_THRESHOLD_PX = 80;
 
 export interface DropTargetRect {
   left: number;
@@ -9,29 +11,18 @@ export interface DropTargetRect {
 }
 
 /**
- * How far around the Negri area a release still counts. Nothing is added below
- * it, on the hand's side: a Negri cannot be taken back.
+ * How far around a Negri area a release still counts. Nothing is added below
+ * it, on the hand's side, or over the field: a Negri cannot be taken back.
  */
 const NEGRI_TARGET_SLOP_PX = 20;
 
-/** A release this close to the Negri target plays nothing: it was a near miss. */
-const NEGRI_NEAR_MISS_PX = 24;
+/** A release this close to a Negri area plays nothing: it was a near miss. */
+const NEGRI_NEAR_MISS_PX = 44;
 
 /** How far a card must be lifted before its raised position, not just the finger, counts. */
 const RAISED_CARD_MIN_LIFT_PX = 30;
 
 const hasArea = (rect: DropTargetRect) => rect.width > 0 && rect.height > 0;
-
-/** The area that takes the Negri, given the rect it is drawn in. */
-export const negriDropRect = (area: DropTargetRect): DropTargetRect | null =>
-  hasArea(area)
-    ? {
-        left: area.left - NEGRI_TARGET_SLOP_PX,
-        top: area.top - NEGRI_TARGET_SLOP_PX,
-        width: area.width + NEGRI_TARGET_SLOP_PX * 2,
-        height: area.height + NEGRI_TARGET_SLOP_PX,
-      }
-    : null;
 
 /** A rect with no area, such as an element that is not laid out, never contains a point. */
 export const isPointInRect = (
@@ -44,47 +35,64 @@ export const isPointInRect = (
   point.y >= rect.top &&
   point.y < rect.top + rect.height;
 
+const isNear = (
+  point: { x: number; y: number },
+  rect: DropTargetRect,
+  around: number,
+  below: number,
+) =>
+  hasArea(rect) &&
+  isPointInRect(point, {
+    left: rect.left - around,
+    top: rect.top - around,
+    width: rect.width + around * 2,
+    height: rect.height + around + below,
+  });
+
 /**
  * What releasing a held hand card does in pro mode. The Negri is placed by
  * letting go over its area above the player's own seat, where it stays
  * afterwards; a card lifted far enough above the hand is played. While a Negri
- * can still be placed, a play also has to reach the field, so a card dropped on
- * its way to the Negri area goes back to the hand.
+ * can still be placed, a card dropped close to that area, or short of the field,
+ * was probably on its way there, so it goes back to the hand.
  */
 export const classifyCardDrop = ({
   deltaY,
   pointer,
-  negriArea,
+  negriAreas,
   field,
   raisedBy = 0,
 }: {
   deltaY: number;
   pointer: { x: number; y: number } | null;
   /** Where the Negri goes, or null while none can be placed. */
-  negriArea: DropTargetRect | null;
+  negriAreas: readonly DropTargetRect[] | null;
   /** Where cards are played. */
   field: DropTargetRect | null;
   /** How far above the finger the held card is drawn. */
   raisedBy?: number;
 }): CardDropAction | null => {
-  const negriRect = negriArea && negriDropRect(negriArea);
-  if (negriRect && pointer) {
+  if (negriAreas?.some(hasArea) && pointer) {
     const raised = { x: pointer.x, y: pointer.y - raisedBy };
-    const overNegri =
-      isPointInRect(pointer, negriRect) ||
-      (deltaY <= -RAISED_CARD_MIN_LIFT_PX && isPointInRect(raised, negriRect));
-    if (overNegri) return 'negri';
+    const points = deltaY <= -RAISED_CARD_MIN_LIFT_PX ? [pointer, raised] : [pointer];
+    const slop = isPointInRect(pointer, field) ? 0 : NEGRI_TARGET_SLOP_PX;
+    if (negriAreas.some((area) => points.some((point) => isNear(point, area, slop, 0)))) {
+      return 'negri';
+    }
 
-    const around = {
-      left: negriRect.left - NEGRI_NEAR_MISS_PX,
-      top: negriRect.top - NEGRI_NEAR_MISS_PX,
-      width: negriRect.width + NEGRI_NEAR_MISS_PX * 2,
-      height: negriRect.height + NEGRI_NEAR_MISS_PX * 2,
-    };
-    const nearMiss = isPointInRect(pointer, around) || isPointInRect(raised, around);
-    const belowField =
-      field !== null && hasArea(field) && raised.y > field.top + field.height;
-    if (nearMiss || belowField) return null;
+    const nearMiss = negriAreas.some((area) =>
+      [pointer, raised].some((point) =>
+        isNear(point, area, NEGRI_NEAR_MISS_PX, NEGRI_NEAR_MISS_PX),
+      ),
+    );
+    // A lift this long is meant as a play even where a tall screen leaves a
+    // wide gap between the hand and the field.
+    const shortOfField =
+      field !== null &&
+      hasArea(field) &&
+      raised.y > field.top + field.height &&
+      deltaY > -PLAY_DROP_THRESHOLD_PX * 2;
+    if (nearMiss || shortOfField) return null;
   }
   return deltaY <= -PLAY_DROP_THRESHOLD_PX ? 'play' : null;
 };

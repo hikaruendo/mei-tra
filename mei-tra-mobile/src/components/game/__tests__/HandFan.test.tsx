@@ -486,7 +486,7 @@ describe('HandFan', () => {
 
   it('reports an upward drop as a play and a drop on the Negri target as a Negri', () => {
     const onDropAction = jest.fn();
-    const renderer = render({ onDropAction, negriDropTarget: negriTarget() });
+    const renderer = render({ onDropAction, negriDropTargets: [negriTarget()] });
 
     startDrag(renderer, 'A', 0, -CLEAR_OF_NEGRI_PX).release();
     expect(onDropAction).toHaveBeenNthCalledWith(1, 'A', 'play');
@@ -498,25 +498,29 @@ describe('HandFan', () => {
   it('plays nothing for a card that just misses the Negri target', () => {
     const onDropAction = jest.fn();
     const onDropPreview = jest.fn();
+    const onReorder = jest.fn();
     const renderer = render({
+      onReorder,
       dropActions: ['play', 'negri'],
-      negriDropTarget: negriTarget({ left: 240, top: 280, width: 40, height: 40 }),
+      negriDropTargets: [negriTarget({ left: 240, top: 330, width: 40, height: 40 })],
       onDropAction,
       onDropPreview,
     });
 
-    const gesture = startDrag(renderer, 'A', 0, -CLEAR_OF_NEGRI_PX);
+    const gesture = startDrag(renderer, 'A', 2 * PITCH, -CLEAR_OF_NEGRI_PX);
     expect(onDropPreview).not.toHaveBeenCalledWith('play');
     gesture.release();
 
     expect(onDropAction).not.toHaveBeenCalled();
+    expect(onReorder).not.toHaveBeenCalled();
+    expect(cardOrder(renderer)).toEqual(['A', 'B', 'C', 'D']);
   });
 
   it('takes the Negri when the raised card covers the target and the finger is below it', () => {
     const onDropAction = jest.fn();
     const renderer = render({
       onDropAction,
-      negriDropTarget: negriTarget({ left: 180, top: 380, width: 40, height: 40 }),
+      negriDropTargets: [negriTarget({ left: 180, top: 380, width: 40, height: 40 })],
     });
 
     startDrag(renderer, 'A', 0, -60).release();
@@ -528,7 +532,7 @@ describe('HandFan', () => {
     // The hand sits near the bottom of the screen, and a reorder that drifts
     // down must not set a Negri aside for good.
     const onDropAction = jest.fn();
-    const renderer = render({ onDropAction, negriDropTarget: negriTarget() });
+    const renderer = render({ onDropAction, negriDropTargets: [negriTarget()] });
 
     startDrag(renderer, 'A', 0, DROP_PX).release();
 
@@ -552,7 +556,7 @@ describe('HandFan', () => {
     const onReorder = jest.fn();
     const renderer = render({
       dropActions: ['negri'],
-      negriDropTarget: negriTarget(),
+      negriDropTargets: [negriTarget()],
       onDropPreview,
       onReorder,
     });
@@ -574,12 +578,12 @@ describe('HandFan', () => {
     const onDropPreview = jest.fn();
     const renderer = render({
       dropActions: ['negri'],
-      negriDropTarget: negriTarget(),
+      negriDropTargets: [negriTarget()],
       onDropPreview,
     });
 
     // Not this player's turn: an upward drag would play nothing.
-    const gesture = startDrag(renderer, 'A', 0, -CLEAR_OF_NEGRI_PX);
+    const gesture = startDrag(renderer, 'A', 2 * PITCH, -CLEAR_OF_NEGRI_PX);
     expect(onDropPreview).not.toHaveBeenCalledWith('play');
     // Holding a card away from the target says nothing about the Negri.
     expect(onDropPreview).not.toHaveBeenCalledWith('negri');

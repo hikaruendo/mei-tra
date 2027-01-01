@@ -34,6 +34,7 @@ import {
   HAND_FAN_HORIZONTAL_PADDING,
 } from '@/theme/cards';
 import {
+  PLAY_DROP_THRESHOLD_PX,
   classifyCardDrop,
   type CardDropAction,
   type DropTargetRect,
@@ -82,11 +83,11 @@ interface HandFanProps {
    */
   dropActions?: readonly CardDropAction[];
   /**
-   * Where the Negri goes. Letting a card go over it places the Negri, so it is
-   * passed only while a Negri can be placed.
+   * Where the Negri goes. Letting a card go over them places the Negri, so they
+   * are passed only while a Negri can be placed.
    */
-  negriDropTarget?: RefObject<ViewInstance | null>;
-  /** Where cards are played, measured with the Negri target. */
+  negriDropTargets?: readonly RefObject<ViewInstance | null>[];
+  /** Where cards are played, measured with the Negri targets. */
   fieldDropTarget?: RefObject<ViewInstance | null>;
   /** What letting go right now would do, among the drops that act. */
   onDropPreview?: (action: CardDropAction | null) => void;
@@ -109,7 +110,7 @@ export function HandFan({
   onReorder,
   onDropAction,
   dropActions = [],
-  negriDropTarget,
+  negriDropTargets,
   fieldDropTarget,
   onDropPreview,
   onDragActiveChange,
@@ -126,7 +127,7 @@ export function HandFan({
   // the drop the reorder commits is read from here rather than from state.
   const dropRef = useRef<HandDropPlacement | null>(null);
   // ドラッグ開始時のネグリ対象枠を画面座標で保持し、離した位置を判定する。
-  const negriRectRef = useRef<DropTargetRect | null>(null);
+  const negriRectsRef = useRef<DropTargetRect[]>([]);
   const fieldRectRef = useRef<DropTargetRect | null>(null);
   const syncedHandRef = useRef(cards);
 
@@ -177,16 +178,19 @@ export function HandFan({
 
   const measureDropTargets = () => {
     const measure = (
-      target: typeof negriDropTarget,
-      rectRef: typeof negriRectRef,
-    ) => {
-      rectRef.current = null;
-      target?.current?.measure((_x, _y, width, height, pageX, pageY) => {
-        rectRef.current = { left: pageX, top: pageY, width, height };
-      });
-    };
-    measure(negriDropTarget, negriRectRef);
-    measure(fieldDropTarget, fieldRectRef);
+      target: RefObject<ViewInstance | null> | undefined,
+      onRect: (rect: DropTargetRect) => void,
+    ) =>
+      target?.current?.measure((_x, _y, width, height, pageX, pageY) =>
+        onRect({ left: pageX, top: pageY, width, height }),
+      );
+    const negriRects: DropTargetRect[] = [];
+    negriRectsRef.current = negriRects;
+    fieldRectRef.current = null;
+    negriDropTargets?.forEach((target) => measure(target, (rect) => negriRects.push(rect)));
+    measure(fieldDropTarget, (rect) => {
+      fieldRectRef.current = rect;
+    });
   };
 
   // What letting go at this point would do. The finger's screen position
@@ -195,7 +199,7 @@ export function HandFan({
     classifyCardDrop({
       deltaY: dy,
       pointer: { x: moveX, y: moveY },
-      negriArea: negriDropTarget ? negriRectRef.current : null,
+      negriAreas: negriDropTargets ? negriRectsRef.current : null,
       field: fieldRectRef.current,
       raisedBy: DRAG_LIFT,
     });
@@ -272,10 +276,15 @@ export function HandFan({
               const preview =
                 action !== null && dropActions.includes(action) ? action : null;
               setDropPreview(preview);
-              // Over the Negri target the finger has left the fan, so no slot
-              // is marked and letting go does not reorder.
+              // Over the Negri target, or dropped on the way to it, the finger has
+              // left the fan, so no slot is marked and letting go does not reorder.
+              const leftFan =
+                preview === 'negri' ||
+                (negriDropTargets !== undefined &&
+                  action === null &&
+                  point.dy <= -PLAY_DROP_THRESHOLD_PX);
               const next =
-                preview === 'negri'
+                leftFan
                   ? null
                   : handDropPlacement(orderRef.current, card, point.dx, pitch);
               if (samePlacement(next, dropRef.current)) return;

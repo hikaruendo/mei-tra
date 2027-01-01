@@ -181,7 +181,9 @@ export function GameBoard({
     null,
   );
   // Where a pro-mode drag sets the Negri aside: the frame and the seat under it.
+  const selfNegriRef = useRef<ViewInstance>(null);
   const selfSeatRef = useRef<ViewInstance>(null);
+  const negriDropTargets = useMemo(() => [selfNegriRef, selfSeatRef], []);
   const fieldMatRef = useRef<ViewInstance>(null);
   const handFanRef = useRef<ViewInstance>(null);
   const anchorRef = useTutorialAnchorRefs();
@@ -896,20 +898,17 @@ export function GameBoard({
                 ) : null}
               </View>
               {selfPlayerInfo ? (
-                <View
-                  // Androidでもネグリのドロップ先を実測できるようにする。
-                  collapsable={false}
-                  ref={selfSeatRef}
-                  style={styles.fieldSelfInfo}
-                  testID="field-self-info"
-                >
+                <View style={styles.fieldSelfInfo} testID="field-self-info">
                   {isProMode && selfNegri ? (
-                    <View testID="self-negri">
+                    <View collapsable={false} ref={selfNegriRef} testID="self-negri">
                       {selfNegri}
                       {showNegriGuide ? <NegriGuide /> : null}
                     </View>
                   ) : null}
-                  {selfPlayerInfo}
+                  {/* collapsableでないと、Androidでドロップ先を実測できない。 */}
+                  <View collapsable={false} ref={selfSeatRef}>
+                    {selfPlayerInfo}
+                  </View>
                 </View>
               ) : null}
               {/* 場の大きさが変わらないよう、場の上に重ねて出す。 */}
@@ -1021,7 +1020,7 @@ export function GameBoard({
                 onDragActiveChange={handleHandDragActiveChange}
                 dropActions={proDropActions}
                 fieldDropTarget={fieldMatRef}
-                negriDropTarget={canPlaceProNegri ? selfSeatRef : undefined}
+                negriDropTargets={canPlaceProNegri ? negriDropTargets : undefined}
                 onDropPreview={setHandDropPreview}
                 onDropAction={(card, action) => {
                   if (!proDropActions.includes(action)) return;
