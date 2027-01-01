@@ -45,7 +45,7 @@ alter table public.player_titles enable row level security;
 revoke all on public.player_titles from public, anon, authenticated;
 grant all on public.player_titles to service_role;
 
--- 席の名前の下に付ける称号。持っている称号しか付けられない。
+-- 本人が選んで付ける称号。持っている称号しか付けられない。
 alter table public.user_profiles
   add column worn_title text,
   add constraint user_profiles_worn_title_fkey

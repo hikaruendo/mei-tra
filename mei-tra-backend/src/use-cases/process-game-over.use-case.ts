@@ -87,7 +87,9 @@ export class ProcessGameOverUseCase implements IProcessGameOverUseCase {
         );
       }
     });
-    await this.awardTitles(authenticatedPlayers.map(({ userId }) => userId));
+    // Not awaited: the result screen must not wait for titles, and it judges
+    // its own player's titles again when it loads them.
+    void this.awardTitles(authenticatedPlayers.map(({ userId }) => userId));
 
     const updatedPlayers = results.flatMap((result) =>
       result.status === 'fulfilled' ? [result.value.seatId] : [],

@@ -61,6 +61,13 @@ describe('Titles when a match ends', () => {
     ]);
   });
 
+  it('does not hold the match result back while titles are being saved', async () => {
+    const award = jest.fn(() => new Promise(() => undefined));
+    const { run } = setup(award);
+    await expect(run()).resolves.toBeUndefined();
+    expect(award).toHaveBeenCalledTimes(2);
+  });
+
   it('finishes the match when titles cannot be saved', async () => {
     const award = jest.fn().mockRejectedValue(new Error('no such table'));
     const { run } = setup(award);

@@ -11,7 +11,7 @@ export interface PublicPlayerProfileDto {
   displayName: string;
   avatarUrl: string | null;
   records: Record<GameMode, PublicPlayerRecord>;
-  /** 席の名前の下に付けている称号。称号を止めているサーバーと、古いサーバーは付けない。 */
+  /** 本人が選んで付けている称号。称号を止めているサーバーと、古いサーバーは付けない。 */
   wornTitle?: PlayerTitleLabel | null;
   /** 取った称号。並びは titles 表の順。 */
   titles?: PlayerTitleLabel[];
