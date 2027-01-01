@@ -3,7 +3,7 @@ import TestRenderer, { act } from 'react-test-renderer';
 import { Text } from 'react-native';
 import type { PublicPlayerProfileDto } from '@meitra/contracts/profile';
 import type { MobileUserProfile } from '@/types/auth';
-import RecordsScreen from '../records';
+import ProfileScreen from '../profile';
 import { t } from '@/i18n';
 
 let mockProfile: MobileUserProfile | null;
@@ -39,7 +39,7 @@ type Renderer = { root: { findAllByType: (type: unknown) => Node[]; findAllByPro
 const textOf = (n: Node | string): string => typeof n === 'string' ? n : n.children.map(textOf).join('');
 let view: Renderer;
 const render = async () => {
-  await act(async () => { view = TestRenderer.create(<RecordsScreen />) as unknown as Renderer; });
+  await act(async () => { view = TestRenderer.create(<ProfileScreen />) as unknown as Renderer; });
 };
 beforeEach(() => {
   jest.clearAllMocks();

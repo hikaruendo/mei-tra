@@ -917,12 +917,11 @@
     "play": "Play",
     "items": {
       "ranking": "Ranking",
-      "records": "Records",
+      "profile": "Profile",
       "rules": "Rules",
       "chat": "AI chat",
       "options": "Options"
     },
-    "records": "Records",
     "ruleBasics": "Basic rules",
     "rulePlayers": "Players",
     "rulePlayersValue": "4 (teams of 2)",

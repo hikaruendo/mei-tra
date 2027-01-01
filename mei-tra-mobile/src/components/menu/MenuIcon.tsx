@@ -6,14 +6,14 @@ import { useTheme } from '@/theme/themed';
 const PICTURES = {
   dark: {
     ranking: require('../../../assets/images/menu/ranking-dark.webp'),
-    records: require('../../../assets/images/menu/records-dark.webp'),
+    profile: require('../../../assets/images/menu/records-dark.webp'),
     rules: require('../../../assets/images/menu/rules-dark.webp'),
     chat: require('../../../assets/images/menu/chat-dark.webp'),
     options: require('../../../assets/images/menu/options-dark.webp'),
   },
   light: {
     ranking: require('../../../assets/images/menu/ranking-light.webp'),
-    records: require('../../../assets/images/menu/records-light.webp'),
+    profile: require('../../../assets/images/menu/records-light.webp'),
     rules: require('../../../assets/images/menu/rules-light.webp'),
     chat: require('../../../assets/images/menu/chat-light.webp'),
     options: require('../../../assets/images/menu/options-light.webp'),

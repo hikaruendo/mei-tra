@@ -12,6 +12,7 @@ import {
   SettingsLinkRow,
   SettingsScaffold,
 } from '@/components/settings/SettingsScaffold';
+import { Button } from '@/components/ui/Button';
 import { Text } from '@/components/ui/Text';
 import { useAuth } from '@/context/AuthContext';
 import { usePublicPlayerProfile } from '@/hooks/usePublicPlayerProfile';
@@ -20,11 +21,11 @@ import { displayNameOf } from '@/lib/display-name';
 import { themedStyles, useTheme } from '@/theme/themed';
 import type { MobileAuthUser } from '@/types/auth';
 
-export default function RecordsScreen() {
-  return <MenuGate>{(user, goHome) => <Records goHome={goHome} user={user} />}</MenuGate>;
+export default function ProfileScreen() {
+  return <MenuGate>{(user, goHome) => <Profile goHome={goHome} user={user} />}</MenuGate>;
 }
 
-function Records({ user, goHome }: { user: MobileAuthUser; goHome: () => void }) {
+function Profile({ user, goHome }: { user: MobileAuthUser; goHome: () => void }) {
   const styles = useStyles();
   const router = useRouter();
   const { refreshProfile } = useAuth();
@@ -38,15 +39,16 @@ function Records({ user, goHome }: { user: MobileAuthUser; goHome: () => void })
       header={
         <PlayerPlate
           name={displayNameOf(user)}
-          note={profile
-            ? t('leaderboard.record', { wins: profile.gamesWon, games: profile.gamesPlayed })
-            : undefined}
+          note={user.isAnonymous ? t('settings.guestAccount') : user.email ?? t('settings.noEmail')}
           uri={profile?.avatarUrl}
         />
       }
       onBack={goHome}
-      title={t('menu.records')}
+      title={t('menu.items.profile')}
     >
+      <Button onPress={() => router.push('/settings/profile')} sound="forward" variant="secondary">
+        {t('settings.editProfile')}
+      </Button>
       <SettingsCard title={t('settings.cumulativeTitle')}>
         {profile ? (
           <>

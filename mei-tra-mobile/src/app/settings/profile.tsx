@@ -126,7 +126,7 @@ export default function ProfileSettingsScreen() {
 
   return (
     <SettingsScaffold
-      onBack={() => router.replace('/settings')}
+      onBack={() => router.dismissTo('/profile')}
       title={t('settings.editProfile')}
     >
       <SettingsCard description={t('settings.profileEditHint')}>

@@ -2,7 +2,7 @@ import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { Linking, View as MockView } from 'react-native';
 
-import RecordsScreen from '../records';
+import ProfileScreen from '../profile';
 import SettingsScreen from '../settings';
 import ProfileSettingsScreen from '../settings/profile';
 import PreferencesSettingsScreen from '../settings/preferences';
@@ -10,6 +10,7 @@ import LanguageSettingsScreen from '../settings/language';
 import AccountSettingsScreen from '../settings/account';
 import HelpSettingsScreen from '../settings/help';
 import { SettingsCard, SettingsLinkRow } from '@/components/settings/SettingsScaffold';
+import { Button } from '@/components/ui/Button';
 import { GameLogNotice } from '@/components/settings/GameLogNotice';
 import { t } from '@/i18n';
 
@@ -58,6 +59,7 @@ jest.mock('@/components/settings/GameLogLearningSettings', () => ({ GameLogLearn
 
 type Node = { type: unknown; findAllByType: (type: unknown) => Node[]; props: {
   title: string;
+  children: unknown;
   label: string;
   onPress: () => void;
   accessibilityState: { checked: boolean };
@@ -79,7 +81,7 @@ const render = async (element: React.ReactElement) => {
   await act(async () => { renderer = TestRenderer.create(element) as unknown as typeof renderer; });
 };
 
-it('separates records from the settings entries', async () => {
+it('keeps the profile, its editing and the records on one screen apart from the settings', async () => {
   await render(<SettingsScreen />);
   const cards = renderer.root.findAllByType(SettingsCard);
   const settings = cards.find((node) => node.props.title === t('settings.settingsAndSupport'))!;
@@ -94,13 +96,17 @@ it('separates records from the settings entries', async () => {
     expect(mockPush).toHaveBeenLastCalledWith(routes[index]);
   }
   expect(settingsLinks.some((node) => node.props.label === t('settings.language'))).toBe(false);
+  expect(renderer.root.findAllByType(Button).some((node) => node.props.children === t('settings.editProfile'))).toBe(false);
 
   await act(async () => renderer.unmount());
-  await render(<RecordsScreen />);
+  await render(<ProfileScreen />);
   const recordLinks = renderer.root.findAllByType(SettingsLinkRow);
   expect(recordLinks.map((node) => node.props.label)).toEqual([t('settings.gameHistory')]);
   act(() => recordLinks[0].props.onPress());
   expect(mockPush).toHaveBeenLastCalledWith('/game-history');
+  const edit = renderer.root.findAllByType(Button).find((node) => node.props.children === t('settings.editProfile'))!;
+  act(() => edit.props.onPress());
+  expect(mockPush).toHaveBeenLastCalledWith('/settings/profile');
 });
 
 it('opens the operating company from the terms and privacy screen', async () => {
