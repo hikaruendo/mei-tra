@@ -510,7 +510,7 @@
     "noEmail": "メールアドレス未設定",
     "game": "対局",
     "preferences": "ゲーム設定",
-    "preferencesHint": "言語、文字サイズ、カード、手札順",
+    "preferencesHint": "勝利点数、言語、文字サイズ、カード、手札順",
     "theme": "画面の色",
     "theme_dark": "ダーク",
     "theme_light": "ライト",

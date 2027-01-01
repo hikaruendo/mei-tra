@@ -17,7 +17,7 @@ jest.mock('@/context/LocaleContext', () => ({ useLocale: jest.fn() }));
 type Node = { children: (Node | string)[]; props: { style?: never } };
 const textOf = (n: Node | string): string => typeof n === 'string' ? n : n.children.map(textOf).join('');
 
-it('explains every difference between the modes and offers the default points to win', async () => {
+it('explains every difference between the modes, with nothing to edit', async () => {
   let view!: { root: { findAllByType: (type: unknown) => Node[] }; unmount: () => void };
   await act(async () => { view = TestRenderer.create(<RulesScreen />) as unknown as typeof view; });
   const shown = view.root.findAllByType(Text).map(textOf);
@@ -33,7 +33,6 @@ it('explains every difference between the modes and offers the default points to
   expect([normal.size, pro.size]).toEqual([1, 1]);
   expect([...normal, ...pro]).not.toContain(undefined);
   expect([...normal]).not.toEqual([...pro]);
-  expect(view.root.findAllByType(TextInput)).toHaveLength(1);
-  expect(shown).toContain(t('settings.defaultVictoryPoints'));
+  expect(view.root.findAllByType(TextInput)).toHaveLength(0);
   await act(async () => view.unmount());
 });

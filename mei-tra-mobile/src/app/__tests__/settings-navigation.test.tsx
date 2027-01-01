@@ -1,6 +1,6 @@
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
-import { Linking, View as MockView } from 'react-native';
+import { Linking, TextInput, View as MockView } from 'react-native';
 
 import RecordsScreen from '../records';
 import SettingsScreen from '../settings';
@@ -137,6 +137,13 @@ it('groups display and hand settings with the language', async () => {
     expect(renderer.root.findAllByProps({ testID }).length).toBeGreaterThan(0);
   }
   expect(renderer.root.findAllByProps({ accessibilityRole: 'radio' }).filter((node) => typeof node.type === 'string')).toHaveLength(3);
+});
+
+it.each([false, true])('offers the default victory points in the game settings (guest: %s)', async (isAnonymous) => {
+  mockUser = { ...mockUser, isAnonymous };
+  await render(<PreferencesSettingsScreen />);
+  const label = { accessibilityLabel: t('settings.defaultVictoryPoints') };
+  expect(renderer.root.findAllByType(TextInput).map((node) => node.props)).toEqual([expect.objectContaining(label)]);
 });
 
 it('switches sound and effects on the options screen through the profile', async () => {
