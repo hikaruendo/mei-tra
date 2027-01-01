@@ -3,6 +3,7 @@ import { useTranslations } from 'next-intl';
 import { Player, GamePhase, TrumpType, Field, CompletedField, BlowAction, BlowDeclaration, TeamScores, GameActions, TeamNames, FirstTurnReveal } from '@/types/game.types';
 import { GameField } from '@/components/game/GameField';
 import { GameInfo } from '@/components/game/GameInfo';
+import { TrickTally } from '@/components/game/TrickTally';
 import { GameDock } from '@/components/game/GameDock';
 import styles from './index.module.scss';
 import { PlayerHand } from '@/components/game/PlayerHand';
@@ -280,6 +281,17 @@ export const GameTable: React.FC<GameTableProps> = ({
             ) : undefined
           }
           actions={infoActions}
+          tally={
+            gamePhase === 'play' || gamePhase === 'round-end' ? (
+              <TrickTally
+                counts={{
+                  0: completedFields.filter((field) => field.winnerTeam === 0).length,
+                  1: completedFields.filter((field) => field.winnerTeam === 1).length,
+                }}
+                teamNames={teamNames}
+              />
+            ) : null
+          }
           center={infoCenter}
           onLeave={onLeave}
         />
@@ -338,9 +350,6 @@ export const GameTable: React.FC<GameTableProps> = ({
           const teamCompletedFields = position === 'bottom'
             ? completedFields.filter(field => field.winnerTeam === currentPlayerTeam)
             : [];
-          const takenCount = completedFields.filter(
-            (field) => field.winnerTeam === player_.team,
-          ).length;
 
           return (
             <PlayerHand
@@ -377,7 +386,6 @@ export const GameTable: React.FC<GameTableProps> = ({
               currentField={currentField}
               currentTrump={currentTrump}
               gameMode={gameMode}
-              takenCount={takenCount}
               teamNames={teamNames}
               isHost={isHost}
               isIdle={idleSeatIds.includes(player_.seatId)}

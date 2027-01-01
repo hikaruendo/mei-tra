@@ -1,7 +1,7 @@
 import { useHandSortDirection } from '@/contexts/HandSortContext';
 import React, { useState, useEffect, useRef } from 'react';
 import { DndContext, DragOverlay, PointerSensor, useSensor, useSensors, type DragEndEvent, type DragMoveEvent } from '@dnd-kit/core';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { Player, GamePhase, GameActions, CompletedField, Field, TrumpType, BlowDeclaration, TeamNames } from '@/types/game.types';
 import { CardFace } from '@/components/game/CardFace';
 import { ProDraggableCard } from './ProDraggableCard';
@@ -94,7 +94,6 @@ interface PlayerHandProps {
   isSpectatorPerspective?: boolean;
   onSpectatorPerspectiveChange?: (seatId: string) => void;
   onReplaceWithCOM?: (seatId: string) => void;
-  takenCount?: number;
   teamNames?: TeamNames;
   dealAnimationCue?: DealAnimationCue | null;
   onCardSelection?: () => void;
@@ -133,7 +132,6 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
   isSpectatorPerspective = false,
   onSpectatorPerspectiveChange,
   onReplaceWithCOM,
-  takenCount = 0,
   teamNames,
   dealAnimationCue = null,
   onCardSelection = () => {},
@@ -145,7 +143,6 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
   const tGameInfo = useTranslations('gameInfo');
   const tStatus = useTranslations('playerStatus');
   const tBlow = useTranslations('blowControls');
-  const locale = useLocale();
   const [selectedCard, setSelectedCard] = useState<string | null>(null);
   const selectedCardElementRef = useRef<HTMLDivElement>(null);
   const selectedActionsRef = useRef<HTMLDivElement>(null);
@@ -254,11 +251,6 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
   const replaceWithComStatusLabel = isDisconnected
     ? tStatus('disconnected')
     : tStatus('idle');
-  const takenCountLabel = t.has('takenCount')
-    ? t('takenCount', { count: takenCount })
-    : locale === 'ja'
-      ? `${takenCount}組`
-      : `${takenCount} sets`;
   const teamLabel = getTeamDisplayName(player.team, teamNames, (team) =>
     tGameInfo(team === 0 ? 'teamRed' : 'teamBlack'),
   );
@@ -858,9 +850,6 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
       {turnBadge}
       {gamePhase && (
         <div className={styles.playerInfoBadges}>
-          <span className={styles.takenCount}>
-            {takenCountLabel}
-          </span>
           <span
             className={`${styles.teamBadge} ${
               player.team === 0 ? styles.teamRedBadge : styles.teamBlackBadge

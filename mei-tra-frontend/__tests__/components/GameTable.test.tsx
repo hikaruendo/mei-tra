@@ -25,7 +25,9 @@ jest.mock('@/lib/utils/tableOrder', () => ({
 }));
 
 jest.mock('@/components/game/GameInfo', () => ({
-  GameInfo: ({ center }: { center?: React.ReactNode }) => <div>game info{center}</div>,
+  GameInfo: ({ tally, center }: { tally?: React.ReactNode; center?: React.ReactNode }) => (
+    <div>game info{tally}{center}</div>
+  ),
 }));
 
 jest.mock('@/components/game/GameDock', () => ({
@@ -88,6 +90,30 @@ const gameActions: GameActions = {
   selectBaseSuit: jest.fn(),
   revealBrokenHand: jest.fn(),
 };
+
+describe('GameTable trick tally', () => {
+  const completedFields = [0, 1, 0].map((winnerTeam) => ({
+    cards: [],
+    winnerSeatId: `player-${winnerTeam + 1}`,
+    winnerTeam: winnerTeam as Player['team'],
+    dealerSeatId: 'player-1',
+  }));
+  const tally = () => screen.queryAllByRole('img').map((chip) => chip.getAttribute('aria-label'));
+
+  it.each(['play', 'round-end'] as const)('counts each team once in %s, spectating too', (gamePhase) => {
+    const { unmount } = renderGameTable({ gamePhase, completedFields });
+    expect(tally()).toEqual(['teamRed 2 unit', 'teamBlack 1 unit']);
+    unmount();
+
+    renderGameTable({ gamePhase, completedFields, isSpectator: true });
+    expect(tally()).toEqual(['teamRed 2 unit', 'teamBlack 1 unit']);
+  });
+
+  it('shows no tally while bidding', () => {
+    renderGameTable({ gamePhase: 'blow' });
+    expect(tally()).toEqual([]);
+  });
+});
 
 describe('GameTable round results', () => {
   it('shows the server-provided scoring breakdown', () => {
