@@ -72,9 +72,10 @@ declare a uuid:=pg_temp.make_user(); b uuid:=pg_temp.make_user(); c uuid:=pg_tem
  s:=public.get_player_title_state(a);
  assert s->>'matches'='12' and s->>'worn'='debut' and s#>>'{titles,0,key}'='debut'
   and s#>>'{titles,0,earned_at}' is not null and s#>>'{titles,0,seen_at}' is null,'saved titles: '||s::text;
- assert jsonb_array_length(s->'titles')=(select count(*) from public.titles)
+ assert jsonb_array_length(s->'titles')=(select count(*) from public.titles where available)
   and s#>>'{titles,1,key}'='kaomise' and s#>>'{titles,1,name_ja}'='顔見世' and s#>'{titles,1,target}'='10'
   and s#>>'{titles,1,earned_at}' is null,'the list does not follow the master: '||s::text;
+ assert not s->'titles' @> '[{"key":"manryo"}]','manryo is listed before its release';
 
  -- マスタにない称号は持てない。
  begin

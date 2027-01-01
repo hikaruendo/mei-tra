@@ -28,6 +28,9 @@ insert into public.titles (key, name_ja, name_en, measure, target, sort_order) v
   ('duo', '名コンビ', 'Great Partners', 'partner_wins', 10, 90),
   ('circle', '顔が広い', 'Well Connected', 'people', 10, 100);
 
+-- 万両役者は、絵も条件も入れたうえで、まだ公開しない。
+update public.titles set available = false where key = 'manryo';
+
 -- だれがどの称号を取ったか。取った称号は減らないので、条件を満たした時点で1行ずつ残す。
 create table public.player_titles (
   user_id uuid not null references public.user_profiles(id) on delete cascade,
