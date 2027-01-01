@@ -38,9 +38,8 @@
 }
 
 .large {
-  width: min(80vw, 70dvh, 24rem);
-  height: auto;
-  aspect-ratio: 1;
+  width: 192px;
+  height: 192px;
   border-radius: 50%;
   object-fit: cover;
 }

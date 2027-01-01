@@ -1,17 +1,18 @@
 import { useState } from 'react';
-import { Image, Modal, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
+import { Image, Modal, Pressable, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MenuAvatar } from './MenuAvatar';
 import { Text } from '@/components/ui/Text';
 import { t } from '@/i18n';
 
-/** 押すと画面いっぱいに大きく見られるアイコン。どこを押しても閉じる。 */
+// 保存している画像は128pxなので、ぼやけが目立たない1.5倍で出す。
+const LARGE_SIZE = 192;
+
+/** 押すと大きく見られるアイコン。どこを押しても閉じる。 */
 export function EnlargeableAvatar({ name, uri, size }: { name: string; uri: string; size: number }) {
   const [open, setOpen] = useState(false);
-  const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const large = Math.min(width * 0.86, height * 0.7, 420);
   const close = () => setOpen(false);
   return (
     <>
@@ -37,7 +38,7 @@ export function EnlargeableAvatar({ name, uri, size }: { name: string; uri: stri
             accessibilityLabel={t('publicProfile.avatar', { name })}
             accessible
             source={{ uri }}
-            style={[styles.image, { width: large, height: large }]}
+            style={styles.image}
           />
           <Pressable
             accessibilityLabel={t('publicProfile.closeAvatar')}
@@ -62,7 +63,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: 'rgba(0, 0, 0, 0.88)',
   },
-  image: { borderRadius: 24 },
+  image: { width: LARGE_SIZE, height: LARGE_SIZE, borderRadius: 24 },
   close: {
     position: 'absolute',
     width: 44,
