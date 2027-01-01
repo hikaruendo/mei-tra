@@ -75,7 +75,9 @@ export const classifyCardDrop = ({
   if (negriAreas?.some(hasArea) && pointer) {
     const raised = { x: pointer.x, y: pointer.y - raisedBy };
     const points = deltaY <= -RAISED_CARD_MIN_LIFT_PX ? [pointer, raised] : [pointer];
-    const slop = isPointInRect(pointer, field) ? 0 : NEGRI_TARGET_SLOP_PX;
+    const slop = points.some((point) => isPointInRect(point, field))
+      ? 0
+      : NEGRI_TARGET_SLOP_PX;
     if (negriAreas.some((area) => points.some((point) => isNear(point, area, slop, 0)))) {
       return 'negri';
     }
@@ -85,13 +87,13 @@ export const classifyCardDrop = ({
         isNear(point, area, NEGRI_NEAR_MISS_PX, NEGRI_NEAR_MISS_PX),
       ),
     );
-    // A lift this long is meant as a play even where a tall screen leaves a
-    // wide gap between the hand and the field.
+    // On the side away from the Negri, a long lift is meant as a play even where
+    // a tall screen leaves a wide gap between the hand and the field.
     const shortOfField =
       field !== null &&
       hasArea(field) &&
       raised.y > field.top + field.height &&
-      deltaY > -PLAY_DROP_THRESHOLD_PX * 2;
+      (pointer.x < field.left + field.width / 2 || deltaY > -PLAY_DROP_THRESHOLD_PX * 2);
     if (nearMiss || shortOfField) return null;
   }
   return deltaY <= -PLAY_DROP_THRESHOLD_PX ? 'play' : null;

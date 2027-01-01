@@ -49,8 +49,13 @@ describe('classifyCardDrop', () => {
       expect(drop(x, y, -150)).toBeNull();
     });
 
-    it('plays a long lift that ends below the field, as on a tall screen', () => {
-      expect(drop(200, 560, -170)).toBe('play');
+    it('plays a long lift short of the field only on the side away from the Negri', () => {
+      expect(drop(260, 560, -170)).toBe('play');
+      expect(drop(185, 560, -170)).toBeNull();
+    });
+
+    it('places nothing for a card drawn over the field just beside the seat', () => {
+      expect(drop(130, 500, -180)).toBeNull();
     });
 
     it('still plays a card carried to the field', () => {
