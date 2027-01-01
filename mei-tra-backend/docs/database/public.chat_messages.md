@@ -20,7 +20,7 @@
 
 | Name                                                  | Definition                             |
 | ----------------------------------------------------- | -------------------------------------- |
-| [ソーシャルと通知](viewpoint-social-notifications.md)         | チャットとモバイル Push 通知の永続化。                 |
+| [ソーシャルと通知](viewpoint-social-notifications.md) | チャットとモバイル Push 通知の永続化。 |
 
 ## Constraints
 

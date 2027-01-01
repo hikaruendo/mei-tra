@@ -1,11 +1,11 @@
 import { groupPlayerTitles, type PlayerTitleDto, type PlayerTitleKey } from '@meitra/contracts/titles';
 import { useEffect } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { TitleIcon } from './TitleIcon';
 import { SettingsCard } from '@/components/settings/SettingsScaffold';
 import { Text } from '@/components/ui/Text';
-import { usePlayerTitles } from '@/hooks/usePlayerTitles';
+import type { PlayerTitlesState } from '@/hooks/usePlayerTitles';
 import { getLocale, t } from '@/i18n';
 import { themedStyles, useTheme } from '@/theme/themed';
 
@@ -17,11 +17,11 @@ function progressText({ measure, target, progress, earned }: PlayerTitleDto, wor
   return t(`titles.remaining.${measure}`, { count: grouped(target - progress) });
 }
 
-/** 自分の称号の一覧。取ったものを押すと付け外しできる。 */
-export function PlayerTitlesCard() {
+/** 自分の称号の一覧。付ける称号は、名前とアイコンの編集に並ぶ TitlePicker で選ぶ。 */
+export function PlayerTitlesCard({ state }: { state: PlayerTitlesState }) {
   const { palette } = useTheme();
   const styles = useStyles();
-  const { titles, loading, failed, saving, wearFailed, wear, markSeen } = usePlayerTitles('records');
+  const { titles, loading, failed, markSeen } = state;
   const fresh = titles?.titles.filter((title) => title.isNew).map(({ key }) => key).join(',') ?? '';
 
   // 一覧で見た称号を、次の対局の終わりにもう一度知らせない。
@@ -36,7 +36,6 @@ export function PlayerTitlesCard() {
     <SettingsCard description={t('titles.hint')} title={t('titles.title')}>
       {loading ? <ActivityIndicator accessibilityLabel={t('titles.loading')} color={palette.accent.base} /> : null}
       {failed ? <Text accessibilityRole="alert" style={styles.note}>{t('titles.error')}</Text> : null}
-      {wearFailed ? <Text accessibilityRole="alert" style={styles.note}>{t('titles.wearFailed')}</Text> : null}
       {titles ? groupPlayerTitles(titles.titles).map(({ group, titles: items }) => (
         <View key={group} style={styles.group} testID={`titles-${group}`}>
           <Text accessibilityRole="header" style={styles.groupHeading}>{t(`titles.groups.${group}`)}</Text>
@@ -47,24 +46,18 @@ export function PlayerTitlesCard() {
               const condition = t(`titles.conditions.${title.measure}`, { target: grouped(title.target) });
               const progress = progressText(title, worn);
               return (
-                <Pressable
+                <View
                   key={title.key}
-                  accessibilityHint={title.earned
-                    ? t(worn ? 'titles.takeOffLabel' : 'titles.wearLabel', { title: name })
-                    : undefined}
+                  accessible
                   accessibilityLabel={`${name}\n${condition}\n${progress}`}
-                  accessibilityRole={title.earned ? 'button' : 'text'}
-                  accessibilityState={title.earned ? { selected: worn, disabled: saving } : undefined}
-                  disabled={!title.earned || saving}
-                  onPress={() => { void wear(worn ? null : title.key); }}
-                  style={({ pressed }) => [styles.item, worn && styles.wornItem, pressed && styles.pressed]}
+                  style={[styles.item, worn && styles.wornItem]}
                   testID={`title-${title.key}`}
                 >
                   <TitleIcon plain={!title.earned} size={64} title={title.key} />
                   <Text style={styles.name}>{name}</Text>
                   <Text style={styles.condition}>{condition}</Text>
                   <Text style={[styles.progress, worn && styles.wornText]}>{progress}</Text>
-                </Pressable>
+                </View>
               );
             })}
           </View>
@@ -94,7 +87,6 @@ const useStyles = themedStyles(({ palette }) => StyleSheet.create({
     backgroundColor: palette.surface.raised2,
   },
   wornItem: { borderColor: palette.accent.base, backgroundColor: palette.accent.subtle },
-  pressed: { opacity: 0.8 },
   name: { color: palette.text.primary, fontSize: 16, fontWeight: '700', textAlign: 'center' },
   condition: { color: palette.text.secondary, fontSize: 12, lineHeight: 17, textAlign: 'center' },
   progress: { marginTop: 'auto', color: palette.text.primary, fontSize: 13, textAlign: 'center' },

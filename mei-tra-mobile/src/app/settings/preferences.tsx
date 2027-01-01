@@ -5,8 +5,7 @@ import { StyleSheet } from 'react-native';
 import { SettingsScaffold } from '@/components/settings/SettingsScaffold';
 import { Screen } from '@/components/ui/Screen';
 import { CardDesignSettings } from '@/components/settings/CardDesignSettings';
-import { FontSizeSettings } from '@/components/settings/FontSizeSettings';
-import { LanguageSettings } from '@/components/settings/LanguageSettings';
+import { DefaultVictoryPointsSettings } from '@/components/settings/DefaultVictoryPointsSettings';
 import { HandSortSettings } from '@/components/settings/HandSortSettings';
 import { useAuth } from '@/context/AuthContext';
 import { t } from '@/i18n';
@@ -34,8 +33,7 @@ export default function PreferencesSettingsScreen() {
       onBack={() => router.replace('/settings')}
       title={t('settings.preferences')}
     >
-      <LanguageSettings />
-      <FontSizeSettings />
+      <DefaultVictoryPointsSettings />
       <CardDesignSettings />
       <HandSortSettings />
     </SettingsScaffold>

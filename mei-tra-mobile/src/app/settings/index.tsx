@@ -4,13 +4,11 @@ import { StyleSheet } from 'react-native';
 
 import { MenuGate } from '@/components/menu/MenuGate';
 import { PlayerPlate } from '@/components/menu/PlayerPlate';
-import { EffectSettings } from '@/components/settings/EffectSettings';
 import {
   SettingsCard,
   SettingsLinkRow,
   SettingsScaffold,
 } from '@/components/settings/SettingsScaffold';
-import { ThemeSettings } from '@/components/settings/ThemeSettings';
 import { SupportAdminLink } from '@/components/support/SupportAdminLink';
 import { Button } from '@/components/ui/Button';
 import { Text } from '@/components/ui/Text';
@@ -53,10 +51,17 @@ function Options({ user, goHome }: { user: MobileAuthUser; goHome: () => void })
         ) : null}
       </SettingsCard>
 
-      <ThemeSettings />
-      <EffectSettings />
-
       <SettingsCard title={t('settings.settingsAndSupport')}>
+        <SettingsLinkRow
+          description={t('settings.displayAndLanguageHint')}
+          label={t('settings.displayAndLanguage')}
+          onPress={() => router.push('/settings/display')}
+        />
+        <SettingsLinkRow
+          description={t('settings.effectsAndSoundHint')}
+          label={t('settings.effectsAndSound')}
+          onPress={() => router.push('/settings/sound')}
+        />
         <SettingsLinkRow
           description={t('settings.preferencesHint')}
           label={t('settings.preferences')}

@@ -4,6 +4,7 @@ import { Text } from 'react-native';
 import type { PublicPlayerProfileDto } from '@meitra/contracts/profile';
 import type { MobileAuthUser, MobileUserProfile } from '@/types/auth';
 import { ProfileRecords } from '../ProfileRecords';
+import type { PlayerTitlesState } from '@/hooks/usePlayerTitles';
 import { t } from '@/i18n';
 
 let mockProfile: MobileUserProfile | null;
@@ -38,7 +39,7 @@ type Renderer = { root: { findAllByType: (type: unknown) => Node[]; findAllByPro
 const textOf = (n: Node | string): string => typeof n === 'string' ? n : n.children.map(textOf).join('');
 let view: Renderer;
 const render = async () => {
-  await act(async () => { view = TestRenderer.create(<ProfileRecords user={{ id: 'viewer', isAnonymous: mockGuest, profile: mockProfile } as MobileAuthUser} />) as unknown as Renderer; });
+  await act(async () => { view = TestRenderer.create(<ProfileRecords titles={{} as PlayerTitlesState} user={{ id: 'viewer', isAnonymous: mockGuest, profile: mockProfile } as MobileAuthUser} />) as unknown as Renderer; });
 };
 beforeEach(() => {
   jest.clearAllMocks();

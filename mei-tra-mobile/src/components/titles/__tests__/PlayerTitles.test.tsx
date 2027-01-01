@@ -6,6 +6,7 @@ import TestRenderer, { act } from 'react-test-renderer';
 
 import { NewTitles } from '../NewTitles';
 import { PlayerTitlesCard } from '../PlayerTitlesCard';
+import { TitlePicker } from '../TitlePicker';
 import { usePlayerTitles } from '@/hooks/usePlayerTitles';
 import { playerTitlesApi } from '@/lib/player-titles-api';
 
@@ -62,6 +63,11 @@ function Result({ loadKey }: { loadKey: string | null }) {
   return <NewTitles state={usePlayerTitles(loadKey)} />;
 }
 
+function Profile() {
+  const state = usePlayerTitles('profile');
+  return <><TitlePicker state={state} /><PlayerTitlesCard state={state} /></>;
+}
+
 beforeEach(() => {
   jest.clearAllMocks();
   mockAuth.user = { id: 'me', isAnonymous: false };
@@ -70,20 +76,19 @@ beforeEach(() => {
 });
 afterEach(async () => { await act(async () => view.unmount()); });
 
-describe('PlayerTitlesCard', () => {
+describe('the profile screen', () => {
   it('lists every title, with how far the unearned ones are', async () => {
     api.fetchTitles.mockResolvedValue(titles(['debut'], 'debut'));
-    await show(<PlayerTitlesCard />);
+    await show(<Profile />);
     for (const { key } of TITLES) expect(item(`title-${key}`)).toBeTruthy();
     expect(textOf(item('title-debut'))).toContain('付けています');
     expect(textOf(item('title-tateyakusha'))).toContain('あと132局');
     expect(textOf(item('title-manryo'))).toContain('あと9,932局');
-    expect(item('title-tateyakusha').props.disabled).toBe(true);
   });
 
   it('splits the list into matches played and people played with', async () => {
     api.fetchTitles.mockResolvedValue(titles([]));
-    await show(<PlayerTitlesCard />);
+    await show(<Profile />);
     expect(textOf(item('titles-matches'))).toMatch(/^対局数 .*初舞台.*万両役者/s);
     expect(textOf(item('titles-matches'))).not.toContain('四人衆');
     expect(textOf(item('titles-people'))).toMatch(/^一緒に遊んだ人 .*四人衆/s);
@@ -92,19 +97,33 @@ describe('PlayerTitlesCard', () => {
 
   it('wears a title and takes it off, and tells the table each time', async () => {
     api.fetchTitles.mockResolvedValue(titles(['debut']));
-    await show(<PlayerTitlesCard />);
-    await press('title-debut');
+    await show(<Profile />);
+    await press('pick-title-debut');
     expect(api.wear).toHaveBeenLastCalledWith('debut', 'token');
+    expect(item('pick-title-debut').props.accessibilityState).toMatchObject({ checked: true });
     expect(textOf(item('title-debut'))).toContain('付けています');
-    await press('title-debut');
+    await press('pick-title-none');
     expect(api.wear).toHaveBeenLastCalledWith(null, 'token');
     expect(textOf(item('title-debut'))).toContain('もらいました');
     expect(mockGame.announceProfileUpdate).toHaveBeenCalledTimes(2);
   });
 
+  it('offers only earned titles, and says so before the first one', async () => {
+    api.fetchTitles.mockResolvedValue(titles(['debut']));
+    await show(<Profile />);
+    expect(item('pick-title-none')).toBeTruthy();
+    expect(item('pick-title-debut')).toBeTruthy();
+    expect(item('pick-title-kaomise')).toBeUndefined();
+    await act(async () => view.unmount());
+    api.fetchTitles.mockResolvedValue(titles([]));
+    await show(<Profile />);
+    expect(item('pick-title-none')).toBeUndefined();
+    expect(allText()).toContain('称号をもらうと、ここで');
+  });
+
   it('does not announce at the next result what the list already showed', async () => {
     api.fetchTitles.mockResolvedValue(titles(['debut', 'quartet'], null, ['debut', 'quartet']));
-    await show(<PlayerTitlesCard />);
+    await show(<Profile />);
     expect(api.markSeen).toHaveBeenCalledTimes(1);
     expect(api.markSeen).toHaveBeenCalledWith(['debut', 'quartet'], 'token');
   });
@@ -112,8 +131,8 @@ describe('PlayerTitlesCard', () => {
   it('keeps the worn title when the change fails', async () => {
     api.fetchTitles.mockResolvedValue(titles(['debut']));
     api.wear.mockRejectedValue(new Error('offline'));
-    await show(<PlayerTitlesCard />);
-    await press('title-debut');
+    await show(<Profile />);
+    await press('pick-title-debut');
     expect(allText()).toContain('称号を変えられませんでした');
     expect(textOf(item('title-debut'))).toContain('もらいました');
     expect(mockGame.announceProfileUpdate).not.toHaveBeenCalled();
@@ -121,7 +140,7 @@ describe('PlayerTitlesCard', () => {
 
   it('shows nothing while the server has titles switched off', async () => {
     api.fetchTitles.mockRejectedValue(new ProfileApiError('off', 404));
-    await show(<PlayerTitlesCard />);
+    await show(<Profile />);
     expect(view.toJSON()).toBeNull();
   });
 });

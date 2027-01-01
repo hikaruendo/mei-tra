@@ -12,9 +12,9 @@
 
 | Name                                            | Columns | Comment                                                | Type       |
 | ----------------------------------------------- | ------- | ------------------------------------------------------ | ---------- |
-| [public.chat_members](public.chat_members.md)   | 5       | チャットルームのメンバーシップとロール。                                   | BASE TABLE |
-| [public.chat_messages](public.chat_messages.md) | 7       | チャットメッセージと返信先メッセージ。                                    | BASE TABLE |
-| [public.chat_rooms](public.chat_rooms.md)       | 8       | グローバル、ロビー、卓、プライベートのチャットルーム。                            | BASE TABLE |
+| [public.chat_members](public.chat_members.md)   | 5       | チャットルームのメンバーシップとロール。               | BASE TABLE |
+| [public.chat_messages](public.chat_messages.md) | 7       | チャットメッセージと返信先メッセージ。                 | BASE TABLE |
+| [public.chat_rooms](public.chat_rooms.md)       | 9       | グローバル、ロビー、卓、プライベートのチャットルーム。 | BASE TABLE |
 
 ### Push 通知
 
@@ -22,8 +22,8 @@
 
 | Name                                            | Columns | Comment                                                                                  | Type       |
 | ----------------------------------------------- | ------- | ---------------------------------------------------------------------------------------- | ---------- |
-| [public.push_receipts](public.push_receipts.md) | 16      | Push 配信結果の再試行キュー。expo_receipt_id と worker_id は外部・実行単位の opaque ID。                        | BASE TABLE |
-| [public.push_tokens](public.push_tokens.md)     | 9       | モバイル端末ごとの Expo Push Token。device_id と expo_push_token は外部 opaque ID。                     | BASE TABLE |
+| [public.push_receipts](public.push_receipts.md) | 16      | Push 配信結果の再試行キュー。expo_receipt_id と worker_id は外部・実行単位の opaque ID。 | BASE TABLE |
+| [public.push_tokens](public.push_tokens.md)     | 9       | モバイル端末ごとの Expo Push Token。device_id と expo_push_token は外部 opaque ID。      | BASE TABLE |
 
 ### 通知先ユーザー
 
@@ -31,7 +31,7 @@
 
 | Name                                            | Columns | Comment                                                                                | Type       |
 | ----------------------------------------------- | ------- | -------------------------------------------------------------------------------------- | ---------- |
-| [public.user_profiles](public.user_profiles.md) | 12      | アプリケーションで表示・集計に使うユーザープロフィール。auth.users と 1:1 で対応する。                                    | BASE TABLE |
+| [public.user_profiles](public.user_profiles.md) | 14      | アプリケーションで表示・集計に使うユーザープロフィール。auth.users と 1:1 で対応する。 | BASE TABLE |
 
 ## Relations
 

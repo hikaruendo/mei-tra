@@ -29,7 +29,7 @@ Push 配信結果の再試行キュー。expo_receipt_id と worker_id は外部
 
 | Name                                                  | Definition                             |
 | ----------------------------------------------------- | -------------------------------------- |
-| [ソーシャルと通知](viewpoint-social-notifications.md)         | チャットとモバイル Push 通知の永続化。                 |
+| [ソーシャルと通知](viewpoint-social-notifications.md) | チャットとモバイル Push 通知の永続化。 |
 
 ## Constraints
 

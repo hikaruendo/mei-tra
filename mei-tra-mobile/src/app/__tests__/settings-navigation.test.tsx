@@ -1,10 +1,12 @@
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
-import { Linking, View as MockView } from 'react-native';
+import { Linking, TextInput, View as MockView } from 'react-native';
 
 import SettingsScreen from '../settings';
 import ProfileSettingsScreen from '../settings/profile';
 import PreferencesSettingsScreen from '../settings/preferences';
+import DisplaySettingsScreen from '../settings/display';
+import SoundSettingsScreen from '../settings/sound';
 import LanguageSettingsScreen from '../settings/language';
 import AccountSettingsScreen from '../settings/account';
 import HelpSettingsScreen from '../settings/help';
@@ -43,7 +45,8 @@ jest.mock('@/hooks/usePublicPlayerProfile', () => ({
   usePublicPlayerProfile: () => ({ profile: null, loading: false, error: null }),
 }));
 jest.mock('@/lib/profile-api', () => ({ updateProfile: (...args: unknown[]) => mockUpdate(...args) }));
-jest.mock('@/components/titles/PlayerTitlesCard', () => ({ PlayerTitlesCard: () => null }));
+const mockTitles = { titles: null as unknown, loading: false, failed: false, saving: false, wearFailed: false, wear: jest.fn(), markSeen: jest.fn() };
+jest.mock('@/hooks/usePlayerTitles', () => ({ usePlayerTitles: () => mockTitles }));
 jest.mock('@/components/support/SupportAdminLink', () => ({ SupportAdminLink: () => null }));
 jest.mock('@/lib/config', () => ({ config: { supportUrl: 'https://support.example' } }));
 jest.mock('@/components/settings/SettingsScaffold', () => ({
@@ -86,15 +89,22 @@ it('keeps the profile editing and the records on one screen apart from the setti
   const settings = cards.find((node) => node.props.title === t('settings.settingsAndSupport'))!;
   const settingsLinks = settings.findAllByType(SettingsLinkRow);
   expect(settingsLinks.map((node) => node.props.label)).toEqual([
-    t('settings.preferences'), t('settings.legal'), t('settings.accountManagement'),
+    t('settings.displayAndLanguage'), t('settings.effectsAndSound'), t('settings.preferences'),
+    t('settings.legal'), t('settings.accountManagement'),
   ]);
   expect(cards.some((node) => node.props.title === t('settings.cumulativeTitle'))).toBe(false);
-  const routes = ['/settings/preferences', '/settings/help', '/settings/account'];
+  const routes = [
+    '/settings/display', '/settings/sound', '/settings/preferences', '/settings/help', '/settings/account',
+  ];
   for (const [index, link] of settingsLinks.entries()) {
     act(() => link.props.onPress());
     expect(mockPush).toHaveBeenLastCalledWith(routes[index]);
   }
-  expect(settingsLinks.some((node) => node.props.label === t('settings.language'))).toBe(false);
+  // Every setting sits behind a row, none directly on this screen.
+  expect(cards).toHaveLength(2);
+  for (const accessibilityRole of ['radio', 'switch']) {
+    expect(renderer.root.findAllByProps({ accessibilityRole })).toHaveLength(0);
+  }
   const profile = renderer.root.findAllByType(Button).find((node) => node.props.children === t('settings.profile'))!;
   act(() => profile.props.onPress());
   expect(mockPush).toHaveBeenLastCalledWith('/settings/profile');
@@ -123,9 +133,9 @@ it('opens the operating company from the terms and privacy screen', async () => 
   openURL.mockRestore();
 });
 
-it('redirects the language route to the game settings', async () => {
+it('redirects the language route to the display settings', async () => {
   await render(<LanguageSettingsScreen />);
-  expect(renderer.root.findAllByProps({ href: '/settings/preferences' }).length).toBeGreaterThan(0);
+  expect(renderer.root.findAllByProps({ href: '/settings/display' }).length).toBeGreaterThan(0);
 });
 
 it('keeps game and data-sharing controls out of profile editing', async () => {
@@ -136,16 +146,24 @@ it('keeps game and data-sharing controls out of profile editing', async () => {
   expect(renderer.root.findAllByProps({ accessibilityLabel: t('settings.changeAvatar') }).length).toBeGreaterThan(0);
 });
 
-it('groups display and hand settings with the language', async () => {
-  await render(<PreferencesSettingsScreen />);
-  for (const testID of ['font-settings', 'card-settings', 'hand-settings']) {
-    expect(renderer.root.findAllByProps({ testID }).length).toBeGreaterThan(0);
-  }
-  expect(renderer.root.findAllByProps({ accessibilityRole: 'radio' }).filter((node) => typeof node.type === 'string')).toHaveLength(3);
+it.each([
+  ['display', DisplaySettingsScreen, ['font-settings'], ['card-settings', 'hand-settings']],
+  ['game', PreferencesSettingsScreen, ['card-settings', 'hand-settings'], ['font-settings']],
+])('keeps each group of settings on its own screen (%s)', async (_name, Screen, present, absent) => {
+  await render(<Screen />);
+  for (const testID of present) expect(renderer.root.findAllByProps({ testID }).length).toBeGreaterThan(0);
+  for (const testID of absent) expect(renderer.root.findAllByProps({ testID })).toHaveLength(0);
 });
 
-it('switches sound and effects on the options screen through the profile', async () => {
-  await render(<SettingsScreen />);
+it.each([false, true])('offers the default victory points in the game settings (guest: %s)', async (isAnonymous) => {
+  mockUser = { ...mockUser, isAnonymous };
+  await render(<PreferencesSettingsScreen />);
+  const label = { accessibilityLabel: t('settings.defaultVictoryPoints') };
+  expect(renderer.root.findAllByType(TextInput).map((node) => node.props)).toEqual([expect.objectContaining(label)]);
+});
+
+it('switches sound and effects through the profile', async () => {
+  await render(<SoundSettingsScreen />);
   const switches = () => ['jankenToggle', 'soundEffects'].map((key) =>
     renderer.root.findAllByProps({ accessibilityLabel: t(`settings.${key}`) })
       .find((node) => typeof node.props.onPress === 'function')!);
@@ -157,7 +175,7 @@ it('switches sound and effects on the options screen through the profile', async
 });
 
 it('changes the appearance on this device without updating the profile', async () => {
-  await render(<SettingsScreen />);
+  await render(<DisplaySettingsScreen />);
   const option = (testID: string) => renderer.root.findAllByProps({ testID })
     .find((node) => typeof node.props.onPress === 'function')!;
   expect(option('theme-dark').props.accessibilityState.checked).toBe(true);
@@ -168,13 +186,12 @@ it('changes the appearance on this device without updating the profile', async (
 });
 
 it('changes language through the existing device preference without updating the profile', async () => {
-  await render(<PreferencesSettingsScreen />);
-  const options = renderer.root.findAllByProps({ accessibilityRole: 'radio' }).filter((node) => typeof node.type === 'string');
-  expect(options).toHaveLength(3);
-  expect(options.map((option) => option.props.accessibilityState.checked)).toEqual([false, true, false]);
-  const actions = renderer.root.findAllByProps({ accessibilityRole: 'radio' })
-    .filter((node) => typeof node.props.onPress === 'function');
-  await act(async () => actions[actions.length - 1].props.onPress());
+  await render(<DisplaySettingsScreen />);
+  // The first two radios are the appearance.
+  const languages = () => renderer.root.findAllByProps({ accessibilityRole: 'radio' })
+    .filter((node) => typeof node.props.onPress === 'function' && !('testID' in node.props));
+  expect(languages().map((option) => option.props.accessibilityState.checked)).toEqual([false, true, false]);
+  await act(async () => languages()[2].props.onPress());
   expect(mockSetLocale).toHaveBeenCalledWith('en');
   expect(mockUpdate).not.toHaveBeenCalled();
 });
@@ -192,7 +209,7 @@ it('links the game-log notice directly to the data-sharing controls', async () =
   expect(mockPush).toHaveBeenCalledWith('/settings/account');
 });
 
-it.each([ProfileSettingsScreen, PreferencesSettingsScreen, AccountSettingsScreen])(
+it.each([ProfileSettingsScreen, DisplaySettingsScreen, SoundSettingsScreen, PreferencesSettingsScreen, AccountSettingsScreen])(
   'does not expose settings controls when signed out', async (Screen) => {
     mockUser = null;
     await render(<Screen />);
@@ -202,10 +219,25 @@ it.each([ProfileSettingsScreen, PreferencesSettingsScreen, AccountSettingsScreen
 );
 
 it('switches the music on the device, without touching the profile', async () => {
-  await render(<SettingsScreen />);
+  await render(<SoundSettingsScreen />);
   const music = renderer.root.findAllByProps({ accessibilityLabel: t('settings.bgm') })
     .find((node) => typeof node.props.onPress === 'function')!;
   await act(async () => music.props.onPress());
   expect(mockSetBgm).toHaveBeenLastCalledWith(false);
   expect(mockUpdate).not.toHaveBeenCalled();
+});
+
+it('changes the worn title beside the name and the avatar', async () => {
+  const title = { key: 'debut', name: { ja: '初舞台', en: 'First Stage' }, measure: 'matches', target: 1, progress: 1, earned: true, isNew: false };
+  mockTitles.titles = { worn: null, titles: [title] };
+  try {
+    await render(<ProfileSettingsScreen />);
+    const editing = renderer.root.findAllByType(SettingsCard)[0];
+    expect(editing.findAllByType(TextInput)).toHaveLength(1);
+    const pick = (editing as unknown as typeof renderer.root).findAllByProps({ testID: 'pick-title-debut' })[0];
+    act(() => pick.props.onPress());
+    expect(mockTitles.wear).toHaveBeenCalledWith('debut');
+  } finally {
+    mockTitles.titles = null;
+  }
 });

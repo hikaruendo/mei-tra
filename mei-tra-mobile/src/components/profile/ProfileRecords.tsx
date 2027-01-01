@@ -11,13 +11,14 @@ import {
 } from '@/components/settings/SettingsScaffold';
 import { Text } from '@/components/ui/Text';
 import { useAuth } from '@/context/AuthContext';
+import type { PlayerTitlesState } from '@/hooks/usePlayerTitles';
 import { usePublicPlayerProfile } from '@/hooks/usePublicPlayerProfile';
 import { t } from '@/i18n';
 import { themedStyles, useTheme } from '@/theme/themed';
 import type { MobileAuthUser } from '@/types/auth';
 
 /** 累計戦績、対局履歴、称号、対人戦の戦績。プロフィールの画面で、名前とアイコンの編集の下に並べる。 */
-export function ProfileRecords({ user }: { user: MobileAuthUser }) {
+export function ProfileRecords({ user, titles }: { user: MobileAuthUser; titles: PlayerTitlesState }) {
   const styles = useStyles();
   const router = useRouter();
   const { refreshProfile } = useAuth();
@@ -55,7 +56,7 @@ export function ProfileRecords({ user }: { user: MobileAuthUser }) {
           onPress={() => router.push('/game-history')}
         />
       </SettingsCard>
-      {user.isAnonymous ? null : <PlayerTitlesCard />}
+      {user.isAnonymous ? null : <PlayerTitlesCard state={titles} />}
       {/* Guests have no public profile to read these from. */}
       {user.isAnonymous ? null : <HumanMatchRecords userId={user.id} />}
     </>

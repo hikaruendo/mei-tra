@@ -285,6 +285,156 @@
       ]
     },
     {
+      "name": "public.chat_message_reports",
+      "type": "BASE TABLE",
+      "columns": [
+        {
+          "name": "chat_room_id_snapshot",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "content_snapshot",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": "now()"
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "gen_random_uuid()"
+        },
+        {
+          "name": "message_id_snapshot",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "reason",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "reported_sender_id",
+          "type": "uuid",
+          "nullable": true
+        },
+        {
+          "name": "reporter_id",
+          "type": "uuid",
+          "nullable": true
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "default": "'pending'::text"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "chat_message_reports_pending_idx",
+          "def": "CREATE INDEX chat_message_reports_pending_idx ON public.chat_message_reports USING btree (created_at) WHERE (status = 'pending'::text)",
+          "table": "public.chat_message_reports",
+          "columns": [
+            "created_at"
+          ]
+        },
+        {
+          "name": "chat_message_reports_pkey",
+          "def": "CREATE UNIQUE INDEX chat_message_reports_pkey ON public.chat_message_reports USING btree (id)",
+          "table": "public.chat_message_reports",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "chat_message_reports_reporter_id_message_id_key",
+          "def": "CREATE UNIQUE INDEX chat_message_reports_reporter_id_message_id_key ON public.chat_message_reports USING btree (reporter_id, message_id_snapshot)",
+          "table": "public.chat_message_reports",
+          "columns": [
+            "reporter_id",
+            "message_id"
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "name": "chat_message_reports_pkey",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (id)",
+          "table": "public.chat_message_reports",
+          "referenced_table": "",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "chat_message_reports_reason_check",
+          "type": "CHECK",
+          "def": "CHECK ((reason = ANY (ARRAY['offensive'::text, 'harassment'::text, 'other'::text])))",
+          "table": "public.chat_message_reports",
+          "referenced_table": "",
+          "columns": [
+            "reason"
+          ]
+        },
+        {
+          "name": "chat_message_reports_reported_sender_id_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (reported_sender_id) REFERENCES auth.users(id) ON DELETE SET NULL",
+          "table": "public.chat_message_reports",
+          "referenced_table": "auth.users",
+          "columns": [
+            "reported_sender_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "chat_message_reports_reporter_id_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (reporter_id) REFERENCES auth.users(id) ON DELETE SET NULL",
+          "table": "public.chat_message_reports",
+          "referenced_table": "auth.users",
+          "columns": [
+            "reporter_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "chat_message_reports_reporter_id_message_id_key",
+          "type": "UNIQUE",
+          "def": "UNIQUE (reporter_id, message_id_snapshot)",
+          "table": "public.chat_message_reports",
+          "referenced_table": "",
+          "columns": [
+            "reporter_id",
+            "message_id_snapshot"
+          ]
+        },
+        {
+          "name": "chat_message_reports_status_check",
+          "type": "CHECK",
+          "def": "CHECK ((status = ANY (ARRAY['pending'::text, 'reviewed'::text, 'actioned'::text])))",
+          "table": "public.chat_message_reports",
+          "referenced_table": "",
+          "columns": [
+            "status"
+          ]
+        }
+      ]
+    },
+    {
       "name": "public.chat_messages",
       "type": "BASE TABLE",
       "comment": "チャットメッセージと返信先メッセージ。",
@@ -435,6 +585,11 @@
           "default": "now()"
         },
         {
+          "name": "game_room_id",
+          "type": "uuid",
+          "nullable": true
+        },
+        {
           "name": "id",
           "type": "uuid",
           "nullable": false,
@@ -476,6 +631,14 @@
       ],
       "indexes": [
         {
+          "name": "chat_rooms_game_room_id_key",
+          "def": "CREATE UNIQUE INDEX chat_rooms_game_room_id_key ON public.chat_rooms USING btree (game_room_id)",
+          "table": "public.chat_rooms",
+          "columns": [
+            "game_room_id"
+          ]
+        },
+        {
           "name": "chat_rooms_pkey",
           "def": "CREATE UNIQUE INDEX chat_rooms_pkey ON public.chat_rooms USING btree (id)",
           "table": "public.chat_rooms",
@@ -510,6 +673,40 @@
       ],
       "constraints": [
         {
+          "name": "chat_room_game_scope",
+          "type": "CHECK",
+          "def": "CHECK (((scope = 'table'::chat_room_scope) = (game_room_id IS NOT NULL)))",
+          "table": "public.chat_rooms",
+          "referenced_table": "",
+          "columns": [
+            "scope",
+            "game_room_id"
+          ]
+        },
+        {
+          "name": "chat_rooms_game_room_id_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (game_room_id) REFERENCES rooms(id) ON DELETE CASCADE",
+          "table": "public.chat_rooms",
+          "referenced_table": "public.rooms",
+          "columns": [
+            "game_room_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "chat_rooms_game_room_id_key",
+          "type": "UNIQUE",
+          "def": "UNIQUE (game_room_id)",
+          "table": "public.chat_rooms",
+          "referenced_table": "",
+          "columns": [
+            "game_room_id"
+          ]
+        },
+        {
           "name": "chat_rooms_owner_id_fkey",
           "type": "FOREIGN KEY",
           "def": "FOREIGN KEY (owner_id) REFERENCES auth.users(id) ON DELETE SET NULL",
@@ -535,8 +732,103 @@
       ],
       "triggers": [
         {
+          "name": "set_chat_game_parent",
+          "def": "CREATE TRIGGER set_chat_game_parent BEFORE INSERT OR UPDATE ON public.chat_rooms FOR EACH ROW EXECUTE FUNCTION meitra_private.set_chat_game_parent()"
+        },
+        {
           "name": "update_chat_rooms_updated_at",
           "def": "CREATE TRIGGER update_chat_rooms_updated_at BEFORE UPDATE ON public.chat_rooms FOR EACH ROW EXECUTE FUNCTION update_updated_at_column()"
+        }
+      ]
+    },
+    {
+      "name": "public.chat_user_blocks",
+      "type": "BASE TABLE",
+      "columns": [
+        {
+          "name": "blocked_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "blocker_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": "now()"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "chat_user_blocks_blocked_id_idx",
+          "def": "CREATE INDEX chat_user_blocks_blocked_id_idx ON public.chat_user_blocks USING btree (blocked_id)",
+          "table": "public.chat_user_blocks",
+          "columns": [
+            "blocked_id"
+          ]
+        },
+        {
+          "name": "chat_user_blocks_pkey",
+          "def": "CREATE UNIQUE INDEX chat_user_blocks_pkey ON public.chat_user_blocks USING btree (blocker_id, blocked_id)",
+          "table": "public.chat_user_blocks",
+          "columns": [
+            "blocker_id",
+            "blocked_id"
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "name": "chat_user_blocks_blocked_id_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (blocked_id) REFERENCES auth.users(id) ON DELETE CASCADE",
+          "table": "public.chat_user_blocks",
+          "referenced_table": "auth.users",
+          "columns": [
+            "blocked_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "chat_user_blocks_blocker_id_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (blocker_id) REFERENCES auth.users(id) ON DELETE CASCADE",
+          "table": "public.chat_user_blocks",
+          "referenced_table": "auth.users",
+          "columns": [
+            "blocker_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "chat_user_blocks_no_self_block",
+          "type": "CHECK",
+          "def": "CHECK ((blocker_id \u003c\u003e blocked_id))",
+          "table": "public.chat_user_blocks",
+          "referenced_table": "",
+          "columns": [
+            "blocker_id",
+            "blocked_id"
+          ]
+        },
+        {
+          "name": "chat_user_blocks_pkey",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (blocker_id, blocked_id)",
+          "table": "public.chat_user_blocks",
+          "referenced_table": "",
+          "columns": [
+            "blocker_id",
+            "blocked_id"
+          ]
         }
       ]
     },
@@ -557,19 +849,7 @@
           "nullable": false
         },
         {
-          "name": "actor_key_snapshot",
-          "type": "text",
-          "nullable": true,
-          "comment": "Immutable actor key snapshot retained when an actor seat is unavailable."
-        },
-        {
-          "name": "actor_seat_id",
-          "type": "uuid",
-          "nullable": true,
-          "comment": "Actor seat UUID when the action is tied to a room seat."
-        },
-        {
-          "name": "game_state_id",
+          "name": "actor_participant_id",
           "type": "uuid",
           "nullable": true
         },
@@ -580,8 +860,13 @@
           "default": "uuid_generate_v4()"
         },
         {
-          "name": "room_id",
+          "name": "match_id",
           "type": "uuid",
+          "nullable": true
+        },
+        {
+          "name": "sequence_no",
+          "type": "bigint",
           "nullable": true
         },
         {
@@ -593,14 +878,6 @@
       ],
       "indexes": [
         {
-          "name": "game_history_actor_seat_id_idx",
-          "def": "CREATE INDEX game_history_actor_seat_id_idx ON public.game_history USING btree (actor_seat_id) WHERE (actor_seat_id IS NOT NULL)",
-          "table": "public.game_history",
-          "columns": [
-            "actor_seat_id"
-          ]
-        },
-        {
           "name": "game_history_pkey",
           "def": "CREATE UNIQUE INDEX game_history_pkey ON public.game_history USING btree (id)",
           "table": "public.game_history",
@@ -609,11 +886,12 @@
           ]
         },
         {
-          "name": "idx_game_history_room_id",
-          "def": "CREATE INDEX idx_game_history_room_id ON public.game_history USING btree (room_id)",
+          "name": "history_sequence",
+          "def": "CREATE UNIQUE INDEX history_sequence ON public.game_history USING btree (match_id, sequence_no)",
           "table": "public.game_history",
           "columns": [
-            "room_id"
+            "match_id",
+            "sequence_no"
           ]
         },
         {
@@ -627,28 +905,25 @@
       ],
       "constraints": [
         {
-          "name": "game_history_actor_seat_same_room_fkey",
-          "type": "FOREIGN KEY",
-          "def": "FOREIGN KEY (room_id, actor_seat_id) REFERENCES room_players(room_id, id) ON DELETE SET NULL (actor_seat_id) DEFERRABLE INITIALLY DEFERRED",
+          "name": "committed_frame_identity",
+          "type": "CHECK",
+          "def": "CHECK ((((action_type)::text \u003c\u003e 'state_committed'::text) OR ((match_id IS NOT NULL) AND (sequence_no IS NOT NULL) AND (sequence_no \u003e 0))))",
           "table": "public.game_history",
-          "referenced_table": "public.room_players",
+          "referenced_table": "",
           "columns": [
-            "room_id",
-            "actor_seat_id"
-          ],
-          "referenced_columns": [
-            "room_id",
-            "id"
+            "action_type",
+            "match_id",
+            "sequence_no"
           ]
         },
         {
-          "name": "game_history_game_state_id_fkey",
+          "name": "game_history_match_id_fkey",
           "type": "FOREIGN KEY",
-          "def": "FOREIGN KEY (game_state_id) REFERENCES game_states(id) ON DELETE CASCADE",
+          "def": "FOREIGN KEY (match_id) REFERENCES game_matches(id) ON DELETE CASCADE",
           "table": "public.game_history",
-          "referenced_table": "public.game_states",
+          "referenced_table": "public.game_matches",
           "columns": [
-            "game_state_id"
+            "match_id"
           ],
           "referenced_columns": [
             "id"
@@ -665,10 +940,402 @@
           ]
         },
         {
-          "name": "game_history_room_id_fkey",
+          "name": "history_actor_same_match",
           "type": "FOREIGN KEY",
-          "def": "FOREIGN KEY (room_id) REFERENCES rooms(id) ON DELETE CASCADE",
+          "def": "FOREIGN KEY (match_id, actor_participant_id) REFERENCES game_match_participants(match_id, id)",
           "table": "public.game_history",
+          "referenced_table": "public.game_match_participants",
+          "columns": [
+            "match_id",
+            "actor_participant_id"
+          ],
+          "referenced_columns": [
+            "match_id",
+            "id"
+          ]
+        },
+        {
+          "name": "history_sequence",
+          "type": "UNIQUE",
+          "def": "UNIQUE (match_id, sequence_no)",
+          "table": "public.game_history",
+          "referenced_table": "",
+          "columns": [
+            "match_id",
+            "sequence_no"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "public.game_match_participants",
+      "type": "BASE TABLE",
+      "columns": [
+        {
+          "name": "controller_type",
+          "type": "text",
+          "nullable": false,
+          "default": "'human'::text"
+        },
+        {
+          "name": "forfeited",
+          "type": "boolean",
+          "nullable": false,
+          "default": "false"
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "gen_random_uuid()"
+        },
+        {
+          "name": "joined_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": "now()"
+        },
+        {
+          "name": "learning_consent",
+          "type": "boolean",
+          "nullable": true,
+          "comment": "人間の参加行を作った時点の学習同意。対局中にOFFにするとfalseになり、その後ONにしても戻らない。COMの行はNULL。"
+        },
+        {
+          "name": "left_at",
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        {
+          "name": "match_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "seat_index",
+          "type": "integer",
+          "nullable": true
+        },
+        {
+          "name": "started_match",
+          "type": "boolean",
+          "nullable": false,
+          "default": "true"
+        },
+        {
+          "name": "team",
+          "type": "smallint",
+          "nullable": false
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "nullable": true
+        }
+      ],
+      "indexes": [
+        {
+          "name": "game_match_participant_active_seat",
+          "def": "CREATE UNIQUE INDEX game_match_participant_active_seat ON public.game_match_participants USING btree (match_id, seat_index) WHERE ((left_at IS NULL) AND (seat_index IS NOT NULL))",
+          "table": "public.game_match_participants",
+          "columns": [
+            "match_id",
+            "seat_index"
+          ]
+        },
+        {
+          "name": "game_match_participants_match_identity",
+          "def": "CREATE UNIQUE INDEX game_match_participants_match_identity ON public.game_match_participants USING btree (match_id, id)",
+          "table": "public.game_match_participants",
+          "columns": [
+            "match_id",
+            "id"
+          ]
+        },
+        {
+          "name": "game_match_participants_match_seat",
+          "def": "CREATE INDEX game_match_participants_match_seat ON public.game_match_participants USING btree (match_id, seat_index)",
+          "table": "public.game_match_participants",
+          "columns": [
+            "match_id",
+            "seat_index"
+          ]
+        },
+        {
+          "name": "game_match_participants_pkey",
+          "def": "CREATE UNIQUE INDEX game_match_participants_pkey ON public.game_match_participants USING btree (id)",
+          "table": "public.game_match_participants",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "ranked_match_participants_user_idx",
+          "def": "CREATE INDEX ranked_match_participants_user_idx ON public.game_match_participants USING btree (user_id)",
+          "table": "public.game_match_participants",
+          "columns": [
+            "user_id"
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "name": "game_match_participants_controller_type_check",
+          "type": "CHECK",
+          "def": "CHECK ((controller_type = ANY (ARRAY['human'::text, 'com'::text])))",
+          "table": "public.game_match_participants",
+          "referenced_table": "",
+          "columns": [
+            "controller_type"
+          ]
+        },
+        {
+          "name": "game_match_participants_match_identity",
+          "type": "UNIQUE",
+          "def": "UNIQUE (match_id, id)",
+          "table": "public.game_match_participants",
+          "referenced_table": "",
+          "columns": [
+            "match_id",
+            "id"
+          ]
+        },
+        {
+          "name": "game_match_participants_pkey",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (id)",
+          "table": "public.game_match_participants",
+          "referenced_table": "",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "game_match_participants_seat_index_check",
+          "type": "CHECK",
+          "def": "CHECK (((seat_index \u003e= 0) AND (seat_index \u003c= 3)))",
+          "table": "public.game_match_participants",
+          "referenced_table": "",
+          "columns": [
+            "seat_index"
+          ]
+        },
+        {
+          "name": "game_match_participants_user_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE SET NULL",
+          "table": "public.game_match_participants",
+          "referenced_table": "auth.users",
+          "columns": [
+            "user_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "participant_interval",
+          "type": "CHECK",
+          "def": "CHECK (((left_at IS NULL) OR (left_at \u003e= joined_at)))",
+          "table": "public.game_match_participants",
+          "referenced_table": "",
+          "columns": [
+            "left_at",
+            "joined_at"
+          ]
+        },
+        {
+          "name": "ranked_match_participants_match_id_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (match_id) REFERENCES game_matches(id) ON DELETE CASCADE",
+          "table": "public.game_match_participants",
+          "referenced_table": "public.game_matches",
+          "columns": [
+            "match_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "ranked_match_participants_team_check",
+          "type": "CHECK",
+          "def": "CHECK ((team = ANY (ARRAY[0, 1])))",
+          "table": "public.game_match_participants",
+          "referenced_table": "",
+          "columns": [
+            "team"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "public.game_matches",
+      "type": "BASE TABLE",
+      "columns": [
+        {
+          "name": "archive_deleted_at",
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        {
+          "name": "archive_operation",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "archive_revision",
+          "type": "bigint",
+          "nullable": false,
+          "default": "0"
+        },
+        {
+          "name": "archived_through_seq",
+          "type": "bigint",
+          "nullable": false,
+          "default": "0"
+        },
+        {
+          "name": "attempt_count",
+          "type": "integer",
+          "nullable": false,
+          "default": "0"
+        },
+        {
+          "name": "completed_at",
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "lease_until",
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        {
+          "name": "mode",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "next_attempt_at",
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        {
+          "name": "pending_to_seq",
+          "type": "bigint",
+          "nullable": true
+        },
+        {
+          "name": "ranking_eligible",
+          "type": "boolean",
+          "nullable": false,
+          "default": "true"
+        },
+        {
+          "name": "room_id",
+          "type": "uuid",
+          "nullable": true
+        },
+        {
+          "name": "started_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": "now()"
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "default": "'in_progress'::text"
+        },
+        {
+          "name": "validation_status",
+          "type": "text",
+          "nullable": false,
+          "default": "'legacy'::text"
+        },
+        {
+          "name": "winning_team",
+          "type": "smallint",
+          "nullable": true
+        }
+      ],
+      "indexes": [
+        {
+          "name": "game_matches_archive_work",
+          "def": "CREATE INDEX game_matches_archive_work ON public.game_matches USING btree (next_attempt_at, started_at) WHERE (archive_operation IS NOT NULL)",
+          "table": "public.game_matches",
+          "columns": [
+            "next_attempt_at",
+            "started_at"
+          ]
+        },
+        {
+          "name": "game_matches_one_active_room",
+          "def": "CREATE UNIQUE INDEX game_matches_one_active_room ON public.game_matches USING btree (room_id) WHERE (status = 'in_progress'::text)",
+          "table": "public.game_matches",
+          "columns": [
+            "room_id"
+          ]
+        },
+        {
+          "name": "game_matches_room_started",
+          "def": "CREATE INDEX game_matches_room_started ON public.game_matches USING btree (room_id, started_at DESC)",
+          "table": "public.game_matches",
+          "columns": [
+            "room_id",
+            "started_at"
+          ]
+        },
+        {
+          "name": "ranked_matches_completed_mode_idx",
+          "def": "CREATE INDEX ranked_matches_completed_mode_idx ON public.game_matches USING btree (mode) WHERE (completed_at IS NOT NULL)",
+          "table": "public.game_matches",
+          "columns": [
+            "mode"
+          ]
+        },
+        {
+          "name": "ranked_matches_pkey",
+          "def": "CREATE UNIQUE INDEX ranked_matches_pkey ON public.game_matches USING btree (id)",
+          "table": "public.game_matches",
+          "columns": [
+            "match_id"
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "name": "game_matches_archive_operation_check",
+          "type": "CHECK",
+          "def": "CHECK ((archive_operation = ANY (ARRAY['upload'::text, 'purge_derived'::text, 'purge_all'::text])))",
+          "table": "public.game_matches",
+          "referenced_table": "",
+          "columns": [
+            "archive_operation"
+          ]
+        },
+        {
+          "name": "game_matches_archived_through_seq_check",
+          "type": "CHECK",
+          "def": "CHECK ((archived_through_seq \u003e= 0))",
+          "table": "public.game_matches",
+          "referenced_table": "",
+          "columns": [
+            "archived_through_seq"
+          ]
+        },
+        {
+          "name": "game_matches_room_id_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (room_id) REFERENCES rooms(id) ON DELETE SET NULL",
+          "table": "public.game_matches",
           "referenced_table": "public.rooms",
           "columns": [
             "room_id"
@@ -676,6 +1343,89 @@
           "referenced_columns": [
             "id"
           ]
+        },
+        {
+          "name": "game_matches_status_check",
+          "type": "CHECK",
+          "def": "CHECK ((status = ANY (ARRAY['in_progress'::text, 'completed'::text, 'abandoned'::text])))",
+          "table": "public.game_matches",
+          "referenced_table": "",
+          "columns": [
+            "status"
+          ]
+        },
+        {
+          "name": "game_matches_validation_status_check",
+          "type": "CHECK",
+          "def": "CHECK ((validation_status = ANY (ARRAY['pending'::text, 'passed'::text, 'failed'::text, 'legacy'::text])))",
+          "table": "public.game_matches",
+          "referenced_table": "",
+          "columns": [
+            "validation_status"
+          ]
+        },
+        {
+          "name": "match_completion",
+          "type": "CHECK",
+          "def": "CHECK ((((status = 'in_progress'::text) AND (completed_at IS NULL) AND (winning_team IS NULL)) OR ((status = 'completed'::text) AND (completed_at IS NOT NULL) AND (winning_team IS NOT NULL)) OR ((status = 'abandoned'::text) AND (completed_at IS NOT NULL) AND (winning_team IS NULL))))",
+          "table": "public.game_matches",
+          "referenced_table": "",
+          "columns": [
+            "status",
+            "completed_at",
+            "winning_team"
+          ]
+        },
+        {
+          "name": "ranked_matches_mode_check",
+          "type": "CHECK",
+          "def": "CHECK ((mode = ANY (ARRAY['normal'::text, 'pro'::text])))",
+          "table": "public.game_matches",
+          "referenced_table": "",
+          "columns": [
+            "mode"
+          ]
+        },
+        {
+          "name": "ranked_matches_pkey",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (id)",
+          "table": "public.game_matches",
+          "referenced_table": "",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "ranked_matches_winning_team_check",
+          "type": "CHECK",
+          "def": "CHECK ((winning_team = ANY (ARRAY[0, 1])))",
+          "table": "public.game_matches",
+          "referenced_table": "",
+          "columns": [
+            "winning_team"
+          ]
+        },
+        {
+          "name": "verify_match_room_lifecycle",
+          "type": "TRIGGER",
+          "def": "CREATE CONSTRAINT TRIGGER verify_match_room_lifecycle AFTER INSERT OR UPDATE OF status, room_id ON public.game_matches DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION meitra_private.assert_room_match_lifecycle()",
+          "table": "public.game_matches",
+          "referenced_table": ""
+        }
+      ],
+      "triggers": [
+        {
+          "name": "project_match_insert",
+          "def": "CREATE TRIGGER project_match_insert AFTER INSERT ON public.game_matches FOR EACH ROW EXECUTE FUNCTION meitra_private.project_match_lifecycle()"
+        },
+        {
+          "name": "project_match_status",
+          "def": "CREATE TRIGGER project_match_status AFTER UPDATE OF status ON public.game_matches FOR EACH ROW WHEN ((old.status IS DISTINCT FROM new.status)) EXECUTE FUNCTION meitra_private.project_match_lifecycle()"
+        },
+        {
+          "name": "verify_match_room_lifecycle",
+          "def": "CREATE CONSTRAINT TRIGGER verify_match_room_lifecycle AFTER INSERT OR UPDATE OF status, room_id ON public.game_matches DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION meitra_private.assert_room_match_lifecycle()"
         }
       ]
     },
@@ -691,10 +1441,9 @@
           "default": "now()"
         },
         {
-          "name": "current_seat_id",
+          "name": "current_participant_id",
           "type": "uuid",
-          "nullable": true,
-          "comment": "Canonical current-turn seat UUID."
+          "nullable": true
         },
         {
           "name": "game_phase",
@@ -702,21 +1451,15 @@
           "nullable": true
         },
         {
-          "name": "id",
+          "name": "match_id",
           "type": "uuid",
-          "nullable": false,
-          "default": "uuid_generate_v4()"
+          "nullable": false
         },
         {
           "name": "points_to_win",
           "type": "integer",
           "nullable": true,
           "default": "10"
-        },
-        {
-          "name": "room_id",
-          "type": "uuid",
-          "nullable": true
         },
         {
           "name": "round_number",
@@ -757,92 +1500,150 @@
       ],
       "indexes": [
         {
-          "name": "game_states_current_seat_id_idx",
-          "def": "CREATE INDEX game_states_current_seat_id_idx ON public.game_states USING btree (current_seat_id) WHERE (current_seat_id IS NOT NULL)",
-          "table": "public.game_states",
-          "columns": [
-            "current_seat_id"
-          ]
-        },
-        {
           "name": "game_states_pkey",
-          "def": "CREATE UNIQUE INDEX game_states_pkey ON public.game_states USING btree (id)",
+          "def": "CREATE UNIQUE INDEX game_states_pkey ON public.game_states USING btree (match_id)",
           "table": "public.game_states",
           "columns": [
-            "id"
-          ]
-        },
-        {
-          "name": "game_states_room_id_key",
-          "def": "CREATE UNIQUE INDEX game_states_room_id_key ON public.game_states USING btree (room_id)",
-          "table": "public.game_states",
-          "columns": [
-            "room_id"
-          ]
-        },
-        {
-          "name": "idx_game_states_room_id",
-          "def": "CREATE INDEX idx_game_states_room_id ON public.game_states USING btree (room_id)",
-          "table": "public.game_states",
-          "columns": [
-            "room_id"
+            "match_id"
           ]
         }
       ],
       "constraints": [
         {
-          "name": "game_states_current_seat_same_room_fkey",
+          "name": "game_states_match_id_current_participant_id_fkey",
           "type": "FOREIGN KEY",
-          "def": "FOREIGN KEY (room_id, current_seat_id) REFERENCES room_players(room_id, id) ON DELETE SET NULL (current_seat_id) DEFERRABLE INITIALLY DEFERRED",
+          "def": "FOREIGN KEY (match_id, current_participant_id) REFERENCES game_match_participants(match_id, id)",
           "table": "public.game_states",
-          "referenced_table": "public.room_players",
+          "referenced_table": "public.game_match_participants",
           "columns": [
-            "room_id",
-            "current_seat_id"
+            "match_id",
+            "current_participant_id"
           ],
           "referenced_columns": [
-            "room_id",
+            "match_id",
+            "id"
+          ]
+        },
+        {
+          "name": "game_states_match_id_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (match_id) REFERENCES game_matches(id) ON DELETE CASCADE",
+          "table": "public.game_states",
+          "referenced_table": "public.game_matches",
+          "columns": [
+            "match_id"
+          ],
+          "referenced_columns": [
             "id"
           ]
         },
         {
           "name": "game_states_pkey",
           "type": "PRIMARY KEY",
-          "def": "PRIMARY KEY (id)",
+          "def": "PRIMARY KEY (match_id)",
           "table": "public.game_states",
           "referenced_table": "",
           "columns": [
-            "id"
+            "match_id"
           ]
         },
         {
-          "name": "game_states_room_id_fkey",
-          "type": "FOREIGN KEY",
-          "def": "FOREIGN KEY (room_id) REFERENCES rooms(id) ON DELETE CASCADE",
-          "table": "public.game_states",
-          "referenced_table": "public.rooms",
-          "columns": [
-            "room_id"
-          ],
-          "referenced_columns": [
-            "id"
-          ]
-        },
-        {
-          "name": "game_states_room_id_key",
-          "type": "UNIQUE",
-          "def": "UNIQUE (room_id)",
+          "name": "state_has_no_duplicate_result",
+          "type": "CHECK",
+          "def": "CHECK ((NOT (state_data ?| ARRAY['gameOver'::text, 'winningTeam'::text, 'finalScores'::text])))",
           "table": "public.game_states",
           "referenced_table": "",
           "columns": [
-            "room_id"
+            "state_data"
           ]
         }
       ],
       "triggers": [
         {
+          "name": "capture_match_frame",
+          "def": "CREATE TRIGGER capture_match_frame AFTER INSERT OR UPDATE ON public.game_states FOR EACH ROW EXECUTE FUNCTION meitra_private.capture_match_frame()"
+        },
+        {
           "name": "update_game_states_updated_at",
           "def": "CREATE TRIGGER update_game_states_updated_at BEFORE UPDATE ON public.game_states FOR EACH ROW EXECUTE FUNCTION update_updated_at_column()"
+        }
+      ]
+    },
+    {
+      "name": "public.player_titles",
+      "type": "BASE TABLE",
+      "comment": "user_profiles と titles の中間テーブル。もらった称号を1行ずつ残し、消さない。",
+      "columns": [
+        {
+          "name": "earned_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": "now()"
+        },
+        {
+          "name": "seen_at",
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "nullable": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "player_titles_pkey",
+          "def": "CREATE UNIQUE INDEX player_titles_pkey ON public.player_titles USING btree (user_id, title)",
+          "table": "public.player_titles",
+          "columns": [
+            "user_id",
+            "title"
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "name": "player_titles_pkey",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (user_id, title)",
+          "table": "public.player_titles",
+          "referenced_table": "",
+          "columns": [
+            "user_id",
+            "title"
+          ]
+        },
+        {
+          "name": "player_titles_title_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (title) REFERENCES titles(key)",
+          "table": "public.player_titles",
+          "referenced_table": "public.titles",
+          "columns": [
+            "title"
+          ],
+          "referenced_columns": [
+            "key"
+          ]
+        },
+        {
+          "name": "player_titles_user_id_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (user_id) REFERENCES user_profiles(id) ON DELETE CASCADE",
+          "table": "public.player_titles",
+          "referenced_table": "public.user_profiles",
+          "columns": [
+            "user_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
         }
       ]
     },
@@ -1611,6 +2412,10 @@
       ],
       "triggers": [
         {
+          "name": "match_roster_changed",
+          "def": "CREATE TRIGGER match_roster_changed AFTER INSERT OR UPDATE OF user_id, is_com, team ON public.room_players FOR EACH ROW EXECUTE FUNCTION meitra_private.match_roster_changed()"
+        },
+        {
           "name": "reject_deleting_room_player_user",
           "def": "CREATE TRIGGER reject_deleting_room_player_user BEFORE INSERT OR UPDATE OF user_id ON public.room_players FOR EACH ROW EXECUTE FUNCTION reject_deleting_room_player_user()"
         },
@@ -1621,6 +2426,10 @@
         {
           "name": "reject_room_player_seat_id_change",
           "def": "CREATE TRIGGER reject_room_player_seat_id_change BEFORE UPDATE OF id, room_id ON public.room_players FOR EACH ROW EXECUTE FUNCTION reject_room_player_seat_id_change()"
+        },
+        {
+          "name": "set_game_chat_owner",
+          "def": "CREATE TRIGGER set_game_chat_owner AFTER INSERT ON public.room_players FOR EACH ROW EXECUTE FUNCTION meitra_private.set_game_chat_owner()"
         }
       ]
     },
@@ -1657,6 +2466,12 @@
           "name": "name",
           "type": "varchar(255)",
           "nullable": false
+        },
+        {
+          "name": "roster_version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "0"
         },
         {
           "name": "settings",
@@ -1713,6 +2528,13 @@
       ],
       "constraints": [
         {
+          "name": "room_match_lifecycle",
+          "type": "TRIGGER",
+          "def": "CREATE CONSTRAINT TRIGGER room_match_lifecycle AFTER INSERT OR UPDATE OF status ON public.rooms DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION meitra_private.assert_room_match_lifecycle()",
+          "table": "public.rooms",
+          "referenced_table": ""
+        },
+        {
           "name": "rooms_host_seat_same_room_fkey",
           "type": "FOREIGN KEY",
           "def": "FOREIGN KEY (id, host_seat_id) REFERENCES room_players(room_id, id) ON DELETE SET NULL (host_seat_id) DEFERRABLE INITIALLY DEFERRED",
@@ -1740,12 +2562,719 @@
       ],
       "triggers": [
         {
+          "name": "abandon_deleted_room_match",
+          "def": "CREATE TRIGGER abandon_deleted_room_match BEFORE DELETE ON public.rooms FOR EACH ROW EXECUTE FUNCTION meitra_private.abandon_deleted_room_match()"
+        },
+        {
+          "name": "create_game_room_chat",
+          "def": "CREATE TRIGGER create_game_room_chat AFTER INSERT ON public.rooms FOR EACH ROW EXECUTE FUNCTION meitra_private.create_game_room_chat()"
+        },
+        {
           "name": "reject_deleting_room_host",
           "def": "CREATE TRIGGER reject_deleting_room_host BEFORE INSERT OR UPDATE OF host_seat_id ON public.rooms FOR EACH ROW EXECUTE FUNCTION reject_deleting_room_host()"
         },
         {
+          "name": "room_match_lifecycle",
+          "def": "CREATE CONSTRAINT TRIGGER room_match_lifecycle AFTER INSERT OR UPDATE OF status ON public.rooms DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION meitra_private.assert_room_match_lifecycle()"
+        },
+        {
           "name": "update_rooms_updated_at",
           "def": "CREATE TRIGGER update_rooms_updated_at BEFORE UPDATE ON public.rooms FOR EACH ROW EXECUTE FUNCTION update_updated_at_column()"
+        }
+      ]
+    },
+    {
+      "name": "public.support_ai_attempts",
+      "type": "BASE TABLE",
+      "columns": [
+        {
+          "name": "actual_yen",
+          "type": "numeric",
+          "nullable": true
+        },
+        {
+          "name": "completed_at",
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "message_id",
+          "type": "uuid",
+          "nullable": true
+        },
+        {
+          "name": "model",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "period",
+          "type": "date",
+          "nullable": false
+        },
+        {
+          "name": "reserved_yen",
+          "type": "numeric",
+          "nullable": false
+        },
+        {
+          "name": "started_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": "now()"
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "nullable": true
+        }
+      ],
+      "indexes": [
+        {
+          "name": "support_ai_attempts_message_id_key",
+          "def": "CREATE UNIQUE INDEX support_ai_attempts_message_id_key ON public.support_ai_attempts USING btree (message_id)",
+          "table": "public.support_ai_attempts",
+          "columns": [
+            "message_id"
+          ]
+        },
+        {
+          "name": "support_ai_attempts_pkey",
+          "def": "CREATE UNIQUE INDEX support_ai_attempts_pkey ON public.support_ai_attempts USING btree (id)",
+          "table": "public.support_ai_attempts",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "support_attempts_period",
+          "def": "CREATE INDEX support_attempts_period ON public.support_ai_attempts USING btree (period)",
+          "table": "public.support_ai_attempts",
+          "columns": [
+            "period"
+          ]
+        },
+        {
+          "name": "support_attempts_user_day",
+          "def": "CREATE INDEX support_attempts_user_day ON public.support_ai_attempts USING btree (user_id, started_at)",
+          "table": "public.support_ai_attempts",
+          "columns": [
+            "user_id",
+            "started_at"
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "name": "support_ai_attempts_actual_yen_check",
+          "type": "CHECK",
+          "def": "CHECK ((actual_yen \u003e= (0)::numeric))",
+          "table": "public.support_ai_attempts",
+          "referenced_table": "",
+          "columns": [
+            "actual_yen"
+          ]
+        },
+        {
+          "name": "support_ai_attempts_message_id_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (message_id) REFERENCES support_messages(id) ON DELETE SET NULL",
+          "table": "public.support_ai_attempts",
+          "referenced_table": "public.support_messages",
+          "columns": [
+            "message_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "support_ai_attempts_message_id_key",
+          "type": "UNIQUE",
+          "def": "UNIQUE (message_id)",
+          "table": "public.support_ai_attempts",
+          "referenced_table": "",
+          "columns": [
+            "message_id"
+          ]
+        },
+        {
+          "name": "support_ai_attempts_pkey",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (id)",
+          "table": "public.support_ai_attempts",
+          "referenced_table": "",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "support_ai_attempts_reserved_yen_check",
+          "type": "CHECK",
+          "def": "CHECK ((reserved_yen \u003e= (0)::numeric))",
+          "table": "public.support_ai_attempts",
+          "referenced_table": "",
+          "columns": [
+            "reserved_yen"
+          ]
+        },
+        {
+          "name": "support_ai_attempts_user_id_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE SET NULL",
+          "table": "public.support_ai_attempts",
+          "referenced_table": "auth.users",
+          "columns": [
+            "user_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "public.support_conversations",
+      "type": "BASE TABLE",
+      "columns": [
+        {
+          "name": "ai_consent_at",
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        {
+          "name": "ai_consent_version",
+          "type": "integer",
+          "nullable": true
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": "now()"
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "locale",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "default": "'unreviewed'::text"
+        },
+        {
+          "name": "status_unseen",
+          "type": "boolean",
+          "nullable": false,
+          "default": "false"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": "now()"
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "nullable": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "support_conversations_activity",
+          "def": "CREATE INDEX support_conversations_activity ON public.support_conversations USING btree (updated_at DESC, id DESC)",
+          "table": "public.support_conversations",
+          "columns": [
+            "updated_at",
+            "id"
+          ]
+        },
+        {
+          "name": "support_conversations_pkey",
+          "def": "CREATE UNIQUE INDEX support_conversations_pkey ON public.support_conversations USING btree (id)",
+          "table": "public.support_conversations",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "support_conversations_user",
+          "def": "CREATE INDEX support_conversations_user ON public.support_conversations USING btree (user_id, updated_at DESC, id DESC)",
+          "table": "public.support_conversations",
+          "columns": [
+            "user_id",
+            "updated_at",
+            "id"
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "name": "support_ai_consent_pair",
+          "type": "CHECK",
+          "def": "CHECK (((ai_consent_version IS NULL) = (ai_consent_at IS NULL)))",
+          "table": "public.support_conversations",
+          "referenced_table": "",
+          "columns": [
+            "ai_consent_version",
+            "ai_consent_at"
+          ]
+        },
+        {
+          "name": "support_conversations_ai_consent_version_check",
+          "type": "CHECK",
+          "def": "CHECK ((ai_consent_version = 1))",
+          "table": "public.support_conversations",
+          "referenced_table": "",
+          "columns": [
+            "ai_consent_version"
+          ]
+        },
+        {
+          "name": "support_conversations_locale_check",
+          "type": "CHECK",
+          "def": "CHECK ((locale = ANY (ARRAY['ja'::text, 'en'::text])))",
+          "table": "public.support_conversations",
+          "referenced_table": "",
+          "columns": [
+            "locale"
+          ]
+        },
+        {
+          "name": "support_conversations_pkey",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (id)",
+          "table": "public.support_conversations",
+          "referenced_table": "",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "support_conversations_status_check",
+          "type": "CHECK",
+          "def": "CHECK ((status = ANY (ARRAY['unreviewed'::text, 'planned'::text, 'done'::text])))",
+          "table": "public.support_conversations",
+          "referenced_table": "",
+          "columns": [
+            "status"
+          ]
+        },
+        {
+          "name": "support_conversations_user_id_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE",
+          "table": "public.support_conversations",
+          "referenced_table": "auth.users",
+          "columns": [
+            "user_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        }
+      ],
+      "triggers": [
+        {
+          "name": "support_status_unseen",
+          "def": "CREATE TRIGGER support_status_unseen BEFORE UPDATE OF status ON public.support_conversations FOR EACH ROW EXECUTE FUNCTION private.support_status_unseen()"
+        }
+      ]
+    },
+    {
+      "name": "public.support_messages",
+      "type": "BASE TABLE",
+      "columns": [
+        {
+          "name": "answer",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "answer_expires_at",
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        {
+          "name": "body",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "context",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'{}'::jsonb"
+        },
+        {
+          "name": "conversation_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": "now()"
+        },
+        {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": "(now() + '90 days'::interval)"
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "seq",
+          "type": "bigint",
+          "nullable": false
+        },
+        {
+          "name": "state",
+          "type": "text",
+          "nullable": false,
+          "default": "'pending'::text"
+        },
+        {
+          "name": "summary",
+          "type": "text",
+          "nullable": true
+        }
+      ],
+      "indexes": [
+        {
+          "name": "support_messages_conversation",
+          "def": "CREATE INDEX support_messages_conversation ON public.support_messages USING btree (conversation_id, seq)",
+          "table": "public.support_messages",
+          "columns": [
+            "conversation_id",
+            "seq"
+          ]
+        },
+        {
+          "name": "support_messages_expiry",
+          "def": "CREATE INDEX support_messages_expiry ON public.support_messages USING btree (expires_at)",
+          "table": "public.support_messages",
+          "columns": [
+            "expires_at"
+          ]
+        },
+        {
+          "name": "support_messages_pending",
+          "def": "CREATE INDEX support_messages_pending ON public.support_messages USING btree (created_at) WHERE (state = 'pending'::text)",
+          "table": "public.support_messages",
+          "columns": [
+            "created_at"
+          ]
+        },
+        {
+          "name": "support_messages_pkey",
+          "def": "CREATE UNIQUE INDEX support_messages_pkey ON public.support_messages USING btree (id)",
+          "table": "public.support_messages",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "support_messages_seq_key",
+          "def": "CREATE UNIQUE INDEX support_messages_seq_key ON public.support_messages USING btree (seq)",
+          "table": "public.support_messages",
+          "columns": [
+            "seq"
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "name": "support_messages_body_check",
+          "type": "CHECK",
+          "def": "CHECK (((length(body) \u003e= 1) AND (length(body) \u003c= 8000)))",
+          "table": "public.support_messages",
+          "referenced_table": "",
+          "columns": [
+            "body"
+          ]
+        },
+        {
+          "name": "support_messages_conversation_id_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (conversation_id) REFERENCES support_conversations(id) ON DELETE CASCADE",
+          "table": "public.support_messages",
+          "referenced_table": "public.support_conversations",
+          "columns": [
+            "conversation_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "support_messages_pkey",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (id)",
+          "table": "public.support_messages",
+          "referenced_table": "",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "support_messages_seq_key",
+          "type": "UNIQUE",
+          "def": "UNIQUE (seq)",
+          "table": "public.support_messages",
+          "referenced_table": "",
+          "columns": [
+            "seq"
+          ]
+        },
+        {
+          "name": "support_messages_state_check",
+          "type": "CHECK",
+          "def": "CHECK ((state = ANY (ARRAY['pending'::text, 'running'::text, 'answered'::text, 'unavailable'::text, 'limited'::text])))",
+          "table": "public.support_messages",
+          "referenced_table": "",
+          "columns": [
+            "state"
+          ]
+        }
+      ],
+      "triggers": [
+        {
+          "name": "support_message_delete",
+          "def": "CREATE TRIGGER support_message_delete AFTER DELETE ON public.support_messages REFERENCING OLD TABLE AS deleted_support_messages FOR EACH STATEMENT EXECUTE FUNCTION private.support_message_deleted()"
+        }
+      ]
+    },
+    {
+      "name": "public.support_settings",
+      "type": "BASE TABLE",
+      "columns": [
+        {
+          "name": "paused",
+          "type": "boolean",
+          "nullable": false,
+          "default": "true"
+        },
+        {
+          "name": "provider",
+          "type": "text",
+          "nullable": false,
+          "default": "'api'::text"
+        },
+        {
+          "name": "rollout",
+          "type": "text",
+          "nullable": false,
+          "default": "'operators'::text"
+        },
+        {
+          "name": "singleton",
+          "type": "boolean",
+          "nullable": false,
+          "default": "true"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "support_settings_pkey",
+          "def": "CREATE UNIQUE INDEX support_settings_pkey ON public.support_settings USING btree (singleton)",
+          "table": "public.support_settings",
+          "columns": [
+            "singleton"
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "name": "support_settings_pkey",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (singleton)",
+          "table": "public.support_settings",
+          "referenced_table": "",
+          "columns": [
+            "singleton"
+          ]
+        },
+        {
+          "name": "support_settings_provider_check",
+          "type": "CHECK",
+          "def": "CHECK ((provider = ANY (ARRAY['api'::text, 'local'::text])))",
+          "table": "public.support_settings",
+          "referenced_table": "",
+          "columns": [
+            "provider"
+          ]
+        },
+        {
+          "name": "support_settings_rollout_check",
+          "type": "CHECK",
+          "def": "CHECK ((rollout = ANY (ARRAY['operators'::text, 'pilot'::text, 'all'::text])))",
+          "table": "public.support_settings",
+          "referenced_table": "",
+          "columns": [
+            "rollout"
+          ]
+        },
+        {
+          "name": "support_settings_singleton_check",
+          "type": "CHECK",
+          "def": "CHECK (singleton)",
+          "table": "public.support_settings",
+          "referenced_table": "",
+          "columns": [
+            "singleton"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "public.titles",
+      "type": "BASE TABLE",
+      "comment": "称号のマスタ。名前・条件・並び順・いま取れるかの正本。絵はアプリが key で持つ。",
+      "columns": [
+        {
+          "name": "available",
+          "type": "boolean",
+          "nullable": false,
+          "default": "true"
+        },
+        {
+          "name": "key",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "measure",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "name_en",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "name_ja",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "sort_order",
+          "type": "smallint",
+          "nullable": false
+        },
+        {
+          "name": "target",
+          "type": "integer",
+          "nullable": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "titles_pkey",
+          "def": "CREATE UNIQUE INDEX titles_pkey ON public.titles USING btree (key)",
+          "table": "public.titles",
+          "columns": [
+            "key"
+          ]
+        },
+        {
+          "name": "titles_sort_order_key",
+          "def": "CREATE UNIQUE INDEX titles_sort_order_key ON public.titles USING btree (sort_order)",
+          "table": "public.titles",
+          "columns": [
+            "sort_order"
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "name": "titles_key_check",
+          "type": "CHECK",
+          "def": "CHECK ((key ~ '^[a-z][a-z-]{0,31}$'::text))",
+          "table": "public.titles",
+          "referenced_table": "",
+          "columns": [
+            "key"
+          ]
+        },
+        {
+          "name": "titles_measure_check",
+          "type": "CHECK",
+          "def": "CHECK ((measure = ANY (ARRAY['matches'::text, 'human_matches'::text, 'partner_wins'::text, 'people'::text])))",
+          "table": "public.titles",
+          "referenced_table": "",
+          "columns": [
+            "measure"
+          ]
+        },
+        {
+          "name": "titles_name_en_check",
+          "type": "CHECK",
+          "def": "CHECK ((name_en \u003c\u003e ''::text))",
+          "table": "public.titles",
+          "referenced_table": "",
+          "columns": [
+            "name_en"
+          ]
+        },
+        {
+          "name": "titles_name_ja_check",
+          "type": "CHECK",
+          "def": "CHECK ((name_ja \u003c\u003e ''::text))",
+          "table": "public.titles",
+          "referenced_table": "",
+          "columns": [
+            "name_ja"
+          ]
+        },
+        {
+          "name": "titles_pkey",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (key)",
+          "table": "public.titles",
+          "referenced_table": "",
+          "columns": [
+            "key"
+          ]
+        },
+        {
+          "name": "titles_sort_order_key",
+          "type": "UNIQUE",
+          "def": "UNIQUE (sort_order)",
+          "table": "public.titles",
+          "referenced_table": "",
+          "columns": [
+            "sort_order"
+          ]
+        },
+        {
+          "name": "titles_target_check",
+          "type": "CHECK",
+          "def": "CHECK ((target \u003e 0))",
+          "table": "public.titles",
+          "referenced_table": "",
+          "columns": [
+            "target"
+          ]
         }
       ]
     },
@@ -1793,6 +3322,13 @@
           "nullable": false
         },
         {
+          "name": "is_support_pilot",
+          "type": "boolean",
+          "nullable": false,
+          "default": "false",
+          "comment": "Operator-only support pilot access; never writable through self-profile updates."
+        },
+        {
           "name": "last_seen_at",
           "type": "timestamp with time zone",
           "nullable": true,
@@ -1820,6 +3356,11 @@
           "name": "username",
           "type": "varchar(50)",
           "nullable": false
+        },
+        {
+          "name": "worn_title",
+          "type": "text",
+          "nullable": true
         }
       ],
       "indexes": [
@@ -1909,6 +3450,21 @@
           ]
         },
         {
+          "name": "user_profiles_worn_title_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (id, worn_title) REFERENCES player_titles(user_id, title)",
+          "table": "public.user_profiles",
+          "referenced_table": "public.player_titles",
+          "columns": [
+            "id",
+            "worn_title"
+          ],
+          "referenced_columns": [
+            "user_id",
+            "title"
+          ]
+        },
+        {
           "name": "username_length",
           "type": "CHECK",
           "def": "CHECK ((char_length((username)::text) \u003e= 3))",
@@ -1921,6 +3477,14 @@
       ],
       "triggers": [
         {
+          "name": "game_learning_changed",
+          "def": "CREATE TRIGGER game_learning_changed BEFORE UPDATE OF preferences ON public.user_profiles FOR EACH ROW EXECUTE FUNCTION meitra_private.game_learning_changed()"
+        },
+        {
+          "name": "support_deletion_started",
+          "def": "CREATE TRIGGER support_deletion_started AFTER UPDATE OF account_deletion_started_at ON public.user_profiles FOR EACH ROW EXECUTE FUNCTION private.support_deletion_started()"
+        },
+        {
           "name": "update_user_profiles_updated_at",
           "def": "CREATE TRIGGER update_user_profiles_updated_at BEFORE UPDATE ON public.user_profiles FOR EACH ROW EXECUTE FUNCTION update_updated_at_column()"
         }
@@ -1928,6 +3492,21 @@
     }
   ],
   "relations": [
+    {
+      "table": "public.active_room_memberships",
+      "columns": [
+        "room_id",
+        "seat_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.room_players",
+      "parent_columns": [
+        "room_id",
+        "id"
+      ],
+      "parent_cardinality": "zero_or_one",
+      "def": "FOREIGN KEY (room_id, seat_id) REFERENCES room_players(room_id, id) DEFERRABLE INITIALLY DEFERRED"
+    },
     {
       "table": "public.active_room_memberships",
       "columns": [
@@ -1953,21 +3532,6 @@
       ],
       "parent_cardinality": "exactly_one",
       "def": "FOREIGN KEY (user_id) REFERENCES user_profiles(id) ON DELETE CASCADE"
-    },
-    {
-      "table": "public.active_room_memberships",
-      "columns": [
-        "room_id",
-        "seat_id"
-      ],
-      "cardinality": "zero_or_more",
-      "parent_table": "public.room_players",
-      "parent_columns": [
-        "room_id",
-        "id"
-      ],
-      "parent_cardinality": "exactly_one",
-      "def": "FOREIGN KEY (room_id, seat_id) REFERENCES room_players(room_id, id) DEFERRABLE INITIALLY DEFERRED"
     },
     {
       "table": "public.chat_members",
@@ -1999,19 +3563,6 @@
     {
       "table": "public.chat_messages",
       "columns": [
-        "room_id"
-      ],
-      "cardinality": "zero_or_more",
-      "parent_table": "public.chat_rooms",
-      "parent_columns": [
-        "id"
-      ],
-      "parent_cardinality": "zero_or_one",
-      "def": "FOREIGN KEY (room_id) REFERENCES chat_rooms(id) ON DELETE CASCADE"
-    },
-    {
-      "table": "public.chat_messages",
-      "columns": [
         "reply_to"
       ],
       "cardinality": "zero_or_more",
@@ -2021,6 +3572,19 @@
       ],
       "parent_cardinality": "zero_or_one",
       "def": "FOREIGN KEY (reply_to) REFERENCES chat_messages(id) ON DELETE SET NULL"
+    },
+    {
+      "table": "public.chat_messages",
+      "columns": [
+        "room_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.chat_rooms",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "zero_or_one",
+      "def": "FOREIGN KEY (room_id) REFERENCES chat_rooms(id) ON DELETE CASCADE"
     },
     {
       "table": "public.chat_messages",
@@ -2039,6 +3603,19 @@
     {
       "table": "public.chat_rooms",
       "columns": [
+        "game_room_id"
+      ],
+      "cardinality": "zero_or_one",
+      "parent_table": "public.rooms",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "zero_or_one",
+      "def": "FOREIGN KEY (game_room_id) REFERENCES rooms(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.chat_rooms",
+      "columns": [
         "owner_id"
       ],
       "cardinality": "zero_or_more",
@@ -2053,6 +3630,47 @@
     {
       "table": "public.game_history",
       "columns": [
+        "match_id",
+        "actor_participant_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.game_match_participants",
+      "parent_columns": [
+        "match_id",
+        "id"
+      ],
+      "parent_cardinality": "zero_or_one",
+      "def": "FOREIGN KEY (match_id, actor_participant_id) REFERENCES game_match_participants(match_id, id)"
+    },
+    {
+      "table": "public.game_history",
+      "columns": [
+        "match_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.game_matches",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "zero_or_one",
+      "def": "FOREIGN KEY (match_id) REFERENCES game_matches(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.game_match_participants",
+      "columns": [
+        "match_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.game_matches",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (match_id) REFERENCES game_matches(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.game_matches",
+      "columns": [
         "room_id"
       ],
       "cardinality": "zero_or_more",
@@ -2061,63 +3679,61 @@
         "id"
       ],
       "parent_cardinality": "zero_or_one",
-      "def": "FOREIGN KEY (room_id) REFERENCES rooms(id) ON DELETE CASCADE"
-    },
-    {
-      "table": "public.game_history",
-      "columns": [
-        "game_state_id"
-      ],
-      "cardinality": "zero_or_more",
-      "parent_table": "public.game_states",
-      "parent_columns": [
-        "id"
-      ],
-      "parent_cardinality": "zero_or_one",
-      "def": "FOREIGN KEY (game_state_id) REFERENCES game_states(id) ON DELETE CASCADE"
-    },
-    {
-      "table": "public.game_history",
-      "columns": [
-        "room_id",
-        "actor_seat_id"
-      ],
-      "cardinality": "zero_or_more",
-      "parent_table": "public.room_players",
-      "parent_columns": [
-        "room_id",
-        "id"
-      ],
-      "parent_cardinality": "zero_or_one",
-      "def": "FOREIGN KEY (room_id, actor_seat_id) REFERENCES room_players(room_id, id) ON DELETE SET NULL (actor_seat_id) DEFERRABLE INITIALLY DEFERRED"
+      "def": "FOREIGN KEY (room_id) REFERENCES rooms(id) ON DELETE SET NULL"
     },
     {
       "table": "public.game_states",
       "columns": [
-        "room_id"
+        "match_id",
+        "current_participant_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.game_match_participants",
+      "parent_columns": [
+        "match_id",
+        "id"
+      ],
+      "parent_cardinality": "zero_or_one",
+      "def": "FOREIGN KEY (match_id, current_participant_id) REFERENCES game_match_participants(match_id, id)"
+    },
+    {
+      "table": "public.game_states",
+      "columns": [
+        "match_id"
       ],
       "cardinality": "zero_or_one",
-      "parent_table": "public.rooms",
+      "parent_table": "public.game_matches",
       "parent_columns": [
         "id"
       ],
-      "parent_cardinality": "zero_or_one",
-      "def": "FOREIGN KEY (room_id) REFERENCES rooms(id) ON DELETE CASCADE"
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (match_id) REFERENCES game_matches(id) ON DELETE CASCADE"
     },
     {
-      "table": "public.game_states",
+      "table": "public.player_titles",
       "columns": [
-        "room_id",
-        "current_seat_id"
+        "title"
       ],
       "cardinality": "zero_or_more",
-      "parent_table": "public.room_players",
+      "parent_table": "public.titles",
       "parent_columns": [
-        "room_id",
+        "key"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (title) REFERENCES titles(key)"
+    },
+    {
+      "table": "public.player_titles",
+      "columns": [
+        "user_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.user_profiles",
+      "parent_columns": [
         "id"
       ],
-      "parent_cardinality": "zero_or_one",
-      "def": "FOREIGN KEY (room_id, current_seat_id) REFERENCES room_players(room_id, id) ON DELETE SET NULL (current_seat_id) DEFERRABLE INITIALLY DEFERRED"
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (user_id) REFERENCES user_profiles(id) ON DELETE CASCADE"
     },
     {
       "table": "public.push_receipts",
@@ -2163,6 +3779,19 @@
     {
       "table": "public.room_membership_events",
       "columns": [
+        "seat_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.room_players",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "zero_or_one",
+      "def": "FOREIGN KEY (seat_id) REFERENCES room_players(id) ON DELETE SET NULL DEFERRABLE INITIALLY DEFERRED"
+    },
+    {
+      "table": "public.room_membership_events",
+      "columns": [
         "from_room_id"
       ],
       "cardinality": "zero_or_more",
@@ -2185,19 +3814,6 @@
       ],
       "parent_cardinality": "zero_or_one",
       "def": "FOREIGN KEY (to_room_id) REFERENCES rooms(id) ON DELETE SET NULL"
-    },
-    {
-      "table": "public.room_membership_events",
-      "columns": [
-        "seat_id"
-      ],
-      "cardinality": "zero_or_more",
-      "parent_table": "public.room_players",
-      "parent_columns": [
-        "id"
-      ],
-      "parent_cardinality": "zero_or_one",
-      "def": "FOREIGN KEY (seat_id) REFERENCES room_players(id) ON DELETE SET NULL DEFERRABLE INITIALLY DEFERRED"
     },
     {
       "table": "public.room_membership_events",
@@ -2250,15 +3866,68 @@
         "room_id",
         "id"
       ],
-      "parent_cardinality": "exactly_one",
+      "parent_cardinality": "zero_or_one",
       "def": "FOREIGN KEY (id, host_seat_id) REFERENCES room_players(room_id, id) ON DELETE SET NULL (host_seat_id) DEFERRABLE INITIALLY DEFERRED"
+    },
+    {
+      "table": "public.support_ai_attempts",
+      "columns": [
+        "message_id"
+      ],
+      "cardinality": "zero_or_one",
+      "parent_table": "public.support_messages",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "zero_or_one",
+      "def": "FOREIGN KEY (message_id) REFERENCES support_messages(id) ON DELETE SET NULL"
+    },
+    {
+      "table": "public.support_messages",
+      "columns": [
+        "conversation_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.support_conversations",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (conversation_id) REFERENCES support_conversations(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.user_profiles",
+      "columns": [
+        "id",
+        "worn_title"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.player_titles",
+      "parent_columns": [
+        "user_id",
+        "title"
+      ],
+      "parent_cardinality": "zero_or_one",
+      "def": "FOREIGN KEY (id, worn_title) REFERENCES player_titles(user_id, title)"
     }
   ],
   "functions": [
     {
+      "name": "public.abandon_room_match",
+      "return_type": "void",
+      "arguments": "p_room_id uuid",
+      "type": "FUNCTION"
+    },
+    {
       "name": "public.anonymize_account_references",
       "return_type": "jsonb",
       "arguments": "p_user_id uuid",
+      "type": "FUNCTION"
+    },
+    {
+      "name": "public.append_match_event",
+      "return_type": "jsonb",
+      "arguments": "p_room_id uuid, p_match_id uuid DEFAULT NULL::uuid, p_sequence_no bigint DEFAULT NULL::bigint, p_action text DEFAULT NULL::text, p_actor_seat_id uuid DEFAULT NULL::uuid, p_data jsonb DEFAULT '{}'::jsonb",
       "type": "FUNCTION"
     },
     {
@@ -2271,6 +3940,12 @@
       "name": "public.cancel_room_membership_reservation",
       "return_type": "bool",
       "arguments": "p_user_id uuid, p_transition_id uuid",
+      "type": "FUNCTION"
+    },
+    {
+      "name": "public.claim_game_archive",
+      "return_type": "jsonb",
+      "arguments": "",
       "type": "FUNCTION"
     },
     {
@@ -2298,6 +3973,12 @@
       "type": "FUNCTION"
     },
     {
+      "name": "public.cleanup_stale_anonymous_users",
+      "return_type": "void",
+      "arguments": "",
+      "type": "FUNCTION"
+    },
+    {
       "name": "public.complete_push_receipt",
       "return_type": "bool",
       "arguments": "p_receipt_row_id uuid, p_worker_id text, p_status text, p_provider_error_code text DEFAULT NULL::text",
@@ -2310,15 +3991,57 @@
       "type": "FUNCTION"
     },
     {
+      "name": "public.fail_game_archive",
+      "return_type": "void",
+      "arguments": "p_match_id uuid, p_revision bigint",
+      "type": "FUNCTION"
+    },
+    {
+      "name": "public.find_finished_match_room_ids",
+      "return_type": "jsonb",
+      "arguments": "p_user_id uuid, p_limit integer DEFAULT 10",
+      "type": "FUNCTION"
+    },
+    {
+      "name": "public.finish_game_archive",
+      "return_type": "bool",
+      "arguments": "p_match_id uuid, p_revision bigint, p_validation text",
+      "type": "FUNCTION"
+    },
+    {
       "name": "public.finish_room_membership_timeout",
       "return_type": "jsonb",
       "arguments": "p_user_id uuid, p_room_id uuid, p_expected_version bigint, p_transition_id uuid, p_succeeded boolean",
       "type": "FUNCTION"
     },
     {
+      "name": "public.game_archive_lease_valid",
+      "return_type": "bool",
+      "arguments": "p_match_id uuid, p_revision bigint",
+      "type": "FUNCTION"
+    },
+    {
+      "name": "public.get_player_title_state",
+      "return_type": "jsonb",
+      "arguments": "p_user_id uuid",
+      "type": "FUNCTION"
+    },
+    {
+      "name": "public.get_win_rate_leaderboard",
+      "return_type": "jsonb",
+      "arguments": "p_mode text, p_viewer_id uuid",
+      "type": "FUNCTION"
+    },
+    {
       "name": "public.handle_new_user",
       "return_type": "trigger",
       "arguments": "",
+      "type": "FUNCTION"
+    },
+    {
+      "name": "public.list_game_training_candidates",
+      "return_type": "record",
+      "arguments": "p_after uuid DEFAULT NULL::uuid, p_limit integer DEFAULT 100",
       "type": "FUNCTION"
     },
     {
@@ -2343,6 +4066,30 @@
       "name": "public.persist_room_roster_atomic",
       "return_type": "jsonb",
       "arguments": "p_room_id uuid, p_room_players jsonb, p_player_states jsonb, p_host_id text DEFAULT NULL::text, p_expected_version bigint DEFAULT NULL::bigint, p_state_patch jsonb DEFAULT '{}'::jsonb, p_scalar_patch jsonb DEFAULT '{}'::jsonb, p_membership_mutation jsonb DEFAULT NULL::jsonb",
+      "type": "FUNCTION"
+    },
+    {
+      "name": "public.prune_archived_game_details",
+      "return_type": "int4",
+      "arguments": "",
+      "type": "FUNCTION"
+    },
+    {
+      "name": "public.read_game_archive_payload",
+      "return_type": "jsonb",
+      "arguments": "p_match_id uuid, p_revision bigint",
+      "type": "FUNCTION"
+    },
+    {
+      "name": "public.read_room_game_events",
+      "return_type": "jsonb",
+      "arguments": "p_room_id uuid",
+      "type": "FUNCTION"
+    },
+    {
+      "name": "public.read_room_match_participants",
+      "return_type": "jsonb",
+      "arguments": "p_room_id uuid",
       "type": "FUNCTION"
     },
     {
@@ -2406,9 +4153,33 @@
       "type": "FUNCTION"
     },
     {
+      "name": "public.reset_room_match",
+      "return_type": "void",
+      "arguments": "p_room_id uuid",
+      "type": "FUNCTION"
+    },
+    {
       "name": "public.start_room_membership_timeout",
       "return_type": "jsonb",
       "arguments": "p_user_id uuid, p_room_id uuid, p_expected_version bigint, p_transition_id uuid",
+      "type": "FUNCTION"
+    },
+    {
+      "name": "public.support_command",
+      "return_type": "jsonb",
+      "arguments": "p_action text, p_actor uuid DEFAULT NULL::uuid, p_operator uuid DEFAULT NULL::uuid, p_data jsonb DEFAULT '{}'::jsonb",
+      "type": "FUNCTION"
+    },
+    {
+      "name": "public.support_mark_status_seen",
+      "return_type": "void",
+      "arguments": "p_actor uuid, p_conversation_id uuid",
+      "type": "FUNCTION"
+    },
+    {
+      "name": "public.support_status_updates",
+      "return_type": "int4",
+      "arguments": "p_actor uuid",
       "type": "FUNCTION"
     },
     {
@@ -2442,8 +4213,8 @@
     {
       "name": "auth.code_challenge_method",
       "values": [
-        "plain",
-        "s256"
+        "s256",
+        "plain"
       ]
     },
     {
@@ -2456,9 +4227,25 @@
     {
       "name": "auth.factor_type",
       "values": [
-        "phone",
         "totp",
-        "webauthn"
+        "webauthn",
+        "phone"
+      ]
+    },
+    {
+      "name": "auth.oauth_authorization_status",
+      "values": [
+        "pending",
+        "approved",
+        "denied",
+        "expired"
+      ]
+    },
+    {
+      "name": "auth.oauth_client_type",
+      "values": [
+        "public",
+        "confidential"
       ]
     },
     {
@@ -2469,38 +4256,36 @@
       ]
     },
     {
-      "name": "auth.one_time_token_type",
+      "name": "auth.oauth_response_type",
       "values": [
-        "confirmation_token",
-        "email_change_token_current",
-        "email_change_token_new",
-        "phone_change_token",
-        "reauthentication_token",
-        "recovery_token"
+        "code"
       ]
     },
     {
-      "name": "net.request_status",
+      "name": "auth.one_time_token_type",
       "values": [
-        "ERROR",
-        "PENDING",
-        "SUCCESS"
+        "confirmation_token",
+        "reauthentication_token",
+        "recovery_token",
+        "email_change_token_new",
+        "email_change_token_current",
+        "phone_change_token"
       ]
     },
     {
       "name": "public.active_room_membership_status",
       "values": [
+        "moving",
         "active",
-        "disconnected",
-        "moving"
+        "disconnected"
       ]
     },
     {
       "name": "public.chat_content_type",
       "values": [
+        "text",
         "emoji",
-        "system",
-        "text"
+        "system"
       ]
     },
     {
@@ -2515,73 +4300,88 @@
       "values": [
         "global",
         "lobby",
-        "private",
-        "table"
+        "table",
+        "private"
       ]
     },
     {
       "name": "public.chat_room_visibility",
       "values": [
+        "public",
         "friends",
-        "private",
-        "public"
+        "private"
       ]
     },
     {
       "name": "public.game_phase",
       "values": [
-        "blow",
         "deal",
+        "blow",
         "play",
-        "waiting"
+        "waiting",
+        "round-end"
       ]
     },
     {
       "name": "public.room_status",
       "values": [
-        "abandoned",
-        "finished",
-        "playing",
+        "waiting",
         "ready",
-        "waiting"
+        "playing",
+        "finished",
+        "abandoned"
       ]
     },
     {
       "name": "public.trump_type",
       "values": [
-        "club",
-        "daiya",
-        "herz",
         "tra",
+        "herz",
+        "daiya",
+        "club",
         "zuppe"
       ]
     },
     {
       "name": "realtime.action",
       "values": [
-        "DELETE",
-        "ERROR",
         "INSERT",
+        "UPDATE",
+        "DELETE",
         "TRUNCATE",
-        "UPDATE"
+        "ERROR"
       ]
     },
     {
       "name": "realtime.equality_op",
       "values": [
         "eq",
+        "neq",
+        "lt",
+        "lte",
         "gt",
         "gte",
         "in",
-        "lt",
-        "lte",
-        "neq"
+        "like",
+        "ilike",
+        "is",
+        "match",
+        "imatch",
+        "isdistinct"
+      ]
+    },
+    {
+      "name": "storage.buckettype",
+      "values": [
+        "STANDARD",
+        "ANALYTICS",
+        "VECTOR"
       ]
     }
   ],
   "driver": {
     "name": "postgres",
-    "database_version": "PostgreSQL 17.4 on aarch64-unknown-linux-gnu, compiled by gcc (GCC) 13.2.0, 64-bit",
+    "database_version": "PostgreSQL 17.6 on x86_64-pc-linux-gnu, compiled by gcc (GCC) 15.2.0, 64-bit",
     "meta": {
       "current_schema": "public",
       "search_paths": [

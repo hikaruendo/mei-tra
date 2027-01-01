@@ -44,6 +44,10 @@ comments:
     tableComment: モバイル端末ごとの Expo Push Token。device_id と expo_push_token は外部 opaque ID。
   - table: public.push_receipts
     tableComment: Push 配信結果の再試行キュー。expo_receipt_id と worker_id は外部・実行単位の opaque ID。
+  - table: public.titles
+    tableComment: 称号のマスタ。名前・条件・並び順・いま取れるかの正本。絵はアプリが key で持つ。
+  - table: public.player_titles
+    tableComment: user_profiles と titles の中間テーブル。もらった称号を1行ずつ残し、消さない。
 
 relations:
   - table: public.chat_rooms
