@@ -613,16 +613,23 @@ export function GameBoard({
   // of play, and while a selected card hides the row.
   const holdsSpecialCards =
     Boolean(game.revealedAgari) || (self != null && highest?.seatId === self.seatId);
+  // Their names hang into the gap above the fan, so the field keeps its size.
   const selfSpecialCards = self ? (
-    <View style={styles.selfSpecialCards}>
+    <View
+      style={[
+        styles.selfSpecialCards,
+        { marginBottom: -styles.selfSpecialLabel.lineHeight * textScale },
+      ]}
+      testID="self-special-cards"
+    >
       {game.gamePhase === 'play' && game.negriCard && highest?.seatId === self.seatId ? (
-        <View style={styles.selfSpecialRow}>
+        <View style={styles.selfSpecialCard}>
           <NegriCard canReveal card={game.negriCard} size="large" />
           <Text style={styles.selfSpecialLabel}>{t('seat.negri')}</Text>
         </View>
       ) : canPlaceProNegri || mustSelectNegri ? (
         // Normal mode places the Negri with the button; its frame shows where it goes.
-        <View style={styles.selfSpecialRow}>
+        <View style={styles.selfSpecialCard}>
           <View
             // Androidでもネグリのドロップ先を実測できるようにする。
             collapsable={false}
@@ -641,7 +648,7 @@ export function GameBoard({
         </View>
       ) : null}
       {game.gamePhase === 'play' && game.revealedAgari ? (
-        <View style={styles.selfSpecialRow}>
+        <View style={styles.selfSpecialCard}>
           <MiniCard card={game.revealedAgari} size="large" />
           <Text style={styles.selfSpecialLabel}>{t('seat.agariShort')}</Text>
         </View>
@@ -1589,14 +1596,13 @@ const useStyles = themedStyles(({ colors }) => StyleSheet.create({
     borderColor: colors.turnRing,
     borderWidth: 2,
   },
-  selfSpecialRow: {
-    flexDirection: 'row',
+  selfSpecialCard: {
     alignItems: 'center',
-    gap: 2,
   },
   selfSpecialLabel: {
     color: colors.textMuted,
-    fontSize: 12,
+    fontSize: 11,
+    lineHeight: 14,
     fontWeight: '700',
   },
   handArea: {

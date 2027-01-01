@@ -2042,6 +2042,9 @@ describe('GameBoard large-card layout', () => {
       renderer.root.findByProps({ testID: 'hand-instruction-row' }).props.style as ViewStyle,
     ).minHeight;
     expect(rowHeight()).toBe(42);
+    // The name sits under the frame and takes no height from the field.
+    const specialCards = renderer.root.findByProps({ testID: 'self-special-cards' });
+    expect(flattenStyle(specialCards.props.style as ViewStyle).marginBottom).toBe(-14);
     const fan = renderer.root.findByType(HandFan) as unknown as { props: { onSelectCard?: (card: string) => void } };
     await act(async () => fan.props.onSelectCard?.(game.ownHand[0]));
     expect(renderer.root.findByProps({ testID: 'selected-card-actions' })).toBeDefined();

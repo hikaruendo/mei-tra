@@ -162,13 +162,13 @@ export function PlayerSeat({
       ) : null}
       {negriCard || agariCard ? <View style={styles.specialCards}>
       {negriCard ? (
-        <View style={styles.specialCardRow}>
+        <View style={styles.specialCard}>
           <NegriCard canReveal={false} card={negriCard} />
           <Text style={styles.specialCardLabel}>{t('seat.negri')}</Text>
         </View>
       ) : null}
       {agariCard ? (
-        <View style={styles.specialCardRow}>
+        <View style={styles.specialCard}>
           <PlayingCard card={agariCard} size="seat" width={SEAT_CARD_WIDTH} />
           <Text style={styles.specialCardLabel}>{t('seat.agariShort')}</Text>
         </View>
@@ -242,10 +242,8 @@ const useStyles = themedStyles(({ colors }) => StyleSheet.create({
     fontWeight: '800',
     textAlign: 'center',
   },
-  specialCardRow: {
-    flexDirection: 'row',
+  specialCard: {
     alignItems: 'center',
-    gap: 3,
   },
   specialCards: {
     flexDirection: 'row',
@@ -255,6 +253,7 @@ const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   specialCardLabel: {
     color: colors.textMuted,
     fontSize: 9,
+    lineHeight: 12,
     fontWeight: '700',
   },
   cardRow: {
