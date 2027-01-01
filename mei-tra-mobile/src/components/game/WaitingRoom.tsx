@@ -318,7 +318,7 @@ export function WaitingRoom({
     <>
       <FramedPage
         action={leaveButton}
-        footer={keyboardVisible ? null : footer}
+        fitContent
         note={`${t('waiting.seats', {
           current: room.players.length,
           max: room.settings.maxPlayers,
@@ -389,6 +389,7 @@ export function WaitingRoom({
           ) : null}
 
         </ScrollView>
+        {keyboardVisible ? null : footer}
       </FramedPage>
 
       <ModalSheet
@@ -407,10 +408,9 @@ export function WaitingRoom({
 
 const useStyles = themedStyles(({ colors, palette }) => StyleSheet.create({
   content: {
-    flexGrow: 1,
-    gap: 22,
-    paddingHorizontal: 16,
-    paddingVertical: 24,
+    gap: 16,
+    padding: 16,
+    paddingBottom: 6,
   },
   table: {
     gap: 8,
@@ -596,7 +596,9 @@ const useStyles = themedStyles(({ colors, palette }) => StyleSheet.create({
   },
   footer: {
     gap: 10,
-    paddingBottom: 10,
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: 16,
   },
   leaveButton: {
     minHeight: 44,

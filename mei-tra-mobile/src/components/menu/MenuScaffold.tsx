@@ -31,10 +31,12 @@ interface FramedPageProps extends PropsWithChildren {
   action?: ReactNode;
   header?: ReactNode;
   footer?: ReactNode;
+  /** Ends the panel with its content instead of at the screen's bottom. */
+  fitContent?: boolean;
 }
 
 /** Title over a strip of cloth and one framed panel. The caller supplies the Screen. */
-export function FramedPage({ children, title, note, action, header, footer }: FramedPageProps) {
+export function FramedPage({ children, title, note, action, header, footer, fitContent = false }: FramedPageProps) {
   const styles = useStyles();
   return (
     <View style={styles.page}>
@@ -50,7 +52,7 @@ export function FramedPage({ children, title, note, action, header, footer }: Fr
       <ClothBand />
       <View style={styles.column}>
         {header}
-        <View style={styles.panel}>
+        <View style={[styles.panel, fitContent && styles.panelFit]}>
           {children}
           <CardBackFrame />
         </View>
@@ -147,6 +149,7 @@ const useStyles = themedStyles(({ palette }) => StyleSheet.create({
     backgroundColor: palette.surface.raised,
     overflow: 'hidden',
   },
+  panelFit: { flexGrow: 0, flexShrink: 1, flexBasis: 'auto', marginBottom: 10 },
   scrollContent: {
     flexGrow: 1,
     gap: 22,
