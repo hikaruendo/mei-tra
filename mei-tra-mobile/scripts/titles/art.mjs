@@ -109,7 +109,7 @@ const spout=(c,x,y,r=0)=>`<g transform="translate(${x} ${y}) rotate(${r})"><path
 const octopus=c=>`${[[[40,60],[24,54],[14,44],[-4,46],-1],[[40,64],[26,68],[14,66],[-2,78],-1],[[44,68],[36,78],[24,80],[18,100],-1],[[50,69],[48,80],[40,86],[42,102],-1],[[62,58],[76,56],[84,48],[100,56],1],[[61,63],[74,68],[84,70],[96,86],1],[[59,65],[70,73],[78,80],[84,98],1],[[56,67],[63,76],[66,84],[62,102],1]].map(([a,b,d,e,k])=>limb(c,[a,b,d,e],10.5,5.5,k)).join('')}
   <path d="M30 12C14 18 15 38 28 45C35 49 36 54 37 60C42 70 60 69 64 59C66 52 63 46 62 38C61 20 46 6 30 12Z" fill="${c.red}" stroke="${c.shadow}" stroke-width="1.6"/><path d="M26 20C21 25 21 31 24 36" stroke="${c.paper}" stroke-width="1.6" stroke-linecap="round" fill="none" opacity=".55"/>
   ${[[33,17,1.5],[40,17,1.1],[46,21,1.5],[35,23,1]].map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c.shadow}" opacity=".35"/>`).join('')}<g transform="rotate(-24 46 38)">${twist(c,25,67,40,4)}</g>
-  <circle cx="50" cy="50.3" r="5.8" fill="#140c08"/><circle cx="52" cy="48.2" r="2" fill="${c.paper}"/>${spout(c,63,55,-76)}`;
+  <circle cx="50" cy="50.3" r="6.2" fill="${c.paper}" stroke="#140c08" stroke-width="1.3"/><circle cx="50" cy="50.3" r="3.1" fill="#140c08"/>${spout(c,63,55,-76)}`;
 
 /** [絵, 縁の格]。キーは contracts/titles.ts と同じ。格 0: 影の色、1: 朱、2: 金、3: 金に金の地。 */
 export const TITLES = {
