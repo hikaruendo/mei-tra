@@ -99,7 +99,7 @@ const useStyles = themedStyles(({ colors, palette }) => StyleSheet.create({
   failed: { color: colors.dangerText, fontSize: 14, lineHeight: 20 },
   note: { color: palette.text.secondary, fontSize: 13, lineHeight: 21 },
   group: { gap: 8 },
-  groupHeading: { marginTop: 4, color: palette.text.primary, fontSize: 15, fontWeight: '700' },
+  groupHeading: { marginTop: 4, color: palette.text.secondary, fontSize: 13, fontWeight: '700' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   item: {
     flexBasis: '46%',
