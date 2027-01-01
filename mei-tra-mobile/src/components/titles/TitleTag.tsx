@@ -9,7 +9,7 @@ import { themedStyles } from '@/theme/themed';
 
 const PICTURE_SIZE = 42;
 
-/** プレイヤー情報の枠の上の縁に付ける、本人が付けている称号の札。付けていなければ破線の札。 */
+/** プレイヤー情報の枠の下の縁に付ける、本人が付けている称号の札。付けていなければ破線の札。 */
 export function TitleTag({ title }: { title: PlayerTitleLabel | null }) {
   const styles = useStyles();
   const name = title?.name[getLocale()];
@@ -29,10 +29,10 @@ export function TitleTag({ title }: { title: PlayerTitleLabel | null }) {
 }
 
 const useStyles = themedStyles(({ palette }) => StyleSheet.create({
-  // 枠の上の縁の右寄りに、縁をまたいで付く。
+  // 枠の下の縁の右寄りに、縁をまたいで付く。
   tag: {
     position: 'absolute',
-    top: -PICTURE_SIZE / 2,
+    bottom: -PICTURE_SIZE / 2,
     right: 14,
     height: PICTURE_SIZE,
     maxWidth: '90%',

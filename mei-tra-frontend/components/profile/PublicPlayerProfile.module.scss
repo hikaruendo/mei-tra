@@ -3,8 +3,8 @@
 .main { max-width: 52rem; margin: 0 auto; padding: 1.5rem; min-height: 70vh; color: var(--mt-text-primary); }
 .back { display: inline-block; margin-bottom: 1rem; color: var(--mt-text-secondary); }
 .panel { padding: clamp(1rem, 4vw, 2rem); border: 1px solid var(--mt-border-hairline); border-radius: var(--radius-lg); background: var(--mt-surface-raised); }
-/* 上下の余白は、上の縁をまたぐ称号の札が長い名前に重ならない幅。 */
-.identity { position: relative; display: flex; align-items: center; gap: 1rem; margin: 2rem 0; padding: 1.75rem 1.25rem; border: 1.5px solid var(--mt-accent); border-radius: var(--radius-lg); background: var(--mt-surface-raised-2); }
+/* 上下の余白は、下の縁をまたぐ称号の札が長い名前に重ならない幅。 */
+.identity { position: relative; display: flex; align-items: center; gap: 1rem; margin: 0 0 2.25rem; padding: 1.75rem 1.25rem; border: 1.5px solid var(--mt-accent); border-radius: var(--radius-lg); background: var(--mt-surface-raised-2); }
 .identity h1 { margin: 0; overflow-wrap: anywhere; min-width: 0; }
 @media (max-width: 30rem) {
   .main { padding: 1rem; }

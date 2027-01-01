@@ -1,10 +1,10 @@
 @use '../../styles/base/typography' as typography;
 
-// 枠の上の縁の右寄りに、縁をまたいで付く。親は position: relative。
+// 枠の下の縁の右寄りに、縁をまたいで付く。親は position: relative。
 .tag {
   --picture: 52px;
   position: absolute;
-  top: 0;
+  bottom: 0;
   right: 1.5rem;
   display: flex;
   align-items: center;
@@ -14,7 +14,7 @@
   font-weight: 700;
   line-height: 1.2;
   white-space: nowrap;
-  transform: translateY(-50%);
+  transform: translateY(50%);
 
   @media (max-width: 30rem) {
     --picture: 42px;

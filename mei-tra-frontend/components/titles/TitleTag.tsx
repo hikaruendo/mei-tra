@@ -3,7 +3,7 @@ import type { PlayerTitleLabel } from '@contracts/titles';
 import { TitleIcon } from './TitleIcon';
 import styles from './TitleTag.module.scss';
 
-/** プレイヤー情報の枠の上の縁に付ける、本人が付けている称号の札。付けていなければ破線の札。 */
+/** プレイヤー情報の枠の下の縁に付ける、本人が付けている称号の札。付けていなければ破線の札。 */
 export function TitleTag({ title }: { title: PlayerTitleLabel | null }) {
   const t = useTranslations('titles');
   const locale = useLocale() as 'ja' | 'en';
