@@ -335,6 +335,18 @@
 }
 
 .playerInfoContainer{
+  // PlayerAvatarが使う。モバイルアプリの席と同じ大きさで、狭い画面や低い画面では場と手札の余白を残す。
+  --seat-avatar-size: 56px;
+
+  @media (max-width: 768px), (max-height: 760px) {
+    --seat-avatar-size: 48px;
+  }
+
+  // 横向きスマホでネグリの枠を収める位置に合わせた大きさ。
+  @media (min-width: 769px) and (orientation: landscape) and (max-height: 500px) {
+    --seat-avatar-size: 32px;
+  }
+
   position: relative;
   display: flex;
   flex-direction: column;
@@ -1117,6 +1129,33 @@
 
   .otherPlayerHandContainer {
     min-height: calc(0.3rem + 1.55rem * 1.5 * var(--mt-card-scale));
+  }
+
+  // A row for the team would make the seats taller, and the field and its cards
+  // smaller, so the team sits at the foot of the avatar instead.
+  :global(html:not([data-font-size='xlarge'])) .playerPosition {
+    .playerInfoContainer {
+      padding-block: 0.1rem;
+    }
+
+    .playerAvatar > * {
+      gap: 0;
+    }
+
+    .playerInfoBadges {
+      position: absolute;
+      top: calc(0.1rem + var(--seat-avatar-size));
+      left: 0.22rem;
+      width: auto;
+      max-width: calc(100% - 0.44rem);
+      transform: translateY(-100%);
+    }
+
+    .teamBadge {
+      padding: 0 0.15rem;
+      border-radius: 0.2rem;
+      background: var(--mt-surface-raised-2);
+    }
   }
 }
 

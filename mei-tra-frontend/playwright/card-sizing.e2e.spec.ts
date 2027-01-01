@@ -13,6 +13,7 @@ const styles = [
   readFileSync(path.join(root, 'app/[locale]/index.module.css'), 'utf8').replace(/:global\(([^)]+)\)/g, '$1'),
   cssModule('components/game/GameTable/index.module.scss', 'table'),
   cssModule('components/game/PlayerHand/index.module.scss', 'hand'),
+  cssModule('components/game/PlayerAvatar/index.module.scss', 'avatar'),
   cssModule('components/game/GameField/index.module.scss', 'field'),
   cssModule('components/game/PreGameTable/index.module.scss', 'lobby'),
   cssModule('components/game/CompletedFields/index.module.scss', 'taken'),
@@ -41,6 +42,26 @@ const fixture = (count: number, preset: string, selected = -1) => {
       </div></div>
     </div></div></div></body></html>`;
 };
+
+// 場の札は席が残した高さで決まる。席の枠が86pxより高くなると、低い画面で場の札が縮む。
+for (const [width, height] of [[1440, 780], [1280, 720]]) {
+  test(`席の枠は場の札を縮めない高さに収まる ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.setContent(fixture(10, 'standard'));
+    await page.locator('.hand-playerInfoContainer').evaluateAll(seats => seats.forEach(seat => {
+      seat.innerHTML = '<div class="hand-playerAvatar"><div class="avatar-playerAvatar avatar-small"><div class="avatar-avatarContainer"></div><div class="playerName avatar-playerName">Player</div></div></div><div class="hand-playerInfoBadges"><span class="hand-teamBadge">赤</span></div>';
+    }));
+    for (const seat of await page.locator('.hand-playerInfoContainer').all()) {
+      const box = (await seat.boundingBox())!;
+      const avatar = (await seat.locator('.avatar-avatarContainer').boundingBox())!;
+      const team = (await seat.locator('.hand-teamBadge').boundingBox())!;
+      expect(box.height).toBeLessThanOrEqual(86);
+      expect(avatar.width).toBe(height > 760 ? 56 : 48);
+      expect(team.x + team.width).toBeLessThanOrEqual(avatar.x);
+      expect(team.x).toBeGreaterThanOrEqual(box.x);
+    }
+  });
+}
 
 for (const width of [390, 1280]) {
   for (const preset of ['standard', 'xlarge']) {
