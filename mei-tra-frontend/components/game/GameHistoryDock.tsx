@@ -1,8 +1,9 @@
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import { Fragment, useCallback, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
+import { buildRoundBidHistory } from '@meitra/game-client/round-bid-history';
 import { useGameHistory } from '@/hooks/useGameHistory';
 import { Link } from '@/i18n/routing';
 import { GameHistoryHands } from '@/components/game/GameHistoryHands';
@@ -424,6 +425,7 @@ export function GameHistoryDock({
               : t('participant'),
             declaration,
             scores,
+            events,
           };
         }),
     [
@@ -733,6 +735,59 @@ export function GameHistoryDock({
     </div>
   );
 
+  const renderBidHistory = (events: GameHistoryReplayEvent[]) => {
+    const auctions = buildRoundBidHistory(events);
+    if (auctions.length === 0) {
+      return null;
+    }
+
+    return (
+      <details className={styles.bidHistory}>
+        <summary>{t('bidHistory')}</summary>
+        {auctions.map((auction) => (
+          <div key={auction.id} className={styles.bidAuction}>
+            {auction.redealt ? (
+              <p className={styles.bidRedealt}>{t('bidRedealt')}</p>
+            ) : null}
+            <ol className={styles.bidList}>
+              {auction.actions.map(({ event, passed, role, won }) => (
+                <li key={event.id} className={styles.bidItem}>
+                  <span className={styles.bidPlayer}>
+                    <span className={styles.bidPlayerName}>
+                      {formatPlayer(
+                        event.actorSeatId,
+                        getPlayerNameFromActionData(event, event.actorSeatId),
+                      ) ?? t('unknownPlayer')}
+                    </span>
+                    {role ? (
+                      <span className={styles.bidRole}>
+                        {t(role === 'first' ? 'firstBidder' : 'lastBidder')}
+                      </span>
+                    ) : null}
+                  </span>
+                  <span
+                    className={`${styles.bidValue} ${
+                      passed ? styles.bidPassed : won ? styles.bidWon : ''
+                    }`}
+                  >
+                    {passed ? (
+                      t('bidPass')
+                    ) : (
+                      <SuitMarks>
+                        {getDetailValue(event, 'declaration') ??
+                          t('unknownValue')}
+                      </SuitMarks>
+                    )}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        ))}
+      </details>
+    );
+  };
+
   const renderRoundTimeline = (
     round: GameHistoryReplayRound,
     events: GameHistoryReplayEvent[],
@@ -967,6 +1022,7 @@ export function GameHistoryDock({
                             ))}
                           </div>
                         ) : null}
+                        {renderBidHistory(chronologicalEvents)}
                         {renderRoundTimeline(round, chronologicalEvents)}
                       </div>
                     </details>
@@ -987,38 +1043,49 @@ export function GameHistoryDock({
                   </tr>
                 </thead>
                 <tbody>
-                  {roundTableRows.map((row) => (
-                    <tr key={row.roundNumber}>
-                      <th scope="row">{row.roundNumber}</th>
-                      <td>{row.blower}</td>
-                      <td><SuitMarks>{row.declaration}</SuitMarks></td>
-                      <td>
-                        {row.scores.length > 0 ? (
-                          <div className={styles.roundTeamScores}>
-                            {row.scores.map(({ team, delta }) => (
-                              <div
-                                key={team}
-                                className={`${styles.roundTeamScore} ${
-                                  team === 0 ? styles.teamRed : styles.teamBlack
-                                }`}
-                              >
-                                <span className={styles.roundTeamLabel}>
-                                  {formatTeam(team)}
-                                </span>
-                                <strong className={styles.roundTeamDelta}>
-                                  {delta === null ? '—' : delta > 0 ? `+${delta}` : delta}
-                                </strong>
+                  {roundTableRows.map((row) => {
+                    const bidHistory = renderBidHistory(row.events);
+
+                    return (
+                      <Fragment key={row.roundNumber}>
+                        <tr className={bidHistory ? styles.roundResultRow : undefined}>
+                          <th scope="row">{row.roundNumber}</th>
+                          <td>{row.blower}</td>
+                          <td><SuitMarks>{row.declaration}</SuitMarks></td>
+                          <td>
+                            {row.scores.length > 0 ? (
+                              <div className={styles.roundTeamScores}>
+                                {row.scores.map(({ team, delta }) => (
+                                  <div
+                                    key={team}
+                                    className={`${styles.roundTeamScore} ${
+                                      team === 0 ? styles.teamRed : styles.teamBlack
+                                    }`}
+                                  >
+                                    <span className={styles.roundTeamLabel}>
+                                      {formatTeam(team)}
+                                    </span>
+                                    <strong className={styles.roundTeamDelta}>
+                                      {delta === null ? '—' : delta > 0 ? `+${delta}` : delta}
+                                    </strong>
+                                  </div>
+                                ))}
                               </div>
-                            ))}
-                          </div>
-                        ) : (
-                          <span className={styles.roundInProgress}>
-                            {t('roundInProgress')}
-                          </span>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
+                            ) : (
+                              <span className={styles.roundInProgress}>
+                                {t('roundInProgress')}
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                        {bidHistory ? (
+                          <tr>
+                            <td colSpan={4}>{bidHistory}</td>
+                          </tr>
+                        ) : null}
+                      </Fragment>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

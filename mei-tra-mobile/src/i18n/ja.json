@@ -712,6 +712,11 @@
     "leave": "退出"
   },
   "gameLog": {
+    "bidHistory": "宣言履歴",
+    "firstBidder": "吹き始め",
+    "lastBidder": "吹き上げ",
+    "bidPass": "パス",
+    "bidRedealt": "配り直し後",
     "inProgress": "進行中",
     "joined": "入室",
     "reconnected": "再接続",

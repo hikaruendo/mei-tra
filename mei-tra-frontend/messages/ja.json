@@ -621,6 +621,11 @@
     "failedToChangeTheComPersonality": "COMの性格を変更できませんでした"
   },
   "gameHistoryDock": {
+    "bidHistory": "宣言履歴",
+    "firstBidder": "吹き始め",
+    "lastBidder": "吹き上げ",
+    "bidPass": "パス",
+    "bidRedealt": "配り直し後",
     "title": "対局ログ",
     "reportLabel": "Audit report",
     "summary": "{rounds}ラウンド / {entries}件",

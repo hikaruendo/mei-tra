@@ -621,6 +621,11 @@
     "failedToChangeTheComPersonality": "Failed to change the COM personality"
   },
   "gameHistoryDock": {
+    "bidHistory": "Bid history",
+    "firstBidder": "First bidder",
+    "lastBidder": "Last bidder",
+    "bidPass": "Pass",
+    "bidRedealt": "After the redeal",
     "title": "Replay Log",
     "reportLabel": "Audit report",
     "summary": "{rounds} rounds / {entries} entries",

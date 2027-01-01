@@ -5,7 +5,7 @@ import type {
   GameHistoryReplayViewContract,
   GameHistorySummaryContract,
 } from '@meitra/contracts/game-history';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -17,6 +17,7 @@ import {
 import {
   buildProEventRows,
   buildRoundTableRows,
+  type BidAuctionRow,
   type ProEventRow,
   type RoundRow,
 } from '@/lib/game-log-rows';
@@ -51,34 +52,106 @@ const COL = {
   score: 2.0,
 } as const;
 
+function BidHistory({
+  auctions,
+  roundNumber,
+}: {
+  auctions: BidAuctionRow[];
+  roundNumber: number;
+}) {
+  const styles = useStyles();
+  const [open, setOpen] = useState(false);
+  return (
+    <View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        accessibilityLabel={`${t('gameLog.roundN', { n: roundNumber })} ${t('gameLog.bidHistory')}`}
+        onPress={() => setOpen((current) => !current)}
+        style={styles.bidToggle}
+        testID={`game-history-bids-${roundNumber}`}
+      >
+        <View style={[styles.triangle, open && styles.triangleOpen]} />
+        <Text style={styles.bidToggleText}>{t('gameLog.bidHistory')}</Text>
+      </Pressable>
+      {open
+        ? auctions.map((auction) => (
+            <View key={auction.id} style={styles.bidAuction}>
+              {auction.redealt ? (
+                <Text style={styles.bidRedealt}>{t('gameLog.bidRedealt')}</Text>
+              ) : null}
+              {auction.actions.map((action) => (
+                <View key={action.id} style={styles.bidRow}>
+                  <View
+                    style={[
+                      styles.bidPlayer,
+                      action.role && styles.bidPlayerWithRole,
+                    ]}
+                  >
+                    <Text numberOfLines={1} style={styles.bidPlayerName}>
+                      {action.player}
+                    </Text>
+                    {action.role ? (
+                      <Text style={styles.bidRole}>
+                        {t(
+                          action.role === 'first'
+                            ? 'gameLog.firstBidder'
+                            : 'gameLog.lastBidder',
+                        )}
+                      </Text>
+                    ) : null}
+                  </View>
+                  <Text
+                    style={[
+                      styles.bidValue,
+                      action.passed && styles.bidPassed,
+                      action.won && styles.bidWon,
+                    ]}
+                  >
+                    <SuitMarks>{action.bid}</SuitMarks>
+                  </Text>
+                </View>
+              ))}
+            </View>
+          ))
+        : null}
+    </View>
+  );
+}
+
 function Row({ row, index }: { row: RoundRow; index: number }) {
   const { teamColors } = useTheme();
   const styles = useStyles();
   return (
-    <View style={[styles.row, index % 2 === 1 && styles.rowAlt]}>
-      <Text style={[styles.cell, styles.roundCell, { flex: COL.round }]}>
-        {row.roundNumber}
-      </Text>
-      <Text numberOfLines={1} style={[styles.cell, { flex: COL.blower }]}>
-        {row.blower}
-      </Text>
-      <Text numberOfLines={2} style={[styles.cell, { flex: COL.bid }]}>
-        <SuitMarks>{row.bid}</SuitMarks>
-      </Text>
-      <View style={[styles.scoreCell, { flex: COL.score }]}>
-        {row.inProgress ? (
-          <Text style={styles.inProgress}>{t('gameLog.inProgress')}</Text>
-        ) : (
-          row.scores.map((score) => (
-            <Text key={score.team} style={styles.scoreLine}>
-              <Text style={{ color: teamColors[score.team] }}>
-                {score.label}
+    <View style={[styles.rowGroup, index % 2 === 1 && styles.rowAlt]}>
+      <View style={styles.row}>
+        <Text style={[styles.cell, styles.roundCell, { flex: COL.round }]}>
+          {row.roundNumber}
+        </Text>
+        <Text numberOfLines={1} style={[styles.cell, { flex: COL.blower }]}>
+          {row.blower}
+        </Text>
+        <Text numberOfLines={2} style={[styles.cell, { flex: COL.bid }]}>
+          <SuitMarks>{row.bid}</SuitMarks>
+        </Text>
+        <View style={[styles.scoreCell, { flex: COL.score }]}>
+          {row.inProgress ? (
+            <Text style={styles.inProgress}>{t('gameLog.inProgress')}</Text>
+          ) : (
+            row.scores.map((score) => (
+              <Text key={score.team} style={styles.scoreLine}>
+                <Text style={{ color: teamColors[score.team] }}>
+                  {score.label}
+                </Text>
+                <Text style={styles.scoreValue}> {score.delta}</Text>
               </Text>
-              <Text style={styles.scoreValue}> {score.delta}</Text>
-            </Text>
-          ))
-        )}
+            ))
+          )}
+        </View>
       </View>
+      {row.auctions.length > 0 ? (
+        <BidHistory auctions={row.auctions} roundNumber={row.roundNumber} />
+      ) : null}
     </View>
   );
 }
@@ -343,11 +416,99 @@ const useStyles = themedStyles(({ colors }) => StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     paddingVertical: 10,
+  },
+  rowGroup: {
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.border,
   },
   rowAlt: {
     backgroundColor: colors.panelStrong,
+  },
+  bidToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 8,
+    minHeight: 44,
+    paddingHorizontal: 12,
+  },
+  bidToggleText: {
+    color: colors.goldText,
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  triangle: {
+    width: 0,
+    height: 0,
+    borderTopWidth: 5,
+    borderBottomWidth: 5,
+    borderLeftWidth: 8,
+    borderTopColor: 'transparent',
+    borderBottomColor: 'transparent',
+    borderLeftColor: colors.goldText,
+  },
+  triangleOpen: {
+    transform: [{ rotate: '90deg' }],
+  },
+  bidAuction: {
+    paddingHorizontal: 12,
+    paddingBottom: 10,
+  },
+  bidRedealt: {
+    color: colors.textMuted,
+    fontSize: 12,
+    paddingBottom: 4,
+  },
+  bidRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    columnGap: 12,
+    rowGap: 4,
+    paddingVertical: 8,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+  },
+  bidPlayer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexShrink: 1,
+    gap: 8,
+  },
+  // Keeps the name readable: a long bid moves to the next line instead.
+  bidPlayerWithRole: {
+    flexBasis: 150,
+    flexGrow: 1,
+  },
+  bidPlayerName: {
+    color: colors.text,
+    flexShrink: 1,
+    fontSize: 13,
+  },
+  bidRole: {
+    color: colors.textMuted,
+    borderColor: colors.border,
+    borderRadius: 4,
+    borderWidth: 1,
+    flexShrink: 0,
+    fontSize: 11,
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+  },
+  bidValue: {
+    color: colors.text,
+    flexShrink: 0,
+    marginLeft: 'auto',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  bidPassed: {
+    color: colors.textMuted,
+    fontWeight: '400',
+  },
+  bidWon: {
+    color: colors.goldText,
   },
   headRow: {
     borderBottomWidth: 1,

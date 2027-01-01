@@ -3,6 +3,7 @@ import type {
   GameHistoryReplayViewContract,
 } from '@meitra/contracts/game-history';
 import type { Team, TeamNames } from '@meitra/contracts/game';
+import { buildRoundBidHistory } from '@meitra/game-client/round-bid-history';
 import type { MobilePlayer } from '@/types/game';
 
 import { getTeamDisplayName } from './team-labels';
@@ -30,6 +31,20 @@ export interface RoundRow {
   bid: string;
   scores: RoundScoreCell[];
   inProgress: boolean;
+  auctions: BidAuctionRow[];
+}
+
+export interface BidAuctionRow {
+  id: string;
+  redealt: boolean;
+  actions: {
+    id: string;
+    player: string;
+    role: 'first' | 'last' | null;
+    bid: string;
+    passed: boolean;
+    won: boolean;
+  }[];
 }
 
 /** One pro-mode incident (chombo report, broken hand) in the replay log. */
@@ -143,6 +158,33 @@ function formatDelta(delta: number | undefined): string {
   return String(delta);
 }
 
+function buildBidAuctionRows(
+  events: GameHistoryReplayEventContract[],
+  players: MobilePlayer[],
+): BidAuctionRow[] {
+  const chronological = [...events].sort(
+    (a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp),
+  );
+  return buildRoundBidHistory(chronological).map((auction) => ({
+    id: auction.id,
+    redealt: auction.redealt,
+    actions: auction.actions.map(({ event, passed, role, won }) => ({
+      id: event.id,
+      player: resolvePlayerName(
+        event.actorSeatId ? playerNamesOf(event)[event.actorSeatId] : null,
+        event.actorSeatId,
+        players,
+      ),
+      role,
+      bid: passed
+        ? t('gameLog.bidPass')
+        : formatBid(getTextDetail(event, 'declaration')),
+      passed,
+      won,
+    })),
+  }));
+}
+
 export function buildRoundTableRows(
   replay: GameHistoryReplayViewContract | null,
   players: MobilePlayer[] = [],
@@ -197,6 +239,7 @@ export function buildRoundTableRows(
         blower,
         bid,
         inProgress: !completion,
+        auctions: buildBidAuctionRows(round.events, players),
         scores: ([0, 1] as Team[]).map((team) => ({
           team,
           label: getTeamDisplayName(team, teamNames),

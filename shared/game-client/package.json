@@ -39,6 +39,10 @@
       "types": "./guest-name.ts",
       "default": "./guest-name.ts"
     },
+    "./round-bid-history": {
+      "types": "./round-bid-history.ts",
+      "default": "./round-bid-history.ts"
+    },
     "./suit-marks": {
       "types": "./suit-marks.ts",
       "default": "./suit-marks.ts"

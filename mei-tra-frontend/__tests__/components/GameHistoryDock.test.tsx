@@ -248,7 +248,8 @@ describe('GameHistoryDock', () => {
     const roundTable = screen.getByRole('table');
     // The replay log keeps the name recorded with the event, so a later seat
     // change does not rewrite who declared the blow at the time.
-    expect(within(roundTable).getByText('Stored Player')).toBeInTheDocument();
+    // Once in the blower column, once in the collapsed bid history.
+    expect(within(roundTable).getAllByText('Stored Player')).toHaveLength(2);
     expect(within(roundTable).queryByText('Current Player')).not.toBeInTheDocument();
     expect(within(roundTable).queryByText('COM 4')).not.toBeInTheDocument();
     expect(within(roundTable).getByText('6組 / クラブ')).toBeInTheDocument();

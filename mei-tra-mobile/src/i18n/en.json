@@ -712,6 +712,11 @@
     "leave": "Leave"
   },
   "gameLog": {
+    "bidHistory": "Bid history",
+    "firstBidder": "First bidder",
+    "lastBidder": "Last bidder",
+    "bidPass": "Pass",
+    "bidRedealt": "After the redeal",
     "inProgress": "In progress",
     "joined": "joined",
     "reconnected": "reconnected",

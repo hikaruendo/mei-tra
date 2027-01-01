@@ -322,3 +322,103 @@ describe('buildProEventRows', () => {
     ).toEqual([]);
   });
 });
+
+describe('bid history per round', () => {
+  const names = { a: 'Ann', b: 'Ben', c: 'Cat', d: 'Dan' };
+  const bid = (id: string, seat: keyof typeof names, declaration?: string) =>
+    event({
+      id,
+      actionType: declaration ? 'blow_declared' : 'blow_passed',
+      actorSeatId: seat as SeatId,
+      actionData: { playerNames: names },
+      detailItems: declaration
+        ? [
+            {
+              labelKey: 'declaration',
+              value: { kind: 'text', text: declaration },
+            },
+          ]
+        : [],
+    } as never);
+  const auctionsOf = (events: AnyEvent[]) =>
+    buildRoundTableRows(replay([round(1, events)]))[0]?.auctions.map(
+      (auction) => ({
+        redealt: auction.redealt,
+        actions: auction.actions.map(
+          ({ player, role, bid: value, won }) =>
+            `${player}|${role ?? ''}|${value}|${won}`,
+        ),
+      }),
+    );
+
+  it('marks the first and last bidder and the winning bid', () => {
+    expect(
+      auctionsOf([
+        bid('1', 'b', '6 pair(s) / herz'),
+        bid('2', 'c'),
+        bid('3', 'd', '7 pair(s) / club'),
+        bid('4', 'a'),
+      ]),
+    ).toEqual([
+      {
+        redealt: false,
+        actions: [
+          `Ben|first|${formatBid('6 pair(s) / herz')}|false`,
+          'Cat||パス|false',
+          `Dan||${formatBid('7 pair(s) / club')}|true`,
+          'Ann|last|パス|false',
+        ],
+      },
+    ]);
+  });
+
+  it('does not name the last bidder while the auction is open', () => {
+    expect(
+      auctionsOf([bid('1', 'b', '6 pair(s) / herz'), bid('2', 'c')]),
+    ).toEqual([
+      {
+        redealt: false,
+        actions: [
+          `Ben|first|${formatBid('6 pair(s) / herz')}|false`,
+          'Cat||パス|false',
+        ],
+      },
+    ]);
+  });
+
+  it.each(['round_cancelled', 'broken_hand_revealed'] as const)(
+    'starts a new auction after %s',
+    (actionType) => {
+      const auctions = auctionsOf([
+        bid('1', 'b'),
+        bid('2', 'c'),
+        event({ id: 'redeal', actionType }),
+        bid('3', 'c', '6 pair(s) / herz'),
+        bid('4', 'd'),
+        bid('5', 'a'),
+        bid('6', 'b'),
+      ]);
+      expect(auctions?.map(({ redealt }) => redealt)).toEqual([false, true]);
+      expect(auctions?.[1].actions[0]).toMatch(/^Cat\|first/);
+      expect(auctions?.[1].actions[3]).toMatch(/^Ben\|last/);
+    },
+  );
+
+  it('keeps the matches of a rematch apart without calling it a redeal', () => {
+    const auctions = auctionsOf([
+      bid('1', 'a', '6 pair(s) / herz'),
+      bid('2', 'b'),
+      bid('3', 'c'),
+      bid('4', 'd'),
+      bid('5', 'c'),
+      bid('6', 'd', '7 pair(s) / club'),
+      bid('7', 'a'),
+      bid('8', 'b'),
+    ]);
+    expect(auctions?.map(({ redealt }) => redealt)).toEqual([false, false]);
+    expect(auctions?.[0].actions[0]).toMatch(/^Ann\|first.*true$/);
+    expect(auctions?.[0].actions[3]).toMatch(/^Dan\|last/);
+    expect(auctions?.[1].actions[0]).toMatch(/^Cat\|first/);
+    expect(auctions?.[1].actions[1]).toMatch(/true$/);
+  });
+});
