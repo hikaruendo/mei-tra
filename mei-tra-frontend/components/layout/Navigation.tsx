@@ -7,7 +7,6 @@ import { usePathname, useRouter, Link } from '@/i18n/routing';
 import { useBgmSwitch } from '@/contexts/BgmContext';
 import { useAuth } from '@/hooks/useAuth';
 import {
-  GlobeIcon,
   MoonIcon,
   MusicIcon,
   MusicOffIcon,
@@ -65,7 +64,7 @@ export function Navigation({ gameStarted = false, inRoom = false }: NavigationPr
   const toggleTheme = () => void setThemePreference(isDark ? 'light' : 'dark');
 
   const isLargeText = fontSizePreference !== 'standard';
-  const fontSizeValue = t(isLargeText ? 'fontSizeXLarge' : 'fontSizeStandard');
+  const fontSizeValue = t(isLargeText ? 'fontSizeLarge' : 'fontSizeSmall');
   const fontSizeTitle = `${t('fontSizeLabel')}: ${fontSizeValue}`;
   const toggleFontSize = () => void setFontSizePreference(isLargeText ? 'standard' : 'xlarge');
 
@@ -151,7 +150,9 @@ export function Navigation({ gameStarted = false, inRoom = false }: NavigationPr
                 aria-label={fontSizeTitle}
                 title={fontSizeTitle}
               >
-                <TextSizeIcon size="1.2rem" />
+                <span className={styles.utilityMark} aria-hidden="true">
+                  {t(isLargeText ? 'fontSizeLargeMark' : 'fontSizeSmallMark')}
+                </span>
               </button>
 
               {!shouldHideLangSwitcher && (
@@ -162,7 +163,9 @@ export function Navigation({ gameStarted = false, inRoom = false }: NavigationPr
                   aria-label={languageTitle}
                   title={languageTitle}
                 >
-                  <GlobeIcon size="1.2rem" />
+                  <span className={styles.utilityMark} aria-hidden="true">
+                    {currentLocale === 'ja' ? '日' : 'EN'}
+                  </span>
                 </button>
               )}
 

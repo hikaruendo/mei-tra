@@ -60,22 +60,6 @@ export function TextSizeIcon({ size, ...props }: IconProps) {
   );
 }
 
-export function GlobeIcon({ size, ...props }: IconProps) {
-  const iconSize = getIconSize(size, 16);
-  return (
-    <svg width={iconSize} height={iconSize} viewBox="0 0 16 16" fill="none" aria-hidden="true" {...props}>
-      <circle cx="8" cy="8" r="5.75" stroke="currentColor" strokeWidth="1.4" />
-      <path
-        d="M2.8 8h10.4M8 2.25c1.6 1.4 2.5 3.53 2.5 5.75S9.6 12.35 8 13.75M8 2.25C6.4 3.65 5.5 5.78 5.5 8s.9 4.35 2.5 5.75"
-        stroke="currentColor"
-        strokeWidth="1.2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
 export function ExternalLinkIcon({ size, ...props }: IconProps) {
   const iconSize = getIconSize(size, 16);
   return (

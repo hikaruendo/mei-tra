@@ -63,10 +63,10 @@ jest.mock('next-intl', () => ({
       themeLight: 'ライト',
       themeDark: 'ダーク',
       fontSizeLabel: '文字サイズ',
-      fontSizeStandard: '標準',
-      fontSizeLarge: '大きめ',
-      fontSizeXLarge: '特大',
-      fontSizeXXLarge: '特大',
+      fontSizeSmall: '小',
+      fontSizeLarge: '大',
+      fontSizeSmallMark: '小',
+      fontSizeLargeMark: '大',
       unavailableDuringGame: '対局中はこの操作を行えません',
       languageLabel: '言語',
       languageJapanese: '日本語',
@@ -128,13 +128,14 @@ describe('Navigation', () => {
   });
 
   it.each([
-    ['standard', '標準', 'xlarge'],
-    ['xlarge', '特大', 'standard'],
+    ['standard', '小', 'xlarge'],
+    ['xlarge', '大', 'standard'],
   ])('文字サイズは1回押すだけで切り替わる (今: %s)', (current, label, next) => {
     mockFontSize = current;
     render(<Navigation />);
     const switches = screen.getAllByRole('button', { name: `文字サイズ: ${label}` });
     expect(switches).toHaveLength(2);
+    for (const button of switches) expect(button).toHaveTextContent(label);
     for (const button of switches) {
       fireEvent.click(button);
       expect(setFontSizePreferenceMock).toHaveBeenLastCalledWith(next);
@@ -157,12 +158,14 @@ describe('Navigation', () => {
   });
 
   it.each([
-    ['ja', '日本語', 'en'],
-    ['en', 'English', 'ja'],
-  ])('言語は1回押すだけで切り替わる (今: %s)', (current, label, next) => {
+    ['ja', '日本語', '日', 'en'],
+    ['en', 'English', 'EN', 'ja'],
+  ])('言語は1回押すだけで切り替わる (今: %s)', (current, label, mark, next) => {
     mockLocale = current;
     render(<Navigation />);
-    fireEvent.click(screen.getByRole('button', { name: `言語: ${label}` }));
+    const button = screen.getByRole('button', { name: `言語: ${label}` });
+    expect(button).toHaveTextContent(mark);
+    fireEvent.click(button);
     expect(replaceMock).toHaveBeenCalledWith('/rooms', { locale: next });
   });
 
