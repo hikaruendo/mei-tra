@@ -3,9 +3,8 @@ import Image from 'next/image';
 import { Player } from '@/types/game.types';
 import { getPlayerProfile, getDefaultAvatarUrl, PlayerProfile } from '@/lib/utils/profileUtils';
 import { useAuth } from '@/hooks/useAuth';
-import { ComPersonalityTag } from '@/components/game/ComPersonalityTag';
 import { PlayerIdentityChip } from '@/components/game/PlayerIdentityChip';
-import { WornTitle } from '@/components/titles/WornTitle';
+import { TitleBadge, WornTitle } from '@/components/titles/WornTitle';
 import styles from './index.module.scss';
 
 interface PlayerAvatarProps {
@@ -108,16 +107,14 @@ export const PlayerAvatar: React.FC<PlayerAvatarProps> = ({
   const isDefaultAvatar = imageError || !profile?.avatarUrl;
   const avatarSrc = getAvatarSrc();
 
+  const wornTitle = showName && !isCOM ? profile?.wornTitle : null;
   const identity = showName && (
-    <>
-      <PlayerIdentityChip
-        name={displayName}
-        size={size === 'small' ? 'compact' : 'default'}
-        align={layout === 'inline' ? 'left' : 'center'}
-        className={styles.playerName}
-      />
-      {!isCOM && profile?.wornTitle && <WornTitle title={profile.wornTitle} />}
-    </>
+    <PlayerIdentityChip
+      name={displayName}
+      size={size === 'small' ? 'compact' : 'default'}
+      align={layout === 'inline' ? 'left' : 'center'}
+      className={styles.playerName}
+    />
   );
 
   return (
@@ -139,8 +136,11 @@ export const PlayerAvatar: React.FC<PlayerAvatarProps> = ({
           </div>
         )}
       </div>
-      {layout === 'inline' ? <div className={styles.identity}>{identity}</div> : identity}
-      {showName && layout === 'stacked' && <ComPersonalityTag player={player} />}
+      {layout === 'inline' ? <div className={styles.identity}>{identity}{wornTitle && <WornTitle title={wornTitle} />}</div> : identity}
+      {/* 手番の時計と同じ、枠の右上の角に絵だけを重ねる。 */}
+      {layout === 'stacked' && wornTitle && (
+        <span className={styles.cornerTitle}><TitleBadge title={wornTitle} /></span>
+      )}
     </div>
   );
 };

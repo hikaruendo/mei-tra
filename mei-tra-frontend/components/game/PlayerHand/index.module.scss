@@ -309,6 +309,31 @@
   margin-left: 0.25rem;
 }
 
+/* The frame is the same for every seat. The worn title and the turn clock
+   overlap its top-right corner; what else only some seats have goes under it. */
+.seatInfo {
+  position: relative;
+  z-index: calc(var(--z-index-card) + 1);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.seatNotices {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.18rem;
+  max-width: 100%;
+  margin-top: 0.2rem;
+
+  &:empty {
+    display: none;
+  }
+}
+
 .playerInfoContainer{
   position: relative;
   display: flex;
@@ -436,12 +461,11 @@
 }
 
 .spectatorPerspective {
-  border: 2px solid var(--mt-accent);
-  box-shadow: 0 0 10px var(--mt-accent-subtle);
+  border-color: var(--mt-accent);
+  box-shadow: inset 0 0 0 1px var(--mt-accent), 0 0 10px var(--mt-accent-subtle);
 }
 
 .playerAvatar{
-  position: relative;
   display: flex;
   justify-content: center;
   width: 100%;
@@ -450,8 +474,8 @@
 
 .avatarTurnBadge {
   position: absolute;
-  top: -0.32rem;
-  right: -0.4rem;
+  top: -0.16rem;
+  right: -0.18rem;
   z-index: 4;
   pointer-events: none;
 }
@@ -463,10 +487,11 @@
 }
 
 .currentTurn{
-  border: 2px solid var(--mt-turn-ring) !important;
+  // The second pixel of the ring is drawn inside, so the frame keeps its size.
+  border: 1px solid var(--mt-turn-ring) !important;
   background:
     linear-gradient(180deg, var(--mt-surface-raised) 0%, var(--mt-surface-raised-2) 100%) !important;
-  box-shadow: 0 0 8px var(--mt-turn-ring-glow) !important;
+  box-shadow: inset 0 0 0 1px var(--mt-turn-ring), 0 0 8px var(--mt-turn-ring-glow) !important;
   transition: all 0.3s ease;
 }
 
@@ -758,17 +783,27 @@
 /* The Negri place belongs to the declaring seat, so every mode and every
    viewer gets the same seat-relative location. The bottom seat shows its
    Negri at the top right of the hand instead (ownSpecialCards). */
-.negriSlot {
-  position: absolute;
-  z-index: 45;
-  top: 0.7rem;
-  left: calc(100% + 1rem);
+.seatMarks {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  width: max-content;
+
+  .declarationBadge {
+    margin-bottom: 0;
+  }
+}
+
+// Gives back the overlap a face-down card has for stacking in a hand.
+.seatNegri {
+  padding-inline: calc(15px * var(--mt-card-scale));
 }
 
 @media (max-width: 768px) {
-  .negriSlot {
-    top: 0.35rem;
-    left: calc(100% + 0.25rem);
+  .seatMarks {
+    flex-direction: column;
+    gap: 0.15rem;
   }
 }
 
@@ -802,12 +837,6 @@
 .playerPosition.left .playerInfo,
 .playerPosition.right .playerInfo {
   margin-bottom: 0;
-}
-
-/* アゲの表示は情報枠の高さに含め、上端や固定ヘッダーとの重なりを防ぐ。 */
-.playerPosition.top .declarationBadge {
-  grid-column: 1 / -1;
-  justify-self: center;
 }
 
 .playerPosition.top .playerInfoContainer,
@@ -1192,6 +1221,19 @@
     border: 1px solid var(--mt-border-hairline);
     transform-origin: bottom center;
     transform: none;
+  }
+
+  .seatInfo {
+    width: 100%;
+  }
+
+  // The side columns set the size (GameTable .gameContainer, less .playerInfo's
+  // padding), so the top seat and a seat with a Negri beside it keep it too.
+  .playerPosition.top .seatInfo,
+  .playerPosition.left .seatInfo,
+  .playerPosition.right .seatInfo {
+    flex: none;
+    width: calc(clamp(4.5rem, 22vw, 5.25rem) - 0.5rem);
   }
 
   .playerInfoContainer{

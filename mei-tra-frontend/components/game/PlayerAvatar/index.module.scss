@@ -69,6 +69,15 @@
   justify-content: center;
 }
 
+// Placed against the seat's frame (PlayerHand .playerInfoContainer), on the same
+// spot and size as its turn clock (.avatarTurnBadge), which covers it.
+.cornerTitle {
+  position: absolute;
+  top: -0.16rem;
+  right: -0.18rem;
+  z-index: 3;
+}
+
 // サイズバリエーション
 .small {
   width: 100%;

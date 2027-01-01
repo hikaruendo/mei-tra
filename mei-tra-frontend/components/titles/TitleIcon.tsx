@@ -4,7 +4,7 @@ import styles from './TitleIcon.module.scss';
 
 interface TitleIconProps {
   title: PlayerTitleKey;
-  size: number;
+  size: number | string;
   /** まだ取っていない称号。絵はそのままで、色だけがない。 */
   plain?: boolean;
 }
@@ -16,7 +16,7 @@ export function TitleIcon({ title, size, plain = false }: TitleIconProps) {
     <span
       aria-hidden="true"
       className={styles.icon}
-      style={{ '--title-size': `${size}px`, '--title-dark': source('dark'), '--title-light': source('light') } as CSSProperties}
+      style={{ '--title-size': typeof size === 'number' ? `${size}px` : size, '--title-dark': source('dark'), '--title-light': source('light') } as CSSProperties}
     />
   );
 }

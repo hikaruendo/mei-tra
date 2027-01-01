@@ -4,8 +4,11 @@ import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 
 import { PlayerIdentity } from '@/components/game/PlayerIdentity';
+import { TurnClock } from '@/components/game/TurnClock';
+import { TitleBadge } from '@/components/titles/WornTitle';
 import { bumpProfileRevision } from '@/lib/profile-revisions';
 import { publicPlayerProfileApi } from '@/lib/public-player-profile-api';
+import { flattenStyle } from '@/test-utils/flatten-style';
 import type { MobilePlayer } from '@/types/game';
 
 const mockAuth = { getAccessToken: async () => 'token' };
@@ -20,7 +23,7 @@ const player = (overrides: Partial<MobilePlayer> = {}): MobilePlayer => ({
 const seat = (overrides?: Partial<MobilePlayer>) => <PlayerIdentity avatarSize={40} player={player(overrides)} />;
 
 interface Renderer {
-  root: { findAllByProps: (props: Record<string, unknown>) => unknown[] };
+  root: { findAllByProps: (props: Record<string, unknown>) => unknown[]; findAllByType: (type: unknown) => unknown[] };
   update: (element: React.ReactElement) => void;
   unmount: () => void;
 }
@@ -33,8 +36,21 @@ beforeEach(async () => {
 });
 afterEach(async () => { await act(async () => view.unmount()); });
 
-it('shows the worn title under the name', () => {
-  expect(shows('senryo')).toBe(true);
+it('shows only the picture of the worn title, and still reads its name out', () => {
+  const [badge] = view.root.findAllByProps({ testID: 'worn-title-senryo' }) as { props: { accessibilityLabel: string } }[];
+  expect(badge.props.accessibilityLabel).toContain('千両役者');
+  expect(view.root.findAllByProps({ children: '千両役者' })).toHaveLength(0);
+});
+
+it('lays the turn clock over the title, in the same place and size', async () => {
+  await act(async () => { view.update(<PlayerIdentity avatarSize={40} isTurn player={player()} />); });
+  const parent = (type: unknown) => (view.root.findAllByType(type)[0] as { parent: { props: { style?: unknown } } }).parent;
+  const at = (type: unknown) => flattenStyle(parent(type).props.style as never) as { top: number; right: number; zIndex: number };
+  const [title, clock] = [at(TitleBadge), at(TurnClock)];
+  expect([clock.top, clock.right]).toEqual([title.top, title.right]);
+  expect(clock.zIndex).toBeGreaterThan(title.zIndex);
+  const size = (type: unknown) => (view.root.findAllByType(type)[0] as { props: { size: number } }).props.size;
+  expect(size(TurnClock)).toBe(size(TitleBadge));
 });
 
 it('drops the title when a COM takes the seat over', async () => {
