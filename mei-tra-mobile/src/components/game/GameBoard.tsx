@@ -31,13 +31,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { PropsWithChildren } from 'react';
 import { AccessibilityInfo, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ViewInstance } from 'react-native';
 
-import { BidBadge } from '@/components/game/BidBadge';
+import { BidMark } from '@/components/game/BidMark';
 import { BlowControls } from '@/components/game/BlowControls';
 import { GameHistory } from '@/components/game/GameHistory';
 import { PlayerSeat } from '@/components/game/PlayerSeat';
 import { SuitMarks } from '@/components/game/SuitMarks';
 import { PlayerIdentity } from '@/components/game/PlayerIdentity';
-import { isCompactBoard, PLAYER_SEAT_WIDTH, playerAvatarSize } from '@/theme/players';
+import { PLAYER_SEAT_WIDTH, playerAvatarSize } from '@/theme/players';
 import { StartPlayerJanken } from '@/components/game/StartPlayerJanken';
 import { CompletedTrickPiles } from '@/components/game/CompletedTrickPiles';
 import { FieldMat } from '@/components/game/FieldMat';
@@ -70,6 +70,7 @@ import {
   getSeatOrderWithSelfBottom,
 } from '@/lib/table-order';
 import { getStrengthOrderLabel } from '@/lib/trump-display';
+import { trumpLabel } from '@/lib/trump-labels';
 import { themedStyles } from '@/theme/themed';
 import { cardHeight, fieldCardOffsets, HAND_FAN_HORIZONTAL_PADDING, MINI_CARD_DIMENSIONS } from '@/theme/cards';
 import type { MobileFirstTurnReveal } from '@/context/GameContext';
@@ -249,8 +250,7 @@ export function GameBoard({
     (player) => player.seatId === perspectiveSeatId,
   );
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
-  const boardSize = [windowWidth, boardHeight || windowHeight] as const;
-  const avatarSize = playerAvatarSize(...boardSize);
+  const avatarSize = playerAvatarSize(windowWidth, boardHeight || windowHeight);
   const preferredFieldMatSize = useFieldMatSize();
   const fieldMatSize = Math.min(preferredFieldMatSize,
     fieldAreaHeight === null ? preferredFieldMatSize : Math.max(0, Math.floor(fieldAreaHeight) - 1));
@@ -289,8 +289,9 @@ export function GameBoard({
   // 手札には情報枠を含めず、実測した横幅から扇の内側の余白を引く。
   const fanAvailableWidth = (handAreaWidth || windowWidth - 20) - HAND_FAN_HORIZONTAL_PADDING * 2;
   const textScale = useTextScale();
-  // Larger text makes the same screen hold less, as a smaller one would.
-  const compactSeats = isCompactBoard(boardSize[0], boardSize[1] / textScale);
+  // In play, a longer bid or a name below this width would push the tally to a
+  // second row, which shrinks the field.
+  const bidderFits = game.gamePhase !== 'play' || windowWidth / textScale >= 240;
   const handScale = Math.min(1, (boardHeight || windowHeight) / 620);
   // One card is drawn at the largest size. Holding that height keeps the field
   // the same size as the hand runs down to nothing.
@@ -339,6 +340,7 @@ export function GameBoard({
     return counts;
   }, [game.fields]);
   const highest = game.blowState.currentHighestDeclaration;
+  const bidder = highest && game.players.find((player) => player.seatId === highest.seatId);
   const isProMode = game.gameMode === 'pro';
   const hasFourJacksAfterAgari = canCallFourJacksAfterAgari({
     gamePhase: game.gamePhase,
@@ -655,14 +657,6 @@ export function GameBoard({
   // The dealt hand is shown from the deal on, as on the web.
   const showsOwnHand =
     game.gamePhase === 'deal' || game.gamePhase === 'blow' || game.gamePhase === 'play';
-  const selfBid = self && highest?.seatId === self.seatId ? (
-    <BidBadge
-      inSeat={game.gamePhase === 'deal' || game.gamePhase === 'blow'}
-      pairs={highest.numberOfPairs}
-      testID="self-bid"
-      trumpType={highest.trumpType}
-    />
-  ) : null;
   const selfPlayerInfo = self && showsOwnHand ? (
     <View
       collapsable={false}
@@ -675,8 +669,9 @@ export function GameBoard({
           : isMyTurn) && styles.selfCardTurn,
       ]}
     >
-      <PlayerIdentity player={self} avatarSize={avatarSize} />
-      {game.gamePhase === 'play' ? null : selfBid}
+      <PlayerIdentity player={self} avatarSize={avatarSize}>
+        {highest?.seatId === self.seatId ? <BidMark testID="self-bid" /> : null}
+      </PlayerIdentity>
     </View>
   ) : null;
 
@@ -718,9 +713,25 @@ export function GameBoard({
               {t('board.redealPending')}
             </Text>
           ) : null}
-          {/* The own seat is not drawn on the round result. */}
-          {game.gamePhase === 'round-end' && selfBid ? (
-            <View style={styles.selfBidSlot}>{selfBid}</View>
+          {highest ? (
+            <View
+              style={[styles.bidSummary, bidderFits && game.gamePhase === 'play' && [styles.bidSummaryFill, { minWidth: 92 * textScale }]]}
+              testID="bid-summary"
+            >
+              {bidder && bidderFits ? (
+                <Text numberOfLines={1} style={styles.bidder}>{bidder.name}</Text>
+              ) : null}
+              <Text numberOfLines={1} style={styles.trumpBadge}>
+                <SuitMarks>
+                  {bidderFits
+                    ? t('seat.bid', {
+                        trump: trumpLabel(highest.trumpType),
+                        pairs: highest.numberOfPairs,
+                      })
+                    : `${trumpLabel(highest.trumpType)} ${highest.numberOfPairs}`}
+                </SuitMarks>
+              </Text>
+            </View>
           ) : null}
           {game.gamePhase === 'play' || game.gamePhase === 'round-end' ? (
             <TrickTally counts={teamFieldCounts} teamNames={game.teamNames} />
@@ -781,8 +792,7 @@ export function GameBoard({
                 key={player.seatId}
                 avatarSize={avatarSize}
                 agariCard={hasAgari ? game.revealedAgari ?? undefined : undefined}
-                compactBid={compactSeats}
-                winningBid={highest?.seatId === player.seatId ? highest : undefined}
+                hasWinningBid={highest?.seatId === player.seatId}
                 hasPassed={
                   game.gamePhase === 'blow' &&
                   game.blowState.actionHistory.some(
@@ -973,10 +983,7 @@ export function GameBoard({
               ]}
               testID="hand-instruction-row"
             >
-              {game.gamePhase === 'play' ? (
-                // Under the own seat card: a taller card would cover the card played on the left.
-                selfBid ? <View style={[styles.selfBidSlot, styles.selfBidUnderSeat]}>{selfBid}</View> : null
-              ) : selfPlayerInfo}
+              {game.gamePhase === 'play' ? null : selfPlayerInfo}
               {showNegriGuide ? (
                 <NegriGuide />
               ) : game.gamePhase === 'play' && (game.isSpectator || mustSelectNegri || !isMyTurn) && !(!isProMode && selectedCard) ? (
@@ -1343,6 +1350,30 @@ const useStyles = themedStyles(({ colors }) => StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
   },
+  trumpBadge: {
+    flexShrink: 0,
+    color: colors.goldText,
+    fontSize: 11,
+    fontWeight: '700',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+    backgroundColor: colors.panelStrong,
+    overflow: 'hidden',
+  },
+  bidSummary: { flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: '100%' },
+  // Only takes the width left in the row. A long name is cut rather than
+  // pushing the trick counts to a second line, which would shrink the field.
+  // The minimum width set in place holds the bid alone, so that it never runs
+  // into the trick counts.
+  bidSummaryFill: { flex: 1 },
+  bidder: {
+    flexShrink: 1,
+    minWidth: 0,
+    color: colors.goldText,
+    fontSize: 12,
+    fontWeight: '800',
+  },
   optionsButtonSurface: {
     width: 40,
     alignSelf: 'stretch',
@@ -1568,14 +1599,6 @@ const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   selfCardTurn: {
     borderColor: colors.turnRing,
     borderWidth: 2,
-  },
-  // Grows with large text: this is the only place the own bid is shown.
-  selfBidSlot: {
-    minWidth: PLAYER_SEAT_WIDTH,
-    flexShrink: 1,
-  },
-  selfBidUnderSeat: {
-    alignSelf: 'flex-start',
   },
   selfSpecialCard: {
     alignItems: 'center',

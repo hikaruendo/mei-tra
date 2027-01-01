@@ -7,13 +7,12 @@ import { PlayingCard } from '@/components/game/PlayingCard';
 import { MiniCard } from '@/components/game/MiniCard';
 import { NegriCard } from '@/components/game/NegriCard';
 import { DealtCard } from '@/components/game/DealtCard';
-import { BidBadge } from '@/components/game/BidBadge';
+import { BidMark } from '@/components/game/BidMark';
 import { TurnClock } from '@/components/game/TurnClock';
 import { PlayerIdentity } from '@/components/game/PlayerIdentity';
 import { cardStackMargin } from '@/theme/cards';
 import { themedStyles } from '@/theme/themed';
 import { PLAYER_SEAT_WIDTH } from '@/theme/players';
-import type { BlowDeclarationContract } from '@meitra/contracts/game';
 import type { MobilePlayer } from '@/types/game';
 import { t } from '@/i18n';
 import { comPersonalityLabel } from '@/lib/com-personality';
@@ -27,10 +26,8 @@ interface PlayerSeatProps {
   avatarSize: number;
   isTurn: boolean;
   isSelf?: boolean;
-  /** The highest bid so far, passed only to the seat that made it. */
-  winningBid?: BlowDeclarationContract;
-  /** Keeps the bid to one line on a small screen, where the seat's own name says who. */
-  compactBid?: boolean;
+  /** Made the highest bid so far. What was bid is at the top of the board. */
+  hasWinningBid?: boolean;
   /** Passed in this round's blow, shown on the seat so the history sheet is not needed. */
   hasPassed?: boolean;
   isDisconnected?: boolean;
@@ -48,8 +45,7 @@ export function PlayerSeat({
   avatarSize,
   isTurn,
   isSelf = false,
-  winningBid,
-  compactBid = false,
+  hasWinningBid = false,
   hasPassed = false,
   isDisconnected = false,
   isIdle = false,
@@ -112,15 +108,7 @@ export function PlayerSeat({
         (isDisconnected || isIdle) && styles.unresponsive,
       ]}
     >
-      {winningBid ? (
-        <BidBadge
-          inSeat
-          name={compactBid ? undefined : player.name}
-          pairs={winningBid.numberOfPairs}
-          testID={`player-seat-bid-${player.seatId}`}
-          trumpType={winningBid.trumpType}
-        />
-      ) : hasPassed ? (
+      {hasPassed && !hasWinningBid ? (
         <View style={styles.passBadge} testID={`player-seat-pass-${player.seatId}`}>
           <Text style={styles.passBadgeText}>{t('seat.passed')}</Text>
         </View>
@@ -131,6 +119,7 @@ export function PlayerSeat({
         </View>
       ) : null}
       <PlayerIdentity player={player} avatarSize={avatarSize}>
+        {hasWinningBid ? <BidMark testID={`player-seat-bid-${player.seatId}`} /> : null}
         {!revealedRows && faceDownCount > 0 ? (
           <View
             style={[styles.cardRow, styles.hiddenHandRow]}

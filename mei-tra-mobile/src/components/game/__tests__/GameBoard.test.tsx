@@ -1904,7 +1904,7 @@ describe('GameBoard large-card layout', () => {
     await act(async () => renderer.unmount());
   });
 
-  it.each(['blow', 'play', 'round-end'] as const)('shows the winning bid once in %s, at the seat that made it', async (phase) => {
+  it.each(['blow', 'play', 'round-end'] as const)('names the bidder and the bid at the top in %s, and marks that seat', async (phase) => {
     const rival = { ...game.players[0], seatId: asSeatId('player-2'), userId: 'user-2', name: 'Player 2', team: 1 as const };
     const board = (seatId: string) => (
       <GameBoard
@@ -1925,18 +1925,18 @@ describe('GameBoard large-card layout', () => {
       unmount: () => void;
     };
     await act(async () => { renderer = TestRenderer.create(board('player-2')) as unknown as typeof renderer; });
-    const ownBids = () => renderer.root.findAllByProps({ trumpType: 'herz', pairs: 6 });
-    const rivalBid = () => renderer.root.findAllByProps({ player: rival })
-      .filter(({ props }) => 'winningBid' in props && props.winningBid);
-    expect(ownBids()).toHaveLength(0);
-    expect(rivalBid()).toHaveLength(1);
+    const summary = (name: string) => renderer.root.findAllByProps({ children: name })
+      .filter((node) => ancestors(node).includes('bid-summary'));
+    const rivalMarked = () => renderer.root.findAllByProps({ player: rival, hasWinningBid: true }).length > 0;
+    const ownMarked = () => renderer.root.findAllByProps({ testID: 'self-bid' }).length > 0;
+    expect(summary('Player 2')).not.toHaveLength(0);
+    expect(summary('ヘル (♥) 6組')).not.toHaveLength(0);
+    expect([rivalMarked(), ownMarked()]).toEqual([true, false]);
 
     await act(async () => renderer.update(board('player-1')));
-    expect(ownBids()).toHaveLength(1);
-    expect(rivalBid()).toHaveLength(0);
-    // In play it sits under the own card, which must not grow over the field.
-    expect(ancestors(renderer.root.findAllByProps({ testID: 'self-bid' })[0]))
-      .toContain({ blow: 'self-player-info', play: 'hand-instruction-row', 'round-end': 'game-board' }[phase]);
+    expect(summary('Player 1')).not.toHaveLength(0);
+    // The own seat is not drawn on the round result.
+    expect([rivalMarked(), ownMarked()]).toEqual([false, phase !== 'round-end']);
     await act(async () => renderer.unmount());
   });
 
