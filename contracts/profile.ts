@@ -13,7 +13,7 @@ export interface PublicPlayerProfileDto {
   records: Record<GameMode, PublicPlayerRecord>;
   /** 本人が選んで付けている称号。称号を止めているサーバーと、古いサーバーは付けない。 */
   wornTitle?: PlayerTitleLabel | null;
-  /** 取った称号。並びは titles 表の順。 */
+  /** 取った称号。並びは titles 表の順。画面では使わない。配布済みの古いモバイルアプリが読む。 */
   titles?: PlayerTitleLabel[];
 }
 

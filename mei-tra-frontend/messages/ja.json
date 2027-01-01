@@ -211,6 +211,8 @@
   "publicProfile": {
     "title": "プレイヤー情報",
     "open": "{name}のプロフィールを見る",
+    "enlargeAvatar": "{name}のアイコンを大きく見る",
+    "avatar": "{name}のアイコン",
     "back": "ランキングに戻る",
     "loading": "プレイヤー情報を読み込み中…",
     "notFound": "このプレイヤーの情報は表示できません。",
@@ -1014,6 +1016,7 @@
     "wearFailed": "称号を変えられませんでした。もう一度お試しください。",
     "received": "称号をもらいました",
     "seatLabel": "称号: {title}",
+    "none": "称号なし",
     "groups": {
       "matches": "対局数",
       "people": "一緒に遊んだ人"

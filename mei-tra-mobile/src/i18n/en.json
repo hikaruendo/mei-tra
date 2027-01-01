@@ -263,6 +263,9 @@
   "publicProfile": {
     "title": "Player profile",
     "open": "View {name}’s profile",
+    "enlargeAvatar": "Enlarge {name}’s avatar",
+    "avatar": "{name}’s avatar",
+    "closeAvatar": "Close",
     "back": "Back to leaderboard",
     "loading": "Loading player profile…",
     "notFound": "This player’s profile is unavailable.",
@@ -675,6 +678,7 @@
     "wearFailed": "Could not change your title. Please try again.",
     "received": "You earned a title",
     "seatLabel": "Title: {title}",
+    "none": "No title",
     "groups": {
       "matches": "Matches played",
       "people": "People you played with"
