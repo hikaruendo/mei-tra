@@ -52,7 +52,7 @@ export function FramedPage({ children, title, note, action, header, footer, fitC
       <ClothBand />
       <View style={styles.column}>
         {header}
-        <View style={[styles.panel, fitContent && styles.panelFit]}>
+        <View style={[styles.panel, fitContent ? styles.panelFit : styles.panelFill]}>
           {children}
           <CardBackFrame />
         </View>
@@ -141,7 +141,6 @@ const useStyles = themedStyles(({ palette }) => StyleSheet.create({
     paddingTop: 12,
   },
   panel: {
-    flex: 1,
     minHeight: 0,
     borderWidth: 1.5,
     borderColor: palette.accent.base,
@@ -149,7 +148,9 @@ const useStyles = themedStyles(({ palette }) => StyleSheet.create({
     backgroundColor: palette.surface.raised,
     overflow: 'hidden',
   },
-  panelFit: { flexGrow: 0, flexShrink: 1, flexBasis: 'auto' },
+  panelFill: { flex: 1 },
+  // No `flex` here: on iOS and Android it makes the basis 0 even over flexBasis 'auto', and the panel collapses.
+  panelFit: { flexShrink: 1 },
   scrollContent: {
     flexGrow: 1,
     gap: 22,
