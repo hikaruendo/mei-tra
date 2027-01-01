@@ -8,6 +8,9 @@ import {
 } from '@meitra/game-client/blow';
 import styles from './index.module.scss';
 
+// 弱い順。モバイルの並びと同じ。
+const TRUMP_ORDER: TrumpType[] = ['zuppe', 'club', 'daiya', 'herz', 'tra'];
+
 interface BlowControlsProps {
   isCurrentPlayer: boolean;
   whoseTurn: string | null;
@@ -127,39 +130,44 @@ export function BlowControls({
 
         <div className={styles.controls}>
           <div className={styles.controlsRow}>
-            {/* トランプ選択 */}
-            <select
-              value={selectedTrump || ''}
-              onChange={(e) => setSelectedTrump(e.target.value as TrumpType)}
-              className={`${styles.select} ${styles.trumpSelect}`}
-              data-trump={selectedTrump || undefined}
-              disabled={isDisabled}
+            <div
+              role="group"
+              aria-label={t('selectTrump')}
+              className={styles.trumpOptions}
             >
-              <option value="">{t('selectTrump')}</option>
-              <option className={styles.trumpOption} data-trump="tra" value="tra">{t('tra')}</option>
-              <option className={styles.trumpOption} data-trump="herz" value="herz">{t('herz')}</option>
-              <option className={styles.trumpOption} data-trump="daiya" value="daiya">{t('daiya')}</option>
-              <option className={styles.trumpOption} data-trump="club" value="club">{t('club')}</option>
-              <option className={styles.trumpOption} data-trump="zuppe" value="zuppe">{t('zuppe')}</option>
-            </select>
-
-            {/* ペア数選択 */}
-            <select
-              value={numberOfPairs || ''}
-              onChange={(e) => {
-                const value = e.target.value === '' ? 0 : parseInt(e.target.value);
-                setNumberOfPairs(value);
-              }}
-              className={styles.select}
-              disabled={isDisabled}
-            >
-              <option value="">{t('selectPairs')}</option>
-              {validPairOptions.map((pair) => (
-                <option key={pair} value={pair}>
-                  {formatSetOption(pair)}
-                </option>
+              {TRUMP_ORDER.map((trump) => (
+                <button
+                  key={trump}
+                  type="button"
+                  data-trump={trump}
+                  aria-pressed={selectedTrump === trump}
+                  onClick={() => setSelectedTrump(trump)}
+                  disabled={isDisabled}
+                  className={`${styles.optionButton} ${selectedTrump === trump ? styles.selected : ''}`}
+                >
+                  {t(trump)}
+                </button>
               ))}
-            </select>
+            </div>
+
+            <div
+              role="group"
+              aria-label={t('selectPairs')}
+              className={styles.pairOptions}
+            >
+              {validPairOptions.map((pair) => (
+                <button
+                  key={pair}
+                  type="button"
+                  aria-pressed={numberOfPairs === pair}
+                  onClick={() => setNumberOfPairs(pair)}
+                  disabled={isDisabled}
+                  className={`${styles.optionButton} ${numberOfPairs === pair ? styles.selected : ''}`}
+                >
+                  {formatSetOption(pair)}
+                </button>
+              ))}
+            </div>
 
             {/* アクションボタン */}
             <div className={styles.buttonGroup}>

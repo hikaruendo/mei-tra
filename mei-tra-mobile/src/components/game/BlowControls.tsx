@@ -14,7 +14,7 @@ import { LiquidGlassSurface } from '@/components/ui/LiquidGlassSurface';
 import { ModalSheet } from '@/components/ui/ModalSheet';
 import { trumpLabel } from '@/lib/trump-labels';
 import { themedStyles } from '@/theme/themed';
-import { getValidBlowPairValues } from '@meitra/game-client/blow';
+import { BLOW_MAX_PAIRS, getValidBlowPairValues } from '@meitra/game-client/blow';
 import type { MobilePlayer } from '@/types/game';
 import { t } from '@/i18n';
 
@@ -176,7 +176,7 @@ export function BlowControls({
             onPress={() => setSelectedPairs(pair)}
             style={compact ? styles.compactPairButton : styles.pairButton}
           >
-            {pair}
+            {pair === BLOW_MAX_PAIRS ? t('blow.slami') : pair}
           </Button>
         ))}
       </ScrollView>
