@@ -2,7 +2,7 @@ import { Text } from '@/components/ui/Text';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { ActivityIndicator, StyleSheet } from 'react-native';
 import { isKnownPlayerTitle } from '@meitra/contracts/titles';
-import { TitleSticker } from '@/components/titles/TitleSticker';
+import { TitleTag } from '@/components/titles/TitleTag';
 import { ModeRecords } from '@/components/menu/ModeRecords';
 import { PlayerPlate } from '@/components/menu/PlayerPlate';
 import { SettingsCard, SettingsScaffold } from '@/components/settings/SettingsScaffold';
@@ -32,7 +32,7 @@ export default function PublicPlayerProfileScreen() {
           <PlayerPlate
             enlargeable
             name={profile.displayName}
-            sticker={titled ? <TitleSticker title={profile.wornTitle ?? null} /> : null}
+            titleTag={titled ? <TitleTag title={profile.wornTitle ?? null} /> : null}
             uri={profile.avatarUrl}
           />
         </SettingsCard>

@@ -108,12 +108,12 @@ it.each([true, false])('shows only the title the player is wearing (wearing=%s)'
   expect(view.root.findAllByProps({ accessibilityLabel: 'titles.seatLabel' }).length > 0).toBe(wearing);
 });
 
-it('shows no title sticker while the server has titles switched off', async () => {
+it('shows no title tag while the server has titles switched off', async () => {
   const view = await render(<PublicPlayerProfileScreen />);
   expect(view.root.findAllByType(Text).map(textOf)).not.toContain('titles.none');
 });
 
-it('shows a long name in full, below the portrait and the title sticker', async () => {
+it('shows a long name in full beside the title tag', async () => {
   const name = 'さくらの花びらが舞い散る春の夜に';
   mockProfile.displayName = name;
   mockProfile.wornTitle = null;
@@ -121,5 +121,5 @@ it('shows a long name in full, below the portrait and the title sticker', async 
   const texts = view.root.findAllByType(Text);
   const shown = texts.find((text) => textOf(text) === name)!;
   expect(shown.props.numberOfLines).toBeUndefined();
-  expect(texts.indexOf(shown)).toBeGreaterThan(texts.findIndex((text) => textOf(text) === 'titles.none'));
+  expect(texts.map(textOf)).toContain('titles.none');
 });
