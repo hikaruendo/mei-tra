@@ -26,7 +26,7 @@ insert into public.titles (key, name_ja, name_en, measure, target, sort_order) v
   ('manryo', '万両役者', 'Manryo Star', 'matches', 10000, 70),
   ('quartet', '四人衆', 'Table of Four', 'human_matches', 1, 80),
   ('duo', '名コンビ', 'Great Partners', 'partner_wins', 10, 90),
-  ('circle', '顔が広い', 'Well Connected', 'people', 10, 100);
+  ('circle', '引っ張りだこ', 'In Demand', 'people', 10, 100);
 
 -- 万両役者は、絵も条件も入れたうえで、まだ公開しない。
 update public.titles set available = false where key = 'manryo';

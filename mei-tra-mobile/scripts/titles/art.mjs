@@ -92,7 +92,7 @@ const pair=c=>`<g><g transform="translate(34 44) rotate(-13)"><rect x="-17" y="-
   ${[[0,c.red],[2.8,c.gold],[5.6,c.red]].map(([d,f])=>`<g fill="none" stroke="${f}" stroke-width="2.1" stroke-linecap="round"><path d="M10 ${58+d}Q48 ${66+d} 86 ${58+d}"/><path d="M48 65C${36-d} ${48+d} ${22-d} ${55+d} ${27+d*.4} ${66-d*.4}S42 70 48 65C${60+d} ${48+d} ${74+d} ${55+d} ${69-d*.4} ${66-d*.4}S54 70 48 65"/><path d="M48 66Q${42-d} 78 ${31-d*1.2} ${86-d*.4}M48 66Q${54+d} 78 ${65+d*1.2} ${86-d*.4}"/></g>`).join('')}
   <circle cx="48" cy="66" r="4.4" fill="${c.red}" stroke="${c.shadow}" stroke-width=".8"/></g>`;
 
-// 顔が広い: 末広に、10の花
+// 引っ張りだこ: 末広に、10の花
 const wide=c=>{
   const P=(r,a)=>[48+r*Math.sin(a*Math.PI/180),78-r*Math.cos(a*Math.PI/180)].map(v=>v.toFixed(2));
   let s='',f='';const n=10,A=74;

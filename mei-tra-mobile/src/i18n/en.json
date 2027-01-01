@@ -658,7 +658,7 @@
   },
   "titles": {
     "title": "Titles",
-    "hint": "You earn these by playing. Pick one to show under your name at the table.",
+    "hint": "You earn these by playing. Pick one to show at your seat.",
     "loading": "Loading titles…",
     "error": "Could not load your titles. Please open this page again later.",
     "wear": "Wear",
