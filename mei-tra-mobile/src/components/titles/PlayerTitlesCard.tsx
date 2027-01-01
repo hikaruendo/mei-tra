@@ -1,4 +1,4 @@
-import type { PlayerTitleDto, PlayerTitleKey } from '@meitra/contracts/titles';
+import { groupPlayerTitles, type PlayerTitleDto, type PlayerTitleKey } from '@meitra/contracts/titles';
 import { useEffect } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
@@ -37,46 +37,53 @@ export function PlayerTitlesCard() {
       {loading ? <ActivityIndicator accessibilityLabel={t('titles.loading')} color={palette.accent.base} /> : null}
       {failed ? <Text accessibilityRole="alert" style={styles.note}>{t('titles.error')}</Text> : null}
       {wearFailed ? <Text accessibilityRole="alert" style={styles.note}>{t('titles.wearFailed')}</Text> : null}
-      {titles ? (
-        <View style={styles.grid}>
-          {titles.titles.map((title) => {
-            const name = title.name[getLocale()];
-            const worn = titles.worn === title.key;
-            const condition = t(`titles.conditions.${title.measure}`, { target: grouped(title.target) });
-            const progress = progressText(title, worn);
-            return (
-              <Pressable
-                key={title.key}
-                accessibilityHint={title.earned
-                  ? t(worn ? 'titles.takeOffLabel' : 'titles.wearLabel', { title: name })
-                  : undefined}
-                accessibilityLabel={`${name}\n${condition}\n${progress}`}
-                accessibilityRole={title.earned ? 'button' : 'text'}
-                accessibilityState={title.earned ? { selected: worn, disabled: saving } : undefined}
-                disabled={!title.earned || saving}
-                onPress={() => { void wear(worn ? null : title.key); }}
-                style={({ pressed }) => [styles.item, worn && styles.wornItem, pressed && styles.pressed]}
-                testID={`title-${title.key}`}
-              >
-                <TitleIcon plain={!title.earned} size={64} title={title.key} />
-                <Text style={styles.name}>{name}</Text>
-                <Text style={styles.condition}>{condition}</Text>
-                <Text style={[styles.progress, worn && styles.wornText]}>{progress}</Text>
-              </Pressable>
-            );
-          })}
+      {titles ? groupPlayerTitles(titles.titles).map(({ group, titles: items }) => (
+        <View key={group} style={styles.group} testID={`titles-${group}`}>
+          <Text accessibilityRole="header" style={styles.groupHeading}>{t(`titles.groups.${group}`)}</Text>
+          <View style={styles.grid}>
+            {items.map((title) => {
+              const name = title.name[getLocale()];
+              const worn = titles.worn === title.key;
+              const condition = t(`titles.conditions.${title.measure}`, { target: grouped(title.target) });
+              const progress = progressText(title, worn);
+              return (
+                <Pressable
+                  key={title.key}
+                  accessibilityHint={title.earned
+                    ? t(worn ? 'titles.takeOffLabel' : 'titles.wearLabel', { title: name })
+                    : undefined}
+                  accessibilityLabel={`${name}\n${condition}\n${progress}`}
+                  accessibilityRole={title.earned ? 'button' : 'text'}
+                  accessibilityState={title.earned ? { selected: worn, disabled: saving } : undefined}
+                  disabled={!title.earned || saving}
+                  onPress={() => { void wear(worn ? null : title.key); }}
+                  style={({ pressed }) => [styles.item, worn && styles.wornItem, pressed && styles.pressed]}
+                  testID={`title-${title.key}`}
+                >
+                  <TitleIcon plain={!title.earned} size={64} title={title.key} />
+                  <Text style={styles.name}>{name}</Text>
+                  <Text style={styles.condition}>{condition}</Text>
+                  <Text style={[styles.progress, worn && styles.wornText]}>{progress}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
         </View>
-      ) : null}
+      )) : null}
     </SettingsCard>
   );
 }
 
 const useStyles = themedStyles(({ palette }) => StyleSheet.create({
   note: { color: palette.text.secondary, fontSize: 13, lineHeight: 21 },
+  group: { gap: 8 },
+  groupHeading: { marginTop: 4, color: palette.text.primary, fontSize: 15, fontWeight: '700' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   item: {
     flexBasis: '46%',
     flexGrow: 1,
+    // 奇数個の組でも、最後の1つを横いっぱいに広げない。
+    maxWidth: '49%',
     alignItems: 'center',
     gap: 4,
     paddingHorizontal: 6,

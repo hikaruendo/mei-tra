@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import type { PlayerTitleDto, PlayerTitleKey } from '@contracts/titles';
+import { groupPlayerTitles, type PlayerTitleDto, type PlayerTitleKey } from '@contracts/titles';
 import { usePlayerTitles } from '@/hooks/usePlayerTitles';
 import { TitleIcon } from './TitleIcon';
 import styles from './PlayerTitlesSection.module.scss';
@@ -35,40 +35,43 @@ export function PlayerTitlesSection() {
       {loading && <p role="status" className={styles.hint}>{t('loading')}</p>}
       {failed && <p role="alert" className={styles.error}>{t('error')}</p>}
       {wearFailed && <p role="alert" className={styles.error}>{t('wearFailed')}</p>}
-      {titles && (
-        <ul className={styles.grid}>
-          {titles.titles.map((title) => {
-            const name = title.name[locale];
-            const worn = titles.worn === title.key;
-            const body = <>
-              <TitleIcon title={title.key} size={72} plain={!title.earned} />
-              <span className={styles.name}>{name}</span>
-              <span className={styles.condition}>
-                {t(`conditions.${title.measure}`, { target: title.target.toLocaleString('en-US') })}
-              </span>
-              <span className={worn ? styles.wornText : styles.progress}>{progressText(title)}</span>
-            </>;
-            return (
-              <li key={title.key}>
-                {title.earned ? (
-                  <button
-                    type="button"
-                    className={`${styles.item} ${worn ? styles.worn : ''}`}
-                    aria-pressed={worn}
-                    title={t(worn ? 'takeOffLabel' : 'wearLabel', { title: name })}
-                    disabled={saving}
-                    onClick={() => { void wear(worn ? null : title.key); }}
-                  >
-                    {body}
-                  </button>
-                ) : (
-                  <div className={styles.item}>{body}</div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      {titles && groupPlayerTitles(titles.titles).map(({ group, titles: items }) => (
+        <div key={group} className={styles.group}>
+          <h4 id={`titles-${group}`}>{t(`groups.${group}`)}</h4>
+          <ul className={styles.grid} aria-labelledby={`titles-${group}`}>
+            {items.map((title) => {
+              const name = title.name[locale];
+              const worn = titles.worn === title.key;
+              const body = <>
+                <TitleIcon title={title.key} size={72} plain={!title.earned} />
+                <span className={styles.name}>{name}</span>
+                <span className={styles.condition}>
+                  {t(`conditions.${title.measure}`, { target: title.target.toLocaleString('en-US') })}
+                </span>
+                <span className={worn ? styles.wornText : styles.progress}>{progressText(title)}</span>
+              </>;
+              return (
+                <li key={title.key}>
+                  {title.earned ? (
+                    <button
+                      type="button"
+                      className={`${styles.item} ${worn ? styles.worn : ''}`}
+                      aria-pressed={worn}
+                      title={t(worn ? 'takeOffLabel' : 'wearLabel', { title: name })}
+                      disabled={saving}
+                      onClick={() => { void wear(worn ? null : title.key); }}
+                    >
+                      {body}
+                    </button>
+                  ) : (
+                    <div className={styles.item}>{body}</div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
     </section>
   );
 }

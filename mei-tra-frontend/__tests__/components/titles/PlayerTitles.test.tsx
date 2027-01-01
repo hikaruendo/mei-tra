@@ -69,6 +69,17 @@ describe('PlayerTitlesSection', () => {
     expect(item('立役者').queryByRole('button')).not.toBeInTheDocument();
   });
 
+  it('splits the list into matches played and people played with', async () => {
+    api.fetchTitles.mockResolvedValue(titles([]));
+    render(<PlayerTitlesSection />);
+    const matches = within(await screen.findByRole('list', { name: '対局数' }));
+    const people = within(screen.getByRole('list', { name: '一緒に遊んだ人' }));
+    expect(matches.getAllByRole('listitem')).toHaveLength(5);
+    expect(matches.queryByText('四人衆')).not.toBeInTheDocument();
+    expect(people.getAllByRole('listitem')).toHaveLength(1);
+    expect(people.getByText('四人衆')).toBeInTheDocument();
+  });
+
   it('does not announce at the next result what the list already showed', async () => {
     api.fetchTitles.mockResolvedValue(titles(['debut', 'quartet'], null, ['debut', 'quartet']));
     render(<PlayerTitlesSection />);

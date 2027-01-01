@@ -81,6 +81,15 @@ describe('PlayerTitlesCard', () => {
     expect(item('title-tateyakusha').props.disabled).toBe(true);
   });
 
+  it('splits the list into matches played and people played with', async () => {
+    api.fetchTitles.mockResolvedValue(titles([]));
+    await show(<PlayerTitlesCard />);
+    expect(textOf(item('titles-matches'))).toMatch(/^対局数 .*初舞台.*万両役者/s);
+    expect(textOf(item('titles-matches'))).not.toContain('四人衆');
+    expect(textOf(item('titles-people'))).toMatch(/^一緒に遊んだ人 .*四人衆/s);
+    expect(textOf(item('titles-people'))).not.toContain('初舞台');
+  });
+
   it('wears a title and takes it off, and tells the table each time', async () => {
     api.fetchTitles.mockResolvedValue(titles(['debut']));
     await show(<PlayerTitlesCard />);

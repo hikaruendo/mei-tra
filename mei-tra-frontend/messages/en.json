@@ -1009,6 +1009,10 @@
     "wearFailed": "Could not change your title. Please try again.",
     "received": "You earned a title",
     "seatLabel": "Title: {title}",
+    "groups": {
+      "matches": "Matches played",
+      "people": "People you played with"
+    },
     "remaining": {
       "matches": "{count} to go",
       "humanMatches": "{count} to go",

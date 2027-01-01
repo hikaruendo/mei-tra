@@ -58,6 +58,20 @@ export interface PlayerTitlesDto {
   titles: PlayerTitleDto[];
 }
 
+export type PlayerTitleGroup = 'matches' | 'people';
+
+/** 一覧での分け方。対局数でもらう称号と、人との対局でもらう称号。空の組は返さない。 */
+export function groupPlayerTitles(
+  titles: PlayerTitleDto[],
+): { group: PlayerTitleGroup; titles: PlayerTitleDto[] }[] {
+  const byMatches = titles.filter(({ measure }) => measure === 'matches');
+  const byPeople = titles.filter(({ measure }) => measure !== 'matches');
+  return [
+    { group: 'matches' as const, titles: byMatches },
+    { group: 'people' as const, titles: byPeople },
+  ].filter((entry) => entry.titles.length > 0);
+}
+
 /** PUT /api/player-titles/worn */
 export interface WearPlayerTitleRequestDto {
   title: PlayerTitleKey | null;
