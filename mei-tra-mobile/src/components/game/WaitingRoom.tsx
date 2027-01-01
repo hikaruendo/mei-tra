@@ -21,7 +21,7 @@ import { ChatPanel } from '@/components/social/ChatPanel';
 import { Button } from '@/components/ui/Button';
 import { ModalSheet } from '@/components/ui/ModalSheet';
 import { useTextScale } from '@/context/FontSizeContext';
-import { useComPersonalityChoices } from '@/hooks/useComPersonalityChoices';
+import { useComPersonalityChoices, type ComPersonalityResult } from '@/hooks/useComPersonalityChoices';
 import { useTeamNameDrafts } from '@/hooks/useTeamNameDrafts';
 import { useKeyboardVisible } from '@/hooks/useKeyboardVisible';
 import { getConsistentTableOrderWithSelfBottom, type SeatPosition } from '@/lib/table-order';
@@ -51,7 +51,7 @@ interface WaitingRoomProps {
   onRemovePlayer: (seatId: string) => void;
   onReplaceWithCOM: (seatId: string) => void;
   onUpdateTeamNames: (teamNames: TeamNames) => Promise<boolean>;
-  onUpdateComPersonality: (com: number, personality: ComPersonalityName | null) => void;
+  onUpdateComPersonality: (com: number, personality: ComPersonalityName | null) => Promise<ComPersonalityResult>;
   actionsDisabled?: boolean;
 }
 
@@ -135,7 +135,11 @@ export function WaitingRoom({
 }: WaitingRoomProps) {
   const { colors, teamColors } = useTheme();
   const styles = useStyles();
-  const personalities = useComPersonalityChoices(room.settings.comPersonalities, onUpdateComPersonality);
+  const personalities = useComPersonalityChoices(
+    room.settings.comPersonalities,
+    onUpdateComPersonality,
+    !actionsDisabled,
+  );
   const canChoosePersonality =
     isHost && room.players.some((player) => personalities.ofSeat(player) !== undefined);
   const tappedText = personalities.lastTapped === undefined ? null : personalityText(personalities.lastTapped);

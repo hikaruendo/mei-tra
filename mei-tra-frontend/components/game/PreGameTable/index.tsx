@@ -10,7 +10,7 @@ import styles from './index.module.scss';
 import { asSeatId } from '@contracts/ids';
 import type { ComPersonalityName } from '@contracts/game';
 import type { ComPersonalityChoices } from '@contracts/room';
-import { useComPersonalityChoices } from '@/hooks/useComPersonalityChoices';
+import { useComPersonalityChoices, type ComPersonalityResult } from '@/hooks/useComPersonalityChoices';
 import { useTeamNameDrafts } from '@/hooks/useTeamNameDrafts';
 
 interface PreGameTableProps {
@@ -25,7 +25,7 @@ interface PreGameTableProps {
   teamNames?: TeamNames;
   onUpdateTeamNames?: (teamNames: TeamNames) => Promise<boolean>;
   comPersonalities?: ComPersonalityChoices;
-  onUpdateComPersonality?: (com: number, personality: ComPersonalityName | null) => void;
+  onUpdateComPersonality?: (com: number, personality: ComPersonalityName | null) => Promise<ComPersonalityResult>;
   onRemovePlayer?: (seatId: string) => void;
 }
 

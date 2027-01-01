@@ -49,6 +49,7 @@ import type {
   UpdateComPersonalityPayload,
 } from '@contracts/room';
 import type { GatewayAck } from '@contracts/socket';
+import type { ComPersonalityResult } from './useComPersonalityChoices';
 import { useSocket } from './useSocket';
 import { useAuth } from './useAuth';
 import { trackEvent } from '../lib/analytics';
@@ -343,8 +344,12 @@ export const useGame = () => {
   // Client-side rendering guard
   const [isClient, setIsClient] = useState(false);
 
+  // つながり直した直後は、席が戻る（room-sync）までサーバーに断られる。
+  const roomSyncedRef = useRef(false);
+
   useEffect(() => {
     if (!isConnected) {
+      roomSyncedRef.current = false;
       pendingNegriCardRef.current = null;
       setPendingHandCard(null);
     }
@@ -792,6 +797,7 @@ export const useGame = () => {
           playersRef.current,
           nextPlayers,
         );
+        roomSyncedRef.current = true;
         commitPlayers(mergedPlayers);
         syncDisconnectedSeatIdsFromPlayers(mergedPlayers);
         syncCurrentPlayerIdentity(mergedPlayers, selfSeatId);
@@ -1529,14 +1535,17 @@ export const useGame = () => {
     });
   };
 
-  const updateComPersonality = (com: number, personality: ComPersonalityName | null) => {
-    if (!socket || !currentRoomId) return;
-    socket.emit('update-com-personality', {
-      roomId: currentRoomId,
-      comNumber: com,
-      personality,
-    } satisfies UpdateComPersonalityPayload);
-  };
+  const updateComPersonality = (com: number, personality: ComPersonalityName | null) =>
+    new Promise<ComPersonalityResult>((resolve) => {
+      if (!currentRoomId) return resolve('refused');
+      if (!socket?.connected || !roomSyncedRef.current) return resolve('unanswered');
+      socket.timeout(15_000).emit(
+        'update-com-personality',
+        { roomId: currentRoomId, comNumber: com, personality } satisfies UpdateComPersonalityPayload,
+        (error: Error | null, response?: GatewayAck) =>
+          resolve(error ? 'unanswered' : response?.success ? 'saved' : 'refused'),
+      );
+    });
 
   const gameActions = {
     confirmRoundResults: () => {
