@@ -5,7 +5,7 @@ import type {
   GameHistoryReplayViewContract,
   GameHistorySummaryContract,
 } from '@meitra/contracts/game-history';
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -17,10 +17,12 @@ import {
 import {
   buildProEventRows,
   buildRoundTableRows,
+  replayRoundLabel,
   type BidAuctionRow,
   type ProEventRow,
   type RoundRow,
 } from '@/lib/game-log-rows';
+import { listReplayRounds } from '@meitra/game-client/replay-rounds';
 import { themedStyles, useTheme } from '@/theme/themed';
 import type { MobilePlayer } from '@/types/game';
 import { GameHistoryHands } from './GameHistoryHands';
@@ -54,10 +56,12 @@ const COL = {
 
 function BidHistory({
   auctions,
-  roundNumber,
+  id,
+  label,
 }: {
   auctions: BidAuctionRow[];
-  roundNumber: number;
+  id: string;
+  label: string;
 }) {
   const styles = useStyles();
   const [open, setOpen] = useState(false);
@@ -66,10 +70,10 @@ function BidHistory({
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
-        accessibilityLabel={`${t('gameLog.roundN', { n: roundNumber })} ${t('gameLog.bidHistory')}`}
+        accessibilityLabel={`${label} ${t('gameLog.bidHistory')}`}
         onPress={() => setOpen((current) => !current)}
         style={styles.bidToggle}
-        testID={`game-history-bids-${roundNumber}`}
+        testID={`game-history-bids-${id}`}
       >
         <View style={[styles.triangle, open && styles.triangleOpen]} />
         <Text style={styles.bidToggleText}>{t('gameLog.bidHistory')}</Text>
@@ -150,7 +154,11 @@ function Row({ row, index }: { row: RoundRow; index: number }) {
         </View>
       </View>
       {row.auctions.length > 0 ? (
-        <BidHistory auctions={row.auctions} roundNumber={row.roundNumber} />
+        <BidHistory
+          auctions={row.auctions}
+          id={row.key}
+          label={replayRoundLabel(row.roundNumber, row.matchNumber)}
+        />
       ) : null}
     </View>
   );
@@ -261,19 +269,23 @@ export function GameHistory({
         : [],
     [replay, showMembershipEvents],
   );
+  const oldestFirstRounds = useMemo(
+    () => listReplayRounds(replay?.rounds ?? []).reverse(),
+    [replay],
+  );
   const startingHands = useMemo(
     () =>
-      (replay?.rounds ?? []).filter(
-        (round) => !round.handSnapshots?.length && (round.viewerStartingHand?.length ?? 0) > 0,
+      oldestFirstRounds.filter(
+        ({ round }) => !round.handSnapshots?.length && (round.viewerStartingHand?.length ?? 0) > 0,
       ),
-    [replay],
+    [oldestFirstRounds],
   );
 
   const completedHandRounds = useMemo(
-    () => (replay?.rounds ?? []).filter(
-      (round) => (round.handSnapshots?.length ?? 0) > 0,
+    () => oldestFirstRounds.filter(
+      ({ round }) => (round.handSnapshots?.length ?? 0) > 0,
     ),
-    [replay],
+    [oldestFirstRounds],
   );
 
   if (loading) {
@@ -344,7 +356,15 @@ export function GameHistory({
                   </Text>
                 </View>
                 {rows.map((row, index) => (
-                  <Row index={index} key={row.roundNumber} row={row} />
+                  <Fragment key={row.key}>
+                    {row.matchNumber !== null &&
+                    row.matchNumber !== rows[index - 1]?.matchNumber ? (
+                      <Text style={styles.matchHeading}>
+                        {t('gameLog.matchN', { n: row.matchNumber })}
+                      </Text>
+                    ) : null}
+                    <Row index={index} row={row} />
+                  </Fragment>
                 ))}
               </View>
             ) : null}
@@ -367,21 +387,19 @@ export function GameHistory({
             {startingHands.length > 0 ? (
               <View style={styles.section}>
                 <Text style={styles.sectionTitle}>{t('gameLog.startingHands')}</Text>
-                {startingHands.map((round) => (
+                {startingHands.map(({ round, key, matchNumber }) => (
                   <View
-                    key={`starting-hand-${round.roundNumber ?? 'pre-game'}`}
+                    key={`starting-hand-${key}`}
                     style={styles.handRow}
                   >
                     <Text style={styles.handLabel}>
-                      {round.roundNumber == null
-                        ? t('gameLog.preGame')
-                        : t('gameLog.roundN', { n: round.roundNumber })}
+                      {replayRoundLabel(round.roundNumber, matchNumber)}
                     </Text>
                     <View style={styles.handCards}>
                       {round.viewerStartingHand?.map((card, index) => (
                         <MiniCard
                           card={card}
-                          key={`${round.roundNumber ?? 'pre-game'}-${card}-${index}`}
+                          key={`${key}-${card}-${index}`}
                         />
                       ))}
                     </View>
@@ -416,6 +434,13 @@ const useStyles = themedStyles(({ colors }) => StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     paddingVertical: 10,
+  },
+  matchHeading: {
+    color: colors.goldText,
+    fontSize: 13,
+    fontWeight: '700',
+    paddingTop: 14,
+    paddingBottom: 6,
   },
   rowGroup: {
     borderBottomWidth: StyleSheet.hairlineWidth,

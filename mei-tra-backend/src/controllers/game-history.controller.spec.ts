@@ -1,3 +1,5 @@
+import { GameEventLogService } from '../services/game-event-log.service';
+import { IGameHistoryRepository } from '../repositories/interfaces/game-history.repository.interface';
 import { GameHistoryController } from './game-history.controller';
 import { IRoomRepository } from '../repositories/interfaces/room.repository.interface';
 import { Room, RoomStatus } from '../types/room.types';
@@ -1060,6 +1062,64 @@ describe('GameHistoryController', () => {
         currentUser.id,
       );
       expect(replay.rounds[0].viewerStartingHand).toEqual(['K♥']);
+    });
+
+    it('uses the seat of each match when the whole room is read', async () => {
+      const deal = (matchId: string) => ({
+        id: `deal-${matchId}`,
+        roomId: 'room-1',
+        gameStateId: matchId,
+        actionType: 'game_started' as const,
+        actorSeatId: null,
+        actorKeySnapshot: null,
+        actionData: {
+          startingHandsBySeatId: {
+            [room.players[0].seatId]: ['A♠'],
+            [rematchSeatId]: ['K♥'],
+          },
+        },
+        timestamp: new Date('2026-12-17T13:44:00.000Z'),
+      });
+      const entries = ['first-match', rematchId, 'no-roster'].map(deal);
+      const replay = await new GameEventLogService({
+        create: jest.fn(),
+        findByRoomId: jest.fn().mockResolvedValue(entries),
+      } as unknown as IGameHistoryRepository).replayByRoomId('room-1');
+      const repository = repositoryForMatches();
+      repository.findHistoryMatchAccessByUser.mockResolvedValue(
+        entries.map((entry) => ({
+          matchId: entry.gameStateId,
+          status: 'in_progress' as const,
+        })),
+      );
+      repository.findHistoryViewerSeatId.mockImplementation((matchId) =>
+        Promise.resolve(
+          { 'first-match': room.players[0].seatId, [rematchId]: rematchSeatId }[
+            matchId
+          ] ?? null,
+        ),
+      );
+      const controller = createController(
+        {
+          execute: jest.fn().mockResolvedValue(entries),
+          summarize: jest.fn(),
+          replay: jest.fn().mockResolvedValue(replay),
+        },
+        repository,
+      );
+
+      const result = await controller.replayByRoomId('room-1', {}, currentUser);
+      expect(result.rounds.map((round) => round.viewerStartingHand)).toEqual([
+        ['A♠'],
+        ['K♥'],
+        [],
+      ]);
+      const list = await controller.listByRoomId('room-1', {}, currentUser);
+      expect(list.map((entry) => entry.actionData)).toEqual([
+        { viewerStartingHand: ['A♠'] },
+        { viewerStartingHand: ['K♥'] },
+        {},
+      ]);
     });
 
     it('rejects a match the user did not play', async () => {

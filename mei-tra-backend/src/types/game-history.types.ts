@@ -91,6 +91,7 @@ export interface RecentGameHistoryItem {
 }
 
 export interface GameHistoryReplayRound {
+  matchId?: string;
   roundNumber: number | null;
   startedAt: Date | null;
   endedAt: Date | null;

@@ -3,6 +3,7 @@ import type {
   GameHistoryReplayViewContract,
 } from '@meitra/contracts/game-history';
 import type { Team, TeamNames } from '@meitra/contracts/game';
+import { listReplayRounds } from '@meitra/game-client/replay-rounds';
 import { buildRoundBidHistory } from '@meitra/game-client/round-bid-history';
 import type { MobilePlayer } from '@/types/game';
 
@@ -26,6 +27,9 @@ export interface RoundScoreCell {
 }
 
 export interface RoundRow {
+  key: string;
+  /** Set only when the replay holds several matches of a rematched room. */
+  matchNumber: number | null;
   roundNumber: number;
   blower: string;
   bid: string;
@@ -114,23 +118,28 @@ function buildScoreDeltas(
   replay: GameHistoryReplayViewContract,
 ): Map<string, Record<string, number>> {
   const completions = replay.rounds
-    .flatMap((round) => round.events)
-    .filter((event) => event.actionType === 'round_completed')
-    .sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp));
+    .flatMap((round) =>
+      round.events.map((event) => ({ event, matchId: round.matchId })),
+    )
+    .filter(({ event }) => event.actionType === 'round_completed')
+    .sort(
+      (a, b) => Date.parse(a.event.timestamp) - Date.parse(b.event.timestamp),
+    );
 
   const deltas = new Map<string, Record<string, number>>();
-  let previous: Record<string, number> = {};
+  const totalsByMatch = new Map<string | undefined, Record<string, number>>();
 
-  for (const event of completions) {
+  for (const { event, matchId } of completions) {
     const totals = extractScoreTotals(event);
     if (!totals) continue;
 
+    const previous = totalsByMatch.get(matchId) ?? {};
     const delta: Record<string, number> = {};
     for (const [team, total] of Object.entries(totals)) {
       delta[team] = total - (previous[team] ?? 0);
     }
     deltas.set(event.id, delta);
-    previous = totals;
+    totalsByMatch.set(matchId, totals);
   }
 
   return deltas;
@@ -185,6 +194,19 @@ function buildBidAuctionRows(
   }));
 }
 
+export function replayRoundLabel(
+  roundNumber: number | null,
+  matchNumber: number | null,
+): string {
+  const round =
+    roundNumber === null
+      ? t('gameLog.preGame')
+      : t('gameLog.roundN', { n: roundNumber });
+  return matchNumber === null
+    ? round
+    : `${t('gameLog.matchN', { n: matchNumber })} · ${round}`;
+}
+
 export function buildRoundTableRows(
   replay: GameHistoryReplayViewContract | null,
   players: MobilePlayer[] = [],
@@ -194,12 +216,10 @@ export function buildRoundTableRows(
 
   const scoreDeltas = buildScoreDeltas(replay);
 
-  return replay.rounds
+  return listReplayRounds(replay.rounds)
     // The pre-game bucket has no round number; web filters it out of the table.
-    .filter((round) => round.roundNumber !== null)
-    .slice()
-    .sort((a, b) => (b.roundNumber ?? 0) - (a.roundNumber ?? 0))
-    .map((round) => {
+    .filter(({ round }) => round.roundNumber !== null)
+    .map(({ round, key, matchNumber }) => {
       const declarations = round.events.filter(
         (event) => event.actionType === 'blow_declared',
       );
@@ -235,6 +255,8 @@ export function buildRoundTableRows(
       const delta = completion ? scoreDeltas.get(completion.id) : undefined;
 
       return {
+        key,
+        matchNumber,
         roundNumber: round.roundNumber as number,
         blower,
         bid,

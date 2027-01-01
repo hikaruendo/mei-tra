@@ -111,6 +111,29 @@ describe('buildRoundTableRows', () => {
     expect(rows[2].scores.map((s) => s.delta)).toEqual(['+3', '0']);
   });
 
+  it('lists a rematch as its own match and restarts its score deltas', () => {
+    const rows = buildRoundTableRows(
+      replay([
+        { ...round(1, [scoresEvent('a1', '2026-01-01T00:00:00Z', 3, 0)]), matchId: 'a' },
+        { ...round(2, [scoresEvent('a2', '2026-01-01T00:10:00Z', 10, 0)]), matchId: 'a' },
+        { ...round(1, [scoresEvent('b1', '2026-01-01T00:20:00Z', 0, 2)]), matchId: 'b' },
+      ]),
+    );
+
+    expect(
+      rows.map((row) => [
+        row.matchNumber,
+        row.roundNumber,
+        row.scores.map((score) => score.delta),
+      ]),
+    ).toEqual([
+      [2, 1, ['0', '+2']],
+      [1, 2, ['+7', '0']],
+      [1, 1, ['+3', '0']],
+    ]);
+    expect(new Set(rows.map((row) => row.key)).size).toBe(3);
+  });
+
   it('marks a round with no round_completed as in progress', () => {
     const rows = buildRoundTableRows(
       replay([round(1, [event({ id: 'a', actionType: 'blow_declared' })])]),

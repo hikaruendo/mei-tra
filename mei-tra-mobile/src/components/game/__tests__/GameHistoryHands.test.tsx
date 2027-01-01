@@ -1,4 +1,5 @@
 import { asSeatId } from '@meitra/contracts/ids';
+import { listReplayRounds } from '@meitra/game-client/replay-rounds';
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { GameHistoryHands } from '../GameHistoryHands';
@@ -39,7 +40,7 @@ it('shows every player with readable cards and expands one round at a time', asy
   };
   await act(async () => {
     view = TestRenderer.create(
-      <GameHistoryHands rounds={rounds} />,
+      <GameHistoryHands rounds={listReplayRounds(rounds).reverse()} />,
     ) as unknown as typeof view;
   });
   const text = JSON.stringify(view.toJSON());

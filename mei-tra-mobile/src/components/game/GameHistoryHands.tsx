@@ -1,25 +1,26 @@
 import { Text } from '@/components/ui/Text';
 import type { GameHistoryReplayRoundContract } from '@meitra/contracts/game-history';
+import type { ListedReplayRound } from '@meitra/game-client/replay-rounds';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { PlayingCard } from './PlayingCard';
 import { themedStyles } from '@/theme/themed';
 import { t } from '@/i18n';
+import { replayRoundLabel } from '@/lib/game-log-rows';
 
 export function GameHistoryHands({
   rounds,
 }: {
-  rounds: GameHistoryReplayRoundContract[];
+  rounds: ListedReplayRound<GameHistoryReplayRoundContract>[];
 }) {
   const styles = useStyles();
-  const [expanded, setExpanded] = useState<string | null>(() =>
-    String(rounds[0]?.roundNumber ?? 'pre-game'),
+  const [expanded, setExpanded] = useState<string | null>(
+    () => rounds[0]?.key ?? null,
   );
   return (
     <View style={styles.rounds} testID="game-history-all-hands">
       <Text style={styles.title}>{t('gameLog.allStartingHands')}</Text>
-      {rounds.map((round) => {
-        const key = String(round.roundNumber ?? 'pre-game');
+      {rounds.map(({ round, key, matchNumber }) => {
         const open = expanded === key;
         return (
           <View key={key} style={styles.round}>
@@ -31,9 +32,7 @@ export function GameHistoryHands({
               style={styles.roundHeading}
             >
               <Text style={styles.title}>
-                {round.roundNumber === null
-                  ? t('gameLog.preGame')
-                  : t('gameLog.roundN', { n: round.roundNumber })}
+                {replayRoundLabel(round.roundNumber, matchNumber)}
               </Text>
               <Text style={styles.expand}>{open ? '−' : '+'}</Text>
             </Pressable>

@@ -74,3 +74,63 @@ describe.each(['dock', 'page'] as const)('bid history in the %s log', (variant) 
     ]);
   });
 });
+
+describe('a room log that holds a rematch', () => {
+  const completed = (id: number, red: number, black: number) => ({
+    ...event(id, 'round_completed', null),
+    detailItems: [
+      {
+        labelKey: 'scores',
+        value: {
+          kind: 'scores',
+          scores: { 0: { total: red }, 1: { total: black } },
+        },
+      },
+    ],
+  });
+  const round = (matchId: string, roundNumber: number, events: unknown[]) => ({
+    matchId,
+    roundNumber,
+    startedAt: null,
+    endedAt: null,
+    events,
+  });
+  beforeEach(() => {
+    mockUseGameHistory.mockReturnValue({
+      replay: {
+        roomId: 'room',
+        totalEntries: 3,
+        rounds: [
+          round('a', 1, [completed(1, 3, 0)]),
+          round('a', 2, [completed(2, 10, 0)]),
+          round('b', 1, [completed(3, 0, 2)]),
+        ],
+      },
+      summary: null,
+      isLoading: false,
+      error: null,
+      refresh: jest.fn(),
+    });
+  });
+
+  it('separates the matches in the table and restarts the scores', () => {
+    render(<GameHistoryDock roomId="room" gameStarted defaultOpen />);
+
+    const rows = screen.getAllByRole('row').slice(1);
+    expect(rows.map((row) => row.textContent)).toEqual([
+      'match 2',
+      expect.stringMatching(/^1.*teamRed0teamBlack\+2$/),
+      'match 1',
+      expect.stringMatching(/^2.*teamRed\+7teamBlack0$/),
+      expect.stringMatching(/^1.*teamRed\+3teamBlack0$/),
+    ]);
+  });
+
+  it('names the match on every round of the page', () => {
+    render(<GameHistoryDock roomId="room" gameStarted defaultOpen variant="page" />);
+
+    for (const name of ['match 2 · round 1', 'match 1 · round 2', 'match 1 · round 1']) {
+      expect(screen.getByText(name)).toBeInTheDocument();
+    }
+  });
+});

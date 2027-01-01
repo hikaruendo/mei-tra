@@ -104,10 +104,8 @@ export class GameHistoryMembershipLogService {
     let insertedCount = 0;
 
     for (const membershipEvent of filteredEvents) {
-      const roundNumber = this.resolveRoundNumberAt(
-        membershipEvent.timestamp,
-        rounds,
-      );
+      const activeRound = this.findRoundAt(membershipEvent.timestamp, rounds);
+      const roundNumber = activeRound?.roundNumber ?? null;
       if (
         typeof query.roundNumber === 'number' &&
         query.roundNumber !== roundNumber
@@ -121,9 +119,9 @@ export class GameHistoryMembershipLogService {
         playerNamesBySeatId,
         playerNamesByUserId,
       );
-      let round = rounds.find(
-        (candidate) => candidate.roundNumber === roundNumber,
-      );
+      let round =
+        activeRound ??
+        rounds.find((candidate) => candidate.roundNumber === null);
       if (!round) {
         round = {
           roundNumber,
@@ -134,7 +132,7 @@ export class GameHistoryMembershipLogService {
           entries: [],
           events: [],
         };
-        rounds.push(round);
+        rounds.unshift(round);
       }
 
       round.events.push(replayEvent);
@@ -164,15 +162,7 @@ export class GameHistoryMembershipLogService {
     return {
       ...replay,
       totalEntries: replay.totalEntries + insertedCount,
-      rounds: rounds.sort((left, right) => {
-        if (left.roundNumber === null) {
-          return -1;
-        }
-        if (right.roundNumber === null) {
-          return 1;
-        }
-        return left.roundNumber - right.roundNumber;
-      }),
+      rounds,
     };
   }
 
@@ -198,14 +188,13 @@ export class GameHistoryMembershipLogService {
     });
   }
 
-  private resolveRoundNumberAt(
-    timestamp: Date,
-    rounds: Pick<
+  private findRoundAt<
+    TRound extends Pick<
       GameHistoryReplayView['rounds'][number],
       'roundNumber' | 'startedAt'
-    >[],
-  ): number | null {
-    let selectedRoundNumber: number | null = null;
+    >,
+  >(timestamp: Date, rounds: TRound[]): TRound | null {
+    let selectedRound: TRound | null = null;
     let selectedStartedAt = Number.NEGATIVE_INFINITY;
 
     for (const round of rounds) {
@@ -219,12 +208,12 @@ export class GameHistoryMembershipLogService {
 
       const startedAt = round.startedAt.getTime();
       if (startedAt >= selectedStartedAt) {
-        selectedRoundNumber = round.roundNumber;
+        selectedRound = round;
         selectedStartedAt = startedAt;
       }
     }
 
-    return selectedRoundNumber;
+    return selectedRound;
   }
 
   private toReplayEvent(

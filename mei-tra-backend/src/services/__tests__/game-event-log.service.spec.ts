@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-unsafe-assignment */
+import { GameHistoryMembershipLogService } from '../game-history-membership-log.service';
 import { Logger } from '@nestjs/common';
 import { GameEventLogService } from '../game-event-log.service';
 import { IGameHistoryRepository } from '../../repositories/interfaces/game-history.repository.interface';
@@ -269,6 +270,7 @@ describe('GameEventLogService', () => {
       totalEntries: 3,
       rounds: [
         {
+          matchId: 'state-1',
           roundNumber: null,
           startedAt: new Date('2026-04-16T00:00:00.000Z'),
           endedAt: new Date('2026-04-16T00:00:00.000Z'),
@@ -301,6 +303,7 @@ describe('GameEventLogService', () => {
           ],
         },
         {
+          matchId: 'state-1',
           roundNumber: 1,
           startedAt: new Date('2026-04-16T00:05:00.000Z'),
           endedAt: new Date('2026-04-16T00:06:00.000Z'),
@@ -406,6 +409,75 @@ describe('GameEventLogService', () => {
     });
   });
 
+  it('keeps the rounds of a rematch apart from the earlier match', async () => {
+    const entry = (
+      id: string,
+      gameStateId: string,
+      roundNumber: number,
+      minute: number,
+    ) => ({
+      id,
+      roomId: 'room-1',
+      gameStateId,
+      actionType: 'round_completed' as const,
+      actorSeatId: null,
+      actionData: { context: { roundNumber } },
+      timestamp: new Date(Date.UTC(2026, 3, 16, 0, minute)),
+    });
+    const repository = {
+      findByRoomId: jest
+        .fn()
+        .mockResolvedValue([
+          entry('first-1', 'first', 1, 0),
+          entry('first-2', 'first', 2, 10),
+          entry('second-1', 'second', 1, 20),
+        ]),
+    } as unknown as IGameHistoryRepository;
+    const service = new GameEventLogService(repository);
+
+    const replay = await service.replayByRoomId('room-1');
+    expect(
+      replay.rounds.map((round) => [
+        round.matchId,
+        round.roundNumber,
+        round.events.map((event) => event.id),
+      ]),
+    ).toEqual([
+      ['first', 1, ['first-1']],
+      ['first', 2, ['first-2']],
+      ['second', 1, ['second-1']],
+    ]);
+    expect((await service.summarizeByRoomId('room-1')).roundNumbers).toEqual([
+      1, 1, 2,
+    ]);
+
+    const merged = new GameHistoryMembershipLogService().mergeReplay(
+      replay,
+      [-1, 5, 25].map((minute) => ({
+        id: `joined-${minute}`,
+        roomId: 'room-1',
+        userId: 'user-1',
+        seatId: null,
+        eventType: 'player_joined' as const,
+        timestamp: new Date(Date.UTC(2026, 3, 16, 0, minute)),
+      })),
+      {},
+      {},
+      {},
+    );
+    expect(
+      merged.rounds.map((round) => [
+        round.matchId,
+        round.roundNumber,
+        round.events.map((event) => event.id),
+      ]),
+    ).toEqual([
+      [undefined, null, ['joined--1']],
+      ['first', 1, ['first-1', 'joined-5']],
+      ['first', 2, ['first-2']],
+      ['second', 1, ['second-1', 'joined-25']],
+    ]);
+  });
   it('projects a field recovery as an explicit replay event', async () => {
     const history = [
       {

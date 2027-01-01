@@ -635,6 +635,7 @@
     "minimize": "Close",
     "loading": "Loading replay log...",
     "empty": "No replay entries available",
+    "match": "Match {match}",
     "preGame": "Pre-game",
     "round": "Round {round}",
     "roundFilter": "Round",

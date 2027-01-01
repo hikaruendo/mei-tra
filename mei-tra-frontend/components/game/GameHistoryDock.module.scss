@@ -440,6 +440,11 @@
   border-bottom: none;
 }
 
+.roundTable .matchRow th {
+  background: var(--mt-surface-raised-2);
+  color: var(--mt-text-primary);
+}
+
 .roundTable .roundResultRow th,
 .roundTable .roundResultRow td {
   border-bottom: none;
@@ -728,8 +733,14 @@
 
   .metric,
   .badge,
-  .eventTimestamp {
+  .eventTimestamp,
+  .roundTable {
     font-size: typography.scale(0.7rem);
+  }
+
+  .roundTable thead th,
+  .roundInProgress {
+    font-size: typography.scale(0.64rem);
   }
 
   .roundSectionTitle,
@@ -753,6 +764,41 @@
 }
 
 :global(html[data-font-size='xlarge']) {
+  // 大きい文字では4列が1〜2文字ずつ折り返すので、見出しを省いて縦に並べる。
+  .roundTable,
+  .roundTable tbody,
+  .roundTable tr,
+  .roundTable tbody th,
+  .roundTable tbody td {
+    display: block;
+    width: auto;
+  }
+
+  .roundTable thead {
+    display: none;
+  }
+
+  .roundTable .roundResultRow {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+
+  .roundTable .roundResultRow td:nth-child(2) {
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+  }
+
+  .roundTable .roundResultRow td:nth-child(3) {
+    flex-basis: 100%;
+  }
+
+  .roundTable .roundResultRow td:nth-child(4) {
+    flex: 1;
+    min-width: 0;
+  }
+
   .bidItem {
     flex-wrap: wrap;
   }

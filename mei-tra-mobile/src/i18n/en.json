@@ -733,6 +733,7 @@
     "score": "Points",
     "startingHands": "Starting hands",
     "preGame": "Before start",
+    "matchN": "Match {n}",
     "roundN": "Round {n}",
     "proEvents": "Chombos, broken hands and failed opens",
     "chomboReported": "{player} reported {violator} for {violation}. 5 points to {team}",
