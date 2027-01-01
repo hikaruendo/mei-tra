@@ -224,6 +224,19 @@ describe('WaitingRoom COM personalities', () => {
     await act(async () => screen.unmount());
   });
 
+  // iOS and Android lay out a `flex` item from a basis of 0, whatever its flexBasis says.
+  it('leaves the panel the height of its content, so the seats do not collapse', async () => {
+    const { screen } = await render({ isHost: true });
+    let panel = screen.root.findAll((node) => node.props.testID === 'waiting-room-scroll')[0].parent;
+    while (panel && !panel.props.style) panel = panel.parent;
+    const style = flattenStyle(panel?.props.style);
+    expect(style.borderWidth).toBe(1.5);
+    expect(style.flex).toBeUndefined();
+    expect(style.flexBasis).toBeUndefined();
+    expect(style.flexShrink).toBe(1);
+    await act(async () => screen.unmount());
+  });
+
   it('names a seat nobody has taken', async () => {
     const { screen } = await render({ room: { ...comRoom, players: comRoom.players.slice(0, 2) } });
     expect(screen.root.findAll((node) => node.props.testID === 'waiting-seat-top')[0].props.accessibilityLabel).toContain('空席');
