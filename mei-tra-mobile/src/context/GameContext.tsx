@@ -88,6 +88,7 @@ import {
   shouldAckTurn,
 } from '@/lib/game-state';
 import {
+  emitForAnswer,
   emitWithAck as emitSocketWithAck,
   type MobileSocket,
 } from '@/lib/realtime';
@@ -96,6 +97,7 @@ import { roomStorage } from '@/lib/room-storage';
 import { serverErrorTranslation } from '@meitra/game-client/server-errors';
 import { PENDING_HAND_CARD_TIMEOUT_MS } from '@meitra/game-client/pending-hand-card';
 import { getTeamDisplayName } from '@/lib/team-labels';
+import type { ComPersonalityResult } from '@meitra/game-client/com-personality-taps';
 import { useSoundEffects } from '@/hooks/useSoundEffects';
 import { trackEvent } from '@/lib/analytics';
 import type {
@@ -510,7 +512,7 @@ interface GameContextValue extends MobileState {
   replaceWithCOM: (targetSeatId: string) => void;
   changePlayerTeam: (teamChanges: Record<string, number>) => void;
   updateTeamNames: (teamNames: TeamNames) => Promise<boolean>;
-  updateComPersonality: (com: number, personality: ComPersonalityName | null) => void;
+  updateComPersonality: (com: number, personality: ComPersonalityName | null) => Promise<ComPersonalityResult>;
   clearFeedback: () => void;
   closeGameResult: () => void;
   clearFirstTurnReveal: () => void;
@@ -1785,10 +1787,18 @@ export function GameProvider({ children }: PropsWithChildren) {
   );
 
   const updateComPersonality = useCallback(
-    (com: number, personality: ComPersonalityName | null) => {
+    async (com: number, personality: ComPersonalityName | null): Promise<ComPersonalityResult> => {
       const roomId = stateRef.current.currentRoom?.id;
-      if (!roomId || !canSendServerAction()) return;
-      socketRef.current?.emit('update-com-personality', { roomId, comNumber: com, personality });
+      const socket = socketRef.current;
+      if (!roomId) return 'refused';
+      if (!socket || !canSendServerAction(false)) return 'unanswered';
+      const answer = await emitForAnswer(socket, 'update-com-personality', {
+        roomId,
+        comNumber: com,
+        personality,
+      });
+      if (!answer) return 'unanswered';
+      return answer.success ? 'saved' : 'refused';
     },
     [canSendServerAction],
   );

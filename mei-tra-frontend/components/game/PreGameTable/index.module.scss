@@ -414,6 +414,11 @@
   cursor: pointer;
   transition: transform 0.18s ease, box-shadow 0.18s ease;
 
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
   // 札の裏と同じ、内側の線と四隅の鋲。
   &::before {
     --stud: radial-gradient(circle, currentcolor 1.75px, transparent 2.25px);

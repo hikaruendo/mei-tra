@@ -19,38 +19,35 @@ type TimedAckEmit<TEvent extends AckableClientEvent> = (
   ) => void,
 ) => MobileSocket;
 
-export const emitWithAck = <TEvent extends AckableClientEvent>(
+/** null: no answer, so whether the server acted on it is unknown. */
+export const emitForAnswer = <TEvent extends AckableClientEvent>(
+  socket: MobileSocket,
+  event: TEvent,
+  payload: ClientAckPayloads[TEvent],
+  timeoutMs = 15000,
+): Promise<ClientAckResponses[TEvent] | null> =>
+  new Promise((resolve) => {
+    const timedSocket = socket.timeout(timeoutMs);
+    const emit = timedSocket.emit.bind(timedSocket) as TimedAckEmit<TEvent>;
+    emit(event, payload, (timeoutError, response) =>
+      resolve(
+        timeoutError
+          ? null
+          : (response ?? ({ success: true } as ClientAckResponses[TEvent])),
+      ),
+    );
+  });
+
+export const emitWithAck = async <TEvent extends AckableClientEvent>(
   socket: MobileSocket | null,
   event: TEvent,
   payload: ClientAckPayloads[TEvent],
   timeoutMs = 15000,
-): Promise<ClientAckResponses[TEvent]> =>
-  new Promise((resolve) => {
-    if (!socket?.connected) {
-      resolve({
-        success: false,
-        error: t('realtime.notConnected'),
-      } as ClientAckResponses[TEvent]);
-      return;
-    }
+): Promise<ClientAckResponses[TEvent]> => {
+  const failed = (error: string) =>
+    ({ success: false, error }) as ClientAckResponses[TEvent];
 
-    const timedSocket = socket.timeout(timeoutMs);
-    const emit = timedSocket.emit.bind(timedSocket) as TimedAckEmit<TEvent>;
-
-    emit(event, payload, (timeoutError, response) => {
-      if (timeoutError) {
-        resolve({
-          success: false,
-          error: t('realtime.noResponse'),
-        } as ClientAckResponses[TEvent]);
-        return;
-      }
-
-      resolve(
-        response ??
-          ({
-            success: true,
-          } as ClientAckResponses[TEvent]),
-      );
-    });
-  });
+  if (!socket?.connected) return failed(t('realtime.notConnected'));
+  const response = await emitForAnswer(socket, event, payload, timeoutMs);
+  return response ?? failed(t('realtime.noResponse'));
+};
