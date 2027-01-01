@@ -493,6 +493,8 @@
     "historyMenuHint": "過去の対局と各ラウンドの手札を確認",
     "leaderboardHint": "対人戦の勝率をモード別に比べる",
     "profile": "プロフィール",
+    "profileRowHint": "名前・アイコン・称号を変える",
+    "profileRowHintGuest": "名前を変える",
     "profileEditHint": "対局中に表示される名前と画像を変更できます。",
     "changeAvatar": "アバターを変更",
     "uploading": "アップロード中...",
@@ -661,9 +663,7 @@
   },
   "titles": {
     "title": "称号",
-    "hint": "対局を重ねるともらえます。付ける称号は、この画面の上で選べます。",
-    "none": "なし",
-    "pickerEmpty": "称号をもらうと、ここで1つ選んで席に付けられます。",
+    "hint": "対局を重ねるともらえます。1つ選んで、席に付けられます。",
     "loading": "称号を読み込み中…",
     "error": "称号を取得できませんでした。時間をおいて再度開いてください。",
     "wear": "付ける",
@@ -924,11 +924,12 @@
     "play": "対局",
     "items": {
       "ranking": "ランキング",
-      "profile": "プロフィール",
+      "records": "戦績",
       "rules": "ルール",
       "chat": "AIチャット",
       "options": "オプション"
     },
+    "records": "戦績",
     "ruleBasics": "基本ルール",
     "rulePlayers": "人数",
     "rulePlayersValue": "4人（2人1組）",
