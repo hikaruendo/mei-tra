@@ -1,4 +1,5 @@
 import {
+  isKnownPlayerTitle,
   isPlayerTitleKey,
   type PlayerTitleKey,
   type PlayerTitlesDto,
@@ -44,10 +45,10 @@ export function createPlayerTitlesApiClient({ baseUrl, fetchImpl }: {
       });
       if (!response.ok) throw new ProfileApiError('Failed to load titles', response.status);
       const { worn, titles } = (await response.json()) as PlayerTitlesDto;
-      // A newer server may send titles this build has no name or picture for.
+      // A newer server may send titles this build has no picture for.
       return {
         worn: isPlayerTitleKey(worn) ? worn : null,
-        titles: titles.filter(({ key }) => isPlayerTitleKey(key)),
+        titles: titles.filter(isKnownPlayerTitle),
       };
     },
     wear: (title, token) => send('PUT', '/worn', { title }, token),

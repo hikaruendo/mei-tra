@@ -1,7 +1,7 @@
 import { Text } from '@/components/ui/Text';
 import { useEffect, useRef, useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
-import { isPlayerTitleKey, type PlayerTitleKey } from '@meitra/contracts/titles';
+import { isKnownPlayerTitle, type PlayerTitleLabel } from '@meitra/contracts/titles';
 import { ProfileApiError } from '@meitra/api-client/profile';
 import { loadPublicPlayerProfile } from '@meitra/api-client/public-player-profile';
 import { useAuth } from '@/context/AuthContext';
@@ -14,7 +14,7 @@ interface PlayerAvatarProps {
   player: MobilePlayer;
   size: number;
   /** 同じプロフィールから読んだ称号。名前の下に出す画面が受け取る。変わらない関数を渡す。 */
-  onWornTitle?: (title: PlayerTitleKey | null) => void;
+  onWornTitle?: (title: PlayerTitleLabel | null) => void;
 }
 
 export function PlayerAvatar({ player, size, onWornTitle }: PlayerAvatarProps) {
@@ -43,7 +43,7 @@ export function PlayerAvatar({ player, size, onWornTitle }: PlayerAvatarProps) {
       onLoaded: (profile) => {
         loadedUserRef.current = userId;
         setAvatarUrl(profile.avatarUrl ?? null);
-        onWornTitle?.(isPlayerTitleKey(profile.wornTitle) ? profile.wornTitle : null);
+        onWornTitle?.(isKnownPlayerTitle(profile.wornTitle) ? profile.wornTitle : null);
       },
       onFailed: (error) => {
         // 対局中の読み直しに失敗しても、同じ人の絵と称号は残す。

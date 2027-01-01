@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
+import type { PlayerTitleKey } from '@contracts/titles';
 import type { PlayerTitlesState } from '@/hooks/usePlayerTitles';
 import { TitleIcon } from './TitleIcon';
 import styles from './NewTitles.module.scss';
@@ -9,12 +10,13 @@ import styles from './NewTitles.module.scss';
 /** この対局で取った称号を、結果の画面で知らせる。画面に出した時点で知らせ済みにする。 */
 export function NewTitles({ state }: { state: PlayerTitlesState }) {
   const t = useTranslations('titles');
+  const locale = useLocale() as 'ja' | 'en';
   const { titles, saving, wearFailed, wear, markSeen } = state;
-  const fresh = titles?.titles.filter((title) => title.isNew).map(({ key }) => key) ?? [];
-  const shown = fresh.join(',');
+  const fresh = titles?.titles.filter((title) => title.isNew) ?? [];
+  const shown = fresh.map(({ key }) => key).join(',');
 
   useEffect(() => {
-    if (shown) void markSeen(shown.split(',') as typeof fresh);
+    if (shown) void markSeen(shown.split(',') as PlayerTitleKey[]);
   }, [shown, markSeen]);
 
   if (!titles || fresh.length === 0) return null;
@@ -22,8 +24,8 @@ export function NewTitles({ state }: { state: PlayerTitlesState }) {
     <section className={styles.section} aria-label={t('received')}>
       <h2 role="status">{t('received')}</h2>
       <ul>
-        {fresh.map((key) => {
-          const name = t(`names.${key}`);
+        {fresh.map(({ key, name: names }) => {
+          const name = names[locale];
           const worn = titles.worn === key;
           return (
             <li key={key}>

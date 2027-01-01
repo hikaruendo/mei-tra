@@ -1,4 +1,4 @@
-import { isPlayerTitleKey, type PlayerTitleKey } from '@contracts/titles';
+import { isKnownPlayerTitle, type PlayerTitleLabel } from '@contracts/titles';
 import { ProfileApiError } from '@meitra/api-client/profile';
 import type { Player } from '@/types/game.types';
 import { publicPlayerProfileApi } from '@/lib/api/public-player-profile';
@@ -7,7 +7,7 @@ export interface PlayerProfile {
   displayName: string;
   avatarUrl?: string;
   isAuthenticated: boolean;
-  wornTitle?: PlayerTitleKey;
+  wornTitle?: PlayerTitleLabel;
 }
 
 /**
@@ -73,7 +73,7 @@ export const getPlayerProfile = async (
           avatarUrl: profileData.avatarUrl ?? undefined,
           isAuthenticated: true,
           // 新しいサーバーは、この画面がまだ知らない称号を送ることがある。
-          wornTitle: isPlayerTitleKey(profileData.wornTitle) ? profileData.wornTitle : undefined,
+          wornTitle: isKnownPlayerTitle(profileData.wornTitle) ? profileData.wornTitle : undefined,
         };
 
         profileCache.set(userId, {

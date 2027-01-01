@@ -1,6 +1,6 @@
 import { Text, TextInput } from '@/components/ui/Text';
 import type { ComPersonalityName, TeamNames } from '@meitra/contracts/game';
-import type { PlayerTitleKey } from '@meitra/contracts/titles';
+import type { PlayerTitleLabel } from '@meitra/contracts/titles';
 import { type ComponentRef, type PropsWithChildren, useEffect, useRef, useState } from 'react';
 import {
   Alert,
@@ -50,7 +50,7 @@ interface WaitingRoomProps {
 /** 席の人の画像と名前。称号は画像と同じプロフィールから届く。 */
 function SeatMember({ player, children }: PropsWithChildren<{ player: MobileRoom['players'][number] | undefined }>) {
   const styles = useStyles();
-  const [wornTitle, setWornTitle] = useState<PlayerTitleKey | null>(null);
+  const [wornTitle, setWornTitle] = useState<PlayerTitleLabel | null>(null);
   return (
     <>
       {player ? <PlayerAvatar onWornTitle={setWornTitle} player={player} size={44} /> : <View style={styles.emptyAvatar} />}

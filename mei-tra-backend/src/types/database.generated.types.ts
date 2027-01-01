@@ -483,6 +483,13 @@ export type Database = {
         };
         Relationships: [
           {
+            foreignKeyName: 'player_titles_title_fkey';
+            columns: ['title'];
+            isOneToOne: false;
+            referencedRelation: 'titles';
+            referencedColumns: ['key'];
+          },
+          {
             foreignKeyName: 'player_titles_user_id_fkey';
             columns: ['user_id'];
             isOneToOne: false;
@@ -903,6 +910,36 @@ export type Database = {
           provider?: string;
           rollout?: string;
           singleton?: boolean;
+        };
+        Relationships: [];
+      };
+      titles: {
+        Row: {
+          available: boolean;
+          key: string;
+          measure: string;
+          name_en: string;
+          name_ja: string;
+          sort_order: number;
+          target: number;
+        };
+        Insert: {
+          available?: boolean;
+          key: string;
+          measure: string;
+          name_en: string;
+          name_ja: string;
+          sort_order: number;
+          target: number;
+        };
+        Update: {
+          available?: boolean;
+          key?: string;
+          measure?: string;
+          name_en?: string;
+          name_ja?: string;
+          sort_order?: number;
+          target?: number;
         };
         Relationships: [];
       };

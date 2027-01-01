@@ -1,4 +1,4 @@
-import { playerTitleMeasure, type PlayerTitleDto, type PlayerTitleKey } from '@meitra/contracts/titles';
+import type { PlayerTitleDto, PlayerTitleKey } from '@meitra/contracts/titles';
 import { useEffect } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
@@ -6,15 +6,15 @@ import { TitleIcon } from './TitleIcon';
 import { SettingsCard } from '@/components/settings/SettingsScaffold';
 import { Text } from '@/components/ui/Text';
 import { usePlayerTitles } from '@/hooks/usePlayerTitles';
-import { t } from '@/i18n';
+import { getLocale, t } from '@/i18n';
 import { themedStyles, useTheme } from '@/theme/themed';
 
 const grouped = (value: number) => String(value).replace(/\B(?=(\d{3})+$)/g, ',');
 
-function progressText({ key, target, progress, earned }: PlayerTitleDto, worn: boolean): string {
+function progressText({ measure, target, progress, earned }: PlayerTitleDto, worn: boolean): string {
   if (worn) return t('titles.worn');
   if (earned) return t('titles.earned');
-  return t(`titles.remaining.${playerTitleMeasure(key)}`, { count: grouped(target - progress) });
+  return t(`titles.remaining.${measure}`, { count: grouped(target - progress) });
 }
 
 /** 自分の称号の一覧。取ったものを押すと付け外しできる。 */
@@ -40,9 +40,9 @@ export function PlayerTitlesCard() {
       {titles ? (
         <View style={styles.grid}>
           {titles.titles.map((title) => {
-            const name = t(`titles.names.${title.key}`);
+            const name = title.name[getLocale()];
             const worn = titles.worn === title.key;
-            const condition = t(`titles.conditions.${playerTitleMeasure(title.key)}`, { target: grouped(title.target) });
+            const condition = t(`titles.conditions.${title.measure}`, { target: grouped(title.target) });
             const progress = progressText(title, worn);
             return (
               <Pressable

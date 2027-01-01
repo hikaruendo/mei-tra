@@ -28,7 +28,7 @@ let view: Renderer;
 const shows = (title: string) => view.root.findAllByProps({ testID: `worn-title-${title}` }).length > 0;
 
 beforeEach(async () => {
-  fetchProfile.mockReset().mockResolvedValue({ wornTitle: 'senryo' });
+  fetchProfile.mockReset().mockResolvedValue({ wornTitle: { key: 'senryo', name: { ja: '千両役者', en: 'Senryo Star' } } });
   await act(async () => { view = TestRenderer.create(seat()) as unknown as Renderer; });
 });
 afterEach(async () => { await act(async () => view.unmount()); });
@@ -43,7 +43,7 @@ it('drops the title when a COM takes the seat over', async () => {
 });
 
 it('follows a change made during the match, for that player only', async () => {
-  fetchProfile.mockResolvedValue({ wornTitle: 'quartet' });
+  fetchProfile.mockResolvedValue({ wornTitle: { key: 'quartet', name: { ja: '四人衆', en: 'Table of Four' } } });
   await act(async () => { bumpProfileRevision('someone-else'); });
   expect(fetchProfile).toHaveBeenCalledTimes(1);
   await act(async () => { bumpProfileRevision('user'); });
@@ -68,7 +68,7 @@ it('does not keep the last player\'s title when the next one cannot be read', as
 });
 
 it('ignores a title this build does not know', async () => {
-  fetchProfile.mockResolvedValue({ wornTitle: 'a-title-from-the-future' });
+  fetchProfile.mockResolvedValue({ wornTitle: { key: 'a-title-from-the-future', name: { ja: '未来', en: 'Future' } } });
   await act(async () => { bumpProfileRevision('user'); });
   expect(view.root.findAllByProps({ numberOfLines: 1 }).length).toBeGreaterThan(0);
   expect(shows('a-title-from-the-future')).toBe(false);

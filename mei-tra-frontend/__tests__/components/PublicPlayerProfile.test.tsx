@@ -13,6 +13,7 @@ jest.mock('@/components/layout/Footer', () => ({ Footer: () => null }));
 jest.mock('@/components/auth/ProtectedRoute', () => ({ ProtectedRoute: ({ children }: { children: ReactNode }) => <>{children}</> }));
 jest.mock('@/i18n/routing', () => ({ Link: ({ children, href, ...props }: { children: ReactNode; href: string }) => <a href={href} {...props}>{children}</a> }));
 jest.mock('next-intl', () => ({
+  useLocale: () => 'ja',
   useTranslations: (namespace: string) => {
     const messages = jest.requireActual('@/messages/ja.json') as Record<string, Record<string, string>>;
     return (key: string, values: Record<string, string | number> = {}) =>

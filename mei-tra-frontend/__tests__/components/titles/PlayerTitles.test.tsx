@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { PLAYER_TITLES, type PlayerTitleKey, type PlayerTitlesDto } from '@contracts/titles';
+import type { PlayerTitleDto, PlayerTitleKey, PlayerTitlesDto } from '@contracts/titles';
 import { ProfileApiError } from '@meitra/api-client/profile';
 import { NewTitles } from '@/components/titles/NewTitles';
 import { PlayerTitlesSection } from '@/components/titles/PlayerTitlesSection';
@@ -16,6 +16,7 @@ jest.mock('@/lib/api/player-titles', () => ({
   playerTitlesApi: { fetchTitles: jest.fn(), wear: jest.fn(), markSeen: jest.fn() },
 }));
 jest.mock('next-intl', () => ({
+  useLocale: () => 'ja',
   useTranslations: (namespace: string) => (key: string, values: Record<string, string> = {}) => {
     const messages = jest.requireActual('@/messages/ja.json');
     const found = `${namespace}.${key}`.split('.').reduce((node, part) => node[part], messages);
@@ -24,9 +25,18 @@ jest.mock('next-intl', () => ({
 }));
 
 const api = playerTitlesApi as jest.Mocked<typeof playerTitlesApi>;
+const TITLES: Pick<PlayerTitleDto, 'key' | 'name' | 'measure' | 'target'>[] = [
+  { key: 'debut', name: { ja: '初舞台', en: 'First Stage' }, measure: 'matches', target: 1 },
+  { key: 'kaomise', name: { ja: '顔見世', en: 'New Face' }, measure: 'matches', target: 10 },
+  { key: 'hanamichi', name: { ja: '花道', en: 'Hanamichi' }, measure: 'matches', target: 50 },
+  { key: 'tateyakusha', name: { ja: '立役者', en: 'Leading Actor' }, measure: 'matches', target: 200 },
+  { key: 'manryo', name: { ja: '万両役者', en: 'Manryo Star' }, measure: 'matches', target: 10_000 },
+  { key: 'quartet', name: { ja: '四人衆', en: 'Table of Four' }, measure: 'humanMatches', target: 1 },
+];
 const titles = (earned: PlayerTitleKey[], worn: PlayerTitleKey | null = null, fresh: PlayerTitleKey[] = []): PlayerTitlesDto => ({
   worn,
-  titles: PLAYER_TITLES.map(({ key, target }) => ({
+  titles: TITLES.map(({ key, target, ...title }) => ({
+    ...title,
     key,
     target,
     progress: earned.includes(key) ? target : Math.min(68, target - 1),
@@ -50,7 +60,7 @@ describe('PlayerTitlesSection', () => {
   it('lists every title, with how far the unearned ones are', async () => {
     api.fetchTitles.mockResolvedValue(titles(['debut', 'kaomise', 'hanamichi'], 'hanamichi'));
     render(<PlayerTitlesSection />);
-    expect(await screen.findAllByRole('listitem')).toHaveLength(PLAYER_TITLES.length);
+    expect(await screen.findAllByRole('listitem')).toHaveLength(TITLES.length);
     const item = (name: string) => within(screen.getByText(name).closest('li')!);
     expect(item('花道').getByText('付けています')).toBeInTheDocument();
     expect(item('初舞台').getByText('もらいました')).toBeInTheDocument();

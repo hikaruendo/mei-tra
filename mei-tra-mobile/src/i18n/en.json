@@ -682,18 +682,6 @@
       "humanMatches": "Finish a match with four human players",
       "partnerWins": "Win {target} matches with the same partner",
       "people": "Play with {target} different people in all-human matches"
-    },
-    "names": {
-      "debut": "First Stage",
-      "kaomise": "New Face",
-      "hanamichi": "Hanamichi",
-      "tateyakusha": "Leading Actor",
-      "kanban": "Headliner",
-      "senryo": "Senryo Star",
-      "manryo": "Manryo Star",
-      "quartet": "Table of Four",
-      "duo": "Great Partners",
-      "circle": "Well Connected"
     }
   },
   "waiting": {

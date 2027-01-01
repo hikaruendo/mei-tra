@@ -70,7 +70,24 @@ declare a uuid:=pg_temp.make_user(); b uuid:=pg_temp.make_user(); c uuid:=pg_tem
  insert into public.player_titles(user_id,title) values(a,'debut');
  update public.user_profiles set worn_title='debut' where id=a;
  s:=public.get_player_title_state(a);
- assert s->>'matches'='12' and s->>'worn'='debut' and s#>>'{earned,0,title}'='debut' and s#>'{earned,0,seen_at}'='null','saved titles: '||s::text;
+ assert s->>'matches'='12' and s->>'worn'='debut' and s#>>'{titles,0,key}'='debut'
+  and s#>>'{titles,0,earned_at}' is not null and s#>>'{titles,0,seen_at}' is null,'saved titles: '||s::text;
+ assert jsonb_array_length(s->'titles')=(select count(*) from public.titles)
+  and s#>>'{titles,1,key}'='kaomise' and s#>>'{titles,1,name_ja}'='顔見世' and s#>'{titles,1,target}'='10'
+  and s#>>'{titles,1,earned_at}' is null,'the list does not follow the master: '||s::text;
+
+ -- マスタにない称号は持てない。
+ begin
+  insert into public.player_titles(user_id,title) values(a,'emperor');
+  assert false,'saved a title that is not in the master';
+ exception when foreign_key_violation then null;end;
+
+ -- 止めた称号は一覧から消え、取った人にだけ残る。
+ update public.titles set available=false where key in('debut','kaomise');
+ assert public.get_player_title_state(a)#>>'{titles,0,key}'='debut'
+  and public.get_player_title_state(a)#>>'{titles,1,key}'='hanamichi','an unavailable title: '||public.get_player_title_state(a)::text;
+ assert public.get_player_title_state(b)#>>'{titles,0,key}'='hanamichi','an unavailable title is offered';
+ assert public.get_player_title_state(a)->>'worn'='debut','an unavailable title was taken off';
  begin
   update public.user_profiles set worn_title='debut' where id=b;
   assert false,'wore a title that is not owned';
@@ -91,6 +108,8 @@ declare a uuid:=pg_temp.make_user(); b uuid:=pg_temp.make_user(); c uuid:=pg_tem
   and not has_function_privilege('anon','public.get_player_title_state(uuid)','EXECUTE'),'title state exposed to clients';
  assert not has_table_privilege('authenticated','public.player_titles','SELECT')
   and not has_table_privilege('authenticated','public.player_titles','INSERT'),'player_titles exposed to clients';
+ assert not has_table_privilege('authenticated','public.titles','SELECT')
+  and not has_table_privilege('service_role','public.titles','UPDATE'),'the title master is exposed';
  assert not has_column_privilege('authenticated','public.user_profiles','worn_title','UPDATE'),'clients can set worn_title directly';
 end $$;
 rollback;

@@ -131,6 +131,15 @@ describe('Public player profiles', () => {
   });
 
   describe('titles', () => {
+    const kaomise = { key: 'kaomise', name: { ja: '顔見世', en: 'New Face' } };
+    const hanamichi = {
+      key: 'hanamichi',
+      name: { ja: '花道', en: 'Hanamichi' },
+    };
+    const quartet = {
+      key: 'quartet',
+      name: { ja: '四人衆', en: 'Table of Four' },
+    };
     const load = async () =>
       (
         await request(app.getHttpServer() as Server)
@@ -143,9 +152,28 @@ describe('Public player profiles', () => {
       getState.mockResolvedValue({
         counts: { matches: 12, humanMatches: 1, partnerWins: 0, people: 3 },
         worn: 'kaomise',
-        earned: [
-          { key: 'quartet', seen: false },
-          { key: 'kaomise', seen: true },
+        titles: [
+          {
+            ...kaomise,
+            measure: 'matches',
+            target: 10,
+            earned: true,
+            seen: true,
+          },
+          {
+            ...hanamichi,
+            measure: 'matches',
+            target: 50,
+            earned: false,
+            seen: false,
+          },
+          {
+            ...quartet,
+            measure: 'humanMatches',
+            target: 1,
+            earned: true,
+            seen: false,
+          },
         ],
       });
     });
@@ -155,8 +183,8 @@ describe('Public player profiles', () => {
 
     it('adds the worn and earned titles, without the counts behind them', async () => {
       const body = await load();
-      expect(body.wornTitle).toBe('kaomise');
-      expect(body.titles).toEqual(['kaomise', 'quartet']);
+      expect(body.wornTitle).toEqual(kaomise);
+      expect(body.titles).toEqual([kaomise, quartet]);
       expect(Object.keys(body).sort()).toEqual(
         [
           'id',

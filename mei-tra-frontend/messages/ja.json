@@ -1020,18 +1020,6 @@
       "humanMatches": "4人とも人の対局を最後まで遊ぶ",
       "partnerWins": "同じ人と組んで{target}勝する",
       "people": "4人とも人の対局で、違う{target}人と遊ぶ"
-    },
-    "names": {
-      "debut": "初舞台",
-      "kaomise": "顔見世",
-      "hanamichi": "花道",
-      "tateyakusha": "立役者",
-      "kanban": "看板役者",
-      "senryo": "千両役者",
-      "manryo": "万両役者",
-      "quartet": "四人衆",
-      "duo": "名コンビ",
-      "circle": "顔が広い"
     }
   },
   "playerStatus": {

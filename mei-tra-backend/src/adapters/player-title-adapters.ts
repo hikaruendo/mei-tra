@@ -1,6 +1,7 @@
 import {
   isPlayerTitleKey,
-  PLAYER_TITLES,
+  type PlayerTitleLabel,
+  type PlayerTitleMeasure,
   type PlayerTitlesDto,
 } from '@contracts/titles';
 import type {
@@ -8,16 +9,30 @@ import type {
   PublicPlayerTitles,
 } from '../types/player-title.types';
 
-interface PlayerTitleStateRow {
-  matches: number;
-  human_matches: number;
-  partner_wins: number;
-  people: number;
+/** titles.measure in the database, which also names the count it is compared with. */
+const MEASURES = {
+  matches: 'matches',
+  human_matches: 'humanMatches',
+  partner_wins: 'partnerWins',
+  people: 'people',
+} as const satisfies Record<string, PlayerTitleMeasure>;
+
+type MeasureColumn = keyof typeof MEASURES;
+
+interface PlayerTitleStateRow extends Record<MeasureColumn, number> {
   worn: string | null;
-  earned: { title: string; earned_at: string; seen_at: string | null }[];
+  titles: {
+    key: string;
+    name_ja: string;
+    name_en: string;
+    measure: MeasureColumn;
+    target: number;
+    earned_at: string | null;
+    seen_at: string | null;
+  }[];
 }
 
-/** Drops a title that a newer release saved, so a rolled-back backend still answers. */
+/** Drops a title this release has no picture for, as after a rollback. */
 export function toPlayerTitleState(data: unknown): PlayerTitleState | null {
   if (!data) return null;
   const row = data as PlayerTitleStateRow;
@@ -29,36 +44,47 @@ export function toPlayerTitleState(data: unknown): PlayerTitleState | null {
       people: Number(row.people),
     },
     worn: isPlayerTitleKey(row.worn) ? row.worn : null,
-    earned: row.earned.flatMap(({ title, seen_at }) =>
-      isPlayerTitleKey(title) ? [{ key: title, seen: seen_at !== null }] : [],
+    titles: row.titles.flatMap((title) =>
+      isPlayerTitleKey(title.key)
+        ? [
+            {
+              key: title.key,
+              name: { ja: title.name_ja, en: title.name_en },
+              measure: MEASURES[title.measure],
+              target: title.target,
+              earned: title.earned_at !== null,
+              seen: title.seen_at !== null,
+            },
+          ]
+        : [],
     ),
   };
 }
 
 export function toPlayerTitlesDto(state: PlayerTitleState): PlayerTitlesDto {
-  const earned = new Map(state.earned.map((title) => [title.key, title]));
   return {
     worn: state.worn,
-    titles: PLAYER_TITLES.map(({ key, measure, target }) => {
-      const title = earned.get(key);
-      return {
+    titles: state.titles.map(
+      ({ key, name, measure, target, earned, seen }) => ({
         key,
+        name,
+        measure,
         target,
         // A title stays when its count drops, as when a partner deletes their account.
-        progress: title ? target : Math.min(state.counts[measure], target),
-        earned: title !== undefined,
-        isNew: title?.seen === false,
-      };
-    }),
+        progress: earned ? target : Math.min(state.counts[measure], target),
+        earned,
+        isNew: earned && !seen,
+      }),
+    ),
   };
 }
 
-export function toPublicPlayerTitles(
-  state: PlayerTitleState,
-): PublicPlayerTitles {
-  const earned = new Set(state.earned.map(({ key }) => key));
-  return {
-    worn: state.worn,
-    earned: PLAYER_TITLES.flatMap(({ key }) => (earned.has(key) ? [key] : [])),
-  };
+export function toPublicPlayerTitles({
+  worn,
+  titles,
+}: PlayerTitleState): PublicPlayerTitles {
+  const earned: PlayerTitleLabel[] = titles
+    .filter((title) => title.earned)
+    .map(({ key, name }) => ({ key, name }));
+  return { worn: earned.find(({ key }) => key === worn) ?? null, earned };
 }

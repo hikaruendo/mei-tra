@@ -1,5 +1,5 @@
 import { useState, type PropsWithChildren } from 'react';
-import type { PlayerTitleKey } from '@meitra/contracts/titles';
+import type { PlayerTitleLabel } from '@meitra/contracts/titles';
 import { StyleSheet, View } from 'react-native';
 
 import { PlayerAvatar } from '@/components/game/PlayerAvatar';
@@ -19,7 +19,7 @@ interface PlayerIdentityProps extends PropsWithChildren {
 export function PlayerIdentity({ player, avatarSize, children }: PlayerIdentityProps) {
   const { teamColors } = useTheme();
   const styles = useStyles();
-  const [wornTitle, setWornTitle] = useState<PlayerTitleKey | null>(null);
+  const [wornTitle, setWornTitle] = useState<PlayerTitleLabel | null>(null);
   const personality = comPersonalityLabel(player);
   return (
     <View style={styles.container} testID={`player-identity-${player.seatId}`}>

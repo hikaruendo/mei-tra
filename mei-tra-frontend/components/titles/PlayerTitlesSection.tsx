@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect } from 'react';
-import { useTranslations } from 'next-intl';
-import { playerTitleMeasure, type PlayerTitleDto, type PlayerTitleKey } from '@contracts/titles';
+import { useLocale, useTranslations } from 'next-intl';
+import type { PlayerTitleDto, PlayerTitleKey } from '@contracts/titles';
 import { usePlayerTitles } from '@/hooks/usePlayerTitles';
 import { TitleIcon } from './TitleIcon';
 import styles from './PlayerTitlesSection.module.scss';
@@ -10,6 +10,7 @@ import styles from './PlayerTitlesSection.module.scss';
 /** 自分の称号の一覧。取ったものを押すと付け外しできる。 */
 export function PlayerTitlesSection() {
   const t = useTranslations('titles');
+  const locale = useLocale() as 'ja' | 'en';
   const { titles, loading, failed, saving, wearFailed, wear, markSeen } = usePlayerTitles('records');
   const fresh = titles?.titles.filter((title) => title.isNew).map(({ key }) => key).join(',') ?? '';
 
@@ -21,10 +22,10 @@ export function PlayerTitlesSection() {
   // 称号を止めているサーバーでは、見出しも出さない。
   if (!loading && !failed && !titles) return null;
 
-  const progressText = ({ key, target, progress, earned }: PlayerTitleDto) => {
+  const progressText = ({ key, measure, target, progress, earned }: PlayerTitleDto) => {
     if (titles?.worn === key) return t('worn');
     if (earned) return t('earned');
-    return t(`remaining.${playerTitleMeasure(key)}`, { count: (target - progress).toLocaleString('en-US') });
+    return t(`remaining.${measure}`, { count: (target - progress).toLocaleString('en-US') });
   };
 
   return (
@@ -37,13 +38,13 @@ export function PlayerTitlesSection() {
       {titles && (
         <ul className={styles.grid}>
           {titles.titles.map((title) => {
-            const name = t(`names.${title.key}`);
+            const name = title.name[locale];
             const worn = titles.worn === title.key;
             const body = <>
               <TitleIcon title={title.key} size={72} plain={!title.earned} />
               <span className={styles.name}>{name}</span>
               <span className={styles.condition}>
-                {t(`conditions.${playerTitleMeasure(title.key)}`, { target: title.target.toLocaleString('en-US') })}
+                {t(`conditions.${title.measure}`, { target: title.target.toLocaleString('en-US') })}
               </span>
               <span className={worn ? styles.wornText : styles.progress}>{progressText(title)}</span>
             </>;

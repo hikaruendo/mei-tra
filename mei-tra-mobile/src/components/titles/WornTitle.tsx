@@ -1,13 +1,13 @@
-import type { PlayerTitleKey } from '@meitra/contracts/titles';
+import type { PlayerTitleLabel } from '@meitra/contracts/titles';
 import { StyleSheet, View } from 'react-native';
 
 import { TitleIcon } from './TitleIcon';
 import { Text } from '@/components/ui/Text';
-import { t } from '@/i18n';
+import { getLocale, t } from '@/i18n';
 import { themedStyles } from '@/theme/themed';
 
 interface WornTitleProps {
-  title: PlayerTitleKey;
+  title: PlayerTitleLabel;
   fontSize: number;
   align?: 'center' | 'left';
 }
@@ -15,15 +15,15 @@ interface WornTitleProps {
 /** 席の名前の下に出す、本人が付けている称号。 */
 export function WornTitle({ title, fontSize, align = 'center' }: WornTitleProps) {
   const styles = useStyles();
-  const name = t(`titles.names.${title}`);
+  const name = title.name[getLocale()];
   return (
     <View
       accessible
       accessibilityLabel={t('titles.seatLabel', { title: name })}
       style={[styles.row, align === 'left' && styles.left]}
-      testID={`worn-title-${title}`}
+      testID={`worn-title-${title.key}`}
     >
-      <TitleIcon size={Math.round(fontSize * 1.6)} title={title} />
+      <TitleIcon size={Math.round(fontSize * 1.6)} title={title.key} />
       <Text numberOfLines={1} style={[styles.name, { fontSize }]}>{name}</Text>
     </View>
   );

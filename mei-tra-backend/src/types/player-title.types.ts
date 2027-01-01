@@ -1,7 +1,15 @@
-import type { PlayerTitleKey, PlayerTitleMeasure } from '@contracts/titles';
+import type {
+  PlayerTitleKey,
+  PlayerTitleLabel,
+  PlayerTitleMeasure,
+} from '@contracts/titles';
 
-export interface EarnedPlayerTitle {
-  key: PlayerTitleKey;
+/** One row of the titles table, with what this player has done about it. */
+export interface PlayerTitle extends PlayerTitleLabel {
+  measure: PlayerTitleMeasure;
+  target: number;
+  earned: boolean;
+  /** The player's own screen has announced it. */
   seen: boolean;
 }
 
@@ -9,10 +17,11 @@ export interface EarnedPlayerTitle {
 export interface PlayerTitleState {
   counts: Record<PlayerTitleMeasure, number>;
   worn: PlayerTitleKey | null;
-  earned: EarnedPlayerTitle[];
+  /** In display order: every title that can be earned now, and those already earned. */
+  titles: PlayerTitle[];
 }
 
 export interface PublicPlayerTitles {
-  worn: PlayerTitleKey | null;
-  earned: PlayerTitleKey[];
+  worn: PlayerTitleLabel | null;
+  earned: PlayerTitleLabel[];
 }

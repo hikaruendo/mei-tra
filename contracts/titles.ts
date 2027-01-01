@@ -5,40 +5,45 @@ export type PlayerTitleMeasure =
   | 'partnerWins'
   | 'people';
 
-interface PlayerTitleDefinition {
-  key: string;
-  measure: PlayerTitleMeasure;
-  target: number;
-}
+/**
+ * アプリが絵を持っている称号。名前、条件の数、並び順、いま取れるかは、DBの titles 表が持つ。
+ * 増やすときは、titles に行を足すmigrationと、絵と、ここのkeyを一緒に足す。
+ */
+export const PLAYER_TITLE_KEYS = [
+  'debut',
+  'kaomise',
+  'hanamichi',
+  'tateyakusha',
+  'kanban',
+  'senryo',
+  'manryo',
+  'quartet',
+  'duo',
+  'circle',
+] as const;
 
-/** 称号と条件の数。画面の並び順でもある。名前と条件の文は各アプリの翻訳が持つ。 */
-export const PLAYER_TITLES = [
-  { key: 'debut', measure: 'matches', target: 1 },
-  { key: 'kaomise', measure: 'matches', target: 10 },
-  { key: 'hanamichi', measure: 'matches', target: 50 },
-  { key: 'tateyakusha', measure: 'matches', target: 200 },
-  { key: 'kanban', measure: 'matches', target: 500 },
-  { key: 'senryo', measure: 'matches', target: 1_000 },
-  { key: 'manryo', measure: 'matches', target: 10_000 },
-  { key: 'quartet', measure: 'humanMatches', target: 1 },
-  { key: 'duo', measure: 'partnerWins', target: 10 },
-  { key: 'circle', measure: 'people', target: 10 },
-] as const satisfies readonly PlayerTitleDefinition[];
-
-export type PlayerTitleKey = (typeof PLAYER_TITLES)[number]['key'];
+export type PlayerTitleKey = (typeof PLAYER_TITLE_KEYS)[number];
 
 /** A client must ignore a key it does not know: the server may add more. */
 export function isPlayerTitleKey(value: unknown): value is PlayerTitleKey {
-  return PLAYER_TITLES.some(({ key }) => key === value);
+  return PLAYER_TITLE_KEYS.some((key) => key === value);
 }
 
-/** 名前以外の文（条件、あといくつ）は、何で数える称号かで決まる。 */
-export function playerTitleMeasure(key: PlayerTitleKey): PlayerTitleMeasure {
-  return PLAYER_TITLES.find((title) => title.key === key)!.measure;
-}
-
-export interface PlayerTitleDto {
+/** 称号を画面に出すのに要るもの。 */
+export interface PlayerTitleLabel {
   key: PlayerTitleKey;
+  name: Record<'ja' | 'en', string>;
+}
+
+/** False for no title, and for one this build has no picture for. */
+export function isKnownPlayerTitle(
+  title: PlayerTitleLabel | null | undefined,
+): title is PlayerTitleLabel {
+  return isPlayerTitleKey(title?.key);
+}
+
+export interface PlayerTitleDto extends PlayerTitleLabel {
+  measure: PlayerTitleMeasure;
   target: number;
   /** 条件に向かって数えた数。target を超えない。 */
   progress: number;

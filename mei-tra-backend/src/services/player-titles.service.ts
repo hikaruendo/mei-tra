@@ -30,7 +30,9 @@ export class PlayerTitlesService {
     await this.titles.add(userId, added);
     return {
       ...state,
-      earned: [...state.earned, ...added.map((key) => ({ key, seen: false }))],
+      titles: state.titles.map((title) =>
+        added.includes(title.key) ? { ...title, earned: true } : title,
+      ),
     };
   }
 

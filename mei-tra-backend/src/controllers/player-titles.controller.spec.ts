@@ -2,19 +2,53 @@ import type { Server } from 'node:http';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import * as request from 'supertest';
-import { PLAYER_TITLES, type PlayerTitlesDto } from '@contracts/titles';
+import type { PlayerTitlesDto } from '@contracts/titles';
+import { toPlayerTitleState } from '../adapters/player-title-adapters';
 import { AuthGuard } from '../auth/auth.guard';
 import { AuthService } from '../auth/auth.service';
 import { PlayerTitlesService } from '../services/player-titles.service';
-import type { PlayerTitleState } from '../types/player-title.types';
 import { PlayerTitlesController } from './player-titles.controller';
 
-const state = (changes: Partial<PlayerTitleState> = {}): PlayerTitleState => ({
-  counts: { matches: 0, humanMatches: 0, partnerWins: 0, people: 0 },
-  worn: null,
-  earned: [],
-  ...changes,
-});
+/** What get_player_title_state returns, with these titles of the master. */
+const MASTER = [
+  ['debut', 'matches', 1],
+  ['kaomise', 'matches', 10],
+  ['hanamichi', 'matches', 50],
+  ['tateyakusha', 'matches', 200],
+  ['quartet', 'human_matches', 1],
+  ['duo', 'partner_wins', 10],
+  ['circle', 'people', 10],
+  ['a-title-from-the-future', 'matches', 1],
+] as const;
+
+const state = ({
+  earned = {},
+  ...row
+}: {
+  matches?: number;
+  human_matches?: number;
+  partner_wins?: number;
+  people?: number;
+  worn?: string;
+  earned?: Record<string, { seen: boolean }>;
+} = {}) =>
+  toPlayerTitleState({
+    matches: 0,
+    human_matches: 0,
+    partner_wins: 0,
+    people: 0,
+    worn: null,
+    ...row,
+    titles: MASTER.map(([key, measure, target]) => ({
+      key,
+      name_ja: `${key}の名前`,
+      name_en: `${key} name`,
+      measure,
+      target,
+      earned_at: earned[key] ? '2027-01-01T00:00:00Z' : null,
+      seen_at: earned[key]?.seen ? '2027-01-01T00:00:00Z' : null,
+    })),
+  });
 
 describe('Own player titles', () => {
   let app: INestApplication;
@@ -64,12 +98,21 @@ describe('Own player titles', () => {
     expect(repository.getState).not.toHaveBeenCalled();
   });
 
-  it('lists every title with progress, and nothing earned before the first match', async () => {
+  it('lists the titles of the master this release knows, with nothing earned before the first match', async () => {
     const body = await list();
     expect(body.worn).toBeNull();
     expect(body.titles.map(({ key }) => key)).toEqual(
-      PLAYER_TITLES.map(({ key }) => key),
+      MASTER.slice(0, -1).map(([key]) => key),
     );
+    expect(body.titles[1]).toEqual({
+      key: 'kaomise',
+      name: { ja: 'kaomiseの名前', en: 'kaomise name' },
+      measure: 'matches',
+      target: 10,
+      progress: 0,
+      earned: false,
+      isNew: false,
+    });
     expect(body.titles.every(({ earned, isNew }) => !earned && !isNew)).toBe(
       true,
     );
@@ -79,8 +122,11 @@ describe('Own player titles', () => {
   it('saves every title already reached, exactly at its condition', async () => {
     repository.getState.mockResolvedValue(
       state({
-        counts: { matches: 50, humanMatches: 1, partnerWins: 9, people: 10 },
-        earned: [{ key: 'debut', seen: true }],
+        matches: 50,
+        human_matches: 1,
+        partner_wins: 9,
+        people: 10,
+        earned: { debut: { seen: true } },
       }),
     );
     const { titles } = await list();
@@ -103,7 +149,7 @@ describe('Own player titles', () => {
 
   it('keeps an earned title whose count dropped below the condition', async () => {
     repository.getState.mockResolvedValue(
-      state({ worn: 'circle', earned: [{ key: 'circle', seen: true }] }),
+      state({ worn: 'circle', earned: { circle: { seen: true } } }),
     );
     const body = await list();
     expect(body.worn).toBe('circle');

@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
-import { isPlayerTitleKey } from '@contracts/titles';
+import { isKnownPlayerTitle } from '@contracts/titles';
 import { GAME_MODES } from '@contracts/room';
 import { LEADERBOARD_MODE_LABEL_KEYS } from '@meitra/game-client/leaderboard-standing';
 import { useAuth } from '@/hooks/useAuth';
@@ -29,10 +29,10 @@ export function PublicPlayerProfile({ userId }: { userId: string }) {
             {profile.avatarUrl ? <Image className={styles.avatar} src={profile.avatarUrl} alt="" width={80} height={80} unoptimized /> : <span className={styles.placeholder} aria-hidden="true">{profile.displayName.charAt(0)}</span>}
             <div className={styles.names}>
               <h1>{profile.displayName}</h1>
-              {isPlayerTitleKey(profile.wornTitle) && <WornTitle title={profile.wornTitle} />}
+              {isKnownPlayerTitle(profile.wornTitle) && <WornTitle title={profile.wornTitle} />}
             </div>
           </div>
-          <OwnedTitles titles={(profile.titles ?? []).filter(isPlayerTitleKey)} />
+          <OwnedTitles titles={(profile.titles ?? []).filter(isKnownPlayerTitle)} />
           <h2>{t('recordTitle')}</h2>
           <p className={styles.hint}>{t('hint')}</p>
           <p className={styles.hint}>{t('calculation')}</p>
