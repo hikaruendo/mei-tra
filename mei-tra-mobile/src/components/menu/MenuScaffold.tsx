@@ -31,7 +31,7 @@ interface FramedPageProps extends PropsWithChildren {
   action?: ReactNode;
   header?: ReactNode;
   footer?: ReactNode;
-  /** Ends the panel with its content instead of at the screen's bottom. */
+  /** Ends the panel with its content, so the footer follows right below instead of at the screen's bottom. */
   fitContent?: boolean;
 }
 
@@ -149,7 +149,7 @@ const useStyles = themedStyles(({ palette }) => StyleSheet.create({
     backgroundColor: palette.surface.raised,
     overflow: 'hidden',
   },
-  panelFit: { flexGrow: 0, flexShrink: 1, flexBasis: 'auto', marginBottom: 10 },
+  panelFit: { flexGrow: 0, flexShrink: 1, flexBasis: 'auto' },
   scrollContent: {
     flexGrow: 1,
     gap: 22,
