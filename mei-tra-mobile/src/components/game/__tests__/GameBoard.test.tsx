@@ -937,6 +937,18 @@ describe('GameBoard pro drag gating', () => {
     act(() => renderer.unmount());
   });
 
+  it.each(['pro', 'normal'] as const)('puts the %s-mode Negri under the own seat', (gameMode) => {
+    const handlers = { onPlayCard: jest.fn(), onSelectNegri: jest.fn() };
+    for (const placed of [{}, { negriCard: 'H-4', negriSeatId: asSeatId('player-1') }]) {
+      const renderer = renderProBoard('play', handlers, null, { gameMode, ...placed });
+      const { root } = renderer as unknown as TestRenderer.ReactTestRenderer;
+      // The row right below the seat, which also holds the Agari at its other end.
+      const [row] = root.findAllByProps({ testID: 'hand-instruction-row' });
+      expect(row.findAllByProps({ testID: 'self-negri' }).length).toBeGreaterThan(0);
+      act(() => renderer.unmount());
+    }
+  });
+
   it('guides only the first Negri of a match', () => {
     const handlers = { onPlayCard: jest.fn(), onSelectNegri: jest.fn() };
     const guided = (overrides: Partial<MobileGameSnapshot>) => {

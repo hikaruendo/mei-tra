@@ -21,6 +21,7 @@ psql "$url" -X -v ON_ERROR_STOP=1 -f scripts/game-match-learning-consent.spec.sq
 psql "$url" -X -v ON_ERROR_STOP=1 -f scripts/game-match-service-role-start.spec.sql
 psql "$url" -X -v ON_ERROR_STOP=1 -f scripts/game-match-room-events.spec.sql
 psql "$url" -X -v ON_ERROR_STOP=1 -f scripts/game-match-player-titles.spec.sql
+psql "$url" -X -v ON_ERROR_STOP=1 -f scripts/game-match-client-access.spec.sql
 # マスタの称号には、アプリのkeyと絵が1つずつ要る。
 master_keys="$(psql "$url" -X -At -v ON_ERROR_STOP=1 -c 'select key from public.titles order by key')"
 app_keys="$(node --experimental-strip-types --no-warnings -e "import('../contracts/titles.ts').then((m)=>console.log([...m.PLAYER_TITLE_KEYS].sort().join('\n')))")"
