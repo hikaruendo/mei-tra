@@ -105,6 +105,7 @@ it.each([true, false])('shows only the title the player is wearing (wearing=%s)'
   expect(texts.filter((text) => text === '顔見世')).toHaveLength(wearing ? 1 : 0);
   expect(texts.filter((text) => text === 'titles.none')).toHaveLength(wearing ? 0 : 1);
   expect(texts).not.toContain('四人衆');
+  expect(view.root.findAllByProps({ accessibilityLabel: 'titles.seatLabel' }).length > 0).toBe(wearing);
 });
 
 it('shows no title sticker while the server has titles switched off', async () => {

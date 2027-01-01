@@ -7,10 +7,12 @@ import styles from './TitleSticker.module.scss';
 export function TitleSticker({ title }: { title: PlayerTitleLabel | null }) {
   const t = useTranslations('titles');
   const locale = useLocale() as 'ja' | 'en';
+  const name = title?.name[locale];
+  const label = name && t('seatLabel', { title: name });
   return (
-    <p className={`${styles.sticker} ${title ? '' : styles.empty}`}>
+    <p role={label && 'img'} aria-label={label} title={label} className={`${styles.sticker} ${title ? '' : styles.empty}`}>
       <span className={styles.picture}>{title && <TitleIcon title={title.key} size="100%" />}</span>
-      <span>{title ? title.name[locale] : t('none')}</span>
+      <span>{name ?? t('none')}</span>
     </p>
   );
 }

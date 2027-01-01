@@ -79,6 +79,7 @@ it('shows only the title the player is wearing, or an empty sticker', () => {
   mockProfile.wornTitle = kaomise;
   const { unmount } = view(<PublicPlayerProfile userId="player-id" />);
   expect(screen.getAllByText('顔見世')).toHaveLength(1);
+  expect(screen.getByRole('img', { name: '称号: 顔見世' })).toBeInTheDocument();
   expect(screen.queryByText('四人衆')).not.toBeInTheDocument();
   unmount();
 

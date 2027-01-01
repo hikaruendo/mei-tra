@@ -1,3 +1,5 @@
+@use '../../styles/base/typography' as typography;
+
 // 幅を取ったまま枠の上へはみ出すので、長い名前はシールの手前で折り返す。
 .sticker {
   --picture: 84px;
@@ -7,17 +9,19 @@
   align-items: center;
   align-self: flex-start;
   gap: 0.25rem;
-  width: calc(var(--picture) + 0.5rem);
+  width: min-content;
+  min-width: calc(var(--picture) + 0.5rem);
   margin: -3.25rem 0 0 auto;
   color: color-mix(in srgb, var(--mt-accent-strong) 60%, var(--mt-text-primary));
-  font-size: 0.95rem;
+  font-size: typography.scale(0.95rem);
   font-weight: 700;
   line-height: 1.2;
   text-align: center;
+  word-break: keep-all;
 
   @media (max-width: 30rem) {
     --picture: 66px;
-    font-size: 0.8rem;
+    font-size: typography.scale(0.8rem);
   }
 }
 

@@ -11,12 +11,17 @@ const PICTURE_SIZE = 66;
 /** プレイヤー情報の枠の右上に貼る、本人が付けている称号のシール。付けていなければ空の丸。 */
 export function TitleSticker({ title }: { title: PlayerTitleLabel | null }) {
   const styles = useStyles();
+  const name = title?.name[getLocale()];
   return (
-    <View style={styles.sticker}>
+    <View
+      accessible
+      accessibilityLabel={name ? t('titles.seatLabel', { title: name }) : undefined}
+      style={styles.sticker}
+    >
       <View style={title ? styles.picture : styles.emptyPicture}>
         {title ? <TitleIcon size={PICTURE_SIZE} title={title.key} /> : null}
       </View>
-      <Text style={[styles.name, !title && styles.emptyName]}>{title ? title.name[getLocale()] : t('titles.none')}</Text>
+      <Text style={[styles.name, !title && styles.emptyName]}>{name ?? t('titles.none')}</Text>
     </View>
   );
 }
