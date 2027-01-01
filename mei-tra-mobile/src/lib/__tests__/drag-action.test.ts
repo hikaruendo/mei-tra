@@ -1,7 +1,7 @@
-import { classifyCardDrop, isPointInRect } from '@meitra/game-client/drag-action';
+import { classifyCardDrop, isPointInRect, NEGRI_MOUSE_SLOP_PX, NEGRI_TOUCH_SLOP_PX } from '@meitra/game-client/drag-action';
 
 describe('classifyCardDrop', () => {
-  const noNegri = { pointer: { x: 200, y: 400 }, negriAreas: null, field: null };
+  const noNegri = { pointer: { x: 200, y: 400 }, negriArea: null, field: null };
 
   it('plays a card lifted far enough above the hand', () => {
     expect(classifyCardDrop({ deltaY: -100, ...noNegri })).toBe('play');
@@ -16,35 +16,51 @@ describe('classifyCardDrop', () => {
   });
 
   describe('while a Negri can be placed', () => {
-    // A 390 x 844 phone: the Negri and the seat under it at the left of the
-    // field, and a hand that starts near 650.
-    const negriAreas = [
-      { left: 6, top: 400, width: 32, height: 55 },
-      { left: 6, top: 457, width: 110, height: 102 },
-    ];
+    // A 390 x 844 phone: the frame is under the player's seat at the left, below
+    // the field and just above the hand, which starts near 650.
+    const negriArea = { left: 11, top: 563, width: 32, height: 56 };
     const field = { left: 62, top: 224, width: 266, height: 264 };
     const drop = (x: number, y: number, deltaY: number, raisedBy = 34) =>
-      classifyCardDrop({ deltaY, pointer: { x, y }, negriAreas, field, raisedBy });
+      classifyCardDrop({
+        deltaY,
+        pointer: { x, y },
+        negriArea,
+        field,
+        raisedBy,
+        negriSlop: NEGRI_TOUCH_SLOP_PX,
+      });
 
     it('places the Negri over its area, however far the card was lifted', () => {
-      expect(drop(22, 420, 0)).toBe('negri');
-      expect(drop(22, 420, -300)).toBe('negri');
-      expect(drop(60, 520, -200)).toBe('negri');
+      expect(drop(27, 590, -5)).toBe('negri');
+      expect(drop(27, 590, -150)).toBe('negri');
+      expect(drop(60, 590, -100)).toBe('negri');
     });
 
     it('places it when the raised card is over the area but the finger is below it', () => {
-      expect(drop(60, 590, -90)).toBe('negri');
-      expect(drop(60, 590, -90, 0)).toBeNull();
-      // A reorder along the top edge of the hand never lifts the card.
-      expect(drop(60, 590, -10)).toBeNull();
+      expect(drop(40, 645, -60)).toBe('negri');
+      expect(drop(40, 645, -60, 0)).toBeNull();
+      // A reorder at the left end of the hand barely lifts the card.
+      expect(drop(30, 645, -30)).toBeNull();
+    });
+
+    it('leaves a card that only just overshoots the hand with a mouse', () => {
+      const mouse = (x: number) =>
+        classifyCardDrop({
+          deltaY: 0,
+          pointer: { x, y: 590 },
+          negriArea,
+          field,
+          negriSlop: NEGRI_MOUSE_SLOP_PX,
+        });
+      expect(mouse(40)).toBeNull();
+      expect(mouse(27)).toBe('negri');
     });
 
     it.each([
-      ['right of', 150, 500],
-      ['above', 40, 370],
-      // The corner of the cushion next to the frame: neither is certain.
-      ['on the field beside', 75, 430],
-      ['below the field, short of', 200, 560],
+      ['right of', 80, 590],
+      ['above', 27, 530],
+      ['left of the field, above', 40, 400],
+      ['below the field, short of', 180, 560],
     ])('plays nothing when let go %s the area', (_where, x, y) => {
       expect(drop(x, y, -150)).toBeNull();
     });
@@ -54,12 +70,9 @@ describe('classifyCardDrop', () => {
       expect(drop(185, 560, -170)).toBeNull();
     });
 
-    it('places nothing for a card drawn over the field just beside the seat', () => {
-      expect(drop(130, 500, -180)).toBeNull();
-    });
-
     it('still plays a card carried to the field', () => {
       expect(drop(195, 360, -320)).toBe('play');
+      expect(drop(80, 460, -230)).toBe('play');
       expect(drop(300, 500, -200)).toBe('play');
     });
   });
@@ -69,7 +82,7 @@ describe('classifyCardDrop', () => {
     expect(classifyCardDrop({
       deltaY: -100,
       pointer: { x: 0, y: 400 },
-      negriAreas: [empty],
+      negriArea: empty,
       field: empty,
     })).toBe('play');
   });

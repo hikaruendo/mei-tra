@@ -486,7 +486,7 @@ describe('HandFan', () => {
 
   it('reports an upward drop as a play and a drop on the Negri target as a Negri', () => {
     const onDropAction = jest.fn();
-    const renderer = render({ onDropAction, negriDropTargets: [negriTarget()] });
+    const renderer = render({ onDropAction, negriDropTarget: negriTarget() });
 
     startDrag(renderer, 'A', 0, -CLEAR_OF_NEGRI_PX).release();
     expect(onDropAction).toHaveBeenNthCalledWith(1, 'A', 'play');
@@ -502,7 +502,7 @@ describe('HandFan', () => {
     const renderer = render({
       onReorder,
       dropActions: ['play', 'negri'],
-      negriDropTargets: [negriTarget({ left: 240, top: 330, width: 40, height: 40 })],
+      negriDropTarget: negriTarget({ left: 240, top: 330, width: 40, height: 40 }),
       onDropAction,
       onDropPreview,
     });
@@ -520,7 +520,7 @@ describe('HandFan', () => {
     const onDropAction = jest.fn();
     const renderer = render({
       onDropAction,
-      negriDropTargets: [negriTarget({ left: 180, top: 380, width: 40, height: 40 })],
+      negriDropTarget: negriTarget({ left: 180, top: 380, width: 40, height: 40 }),
     });
 
     startDrag(renderer, 'A', 0, -60).release();
@@ -532,7 +532,7 @@ describe('HandFan', () => {
     // The hand sits near the bottom of the screen, and a reorder that drifts
     // down must not set a Negri aside for good.
     const onDropAction = jest.fn();
-    const renderer = render({ onDropAction, negriDropTargets: [negriTarget()] });
+    const renderer = render({ onDropAction, negriDropTarget: negriTarget() });
 
     startDrag(renderer, 'A', 0, DROP_PX).release();
 
@@ -556,7 +556,7 @@ describe('HandFan', () => {
     const onReorder = jest.fn();
     const renderer = render({
       dropActions: ['negri'],
-      negriDropTargets: [negriTarget()],
+      negriDropTarget: negriTarget(),
       onDropPreview,
       onReorder,
     });
@@ -578,7 +578,7 @@ describe('HandFan', () => {
     const onDropPreview = jest.fn();
     const renderer = render({
       dropActions: ['negri'],
-      negriDropTargets: [negriTarget()],
+      negriDropTarget: negriTarget(),
       onDropPreview,
     });
 

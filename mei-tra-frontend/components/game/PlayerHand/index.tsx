@@ -25,6 +25,7 @@ import {
 import { shouldPlayCardSelectionSound } from '@meitra/game-client/sound-effects';
 import {
   classifyCardDrop,
+  NEGRI_MOUSE_SLOP_PX,
   type CardDropAction,
 } from '@meitra/game-client/drag-action';
 import {
@@ -245,9 +246,8 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
   const showOwnAgari = position === 'bottom' && showAgariPanel;
   const ownNegriCard = negriCard && negriSeatId === player.seatId ? negriCard : null;
   // The bottom seat keeps its Agari at the top right of the hand, as the mobile
-  // app does (GameBoard selfSpecialCards). Normal mode puts the Negri by it. Pro
-  // mode drags the Negri, so it goes above the player's own seat, away from the
-  // way up to the field.
+  // app does (GameBoard selfSpecialCards). The Negri goes under the player's own
+  // seat in every mode, as for the other seats.
   const showOwnNegri = position === 'bottom' && ownNegriCard !== null;
   const showNegriFrame = position === 'bottom' && (shouldSelectNegri || canPlaceProNegri);
   const hasPlacedOwnNegri = canActAsCurrentPlayer && ownNegriCard !== null;
@@ -566,10 +566,9 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
     const action = classifyCardDrop({
       deltaY: event.delta.y,
       pointer,
-      negriAreas:
-        canPlaceProNegri && negriTargetRef.current
-          ? [negriTargetRef.current.getBoundingClientRect()]
-          : null,
+      negriArea:
+        (canPlaceProNegri && negriTargetRef.current?.getBoundingClientRect()) || null,
+      negriSlop: NEGRI_MOUSE_SLOP_PX,
       field: document.querySelector('[data-field-mat]')?.getBoundingClientRect() ?? null,
     });
     if (action === 'negri') return 'negri';
@@ -930,9 +929,8 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
     </div>
   );
   const hasOwnNegri = showNegriFrame || showOwnNegri;
-  const hasOwnSpecialCards = hasOwnNegri || showOwnAgari;
   const ownNegri = hasOwnNegri ? (
-    <>
+    <div ref={negriTargetRef} className={styles.ownNegri} data-game-area="negri" data-testid="own-negri">
       {showNegriFrame && (
         <div className={styles.ownSpecialCard}>
           <span className={styles.agariTakenLabel}>{t('negri')}</span>
@@ -961,11 +959,15 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
           />
         </div>
       )}
-    </>
+      {showNegriGuide && (
+        <span className={styles.negriGuide} role="status">
+          {t('negriGuide')}
+        </span>
+      )}
+    </div>
   ) : null;
-  const ownSpecialCards = hasOwnSpecialCards ? (
+  const ownSpecialCards = hasOwnNegri || showOwnAgari ? (
     <div className={styles.ownSpecialCards} data-testid="own-special-cards">
-      {gameMode !== 'pro' && ownNegri}
       {showOwnAgari && (
         <div className={styles.ownSpecialCard}>
           <span className={styles.agariTakenLabel}>{t('agari')}</span>
@@ -974,34 +976,19 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
       )}
     </div>
   ) : null;
-  const proNegri = gameMode === 'pro' && ownNegri ? (
-    <div ref={negriTargetRef} className={styles.proNegri} data-testid="pro-negri">
-      {ownNegri}
-      {showNegriGuide && (
-        <span className={styles.negriGuide} role="status">
-          {t('negriGuide')}
-        </span>
-      )}
-    </div>
-  ) : null;
   const hasBottomStatus = position === 'bottom' && Boolean(
-    declarationBadge || hasOwnSpecialCards,
+    declarationBadge || ownSpecialCards,
   );
   const bottomStatusZone = hasBottomStatus ? (
     <div className={styles.bottomStatusZone}>
-      {proNegri ? (
-        <div className={styles.proNegriColumn}>
-          {proNegri}
-          {declarationBadge}
-        </div>
-      ) : declarationBadge}
+      {declarationBadge}
       {ownSpecialCards}
     </div>
   ) : null;
   return (
     <div className={`${styles.playerPosition} ${styles[position]}`} data-player-hand>
       <div
-        className={`${styles.playerInfo} ${hasBottomStatus ? styles.hasBottomStatus : ''} ${position === 'bottom' && hasOwnSpecialCards ? styles.hasOwnSpecialCards : ''}`}
+        className={`${styles.playerInfo} ${hasBottomStatus ? styles.hasBottomStatus : ''} ${position === 'bottom' && ownSpecialCards ? styles.hasOwnSpecialCards : ''}`}
         style={{ '--card-total': shownHand.length } as React.CSSProperties}
       >
         {bottomStatusZone}
@@ -1026,7 +1013,10 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
                 {playerInfoContent}
               </div>
             )}
+            {/* Empty for the own seat but for the button that reveals four jacks,
+                which a short screen must not cut off. */}
             {seatNotices}
+            {ownNegri}
           </div>
           {isHost &&
             onReplaceWithCOM &&

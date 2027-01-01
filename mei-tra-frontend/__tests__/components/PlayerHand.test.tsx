@@ -266,10 +266,10 @@ describe('PlayerHand', () => {
     expect(screen.getByText('Agari').closest('.bottomStatusZone')).toBeInTheDocument();
     expect(screen.getByText('Agari').closest('.ownSpecialCards')).toBeInTheDocument();
     expect(screen.getByText('Agari').closest('.playerInfo')).toHaveClass('hasBottomStatus');
-    expect(screen.getByTestId('negri-frame').closest('.bottomStatusZone')).toBeInTheDocument();
+    expect(screen.getByTestId('negri-frame').closest('.seatInfo')).toBeInTheDocument();
   });
 
-  it('shows the bottom seat its own Negri where the Agari was', () => {
+  it('shows the bottom seat its own Negri under the seat', () => {
     // A narrow table puts the seat info against the left edge, so the place
     // beside it would be off screen.
     const { container } = renderPlayerHand({
@@ -281,7 +281,7 @@ describe('PlayerHand', () => {
       player: { ...otherPlayer, hand: ['S-2'] },
     });
 
-    expect(screen.getByText('Negri').closest('.ownSpecialCards')).toBeInTheDocument();
+    expect(screen.getByText('Negri').closest('.seatInfo')).toBeInTheDocument();
     expect(screen.getByText('Negri').closest('.playerInfo')).toHaveClass('hasBottomStatus');
     expect(screen.getByRole('button', { name: 'Reveal Negri card' })).toBeInTheDocument();
     expect(container.querySelector('[data-testid="seat-negri"]')).toBeNull();
@@ -927,11 +927,13 @@ describe('PlayerHand', () => {
     } as const;
     const GUIDE = 'Place your Negri here';
 
-    it('sits above the own seat with the guide beside it, away from the Agari', () => {
+    it('sits under the own seat with the guide beside it, away from the Agari', () => {
       renderPlayerHand(owesNegri);
 
-      const area = screen.getByTestId('pro-negri');
+      const area = screen.getByTestId('own-negri');
       expect(area).toContainElement(screen.getByTestId('negri-frame'));
+      expect(area.parentElement).toHaveClass('seatInfo');
+      expect(area.parentElement?.firstElementChild).toHaveTextContent(otherPlayer.name);
       expect(area.textContent).toMatch(/Negri.*Place your Negri here/);
       expect(screen.getByTestId('own-special-cards').textContent).toMatch(/^Agari/);
     });
@@ -940,7 +942,7 @@ describe('PlayerHand', () => {
       renderPlayerHand({ ...owesNegri, agariCard: null, negriCard: 'S-2', negriSeatId: 'player-2' });
 
       expect(screen.queryByTestId('negri-frame')).not.toBeInTheDocument();
-      expect(screen.getByTestId('pro-negri').textContent).toMatch(/Negri/);
+      expect(screen.getByTestId('own-negri').textContent).toMatch(/Negri/);
       expect(screen.getByTestId('own-special-cards')).toBeEmptyDOMElement();
     });
 
@@ -967,12 +969,12 @@ describe('PlayerHand', () => {
 
       beforeEach(() => jest.mocked(gameActions.selectNegri).mockClear());
 
-      it('sits left of the Agari without the guide', () => {
+      it('sits in the same place without the guide', () => {
         renderPlayerHand(normalTurn);
-        const row = screen.getByTestId('own-special-cards');
-        expect(row).toContainElement(screen.getByTestId('negri-frame'));
-        expect(row.textContent).toMatch(/^Negri.*Agari/);
-        expect(screen.queryByTestId('pro-negri')).not.toBeInTheDocument();
+        const area = screen.getByTestId('own-negri');
+        expect(area).toContainElement(screen.getByTestId('negri-frame'));
+        expect(area.textContent).toBe('Negri');
+        expect(screen.getByTestId('own-special-cards').textContent).toMatch(/^Agari/);
         expect(screen.queryByTestId('negri-guide-card')).not.toBeInTheDocument();
       });
 
@@ -1230,7 +1232,7 @@ describe('PlayerHand pro mode drag', () => {
   // jsdom lays nothing out, so the Negri area is given a rect by hand. The
   // drags below start at x = 300 and end over it at x = 50.
   const placeNegriFrame = () => {
-    const frame = screen.queryByTestId('pro-negri');
+    const frame = screen.queryByTestId('own-negri');
     if (!frame) return;
     Object.defineProperty(frame, 'getBoundingClientRect', {
       configurable: true,

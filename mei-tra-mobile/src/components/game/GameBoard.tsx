@@ -123,9 +123,6 @@ interface GameBoardProps {
 
 const noChomboCue = () => undefined;
 
-/** Room the player's seat needs in the field for a Negri with its name below. */
-const SELF_NEGRI_STACKED_HEIGHT = 164;
-
 export function GameBoard({
   game,
   isHost,
@@ -180,10 +177,8 @@ export function GameBoard({
   const [handDropPreview, setHandDropPreview] = useState<CardDropAction | null>(
     null,
   );
-  // Where a pro-mode drag sets the Negri aside: the frame and the seat under it.
+  // Where a pro-mode drag sets the Negri aside.
   const selfNegriRef = useRef<ViewInstance>(null);
-  const selfSeatRef = useRef<ViewInstance>(null);
-  const negriDropTargets = useMemo(() => [selfNegriRef, selfSeatRef], []);
   const fieldMatRef = useRef<ViewInstance>(null);
   const handFanRef = useRef<ViewInstance>(null);
   const anchorRef = useTutorialAnchorRefs();
@@ -608,20 +603,16 @@ export function GameBoard({
   // of play, and while a selected card hides the row.
   const holdsSpecialCards =
     Boolean(game.revealedAgari) || (self != null && highest?.seatId === self.seatId);
-  // On a short screen the name goes beside the Negri, clear of the seat above.
-  const negriLabelBeside =
-    isProMode && fieldAreaHeight !== null && fieldAreaHeight < SELF_NEGRI_STACKED_HEIGHT * textScale;
-  // Normal mode puts the Negri by the Agari. Pro mode drags it, so it goes above
-  // the player's own seat, away from the way up to the field.
+  // Under the player's own seat in every mode, as for the other seats.
   const selfNegri =
     self && game.gamePhase === 'play' && game.negriCard && highest?.seatId === self.seatId ? (
-      <View style={[styles.selfSpecialCard, negriLabelBeside && styles.selfSpecialCardRow]}>
+      <View style={styles.selfSpecialCard}>
         <NegriCard canReveal card={game.negriCard} size="large" />
         <Text style={styles.selfSpecialLabel}>{t('seat.negri')}</Text>
       </View>
     ) : canPlaceProNegri || mustSelectNegri ? (
       // Normal mode places the Negri with the button; its frame shows where it goes.
-      <View style={[styles.selfSpecialCard, negriLabelBeside && styles.selfSpecialCardRow]}>
+      <View style={styles.selfSpecialCard}>
         <View
           style={[styles.negriFrame, overNegriFrame && styles.negriFrameOver]}
           testID="negri-frame"
@@ -638,15 +629,14 @@ export function GameBoard({
       </View>
     ) : null;
   // Their names hang into the gap above the fan, so the field keeps its size.
+  const selfSpecialCardsInset = {
+    marginBottom: -styles.selfSpecialLabel.lineHeight * textScale,
+  };
   const selfSpecialCards = self ? (
     <View
-      style={[
-        styles.selfSpecialCards,
-        { marginBottom: -styles.selfSpecialLabel.lineHeight * textScale },
-      ]}
+      style={[styles.selfSpecialCards, selfSpecialCardsInset]}
       testID="self-special-cards"
     >
-      {isProMode ? null : selfNegri}
       {game.gamePhase === 'play' && game.revealedAgari ? (
         <View style={styles.selfSpecialCard}>
           <MiniCard card={game.revealedAgari} size="large" />
@@ -899,16 +889,7 @@ export function GameBoard({
               </View>
               {selfPlayerInfo ? (
                 <View style={styles.fieldSelfInfo} testID="field-self-info">
-                  {isProMode && selfNegri ? (
-                    <View collapsable={false} ref={selfNegriRef} testID="self-negri">
-                      {selfNegri}
-                      {showNegriGuide ? <NegriGuide /> : null}
-                    </View>
-                  ) : null}
-                  {/* collapsableでないと、Androidでドロップ先を実測できない。 */}
-                  <View collapsable={false} ref={selfSeatRef}>
-                    {selfPlayerInfo}
-                  </View>
+                  {selfPlayerInfo}
                 </View>
               ) : null}
               {/* 場の大きさが変わらないよう、場の上に重ねて出す。 */}
@@ -984,6 +965,18 @@ export function GameBoard({
               testID="hand-instruction-row"
             >
               {game.gamePhase === 'play' ? null : selfPlayerInfo}
+              {selfNegri && !(!isProMode && selectedCard) ? (
+                // collapsableだと、Androidでドロップ先を実測できない。
+                <View
+                  collapsable={false}
+                  ref={selfNegriRef}
+                  style={selfSpecialCardsInset}
+                  testID="self-negri"
+                >
+                  <View collapsable={false} ref={anchorRef('negri')}>{selfNegri}</View>
+                  {showNegriGuide ? <NegriGuide /> : null}
+                </View>
+              ) : null}
               {game.gamePhase === 'play' && (game.isSpectator || mustSelectNegri || !isMyTurn) && !(!isProMode && selectedCard) ? (
                 <Text style={styles.instruction} numberOfLines={2}>
                   {game.isSpectator
@@ -1020,7 +1013,7 @@ export function GameBoard({
                 onDragActiveChange={handleHandDragActiveChange}
                 dropActions={proDropActions}
                 fieldDropTarget={fieldMatRef}
-                negriDropTargets={canPlaceProNegri ? negriDropTargets : undefined}
+                negriDropTarget={canPlaceProNegri ? selfNegriRef : undefined}
                 onDropPreview={setHandDropPreview}
                 onDropAction={(card, action) => {
                   if (!proDropActions.includes(action)) return;
@@ -1515,8 +1508,6 @@ const useStyles = themedStyles(({ colors }) => StyleSheet.create({
     position: 'absolute',
     left: 0,
     bottom: 0,
-    alignItems: 'flex-start',
-    gap: 2,
   },
   fieldCenter: {
     alignItems: 'center',
@@ -1594,10 +1585,6 @@ const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   },
   selfSpecialCard: {
     alignItems: 'center',
-  },
-  selfSpecialCardRow: {
-    flexDirection: 'row',
-    gap: 4,
   },
   selfSpecialLabel: {
     color: colors.textMuted,
