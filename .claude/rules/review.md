@@ -20,6 +20,8 @@ Applies to every change. Claude Code loads this file at the start of each sessio
 - A `contracts/` change has three consumers: backend, Web, and mobile. Check all three.
 - A migration must work with the previous backend release, so the backend can be rolled back without rolling back the database.
 - Game rules stay in the domain services. Gateways only authenticate, parse, manage Socket.IO room membership, call a use case, and emit events.
+- Do not add Supabase traffic or logs the feature does not need: queries on timers or per turn, unbounded or `select('*')` reads, and per-turn log lines. Details: "Supabase traffic and logs" in the `review-meitra` skill.
+- For a UI change, measure the hand cards, field cards, and their neighbors before and after, and report anything that got smaller. Details: "Element sizes" in the `review-meitra` skill.
 - Report each finding with a file, a line, and a concrete failure. Skip style-only comments. If nothing is actionable, say so.
 
 For a deeper review, use the `review-meitra` skill.
