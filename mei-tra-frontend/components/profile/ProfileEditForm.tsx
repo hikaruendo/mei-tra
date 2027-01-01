@@ -173,6 +173,9 @@ export function ProfileEditForm({ profile, onSave, onCancel, focusGameLogLearnin
       displayName: formData.displayName,
       preferences: {
         ...formData.preferences,
+        // この画面に無い項目。編集中に右上のボタンで変えた値を、開いたときの値で戻さない。
+        theme: undefined,
+        fontSize: undefined,
         defaultPointsToWin: isGuest ? undefined : parsePointsToWinInput(defaultPointsInput) ?? undefined,
       },
     });
