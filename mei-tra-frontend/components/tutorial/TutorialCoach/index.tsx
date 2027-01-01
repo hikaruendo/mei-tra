@@ -62,6 +62,8 @@ const selectorFor = (target: TutorialTarget): string => {
       return '[data-game-area="field"]';
     case 'baseSuit':
       return '[data-game-area="base-suit"]';
+    case 'negri':
+      return '[data-game-area="negri"]';
     case 'score':
       // The scores box stretches across the header, so outline only what is drawn in it.
       return '[data-game-area="scores"] [data-score-part]';

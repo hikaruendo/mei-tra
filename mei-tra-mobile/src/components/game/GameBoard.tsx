@@ -177,8 +177,10 @@ export function GameBoard({
   const [handDropPreview, setHandDropPreview] = useState<CardDropAction | null>(
     null,
   );
-  // The empty frame above the hand, where a card is let go to become the Negri.
-  const negriFrameRef = useRef<ViewInstance>(null);
+  // Where a pro-mode drag sets the Negri aside.
+  const selfNegriRef = useRef<ViewInstance>(null);
+  const fieldMatRef = useRef<ViewInstance>(null);
+  const handFanRef = useRef<ViewInstance>(null);
   const anchorRef = useTutorialAnchorRefs();
   const [boardHeight, setBoardHeight] = useState(0);
   const [fieldAreaHeight, setFieldAreaHeight] = useState<number | null>(null);
@@ -601,40 +603,40 @@ export function GameBoard({
   // of play, and while a selected card hides the row.
   const holdsSpecialCards =
     Boolean(game.revealedAgari) || (self != null && highest?.seatId === self.seatId);
+  // Under the player's own seat in every mode, as for the other seats.
+  const selfNegri =
+    self && game.gamePhase === 'play' && game.negriCard && highest?.seatId === self.seatId ? (
+      <View style={styles.selfSpecialCard}>
+        <NegriCard canReveal card={game.negriCard} size="large" />
+        <Text style={styles.selfSpecialLabel}>{t('seat.negri')}</Text>
+      </View>
+    ) : canPlaceProNegri || mustSelectNegri ? (
+      // Normal mode places the Negri with the button; its frame shows where it goes.
+      <View style={styles.selfSpecialCard}>
+        <View
+          style={[styles.negriFrame, overNegriFrame && styles.negriFrameOver]}
+          testID="negri-frame"
+        >
+          {showNegriGuide && !handDragActive ? (
+            <NegriGuideCard
+              handCardHeight={cardHeight(handCardWidth)}
+              handRef={handFanRef}
+              reducedMotion={reducedMotion}
+            />
+          ) : null}
+        </View>
+        <Text style={styles.selfSpecialLabel}>{t('seat.negri')}</Text>
+      </View>
+    ) : null;
   // Their names hang into the gap above the fan, so the field keeps its size.
+  const selfSpecialCardsInset = {
+    marginBottom: -styles.selfSpecialLabel.lineHeight * textScale,
+  };
   const selfSpecialCards = self ? (
     <View
-      style={[
-        styles.selfSpecialCards,
-        { marginBottom: -styles.selfSpecialLabel.lineHeight * textScale },
-      ]}
+      style={[styles.selfSpecialCards, selfSpecialCardsInset]}
       testID="self-special-cards"
     >
-      {game.gamePhase === 'play' && game.negriCard && highest?.seatId === self.seatId ? (
-        <View style={styles.selfSpecialCard}>
-          <NegriCard canReveal card={game.negriCard} size="large" />
-          <Text style={styles.selfSpecialLabel}>{t('seat.negri')}</Text>
-        </View>
-      ) : canPlaceProNegri || mustSelectNegri ? (
-        // Normal mode places the Negri with the button; its frame shows where it goes.
-        <View style={styles.selfSpecialCard}>
-          <View
-            // Androidでもネグリのドロップ先を実測できるようにする。
-            collapsable={false}
-            ref={negriFrameRef}
-            style={[styles.negriFrame, overNegriFrame && styles.negriFrameOver]}
-            testID="negri-frame"
-          >
-            {showNegriGuide && !handDragActive ? (
-              <NegriGuideCard
-                handCardHeight={cardHeight(handCardWidth)}
-                reducedMotion={reducedMotion}
-              />
-            ) : null}
-          </View>
-          <Text style={styles.selfSpecialLabel}>{t('seat.negri')}</Text>
-        </View>
-      ) : null}
       {game.gamePhase === 'play' && game.revealedAgari ? (
         <View style={styles.selfSpecialCard}>
           <MiniCard card={game.revealedAgari} size="large" />
@@ -854,7 +856,9 @@ export function GameBoard({
                 style={[styles.fieldCenter, { width: fieldMatSize, height: fieldMatSize }]}
                 testID="field-center"
               >
-                <FieldMat />
+                <View collapsable={false} ref={fieldMatRef} style={StyleSheet.absoluteFill} testID="field-mat">
+                  <FieldMat />
+                </View>
                 {shownField.cards.length ? (
                   shownField.cards.map((card, index) => {
                     const seatId = shownField.playedBySeatIds[index];
@@ -961,9 +965,19 @@ export function GameBoard({
               testID="hand-instruction-row"
             >
               {game.gamePhase === 'play' ? null : selfPlayerInfo}
-              {showNegriGuide ? (
-                <NegriGuide />
-              ) : game.gamePhase === 'play' && (game.isSpectator || mustSelectNegri || !isMyTurn) && !(!isProMode && selectedCard) ? (
+              {selfNegri && !(!isProMode && selectedCard) ? (
+                // collapsableだと、Androidでドロップ先を実測できない。
+                <View
+                  collapsable={false}
+                  ref={selfNegriRef}
+                  style={selfSpecialCardsInset}
+                  testID="self-negri"
+                >
+                  <View collapsable={false} ref={anchorRef('negri')}>{selfNegri}</View>
+                  {showNegriGuide ? <NegriGuide /> : null}
+                </View>
+              ) : null}
+              {game.gamePhase === 'play' && (game.isSpectator || mustSelectNegri || !isMyTurn) && !(!isProMode && selectedCard) ? (
                 <Text style={styles.instruction} numberOfLines={2}>
                   {game.isSpectator
                     ? t('board.spectatingHand', { name: self.name })
@@ -974,42 +988,45 @@ export function GameBoard({
               ) : null}
               {!isProMode && selectedCard ? null : selfSpecialCards}
             </View>
-            <HandFan
-              canReorder={!game.isSpectator}
-              cardMargin={handCardMargin}
-              cardWidth={handCardWidth}
-              reservedCardWidth={reservedHandCardWidth}
-              cards={shownHand}
-              dealAnimationCue={dealAnimationCue}
-              // Pro mode keeps every card bright, as the web hand does: a Negri
-              // can be placed off turn too. It also stays bright while a sent
-              // card waits for the server; the handlers refuse a second card on
-              // their own.
-              isCardDisabled={(card) =>
-                isHandPlayPhase &&
-                  (actionsDisabled ||
-                  (!isProMode &&
-                    (Boolean(pendingAction) ||
-                      Boolean(pendingHandCard) ||
-                      !canPlayNow ||
-                      !isCardPlayable(selfHand, card, game.currentField, currentTrump))))
-              }
-              onReorder={onHandReorder}
-              onDragActiveChange={handleHandDragActiveChange}
-              dropActions={proDropActions}
-              negriDropTarget={canPlaceProNegri ? negriFrameRef : undefined}
-              onDropPreview={setHandDropPreview}
-              onDropAction={(card, action) => {
-                if (!proDropActions.includes(action)) return;
-                submitHandCard(card, action);
-              }}
-              onSelectCard={
-                isHandPlayPhase ? selectOrPlayCard : undefined
-              }
-              reducedMotion={reducedMotion}
-              seatId={self.seatId}
-              selectedCard={selectedCard}
-            />
+            <View collapsable={false} ref={handFanRef}>
+              <HandFan
+                canReorder={!game.isSpectator}
+                cardMargin={handCardMargin}
+                cardWidth={handCardWidth}
+                reservedCardWidth={reservedHandCardWidth}
+                cards={shownHand}
+                dealAnimationCue={dealAnimationCue}
+                // Pro mode keeps every card bright, as the web hand does: a Negri
+                // can be placed off turn too. It also stays bright while a sent
+                // card waits for the server; the handlers refuse a second card on
+                // their own.
+                isCardDisabled={(card) =>
+                  isHandPlayPhase &&
+                    (actionsDisabled ||
+                    (!isProMode &&
+                      (Boolean(pendingAction) ||
+                        Boolean(pendingHandCard) ||
+                        !canPlayNow ||
+                        !isCardPlayable(selfHand, card, game.currentField, currentTrump))))
+                }
+                onReorder={onHandReorder}
+                onDragActiveChange={handleHandDragActiveChange}
+                dropActions={proDropActions}
+                fieldDropTarget={fieldMatRef}
+                negriDropTarget={canPlaceProNegri ? selfNegriRef : undefined}
+                onDropPreview={setHandDropPreview}
+                onDropAction={(card, action) => {
+                  if (!proDropActions.includes(action)) return;
+                  submitHandCard(card, action);
+                }}
+                onSelectCard={
+                  isHandPlayPhase ? selectOrPlayCard : undefined
+                }
+                reducedMotion={reducedMotion}
+                seatId={self.seatId}
+                selectedCard={selectedCard}
+              />
+            </View>
 
             {!isProMode && game.gamePhase === 'play' && !game.isSpectator ? (
               <View style={styles.selectionActionSlot} testID="hand-action-slot">

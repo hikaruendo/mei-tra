@@ -61,6 +61,8 @@ export type TutorialTarget =
   | { kind: 'field' }
   /** The buttons that name the base suit after a leading JOKER. */
   | { kind: 'baseSuit' }
+  /** Where the Negri goes, under the player's own seat. */
+  | { kind: 'negri' }
   | { kind: 'score' }
   /** How many tricks each team has taken. The web shows it on the seats, mobile above the table. */
   | { kind: 'takenCount' }
@@ -131,7 +133,7 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     target: { kind: 'seat', seat: 'you' },
   },
   { id: 'strength', target: { kind: 'card', card: 'JOKER' } },
-  { id: 'negriIntro', target: { kind: 'hand' } },
+  { id: 'negriIntro', target: { kind: 'negri' } },
   {
     id: 'negri',
     expect: { type: 'negri', card: '7♦' },

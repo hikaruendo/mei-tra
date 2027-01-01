@@ -1,5 +1,5 @@
 import React from 'react';
-import { Platform } from 'react-native';
+import { Platform, TextInput } from 'react-native';
 import TestRenderer, { act } from 'react-test-renderer';
 
 import SignInScreen from '../sign-in';
@@ -9,6 +9,7 @@ const mockSignInWithGoogle = jest.fn();
 const mockSignInWithApple = jest.fn();
 const mockButtonPressHandlers: (() => void)[] = [];
 const mockButtonLabels: React.ReactNode[] = [];
+const mockButtonDisabled = new Map<React.ReactNode, boolean>();
 const originalPlatform = Platform.OS;
 
 jest.mock('expo-router', () => ({
@@ -50,7 +51,8 @@ jest.mock('@/components/ui/Screen', () => ({
 
 jest.mock('@/components/ui/Button', () => {
   return {
-    Button: ({ children, onPress }: { children: React.ReactNode; onPress: () => void }) => {
+    Button: ({ children, disabled, onPress }: { children: React.ReactNode; disabled?: boolean; onPress: () => void }) => {
+      mockButtonDisabled.set(children, Boolean(disabled));
       mockButtonPressHandlers.push(onPress);
       mockButtonLabels.push(children);
       return null;
@@ -98,5 +100,38 @@ describe('SignInScreen Google OAuth', () => {
     });
 
     expect(mockReplace).not.toHaveBeenCalled();
+  });
+});
+
+describe('SignInScreen password length', () => {
+  it('asks for 8 characters to sign up but lets shorter old passwords sign in', async () => {
+    mockButtonPressHandlers.length = 0;
+    mockButtonLabels.length = 0;
+    let screen!: TestRenderer.ReactTestRenderer;
+    await act(async () => {
+      screen = TestRenderer.create(<SignInScreen />);
+    });
+    const type = (label: string, value: string) =>
+      act(async () => {
+        screen.root
+          .findAllByType(TextInput)
+          .find((input) => input.props.accessibilityLabel === label)!
+          .props.onChangeText(value);
+      });
+
+    await type('メールアドレス', 'player@example.com');
+    await type('パスワード', '123456');
+    expect(mockButtonDisabled.get('ログイン')).toBe(false);
+
+    await act(async () => {
+      mockButtonPressHandlers[mockButtonLabels.lastIndexOf('初めての方はこちら')]!();
+    });
+    await type('表示名', '太郎');
+    await type('パスワード', '1234567');
+    expect(mockButtonDisabled.get('登録する')).toBe(true);
+    await type('パスワード', '12345678');
+    expect(mockButtonDisabled.get('登録する')).toBe(false);
+
+    await act(async () => screen.unmount());
   });
 });
