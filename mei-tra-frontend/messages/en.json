@@ -21,6 +21,9 @@
     "teamRed": "Red",
     "teamBlack": "Black"
   },
+  "trickTally": {
+    "unit": "{count, plural, one {trick} other {tricks}}"
+  },
   "nav": {
     "rooms": "Rooms",
     "leaderboard": "Leaderboard",
@@ -774,8 +777,6 @@
     "redealPending": "Hand revealed.\nRedealing soon",
     "negri": "Negri",
     "negriGuide": "Place your Negri here",
-    "setsTaken": " sets taken",
-    "takenCount": "{count} sets",
     "currentTurn": "Current turn",
     "play": "Play"
   },

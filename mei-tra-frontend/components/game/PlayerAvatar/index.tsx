@@ -96,7 +96,7 @@ export const PlayerAvatar: React.FC<PlayerAvatarProps> = ({
   const getSizePixels = () => {
     switch (size) {
       case 'small':
-        return 32;
+        return 56;
       case 'large':
         return 80;
       case 'medium':

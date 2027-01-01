@@ -30,20 +30,12 @@ jest.mock('next-intl', () => ({
       },
     };
 
-    const translator = (key: string, values?: Record<string, number>) => {
-      if (namespace === 'playerHand' && key === 'takenCount') {
-        return `${values?.count ?? 0} sets`;
-      }
-
+    const translator = (key: string) => {
       return labels[namespace]?.[key] ?? key;
     };
 
-    translator.has = (key: string) =>
-      namespace === 'playerHand' && key === 'takenCount';
-
     return translator;
   },
-  useLocale: () => 'en',
 }));
 
 jest.mock('@/hooks/useAuth', () => ({
@@ -301,16 +293,15 @@ describe('PlayerHand', () => {
     expect(screen.queryByText('Negri')).not.toBeInTheDocument();
   });
 
-  it('shows taken sets and the red team badge in the player info', () => {
+  it('shows only the team badge, not the taken sets, in the player info', () => {
     renderPlayerHand({
       position: 'bottom',
       currentSeatId: 'player-2',
       negriCard: 'H-A',
     });
 
-    expect(screen.getByText('0 sets').closest('.playerInfoBadges')).toBe(
-      screen.getByText('Red team').closest('.playerInfoBadges'),
-    );
+    // The team tally by the scores carries the count, so the seat shows the team alone.
+    expect(screen.getByText('Red team').closest('.playerInfoBadges')).toHaveTextContent(/^Red team$/);
     expect(screen.getByText('Red team')).toHaveClass('teamRedBadge');
     expect(screen.queryByText('Negri')).not.toBeInTheDocument();
   });
@@ -613,18 +604,12 @@ describe('PlayerHand', () => {
     renderPlayerHand({
       currentSeatId: 'player-2',
       isCurrentTurn: true,
-      takenCount: 3,
     });
 
-    expect(screen.getByText('3 sets')).toHaveClass('takenCount');
-    expect(screen.getByText('Red team').closest('.playerInfoBadges')).toBe(
-      screen.getByText('3 sets').closest('.playerInfoBadges'),
-    );
     const turnBadge = screen.getByLabelText('currentTurn');
     expect(turnBadge).toHaveClass('avatarTurnBadge');
     expect(turnBadge.parentElement).toHaveClass('playerInfoContainer');
     expect(turnBadge.querySelector('.clockHand')).toBeInTheDocument();
-    expect(screen.queryByLabelText('3setsTaken')).not.toBeInTheDocument();
   });
 
   it('shows the selected spectator perspective hand face up', () => {

@@ -14,6 +14,8 @@ interface GameInfoProps {
   actionSlot?: (onLeaveRequest: () => void) => React.ReactNode;
   /** Replaces the room actions and the leave button. */
   actions?: React.ReactNode;
+  /** Drawn right beside the scores. */
+  tally?: React.ReactNode;
   /** Drawn between the scores and the actions. */
   center?: React.ReactNode;
   onLeave?: () => void;
@@ -25,6 +27,7 @@ export const GameInfo: React.FC<GameInfoProps> = ({
   teamNames,
   actionSlot,
   actions,
+  tally,
   center,
   onLeave,
 }) => {
@@ -147,6 +150,7 @@ export const GameInfo: React.FC<GameInfoProps> = ({
               );
             })}
           </div>
+          {tally}
         </div>
         {center ? <div className={styles.gameInfoCenter}>{center}</div> : null}
         <div className={styles.gameInfoActions}>

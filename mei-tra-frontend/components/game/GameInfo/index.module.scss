@@ -22,30 +22,34 @@
 .gameInfoContent {
   display: flex;
   align-items: flex-start;
+  gap: 0.75rem;
   min-width: 0;
   justify-content: flex-start;
 }
 
 .gameInfoScores {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.3rem;
-  flex: 1;
-  width: min(100%, 24rem);
+  grid-template-columns: minmax(0, 140px) auto;
+  gap: 0.3rem 0.55rem;
+  flex: 0 1 auto;
+  min-width: 0;
 }
 
 .gameInfoScore {
   position: relative;
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 140px) auto;
   min-width: 0;
 }
 
 .gameInfoScoreContent {
+  grid-column: 1 / -1;
   display: grid;
   grid-template-columns: minmax(0, 140px) auto;
+  column-gap: 0.55rem;
   height: 100%;
   align-items: center;
-  justify-content: flex-start;
-  column-gap: 0.55rem;
 }
 
 .gameInfoMeter {
@@ -213,7 +217,20 @@
   }
 }
 
+/* Leaves the scores and the trick tally room beside the slider. */
+@media (min-width: 769px) and (max-width: 1100px) {
+  .withCenter {
+    grid-template-columns: minmax(0, 1fr) minmax(12rem, 17rem) auto;
+  }
+}
+
 @media (min-width: 769px) {
+  /* TrickTally stacks its counts when this is narrow. */
+  .gameInfoContent {
+    container-type: inline-size;
+    align-self: center;
+  }
+
   .gameInfoContainer {
     position: sticky;
     top: 0.5rem;
@@ -242,19 +259,17 @@
   }
 
   .gameInfoContent {
+    gap: 0.4rem;
     padding-right: 3.25rem;
     flex-basis: auto;
   }
 
   .gameInfoScores {
-    grid-template-columns: 1fr;
-    gap: 0.35rem;
+    grid-template-columns: minmax(0, 8.5rem) auto;
+    gap: 0.35rem 0.4rem;
   }
 
-  .gameInfoScore {
-    width: 100%;
-  }
-
+  .gameInfoScore,
   .gameInfoScoreContent {
     grid-template-columns: minmax(0, 8.5rem) auto;
     column-gap: 0.4rem;
@@ -293,8 +308,7 @@
 
 :global(html[data-font-size='xlarge']) {
   .gameInfoScores {
-    grid-template-columns: 1fr;
-    gap: 0.5rem;
+    row-gap: 0.5rem;
   }
 
   .gameInfoScoreTeam {
@@ -328,5 +342,40 @@
 @media (max-width: 420px) {
   .gameInfoContent {
     padding-right: 3rem;
+  }
+}
+
+/* The tutorial's exit button is wider than the match menu button. */
+@media (max-width: 768px) {
+  .withCenter .gameInfoContent {
+    padding-right: 4rem;
+  }
+
+  :global(html[data-font-size='xlarge']) .withCenter .gameInfoContent {
+    padding-right: 5.5rem;
+  }
+}
+
+/* Large text leaves no room for the team name beside a full-width meter. */
+@media (max-width: 768px) {
+  :global(html[data-font-size='xlarge']) .gameInfoMeter {
+    flex-basis: clamp(3.5rem, 16vw, 8rem);
+    width: clamp(3.5rem, 16vw, 8rem);
+  }
+}
+
+@container (max-width: 400px) {
+  .gameInfoScores .gameInfoMeter,
+  :global(html[data-font-size='xlarge']) .gameInfoScores .gameInfoMeter {
+    flex-basis: 5rem;
+    width: 5rem;
+  }
+}
+
+/* Both rows share the columns, so the meters line up when the scores differ in width. */
+@supports (grid-template-columns: subgrid) {
+  .gameInfoScores .gameInfoScore,
+  .gameInfoScores .gameInfoScoreContent {
+    grid-template-columns: subgrid;
   }
 }

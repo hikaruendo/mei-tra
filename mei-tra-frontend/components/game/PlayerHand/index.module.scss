@@ -499,13 +499,6 @@
   color: var(--mt-text-primary);
 }
 
-.currentTurn .takenCount {
-  color: var(--mt-text-secondary);
-  background: var(--mt-surface-raised);
-  /* A border would make the seat taller on its turn. */
-  box-shadow: inset 0 0 0 1px var(--mt-border-hairline);
-}
-
 .playerName{
   white-space: nowrap;
   overflow-x: auto;
@@ -520,23 +513,6 @@
   &::-webkit-scrollbar {
     display: none;  /* Chrome, Safari, Opera */
   }
-}
-
-.takenCount{
-  font-size: typography.scale(0.72rem);
-  color: var(--mt-text-secondary);
-  background: var(--mt-surface-raised);
-  padding: 0.1rem 0.28rem;
-  border-radius: var(--mt-radius);
-  font-weight: 500;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
-  line-height: 1.3;
-  text-align: center;
-  min-width: 0;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 
@@ -851,10 +827,6 @@
 .playerPosition .playerName {
   max-width: 6.25rem;
   font-size: typography.scale(0.7rem);
-}
-
-.playerPosition .takenCount {
-  font-size: typography.scale(0.62rem);
 }
 
 .playerPosition.bottom .playerInfo {
@@ -1274,15 +1246,6 @@
     color: var(--mt-text-primary);
   }
 
-  .takenCount{
-    flex: 0 1 auto;
-    font-size: typography.scale(0.52rem);
-    color: var(--mt-text-secondary);
-    padding: 0.1rem 0.14rem;
-    border-radius: var(--mt-radius);
-    border: 1px solid var(--mt-border-hairline);
-  }
-
   .disconnectedBadge {
     font-size: typography.scale(0.58rem);
     padding: 0.08rem 0.2rem;
@@ -1329,10 +1292,6 @@
 
   .playerPosition .playerName {
     max-width: 5.5rem;
-    font-size: typography.scale(0.68rem);
-  }
-
-  .playerPosition .takenCount {
     font-size: typography.scale(0.68rem);
   }
 

@@ -1,0 +1,90 @@
+@use '../../../styles/base/typography' as typography;
+
+/* Each count sits at the end of its team's score row, which already names the team. */
+@mixin stacked {
+  .tally {
+    display: grid;
+    grid-auto-rows: 1fr;
+    align-self: stretch;
+    gap: 0.35rem;
+  }
+
+  .team {
+    gap: 0.1rem;
+    padding: 0 0.3rem;
+    border-radius: 0.35rem;
+  }
+
+  .name {
+    display: none;
+  }
+
+  .count {
+    font-size: typography.scale(0.9rem);
+  }
+
+  .unit {
+    font-size: typography.scale(0.62rem);
+  }
+}
+
+.tally {
+  display: flex;
+  flex-shrink: 0;
+  align-self: center;
+  gap: 0.4rem;
+}
+
+.team {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  padding: 0.1rem 0.55rem;
+  border: 1px solid currentColor;
+  border-radius: 0.5rem;
+  background: var(--mt-surface-raised);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.red {
+  color: var(--mt-team-red);
+}
+
+.black {
+  color: var(--mt-team-black);
+}
+
+.name {
+  font-size: typography.scale(0.75rem);
+  font-weight: 800;
+}
+
+.count {
+  color: var(--mt-text-primary);
+  font-size: typography.scale(1.25rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 900;
+}
+
+.unit {
+  color: var(--mt-text-primary);
+  font-size: typography.scale(0.7rem);
+  font-weight: 700;
+}
+
+@media (max-width: 768px) {
+  @include stacked;
+}
+
+/* The score bar is the container. It is narrow beside the match buttons or the tutorial slider. */
+@container (max-width: 540px) {
+  @include stacked;
+}
+
+:global(html[data-font-size='xlarge']) {
+  @container (max-width: 700px) {
+    @include stacked;
+  }
+}

@@ -55,7 +55,7 @@ const selectorFor = (target: TutorialTarget): string => {
     case 'seat':
       return `[data-seat-id=${JSON.stringify(tutorialSeatId(target.seat))}]`;
     case 'takenCount':
-      return `[data-seat-id=${JSON.stringify(tutorialSeatId('you'))}]`;
+      return '[data-game-area="taken-count"]';
     case 'blow':
       return '[data-game-area="blow-controls"]';
     case 'field':
