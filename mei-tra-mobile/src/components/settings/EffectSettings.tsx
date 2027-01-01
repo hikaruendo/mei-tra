@@ -41,7 +41,7 @@ export function EffectSettings() {
   };
 
   return (
-    <SettingsCard title={t('settings.effectsAndSound')}>
+    <SettingsCard>
       <SettingToggle label={t('settings.bgm')} onValueChange={bgm.setEnabled} value={bgm.enabled} />
       {TOGGLES.map(({ preference, label }) => (
         <SettingToggle
