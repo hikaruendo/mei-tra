@@ -168,6 +168,31 @@ $desktop-breakpoint: 960px;
   line-height: 1;
 }
 
+.textSizeMark {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.1rem;
+  font-weight: 700;
+  line-height: 1;
+
+  span {
+    opacity: 0.4;
+
+    &:first-child {
+      font-size: 0.85rem;
+    }
+
+    &:last-child {
+      font-size: 1.3rem;
+    }
+  }
+
+  &[data-size='small'] span:first-child,
+  &[data-size='large'] span:last-child {
+    opacity: 1;
+  }
+}
+
 .mobileMenuButton {
   display: flex;
   flex-direction: column;

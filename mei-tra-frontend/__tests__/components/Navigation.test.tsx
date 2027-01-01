@@ -65,8 +65,6 @@ jest.mock('next-intl', () => ({
       fontSizeLabel: '文字サイズ',
       fontSizeSmall: '小',
       fontSizeLarge: '大',
-      fontSizeSmallMark: '小',
-      fontSizeLargeMark: '大',
       unavailableDuringGame: '対局中はこの操作を行えません',
       languageLabel: '言語',
       languageJapanese: '日本語',
@@ -135,7 +133,12 @@ describe('Navigation', () => {
     render(<Navigation />);
     const switches = screen.getAllByRole('button', { name: `文字サイズ: ${label}` });
     expect(switches).toHaveLength(2);
-    for (const button of switches) expect(button).toHaveTextContent(label);
+    for (const button of switches) {
+      expect(button.querySelector('[data-size]')).toHaveAttribute(
+        'data-size',
+        current === 'standard' ? 'small' : 'large',
+      );
+    }
     for (const button of switches) {
       fireEvent.click(button);
       expect(setFontSizePreferenceMock).toHaveBeenLastCalledWith(next);

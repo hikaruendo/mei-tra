@@ -38,28 +38,6 @@ export function MoonIcon({ size, ...props }: IconProps) {
   );
 }
 
-export function TextSizeIcon({ size, ...props }: IconProps) {
-  const iconSize = getIconSize(size, 16);
-  return (
-    <svg width={iconSize} height={iconSize} viewBox="0 0 16 16" fill="none" aria-hidden="true" {...props}>
-      <path
-        d="M3 12.5 5.8 3.5h1.4L10 12.5M4.1 9h4.8"
-        stroke="currentColor"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M11.4 12.5V8.2M9.7 9.9h3.4"
-        stroke="currentColor"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
 export function ExternalLinkIcon({ size, ...props }: IconProps) {
   const iconSize = getIconSize(size, 16);
   return (

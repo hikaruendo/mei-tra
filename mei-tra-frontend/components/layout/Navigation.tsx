@@ -11,7 +11,6 @@ import {
   MusicIcon,
   MusicOffIcon,
   SunIcon,
-  TextSizeIcon,
 } from '@/components/icons/UIIcons';
 import { UserProfile } from '@/components/profile/UserProfile';
 import styles from './Navigation.module.scss';
@@ -67,6 +66,13 @@ export function Navigation({ gameStarted = false, inRoom = false }: NavigationPr
   const fontSizeValue = t(isLargeText ? 'fontSizeLarge' : 'fontSizeSmall');
   const fontSizeTitle = `${t('fontSizeLabel')}: ${fontSizeValue}`;
   const toggleFontSize = () => void setFontSizePreference(isLargeText ? 'standard' : 'xlarge');
+
+  const textSizeMark = (
+    <span className={styles.textSizeMark} data-size={isLargeText ? 'large' : 'small'} aria-hidden="true">
+      <span>A</span>
+      <span>A</span>
+    </span>
+  );
 
   const languageTitle = `${t('languageLabel')}: ${t(currentLocale === 'ja' ? 'languageJapanese' : 'languageEnglish')}`;
   const unavailableDuringGameMessage = t('unavailableDuringGame');
@@ -150,9 +156,7 @@ export function Navigation({ gameStarted = false, inRoom = false }: NavigationPr
                 aria-label={fontSizeTitle}
                 title={fontSizeTitle}
               >
-                <span className={styles.utilityMark} aria-hidden="true">
-                  {t(isLargeText ? 'fontSizeLargeMark' : 'fontSizeSmallMark')}
-                </span>
+                {textSizeMark}
               </button>
 
               {!shouldHideLangSwitcher && (
@@ -230,7 +234,7 @@ export function Navigation({ gameStarted = false, inRoom = false }: NavigationPr
               onClick={toggleFontSize}
               aria-label={fontSizeTitle}
             >
-              <TextSizeIcon size="1.2rem" />
+              {textSizeMark}
               {fontSizeValue}
             </button>
           </div>
