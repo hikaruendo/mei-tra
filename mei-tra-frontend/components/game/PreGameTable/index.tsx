@@ -132,12 +132,11 @@ export const PreGameTable: React.FC<PreGameTableProps> = ({
               }`}
             >
               <div className={styles.seatContent}>
-                <PlayerAvatar player={player} size="medium" layout="inline" />
+                <PlayerAvatar player={player} size="medium" layout="inline" note={renderPersonality(player)} />
                 <div className={styles.seatDetails}>
                   <span className={styles.teamBadge} title={getTeamLabel(player.team)}>
                     {getTeamLabel(player.team)}
                   </span>
-                  {renderPersonality(player)}
                   {isHost &&
                     onRemovePlayer &&
                     !player.isCOM &&

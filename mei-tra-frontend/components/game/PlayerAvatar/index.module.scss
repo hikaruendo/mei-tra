@@ -177,6 +177,15 @@
     max-width: 100%;
   }
 
+  // 称号かCOMの性格。
+  .note {
+    grid-area: note;
+    display: flex;
+    align-items: center;
+    max-width: 100%;
+    height: var(--player-note-height, auto);
+  }
+
   .playerName {
     justify-content: flex-start;
     width: auto;

@@ -15,7 +15,7 @@ jest.mock('next-intl', () => {
 });
 
 jest.mock('@/components/game/PlayerAvatar', () => ({
-  PlayerAvatar: ({ player }: { player: Player }) => <span>{player.name}</span>,
+  PlayerAvatar: ({ player, note }: { player: Player; note?: React.ReactNode }) => <span>{player.name}{note}</span>,
 }));
 
 const seat = (name: string, isCOM: boolean, team: 0 | 1) =>

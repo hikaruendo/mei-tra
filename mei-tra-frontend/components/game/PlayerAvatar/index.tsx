@@ -11,8 +11,10 @@ interface PlayerAvatarProps {
   player: Player;
   size?: 'small' | 'medium' | 'large';
   showName?: boolean;
-  /** `inline` leaves the placing to a parent grid with the areas `avatar` and `name`. */
+  /** `inline` leaves the placing to a parent grid with the areas `avatar`, `name` and `note`. */
   layout?: 'stacked' | 'inline';
+  /** With `inline`, what stands in the title's place when no title is worn. */
+  note?: React.ReactNode;
   className?: string;
 }
 
@@ -21,6 +23,7 @@ export const PlayerAvatar: React.FC<PlayerAvatarProps> = ({
   size = 'medium',
   showName = true,
   layout = 'stacked',
+  note,
   className = '',
 }) => {
   const { getAccessToken } = useAuth();
@@ -136,7 +139,7 @@ export const PlayerAvatar: React.FC<PlayerAvatarProps> = ({
           </div>
         )}
       </div>
-      {layout === 'inline' ? <div className={styles.identity}>{identity}{wornTitle && <WornTitle title={wornTitle} />}</div> : identity}
+      {layout === 'inline' ? <><div className={styles.identity}>{identity}</div><div className={styles.note}>{wornTitle ? <WornTitle title={wornTitle} /> : note}</div></> : identity}
       {/* 手番の時計と同じ、枠の右上の角に絵だけを重ねる。 */}
       {layout === 'stacked' && wornTitle && (
         <span className={styles.cornerTitle}><TitleBadge title={wornTitle} /></span>

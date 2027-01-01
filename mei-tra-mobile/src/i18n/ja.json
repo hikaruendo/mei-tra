@@ -684,7 +684,6 @@
     }
   },
   "waiting": {
-    "members": "メンバー",
     "seats": "{current}/{max}席・",
     "emptySeat": "空席",
     "host": "ホスト",

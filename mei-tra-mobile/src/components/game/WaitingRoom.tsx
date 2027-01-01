@@ -1,7 +1,7 @@
 import { Text, TextInput } from '@/components/ui/Text';
-import type { ComPersonalityName, TeamNames } from '@meitra/contracts/game';
+import type { ComPersonalityName, Team, TeamNames } from '@meitra/contracts/game';
 import type { PlayerTitleLabel } from '@meitra/contracts/titles';
-import { type ComponentRef, type PropsWithChildren, useEffect, useRef, useState } from 'react';
+import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import {
   Alert,
   Keyboard,
@@ -12,21 +12,29 @@ import {
   useWindowDimensions,
 } from 'react-native';
 
+import { FieldMat } from '@/components/game/FieldMat';
 import { PlayerAvatar } from '@/components/game/PlayerAvatar';
 import { FramedPage } from '@/components/menu/MenuScaffold';
 import { CardBackFrame, LabelOrnaments } from '@/components/menu/Motifs';
-import { SettingsCard } from '@/components/settings/SettingsScaffold';
 import { WornTitle } from '@/components/titles/WornTitle';
 import { ChatPanel } from '@/components/social/ChatPanel';
 import { Button } from '@/components/ui/Button';
 import { ModalSheet } from '@/components/ui/ModalSheet';
+import { useTextScale } from '@/context/FontSizeContext';
 import { useComPersonalityChoices } from '@/hooks/useComPersonalityChoices';
 import { useTeamNameDrafts } from '@/hooks/useTeamNameDrafts';
 import { useKeyboardVisible } from '@/hooks/useKeyboardVisible';
+import { getConsistentTableOrderWithSelfBottom, type SeatPosition } from '@/lib/table-order';
 import { getTeamDisplayName } from '@/lib/team-labels';
 import { themedStyles, useTheme } from '@/theme/themed';
 import type { MobileRoom } from '@/types/game';
 import { t } from '@/i18n';
+
+/** 席の文字の高さ。どちらも文字の拡大に合わせて伸びる。 */
+const NOTE_HEIGHT = 24;
+const NAME_AND_TEAM_HEIGHT = 36;
+/** 名前、チーム、称号の間と、チームの札の上下の余白と枠。 */
+const TEXT_SPACING = 10;
 
 const personalityText = (choice: ComPersonalityName | null) => ({
   name: t(`comPersonality.${choice ?? 'auto'}.name`),
@@ -47,21 +55,68 @@ interface WaitingRoomProps {
   actionsDisabled?: boolean;
 }
 
-/** 席の人の画像と名前。称号は画像と同じプロフィールから届く。 */
-function SeatMember({ player, children }: PropsWithChildren<{ player: MobileRoom['players'][number] | undefined }>) {
+const POSITIONS: SeatPosition[] = ['bottom', 'left', 'top', 'right'];
+
+interface SeatCardProps {
+  player: MobileRoom['players'][number] | undefined;
+  position: SeatPosition;
+  team: Team;
+  teamLabel: string;
+  personality: string | null;
+  canTap: boolean;
+}
+
+/** 1つの席。文字の高さを3行分で決めてあり、誰が座っても席の大きさは変わらない。 */
+function SeatCard({ player, position, team, teamLabel, personality, canTap }: SeatCardProps) {
+  const { teamColors } = useTheme();
   const styles = useStyles();
+  const { fontScale } = useWindowDimensions();
+  const scale = useTextScale() * fontScale;
+  const textHeight = Math.ceil((NAME_AND_TEAM_HEIGHT + NOTE_HEIGHT) * scale) + TEXT_SPACING;
   const [wornTitle, setWornTitle] = useState<PlayerTitleLabel | null>(null);
+  const beside = position === 'left' || position === 'right';
   return (
-    <>
-      {player ? <PlayerAvatar onWornTitle={setWornTitle} player={player} size={44} /> : <View style={styles.emptyAvatar} />}
-      <View style={styles.seatText}>
+    <View
+      accessibilityLabel={t('waiting.seatA11y', {
+        name: player?.name ?? t('waiting.emptySeat'),
+        status: player
+          ? player.isHost
+            ? t('waiting.host')
+            : player.isCOM
+              ? (personality ?? 'COM')
+              : t('waiting.joined')
+          : t('waiting.waitingJoin'),
+      })}
+      accessibilityRole="text"
+      style={[styles.seat, beside ? styles.seatBeside : styles.seatAcross, canTap && styles.tappableSeat]}
+      testID={`waiting-seat-${position}`}
+    >
+      {player ? <PlayerAvatar onWornTitle={setWornTitle} player={player} size={48} /> : <View style={styles.emptyAvatar} />}
+      <View style={[styles.seatText, beside ? styles.seatTextBeside : styles.seatTextAcross, { height: textHeight }]} testID={`waiting-text-${position}`}>
         <Text numberOfLines={1} style={styles.playerName}>
           {player?.name ?? t('waiting.emptySeat')}
         </Text>
-        {wornTitle && !player?.isCOM ? <WornTitle fontSize={12} title={wornTitle} /> : null}
-        {children}
+        <View style={[styles.teamBadge, { borderColor: teamColors[team] }]}>
+          <Text numberOfLines={1} style={[styles.teamBadgeText, { color: teamColors[team] }]}>
+            {teamLabel}
+          </Text>
+        </View>
+        {/* 人の称号かCOMの性格。左右の席では、無くても名前とチームの位置は動かない。 */}
+        <View style={styles.note}>
+          {player?.isCOM ? (
+            personality ? (
+              <View style={[styles.personality, canTap && styles.personalityTappable]}>
+                <Text numberOfLines={1} style={[styles.personalityText, canTap && styles.personalityTextTappable]}>
+                  {personality}
+                </Text>
+              </View>
+            ) : null
+          ) : wornTitle ? (
+            <WornTitle align={beside ? 'center' : 'left'} fontSize={12} title={wornTitle} />
+          ) : null}
+        </View>
       </View>
-    </>
+    </View>
   );
 }
 
@@ -88,7 +143,6 @@ export function WaitingRoom({
     isHost &&
     room.players.length === room.settings.maxPlayers;
   const keyboardVisible = useKeyboardVisible();
-  const { width } = useWindowDimensions();
   const [showChat, setShowChat] = useState(false);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   // The team names are the last item, so the keyboard would hide their fields.
@@ -96,6 +150,10 @@ export function WaitingRoom({
   const revealTeamNames = () => {
     if (typingTeamName.current) scrollRef.current?.scrollToEnd({ animated: true });
   };
+  // 狭い画面に大きい文字のときは、座布団を縮めて左右の席の名前に幅を回す。
+  const narrow = useWindowDimensions().width / useTextScale() < 260;
+  // 対局中と同じ、自分が手前の並び。
+  const seats = getConsistentTableOrderWithSelfBottom(room.players, currentSeatId);
   const [pendingAction, setPendingAction] = useState<string | null>(null);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -138,6 +196,61 @@ export function WaitingRoom({
   };
 
   const startDisabled = !canStart || actionsDisabled || Boolean(pendingAction);
+
+  const renderSeat = (position: SeatPosition) => {
+    const index = POSITIONS.indexOf(position);
+    const player = seats[index];
+    // Partners face each other, so an empty seat's team follows from the nearest one.
+    const team = player?.team ?? (((seats[0]?.team ?? 0) + index) % 2 as Team);
+    const choice = player && personalities.ofSeat(player);
+    const personality = choice === undefined ? null : personalityText(choice);
+    const canTap = isHost && personality !== null;
+    const seatView = (
+      <SeatCard
+        key={player?.userId ?? player?.seatId ?? `empty-${position}`}
+        canTap={canTap}
+        personality={personality?.name ?? null}
+        player={player}
+        position={position}
+        team={team}
+        teamLabel={getTeamDisplayName(team, room.settings.teamNames)}
+      />
+    );
+    if (isHost && player && !player.isHost && !player.isCOM && player.seatId !== currentSeatId) {
+      return (
+        <Pressable
+          onLongPress={() => {
+            Alert.alert(player.name, t('waiting.playerActionTitle'), [
+              { text: t('waiting.replaceWithCom'), onPress: () => onReplaceWithCOM(player.seatId) },
+              {
+                text: t('waiting.removePlayer'),
+                style: 'destructive',
+                onPress: () => onRemovePlayer(player.seatId),
+              },
+              { text: t('common.cancel'), style: 'cancel' },
+            ]);
+          }}
+        >
+          {seatView}
+        </Pressable>
+      );
+    }
+    if (canTap && player) {
+      return (
+        <Pressable
+          accessibilityLabel={t('comPersonality.label', { com: player.name, personality: personality.name })}
+          accessibilityRole="button"
+          accessibilityState={{ disabled: actionsDisabled }}
+          disabled={actionsDisabled}
+          onPress={() => personalities.tap(player.name)}
+          style={({ pressed }) => pressed && styles.pressed}
+        >
+          {seatView}
+        </Pressable>
+      );
+    }
+    return seatView;
+  };
 
   // The same buttons in the same places as the web's PreGameTable.
   const leaveButton = (
@@ -219,122 +332,24 @@ export function WaitingRoom({
           onLayout={revealTeamNames}
           testID="waiting-room-scroll"
         >
-          <SettingsCard title={t('waiting.members')}>
-            <View style={[styles.teams, width < 380 && styles.teamsNarrow]}>
-              {([0, 1] as const).map((team) => {
-                const teamLabel = getTeamDisplayName(team, room.settings.teamNames);
-                const teamColor = teamColors[team];
-                return (
-                <View key={team} style={styles.team}>
-                  <View style={styles.teamHeader}>
-                    <View style={[styles.teamBadge, { borderColor: teamColor }]}>
-                      <Text style={[styles.teamBadgeText, { color: teamColor }]}>
-                        {teamLabel}
-                      </Text>
-                    </View>
-                  </View>
-                  {[0, 1].map((seat) => {
-                    const player = room.players.filter(
-                      (candidate) => candidate.team === team,
-                    )[seat];
-                    const canRemove =
-                      isHost &&
-                      player &&
-                      !player.isHost &&
-                      !player.isCOM &&
-                      player.seatId !== currentSeatId;
-                    const choice = player && personalities.ofSeat(player);
-                    const personality = choice === undefined ? null : personalityText(choice);
-                    const canTap = isHost && personality !== null;
-                    const seatView = (
-                      <View
-                        accessibilityLabel={t('waiting.seatA11y', {
-                          name: player?.name ?? t('waiting.emptySeat'),
-                          status: player
-                            ? player.isHost
-                              ? t('waiting.host')
-                              : player.isCOM
-                                ? (personality?.name ?? 'COM')
-                                : t('waiting.joined')
-                            : t('waiting.waitingJoin'),
-                        })}
-                        accessibilityRole="text"
-                        style={[styles.seat, canTap && styles.tappableSeat]}
-                      >
-                        <SeatMember key={player?.userId ?? player?.seatId ?? 'empty'} player={player}>
-                          <Text style={[styles.ready, canTap && styles.tappable]}>
-                            {player?.isHost
-                              ? t('waiting.host')
-                              : player?.isCOM
-                                ? (personality?.name ?? 'COM')
-                                : player
-                                  ? t('waiting.joined')
-                                  : t('waiting.waitingJoin')}
-                          </Text>
-                        </SeatMember>
-                      </View>
-                    );
-                    if (canRemove) {
-                      return (
-                        <Pressable
-                          key={seat}
-                          onLongPress={() => {
-                            Alert.alert(
-                              player.name,
-                              t('waiting.playerActionTitle'),
-                              [
-                                {
-                                  text: t('waiting.replaceWithCom'),
-                                  onPress: () =>
-                                    onReplaceWithCOM(player.seatId),
-                                },
-                                {
-                                  text: t('waiting.removePlayer'),
-                                  style: 'destructive',
-                                  onPress: () =>
-                                    onRemovePlayer(player.seatId),
-                                },
-                                { text: t('common.cancel'), style: 'cancel' },
-                              ],
-                            );
-                          }}
-                        >
-                          {seatView}
-                        </Pressable>
-                      );
-                    }
-                    if (canTap && player) {
-                      return (
-                        <Pressable
-                          key={seat}
-                          accessibilityLabel={t('comPersonality.label', { com: player.name, personality: personality.name })}
-                          accessibilityRole="button"
-                          accessibilityState={{ disabled: actionsDisabled }}
-                          disabled={actionsDisabled}
-                          onPress={() => personalities.tap(player.name)}
-                          style={({ pressed }) => pressed && styles.pressed}
-                        >
-                          {seatView}
-                        </Pressable>
-                      );
-                    }
-                    return (
-                      <View key={seat}>{seatView}</View>
-                    );
-                  })}
-                </View>
-                );
-              })}
+          <View style={styles.table}>
+            <View pointerEvents="none" style={styles.tableLine} />
+            {renderSeat('top')}
+            <View style={styles.middle}>
+              <View style={styles.side}>{renderSeat('left')}</View>
+              <View style={[styles.mat, narrow && styles.matNarrow]}><FieldMat /></View>
+              <View style={styles.side}>{renderSeat('right')}</View>
             </View>
+            {renderSeat('bottom')}
+          </View>
 
-            {canChoosePersonality ? (
-              <Text accessibilityLiveRegion="polite" style={styles.personalityHint}>
-                {tappedText
-                  ? `${t('comPersonality.label', { com: personalities.lastTappedName, personality: tappedText.name })}\n${tappedText.description}`
-                  : t('comPersonality.hint')}
-              </Text>
-            ) : null}
-          </SettingsCard>
+          {canChoosePersonality ? (
+            <Text accessibilityLiveRegion="polite" style={styles.personalityHint}>
+              {tappedText
+                ? `${t('comPersonality.label', { com: personalities.lastTappedName, personality: tappedText.name })}\n${tappedText.description}`
+                : t('comPersonality.hint')}
+            </Text>
+          ) : null}
 
           {isHost ? (
             <View style={styles.teamNamePanel}>
@@ -397,38 +412,53 @@ const useStyles = themedStyles(({ colors, palette }) => StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 24,
   },
-  teams: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-  teamsNarrow: {
+  table: {
     gap: 8,
-  },
-  team: {
-    flex: 1,
-    minWidth: 0,
-    gap: 8,
-    padding: 8,
+    padding: 14,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: palette.border.hairline,
     backgroundColor: palette.surface.felt,
   },
-  teamHeader: {
+  // The thin inner line from the back of the cards.
+  tableLine: {
+    position: 'absolute',
+    top: 5,
+    right: 5,
+    bottom: 5,
+    left: 5,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: colors.gold,
+    opacity: 0.45,
+  },
+  middle: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 8,
+  },
+  side: {
+    flex: 1,
+    minWidth: 0,
+  },
+  mat: {
+    flex: 0.8,
+    aspectRatio: 1,
+  },
+  matNarrow: {
+    flex: 0.3,
   },
   teamBadge: {
-    flexShrink: 1,
+    maxWidth: '100%',
     paddingHorizontal: 10,
-    paddingVertical: 3,
-    borderRadius: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
     backgroundColor: colors.panelStrong,
     borderWidth: 1,
   },
   teamBadgeText: {
-    fontSize: 14,
+    fontSize: 12,
+    lineHeight: 16,
     fontWeight: '800',
   },
   teamNamePanel: {
@@ -481,40 +511,74 @@ const useStyles = themedStyles(({ colors, palette }) => StyleSheet.create({
   },
   seat: {
     alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 6,
-    paddingVertical: 10,
     borderWidth: 1,
     borderColor: palette.border.hairline,
-    borderRadius: 10,
+    borderRadius: 12,
     backgroundColor: palette.surface.raised,
   },
+  seatAcross: {
+    alignSelf: 'center',
+    flexDirection: 'row',
+    gap: 12,
+    width: 208,
+    maxWidth: '100%',
+    padding: 8,
+  },
+  seatBeside: {
+    gap: 4,
+    paddingHorizontal: 4,
+    paddingVertical: 8,
+  },
   emptyAvatar: {
-    width: 44,
-    height: 44,
-    borderRadius: 13,
+    width: 48,
+    height: 48,
+    borderRadius: 14,
     borderWidth: 1.5,
     borderStyle: 'dashed',
     borderColor: colors.textMuted,
   },
   seatText: {
+    minWidth: 0,
+    gap: 2,
+  },
+  seatTextAcross: {
+    flex: 1,
+    alignItems: 'flex-start',
+    justifyContent: 'center',
+  },
+  seatTextBeside: {
     alignSelf: 'stretch',
     alignItems: 'center',
-    gap: 2,
   },
   playerName: {
     maxWidth: '100%',
     color: colors.text,
     fontSize: 15,
+    lineHeight: 20,
     fontWeight: '700',
   },
-  ready: {
+  note: {
+    maxWidth: '100%',
+    justifyContent: 'center',
+  },
+  personality: {
+    maxWidth: '100%',
+  },
+  personalityTappable: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderWidth: 1,
+    borderRadius: 999,
+    borderColor: colors.gold,
+  },
+  personalityText: {
     color: colors.textMuted,
     fontSize: 12,
-  },
-  tappable: {
-    color: colors.goldText,
+    lineHeight: 16,
     fontWeight: '700',
+  },
+  personalityTextTappable: {
+    color: colors.goldText,
   },
   tappableSeat: {
     borderColor: colors.gold,
