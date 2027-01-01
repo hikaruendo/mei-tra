@@ -199,7 +199,7 @@ describe('PlayerSeat layout', () => {
     await act(async () => renderer.unmount());
   });
 
-  it('labels a seat that passed in the blow, and the highest bid over it', async () => {
+  it('labels a seat that passed in the blow, and the bidder mark in its place', async () => {
     const player = {
       socketId: 'socket-2', seatId: asSeatId('seat-2'), name: 'Player 2', team: 1 as const,
       handCount: 10, isHost: false, isCOM: false, hasRequiredBroken: false,
@@ -217,10 +217,10 @@ describe('PlayerSeat layout', () => {
     expect(renderer.root.findAllByProps({ children: 'パス' })).not.toHaveLength(0);
 
     await act(async () => renderer.update(
-      <PlayerSeat avatarSize={56} isTurn={false} hasPassed isBlowWinner declaration="ヘル 6" player={player} />,
+      <PlayerSeat avatarSize={56} isTurn={false} hasPassed hasWinningBid player={player} />,
     ));
     expect(renderer.root.findAllByProps({ children: 'パス' })).toHaveLength(0);
-    expect(renderer.root.findAllByProps({ children: '宣言: ヘル 6' })).not.toHaveLength(0);
+    expect(renderer.root.findAllByProps({ children: '吹き' })).not.toHaveLength(0);
 
     await act(async () => renderer.unmount());
   });
