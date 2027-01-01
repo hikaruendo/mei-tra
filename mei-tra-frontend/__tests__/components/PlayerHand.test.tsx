@@ -284,17 +284,20 @@ describe('PlayerHand', () => {
     expect(screen.getByText('Negri').closest('.ownSpecialCards')).toBeInTheDocument();
     expect(screen.getByText('Negri').closest('.playerInfo')).toHaveClass('hasBottomStatus');
     expect(screen.getByRole('button', { name: 'Reveal Negri card' })).toBeInTheDocument();
-    expect(container.querySelector('.negriSlot')).toBeNull();
+    expect(container.querySelector('[data-testid="seat-negri"]')).toBeNull();
   });
 
-  it('keeps the Negri beside the seat info for the other seats', () => {
+  it('keeps the bid and the Negri under the frame for the other seats', () => {
     const { container } = renderPlayerHand({
       position: 'left',
+      currentHighestDeclaration: { seatId: 'player-2', trumpType: 'daiya', numberOfPairs: 6 },
       negriCard: 'H-A',
       negriSeatId: 'player-2',
     });
 
-    expect(container.querySelector('.negriSlot')).not.toBeNull();
+    expect(container.querySelector('.seatNotices .declarationBadge')).not.toBeNull();
+    expect(container.querySelector('.playerInfoContainer .declarationBadge')).toBeNull();
+    expect(container.querySelector('.seatNotices [data-testid="seat-negri"]')).not.toBeNull();
     expect(screen.queryByText('Negri')).not.toBeInTheDocument();
   });
 
@@ -606,7 +609,7 @@ describe('PlayerHand', () => {
     expect(targetCard.className).not.toMatch(/insertBefore|insertAfter/);
   });
 
-  it('overlays the animated current-turn clock on the player avatar', () => {
+  it('overlays the animated current-turn clock on the corner of the seat frame', () => {
     renderPlayerHand({
       currentSeatId: 'player-2',
       isCurrentTurn: true,
@@ -619,7 +622,7 @@ describe('PlayerHand', () => {
     );
     const turnBadge = screen.getByLabelText('currentTurn');
     expect(turnBadge).toHaveClass('avatarTurnBadge');
-    expect(turnBadge.parentElement).toHaveClass('playerAvatar');
+    expect(turnBadge.parentElement).toHaveClass('playerInfoContainer');
     expect(turnBadge.querySelector('.clockHand')).toBeInTheDocument();
     expect(screen.queryByLabelText('3setsTaken')).not.toBeInTheDocument();
   });

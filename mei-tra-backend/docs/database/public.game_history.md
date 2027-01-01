@@ -6,40 +6,39 @@
 
 ## Columns
 
-| Name               | Type                     | Default            | Nullable | Parents                                                                       | Comment                                                                                 |
-| ------------------ | ------------------------ | ------------------ | -------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| action_data        | jsonb                    | '{}'::jsonb        | true     |                                                                               |                                                                                         |
-| action_type        | varchar(100)             |                    | false    |                                                                               |                                                                                         |
-| actor_key_snapshot | text                     |                    | true     |                                                                               | Immutable actor key snapshot retained when an actor seat is unavailable.              |
-| actor_seat_id      | uuid                     |                    | true     | [public.room_players](public.room_players.md)                                 | Actor seat UUID when the action is tied to a room seat. |
-| game_state_id      | uuid                     |                    | true     | [public.game_states](public.game_states.md)                                   |                                                                                         |
-| id                 | uuid                     | uuid_generate_v4() | false    |                                                                               |                                                                                         |
-| room_id            | uuid                     |                    | true     | [public.rooms](public.rooms.md) [public.room_players](public.room_players.md) |                                                                                         |
-| timestamp          | timestamp with time zone | now()              | true     |                                                                               |                                                                                         |
+| Name                 | Type                     | Default            | Nullable | Parents                                                                                                           |
+| -------------------- | ------------------------ | ------------------ | -------- | ----------------------------------------------------------------------------------------------------------------- |
+| action_data          | jsonb                    | '{}'::jsonb        | true     |                                                                                                                   |
+| action_type          | varchar(100)             |                    | false    |                                                                                                                   |
+| actor_participant_id | uuid                     |                    | true     | [public.game_match_participants](public.game_match_participants.md)                                               |
+| id                   | uuid                     | uuid_generate_v4() | false    |                                                                                                                   |
+| match_id             | uuid                     |                    | true     | [public.game_match_participants](public.game_match_participants.md) [public.game_matches](public.game_matches.md) |
+| sequence_no          | bigint                   |                    | true     |                                                                                                                   |
+| timestamp            | timestamp with time zone | now()              | true     |                                                                                                                   |
 
 ## Viewpoints
 
 | Name                                | Definition                                               |
 | ----------------------------------- | -------------------------------------------------------- |
-| [ゲーム進行](viewpoint-gameplay.md)      | ルーム、canonical seat、ゲーム状態、リプレイ履歴の関係。                      |
+| [ゲーム進行](viewpoint-gameplay.md) | ルーム、canonical seat、ゲーム状態、リプレイ履歴の関係。 |
 
 ## Constraints
 
-| Name                                   | Type        | Definition                                                                                                                                 |
-| -------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| game_history_actor_seat_same_room_fkey | FOREIGN KEY | FOREIGN KEY (room_id, actor_seat_id) REFERENCES room_players(room_id, id) ON DELETE SET NULL (actor_seat_id) DEFERRABLE INITIALLY DEFERRED |
-| game_history_game_state_id_fkey        | FOREIGN KEY | FOREIGN KEY (game_state_id) REFERENCES game_states(id) ON DELETE CASCADE                                                                   |
-| game_history_pkey                      | PRIMARY KEY | PRIMARY KEY (id)                                                                                                                           |
-| game_history_room_id_fkey              | FOREIGN KEY | FOREIGN KEY (room_id) REFERENCES rooms(id) ON DELETE CASCADE                                                                               |
+| Name                       | Type        | Definition                                                                                                                                 |
+| -------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| committed_frame_identity   | CHECK       | CHECK ((((action_type)::text <> 'state_committed'::text) OR ((match_id IS NOT NULL) AND (sequence_no IS NOT NULL) AND (sequence_no > 0)))) |
+| game_history_match_id_fkey | FOREIGN KEY | FOREIGN KEY (match_id) REFERENCES game_matches(id) ON DELETE CASCADE                                                                       |
+| game_history_pkey          | PRIMARY KEY | PRIMARY KEY (id)                                                                                                                           |
+| history_actor_same_match   | FOREIGN KEY | FOREIGN KEY (match_id, actor_participant_id) REFERENCES game_match_participants(match_id, id)                                              |
+| history_sequence           | UNIQUE      | UNIQUE (match_id, sequence_no)                                                                                                             |
 
 ## Indexes
 
-| Name                           | Definition                                                                                                                       |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| game_history_actor_seat_id_idx | CREATE INDEX game_history_actor_seat_id_idx ON public.game_history USING btree (actor_seat_id) WHERE (actor_seat_id IS NOT NULL) |
-| game_history_pkey              | CREATE UNIQUE INDEX game_history_pkey ON public.game_history USING btree (id)                                                    |
-| idx_game_history_room_id       | CREATE INDEX idx_game_history_room_id ON public.game_history USING btree (room_id)                                               |
-| idx_game_history_timestamp     | CREATE INDEX idx_game_history_timestamp ON public.game_history USING btree ("timestamp")                                         |
+| Name                       | Definition                                                                                      |
+| -------------------------- | ----------------------------------------------------------------------------------------------- |
+| game_history_pkey          | CREATE UNIQUE INDEX game_history_pkey ON public.game_history USING btree (id)                   |
+| history_sequence           | CREATE UNIQUE INDEX history_sequence ON public.game_history USING btree (match_id, sequence_no) |
+| idx_game_history_timestamp | CREATE INDEX idx_game_history_timestamp ON public.game_history USING btree ("timestamp")        |
 
 ## Relations
 

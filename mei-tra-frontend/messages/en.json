@@ -995,6 +995,37 @@
     "hint": "Tap a COM to change its personality",
     "label": "{com} personality: {personality}"
   },
+  "titles": {
+    "title": "Titles",
+    "hint": "You earn these by playing. Pick one to show at your seat.",
+    "loading": "Loading titles…",
+    "error": "Could not load your titles. Please open this page again later.",
+    "wear": "Wear",
+    "takeOff": "Take off",
+    "worn": "Wearing",
+    "earned": "Earned",
+    "wearLabel": "Wear the title {title}",
+    "takeOffLabel": "Take off the title {title}",
+    "wearFailed": "Could not change your title. Please try again.",
+    "received": "You earned a title",
+    "seatLabel": "Title: {title}",
+    "groups": {
+      "matches": "Matches played",
+      "people": "People you played with"
+    },
+    "remaining": {
+      "matches": "{count} to go",
+      "humanMatches": "{count} to go",
+      "partnerWins": "{count} to go",
+      "people": "{count} to go"
+    },
+    "conditions": {
+      "matches": "Matches played: {target}",
+      "humanMatches": "Finish a match with four human players",
+      "partnerWins": "Win {target} matches with the same partner",
+      "people": "Play with {target} different people in all-human matches"
+    }
+  },
   "playerStatus": {
     "disconnected": "Disconnected",
     "reconnecting": "Reconnecting",

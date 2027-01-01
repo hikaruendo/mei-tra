@@ -9,6 +9,7 @@ import { SupabaseChatModerationRepository } from './implementations/supabase-cha
 import { SupabaseGameHistoryRepository } from './implementations/supabase-game-history.repository';
 import { SupabaseRoomMembershipRepository } from './implementations/supabase-room-membership.repository';
 import { SupabaseLeaderboardRepository } from './implementations/supabase-leaderboard.repository';
+import { SupabasePlayerTitleRepository } from './implementations/supabase-player-title.repository';
 import { SupabaseService } from '../database/supabase.service';
 import { RoomCache } from './room-cache';
 import { SupabaseSupportRepository } from './implementations/supabase-support.repository';
@@ -59,6 +60,10 @@ import { SupabaseSupportRepository } from './implementations/supabase-support.re
       useClass: SupabaseLeaderboardRepository,
     },
     {
+      provide: 'IPlayerTitleRepository',
+      useClass: SupabasePlayerTitleRepository,
+    },
+    {
       provide: 'ISupportRepository',
       useClass: SupabaseSupportRepository,
     },
@@ -74,6 +79,7 @@ import { SupabaseSupportRepository } from './implementations/supabase-support.re
     'IGameHistoryRepository',
     'IRoomMembershipRepository',
     'ILeaderboardRepository',
+    'IPlayerTitleRepository',
     'ISupportRepository',
   ],
 })

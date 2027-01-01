@@ -652,16 +652,14 @@ export function GameBoard({
       collapsable={false}
       ref={anchorRef(`seat:${self.seatId}`)}
       testID="self-player-info"
-      style={[
-        styles.selfCard,
-        (game.isSpectator
-          ? game.currentTurnSeatId === self.seatId
-          : isMyTurn) && styles.selfCardTurn,
-      ]}
+      style={styles.selfCard}
     >
-      <PlayerIdentity player={self} avatarSize={avatarSize}>
-        {highest?.seatId === self.seatId ? <BidMark testID="self-bid" /> : null}
-      </PlayerIdentity>
+      <PlayerIdentity
+        player={self}
+        avatarSize={avatarSize}
+        isTurn={game.isSpectator ? game.currentTurnSeatId === self.seatId : isMyTurn}
+        marks={highest?.seatId === self.seatId ? <BidMark testID="self-bid" /> : null}
+      />
     </View>
   ) : null;
 
@@ -1567,17 +1565,6 @@ const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   selfCard: {
     width: PLAYER_SEAT_WIDTH,
     alignSelf: 'flex-start',
-    alignItems: 'center',
-    gap: 2,
-    padding: 4,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.panel,
-  },
-  selfCardTurn: {
-    borderColor: colors.turnRing,
-    borderWidth: 2,
   },
   selfSpecialCard: {
     alignItems: 'center',

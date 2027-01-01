@@ -91,6 +91,7 @@ import {
   emitWithAck as emitSocketWithAck,
   type MobileSocket,
 } from '@/lib/realtime';
+import { bumpProfileRevision } from '@/lib/profile-revisions';
 import { roomStorage } from '@/lib/room-storage';
 import { serverErrorTranslation } from '@meitra/game-client/server-errors';
 import { PENDING_HAND_CARD_TIMEOUT_MS } from '@meitra/game-client/pending-hand-card';
@@ -513,6 +514,8 @@ interface GameContextValue extends MobileState {
   clearFeedback: () => void;
   closeGameResult: () => void;
   clearFirstTurnReveal: () => void;
+  /** Tells the table to read this player's public profile again. */
+  announceProfileUpdate: () => void;
 }
 
 const GameContext = createContext<GameContextValue | null>(null);
@@ -1263,6 +1266,10 @@ export function GameProvider({ children }: PropsWithChildren) {
         dispatch({ type: 'resetRoom' });
       }
     });
+    socket.on('profile-updated', (payload) => {
+      const userId = (payload as { userId?: unknown } | null)?.userId;
+      if (typeof userId === 'string') bumpProfileRevision(userId);
+    });
     socket.on('turn-ping', ({ roomId }) => {
       if (shouldAckTurn(stateRef.current.game, roomId)) {
         socket.emit('turn-ack', { roomId });
@@ -1786,6 +1793,10 @@ export function GameProvider({ children }: PropsWithChildren) {
     [canSendServerAction],
   );
 
+  const announceProfileUpdate = useCallback(() => {
+    if (socketRef.current?.connected) socketRef.current.emit('profile-updated');
+  }, []);
+
   const currentSeatId = useMemo(
     () => resolveSeatId(state.game, state.currentRoom, user?.id),
     [state.currentRoom, state.game, user?.id],
@@ -1841,6 +1852,7 @@ export function GameProvider({ children }: PropsWithChildren) {
         void roomStorage.clear();
         dispatch({ type: 'resetRoom' });
       },
+      announceProfileUpdate,
       clearFirstTurnReveal: () => {
         firstTurnRevealRef.current = null;
         dispatch({ type: 'firstTurnReveal', reveal: null });
@@ -1855,6 +1867,7 @@ export function GameProvider({ children }: PropsWithChildren) {
       },
     }),
     [
+      announceProfileUpdate,
       changePlayerTeam,
       clearFeedback,
       createRoom,

@@ -5,6 +5,7 @@ import * as request from 'supertest';
 import { PublicPlayerProfileController } from './public-player-profile.controller';
 import { GetPublicPlayerProfileUseCase } from '../use-cases/get-public-player-profile.use-case';
 import { AuthService } from '../auth/auth.service';
+import { PlayerTitlesService } from '../services/player-titles.service';
 import { AuthGuard } from '../auth/auth.guard';
 
 const id = '00000000-0000-4000-8000-000000000123';
@@ -14,6 +15,7 @@ describe('Public player profiles', () => {
   const findUserById = jest.fn();
   const findById = jest.fn();
   const getWinRateLeaderboard = jest.fn();
+  const getState = jest.fn();
   const validateToken = jest.fn();
 
   beforeAll(async () => {
@@ -22,6 +24,8 @@ describe('Public player profiles', () => {
       providers: [
         GetPublicPlayerProfileUseCase,
         AuthGuard,
+        PlayerTitlesService,
+        { provide: 'IPlayerTitleRepository', useValue: { getState } },
         { provide: AuthService, useValue: { validateToken } },
         { provide: 'IIdentityProvider', useValue: { findUserById } },
         { provide: 'IUserProfileRepository', useValue: { findById } },
@@ -40,6 +44,7 @@ describe('Public player profiles', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     validateToken.mockResolvedValue({ id: 'viewer' });
+    getState.mockResolvedValue(null);
     findUserById.mockResolvedValue({
       id,
       email: 'private@example.test',
@@ -122,6 +127,84 @@ describe('Public player profiles', () => {
       gamesWon: 4,
       gamesLost: 3,
       winRate: 57.1,
+    });
+  });
+
+  describe('titles', () => {
+    const kaomise = { key: 'kaomise', name: { ja: '顔見世', en: 'New Face' } };
+    const hanamichi = {
+      key: 'hanamichi',
+      name: { ja: '花道', en: 'Hanamichi' },
+    };
+    const quartet = {
+      key: 'quartet',
+      name: { ja: '四人衆', en: 'Table of Four' },
+    };
+    const load = async () =>
+      (
+        await request(app.getHttpServer() as Server)
+          .get(`/players/${id}`)
+          .auth('viewer-token', { type: 'bearer' })
+          .expect(200)
+      ).body as Record<string, unknown>;
+
+    beforeEach(() => {
+      getState.mockResolvedValue({
+        counts: { matches: 12, humanMatches: 1, partnerWins: 0, people: 3 },
+        worn: 'kaomise',
+        titles: [
+          {
+            ...kaomise,
+            measure: 'matches',
+            target: 10,
+            earned: true,
+            seen: true,
+          },
+          {
+            ...hanamichi,
+            measure: 'matches',
+            target: 50,
+            earned: false,
+            seen: false,
+          },
+          {
+            ...quartet,
+            measure: 'humanMatches',
+            target: 1,
+            earned: true,
+            seen: false,
+          },
+        ],
+      });
+    });
+    afterEach(() => {
+      delete process.env.PLAYER_TITLES_ENABLED;
+    });
+
+    it('adds the worn and earned titles, without the counts behind them', async () => {
+      const body = await load();
+      expect(body.wornTitle).toEqual(kaomise);
+      expect(body.titles).toEqual([kaomise, quartet]);
+      expect(Object.keys(body).sort()).toEqual(
+        [
+          'id',
+          'displayName',
+          'avatarUrl',
+          'records',
+          'wornTitle',
+          'titles',
+        ].sort(),
+      );
+    });
+
+    it('still returns the profile when titles are off or fail to load', async () => {
+      process.env.PLAYER_TITLES_ENABLED = 'false';
+      expect(await load()).not.toHaveProperty('titles');
+      delete process.env.PLAYER_TITLES_ENABLED;
+      getState.mockRejectedValue(new Error('function does not exist'));
+      const body = await load();
+      expect(body.displayName).toBe('Sample');
+      expect(body).not.toHaveProperty('wornTitle');
     });
   });
 

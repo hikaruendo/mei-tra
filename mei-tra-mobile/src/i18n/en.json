@@ -494,7 +494,6 @@
     "historyMenuHint": "Review past games, rounds, and hands",
     "leaderboardHint": "Compare win rates against other players by mode",
     "profile": "Profile",
-    "editProfile": "Edit profile",
     "profileEditHint": "Change the name and image shown during games.",
     "changeAvatar": "Change avatar",
     "uploading": "Uploading...",
@@ -660,8 +659,40 @@
     "hint": "Tap a COM to change its personality",
     "label": "{com} personality: {personality}"
   },
+  "titles": {
+    "title": "Titles",
+    "hint": "You earn these by playing. Choose the one to wear at the top of this page.",
+    "none": "None",
+    "pickerEmpty": "Once you earn a title, you can pick it here to show at your seat.",
+    "loading": "Loading titles…",
+    "error": "Could not load your titles. Please open this page again later.",
+    "wear": "Wear",
+    "takeOff": "Take off",
+    "worn": "Wearing",
+    "earned": "Earned",
+    "wearLabel": "Wear the title {title}",
+    "takeOffLabel": "Take off the title {title}",
+    "wearFailed": "Could not change your title. Please try again.",
+    "received": "You earned a title",
+    "seatLabel": "Title: {title}",
+    "groups": {
+      "matches": "Matches played",
+      "people": "People you played with"
+    },
+    "remaining": {
+      "matches": "{count} to go",
+      "humanMatches": "{count} to go",
+      "partnerWins": "{count} to go",
+      "people": "{count} to go"
+    },
+    "conditions": {
+      "matches": "Matches played: {target}",
+      "humanMatches": "Finish a match with four human players",
+      "partnerWins": "Win {target} matches with the same partner",
+      "people": "Play with {target} different people in all-human matches"
+    }
+  },
   "waiting": {
-    "members": "Players",
     "seats": "{current}/{max} seats · ",
     "emptySeat": "Empty seat",
     "host": "Host",
@@ -893,12 +924,11 @@
     "play": "Play",
     "items": {
       "ranking": "Ranking",
-      "records": "Records",
+      "profile": "Profile",
       "rules": "Rules",
       "chat": "AI chat",
       "options": "Options"
     },
-    "records": "Records",
     "ruleBasics": "Basic rules",
     "rulePlayers": "Players",
     "rulePlayersValue": "4 (teams of 2)",

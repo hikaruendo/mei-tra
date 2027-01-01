@@ -8,6 +8,7 @@ import { ProDraggableCard } from './ProDraggableCard';
 import { NegriGuideCard } from './NegriGuideCard';
 import { hasPlacedNegriInMatch, rememberNegriInMatch } from '@/lib/negri-guide';
 import { CompletedFields, TakenCardPreview } from '@/components/game/CompletedFields';
+import { ComPersonalityTag } from '@/components/game/ComPersonalityTag';
 import { PlayerAvatar } from '@/components/game/PlayerAvatar';
 import { NegriCard } from '@/components/game/NegriCard';
 import styles from './index.module.scss';
@@ -854,11 +855,11 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
       <div className={styles.playerAvatar}>
         <PlayerAvatar
           player={player}
-          size={isCurrentPlayer ? 'medium' : 'small'}
+          size="small"
           showName={true}
         />
-        {turnBadge}
       </div>
+      {turnBadge}
       {gamePhase && (
         <div className={styles.playerInfoBadges}>
           <span className={styles.takenCount}>
@@ -873,6 +874,41 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
           </span>
         </div>
       )}
+    </>
+  );
+  const declarationBadge = playerDeclaration ? (
+    <div className={styles.declarationBadge}>
+      <span className={styles.declarationLabel}>{t('bid')}</span>
+      <span className={styles.declarationValue}>
+        <span
+          aria-label={tBlow(playerDeclaration.trumpType)}
+          className={styles.declarationSuit}
+          data-trump={playerDeclaration.trumpType}
+        >
+          {tBlow(playerDeclaration.trumpType).replace(/（[^）]*）|\([^)]*\)/g, '').trim()}
+        </span>
+        <span className={styles.declarationPairs}>{playerDeclaration.numberOfPairs}</span>
+      </span>
+    </div>
+  ) : null;
+  // 枠の大きさを全席で揃えるため、席によって有無が変わるものは枠の下に出す。
+  const seatNotices = (
+    <div className={styles.seatNotices}>
+      {position !== 'bottom' && (declarationBadge || ownNegriCard) && (
+        <div className={styles.seatMarks}>
+          {declarationBadge}
+          {ownNegriCard && (
+            <div className={styles.seatNegri} data-testid="seat-negri">
+              <NegriCard
+                negriCard={ownNegriCard}
+                negriSeatId={player.seatId}
+                currentSeatId={currentSeatId}
+              />
+            </div>
+          )}
+        </div>
+      )}
+      <ComPersonalityTag player={player} />
       {gamePhase && isDisconnected && !player.isCOM && (
         <span
           className={styles.disconnectedBadge}
@@ -894,23 +930,8 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
           {t('redealPending')}
         </span>
       )}
-    </>
-  );
-  const declarationBadge = playerDeclaration ? (
-    <div className={styles.declarationBadge}>
-      <span className={styles.declarationLabel}>{t('bid')}</span>
-      <span className={styles.declarationValue}>
-        <span
-          aria-label={tBlow(playerDeclaration.trumpType)}
-          className={styles.declarationSuit}
-          data-trump={playerDeclaration.trumpType}
-        >
-          {tBlow(playerDeclaration.trumpType).replace(/（[^）]*）|\([^)]*\)/g, '').trim()}
-        </span>
-        <span className={styles.declarationPairs}>{playerDeclaration.numberOfPairs}</span>
-      </span>
     </div>
-  ) : null;
+  );
   const hasOwnSpecialCards = showNegriFrame || showOwnNegri || showOwnAgari;
   const ownSpecialCards = hasOwnSpecialCards ? (
     <div className={styles.ownSpecialCards} data-testid="own-special-cards">
@@ -973,27 +994,30 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
         className={`${styles.playerInfo} ${hasBottomStatus ? styles.hasBottomStatus : ''} ${position === 'bottom' && hasOwnSpecialCards ? styles.hasOwnSpecialCards : ''}`}
         style={{ '--card-total': shownHand.length } as React.CSSProperties}
       >
-        {position === 'bottom' ? bottomStatusZone : declarationBadge}
+        {bottomStatusZone}
         <div className={styles.playerInfoGroup}>
-          {isSpectator ? (
-            <button
-              type="button"
-              className={`${styles.playerInfoContainer} ${styles.spectatorPerspectiveButton} ${isCurrentTurn ? styles.currentTurn : ''} ${isSpectatorPerspective ? styles.spectatorPerspective : ''}`}
-              onClick={() => onSpectatorPerspectiveChange?.(player.seatId)}
-              aria-pressed={isSpectatorPerspective}
-              aria-label={`Switch spectator perspective to ${player.name}`}
-              data-seat-id={player.seatId}
-            >
-              {playerInfoContent}
-            </button>
-          ) : (
-            <div
-              className={`${styles.playerInfoContainer} ${isCurrentTurn ? styles.currentTurn : ''}`}
-              data-seat-id={player.seatId}
-            >
-              {playerInfoContent}
-            </div>
-          )}
+          <div className={styles.seatInfo}>
+            {isSpectator ? (
+              <button
+                type="button"
+                className={`${styles.playerInfoContainer} ${styles.spectatorPerspectiveButton} ${isCurrentTurn ? styles.currentTurn : ''} ${isSpectatorPerspective ? styles.spectatorPerspective : ''}`}
+                onClick={() => onSpectatorPerspectiveChange?.(player.seatId)}
+                aria-pressed={isSpectatorPerspective}
+                aria-label={`Switch spectator perspective to ${player.name}`}
+                data-seat-id={player.seatId}
+              >
+                {playerInfoContent}
+              </button>
+            ) : (
+              <div
+                className={`${styles.playerInfoContainer} ${isCurrentTurn ? styles.currentTurn : ''}`}
+                data-seat-id={player.seatId}
+              >
+                {playerInfoContent}
+              </div>
+            )}
+            {seatNotices}
+          </div>
           {isHost &&
             onReplaceWithCOM &&
             !isCurrentPlayer &&
@@ -1014,15 +1038,6 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
             <div className={styles.agariTakenCard}>
               <span className={styles.agariTakenLabel}>{t('agari')}</span>
               <TakenCardPreview card={agariCard!} />
-            </div>
-          )}
-          {ownNegriCard && position !== 'bottom' && (
-            <div className={styles.negriSlot}>
-              <NegriCard
-                negriCard={ownNegriCard}
-                negriSeatId={player.seatId}
-                currentSeatId={currentSeatId}
-              />
             </div>
           )}
         </div>

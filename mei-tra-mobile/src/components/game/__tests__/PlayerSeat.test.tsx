@@ -151,10 +151,38 @@ describe('PlayerSeat layout', () => {
       ) as unknown as typeof renderer;
     });
     const { borderWidth, padding } = flattenStyle(
-      renderer.root.findByProps({ testID: 'player-seat-seat-2' }).props.style,
+      renderer.root.findByProps({ testID: 'player-frame-seat-2' }).props.style,
     ) as { borderWidth: number; padding: number };
     expect(borderWidth + padding).toBe(5);
 
+    await act(async () => renderer.unmount());
+  });
+
+  it('keeps everything only some seats have outside the frame', async () => {
+    type Node = { props: Record<string, unknown>; findAllByProps: (props: Record<string, unknown>) => Node[]; findAllByType: (type: unknown) => Node[] };
+    let renderer!: { root: Node; unmount: () => void };
+    await act(async () => {
+      renderer = TestRenderer.create(
+        <PlayerSeat
+          avatarSize={56}
+          hasWinningBid
+          isDisconnected
+          isTurn={false}
+          negriCard="S-6"
+          player={{
+            socketId: '', seatId: asSeatId('full'), name: 'COM 2', team: 1, handCount: 3, isCOM: true, comPersonality: 'steady',
+          }}
+        />,
+      ) as unknown as typeof renderer;
+    });
+    const [frame] = renderer.root.findAllByProps({ testID: 'player-frame-full' });
+    const [marks] = renderer.root.findAllByProps({ testID: 'player-marks-full' });
+    for (const testID of ['player-seat-bid-full', 'com-personality-full']) {
+      expect(frame.findAllByProps({ testID })).toHaveLength(0);
+      expect(marks.findAllByProps({ testID }).length).toBeGreaterThan(0);
+    }
+    expect(frame.findAllByType(NegriCard)).toHaveLength(0);
+    expect(marks.findAllByType(NegriCard)).toHaveLength(1);
     await act(async () => renderer.unmount());
   });
 
@@ -190,7 +218,7 @@ describe('PlayerSeat layout', () => {
     });
 
     const seatStyle = flattenStyle(
-      renderer.root.findByProps({ testID: 'player-seat-seat-2' }).props.style,
+      renderer.root.findByProps({ testID: 'player-frame-seat-2' }).props.style,
     ) as { opacity?: number; borderWidth?: number };
     expect(seatStyle.opacity).toBeUndefined();
     expect(seatStyle.borderWidth).toBe(2);

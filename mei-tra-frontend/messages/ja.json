@@ -995,6 +995,37 @@
     "hint": "COMをタップすると性格が変わります",
     "label": "{com}の性格: {personality}"
   },
+  "titles": {
+    "title": "称号",
+    "hint": "対局を重ねるともらえます。1つ選んで、席に付けられます。",
+    "loading": "称号を読み込み中…",
+    "error": "称号を取得できませんでした。時間をおいて再度開いてください。",
+    "wear": "付ける",
+    "takeOff": "外す",
+    "worn": "付けています",
+    "earned": "もらいました",
+    "wearLabel": "称号「{title}」を付ける",
+    "takeOffLabel": "称号「{title}」を外す",
+    "wearFailed": "称号を変えられませんでした。もう一度お試しください。",
+    "received": "称号をもらいました",
+    "seatLabel": "称号: {title}",
+    "groups": {
+      "matches": "対局数",
+      "people": "一緒に遊んだ人"
+    },
+    "remaining": {
+      "matches": "あと{count}局",
+      "humanMatches": "あと{count}局",
+      "partnerWins": "あと{count}勝",
+      "people": "あと{count}人"
+    },
+    "conditions": {
+      "matches": "{target}局遊ぶ",
+      "humanMatches": "4人とも人の対局を最後まで遊ぶ",
+      "partnerWins": "同じ人と組んで{target}勝する",
+      "people": "4人とも人の対局で、違う{target}人と遊ぶ"
+    }
+  },
   "playerStatus": {
     "disconnected": "切断中",
     "reconnecting": "再接続待ち",

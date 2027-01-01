@@ -20,6 +20,14 @@ psql "$url" -X -v ON_ERROR_STOP=1 -f scripts/game-match-privacy-lifecycle.spec.s
 psql "$url" -X -v ON_ERROR_STOP=1 -f scripts/game-match-learning-consent.spec.sql
 psql "$url" -X -v ON_ERROR_STOP=1 -f scripts/game-match-service-role-start.spec.sql
 psql "$url" -X -v ON_ERROR_STOP=1 -f scripts/game-match-room-events.spec.sql
+psql "$url" -X -v ON_ERROR_STOP=1 -f scripts/game-match-player-titles.spec.sql
+# マスタの称号には、アプリのkeyと絵が1つずつ要る。
+master_keys="$(psql "$url" -X -At -v ON_ERROR_STOP=1 -c 'select key from public.titles order by key')"
+app_keys="$(node --experimental-strip-types --no-warnings -e "import('../contracts/titles.ts').then((m)=>console.log([...m.PLAYER_TITLE_KEYS].sort().join('\n')))")"
+[[ "$master_keys" == "$app_keys" ]] || { echo 'public.titles and contracts/titles.ts hold different titles' >&2;exit 1; }
+for key in $master_keys; do for folder in ../mei-tra-frontend/public/titles ../mei-tra-mobile/assets/images/titles; do for picture in dark dark-plain light light-plain; do
+  [[ -f "$folder/$key-$picture.webp" ]] || { echo "$folder has no $key-$picture.webp" >&2;exit 1; }
+done;done;done
 psql "$url" -X -v ON_ERROR_STOP=1 -f scripts/room-lifecycle-db.spec.sql
 psql "$url" -X -v ON_ERROR_STOP=1 -f scripts/support-db.spec.sql > "$root/support.log" 2>&1 || { tail -20 "$root/support.log";exit 1; }
 bash scripts/test-game-match-race.sh "$url"

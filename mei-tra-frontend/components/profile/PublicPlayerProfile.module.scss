@@ -2,7 +2,8 @@
 .back { display: inline-block; margin-bottom: 1rem; color: var(--mt-text-secondary); }
 .panel { padding: clamp(1rem, 4vw, 2rem); border: 1px solid var(--mt-border-hairline); border-radius: var(--radius-lg); background: var(--mt-surface-raised); }
 .identity { display: flex; align-items: center; gap: 1rem; margin-bottom: 2rem; }
-.identity h1 { overflow-wrap: anywhere; min-width: 0; }
+.names { display: flex; flex-direction: column; gap: .25rem; min-width: 0; }
+.identity h1 { margin: 0; overflow-wrap: anywhere; min-width: 0; }
 .avatar, .placeholder { width: 80px; height: 80px; border-radius: 50%; flex: none; object-fit: cover; }
 .placeholder { display: grid; place-items: center; background: var(--mt-surface-raised-2); font-size: 2rem; }
 .hint { margin: .5rem 0 1.25rem; color: var(--mt-text-secondary); line-height: 1.6; }

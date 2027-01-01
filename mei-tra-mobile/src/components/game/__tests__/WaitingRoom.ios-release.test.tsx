@@ -6,9 +6,20 @@ import TestRenderer, { act } from 'react-test-renderer';
 
 import { WaitingRoom } from '../WaitingRoom';
 import { Button } from '@/components/ui/Button';
+import { getSeatOrderWithSelfBottom } from '@/lib/table-order';
+import { flattenStyle } from '@/test-utils/flatten-style';
 
 jest.mock('@/components/social/ChatPanel', () => ({ ChatPanel: () => null }));
-jest.mock('@/components/game/PlayerAvatar', () => ({ PlayerAvatar: () => null }));
+jest.mock('@/components/game/PlayerAvatar', () => ({
+  // 「friend」だけが称号を付けている。
+  PlayerAvatar: ({ player, onWornTitle }: { player: { name: string }; onWornTitle: (title: unknown) => void }) => {
+    const { useEffect } = jest.requireActual<typeof import('react')>('react');
+    useEffect(() => {
+      onWornTitle(player.name === 'friend' ? { key: 'senryo', name: { ja: '千両役者', en: 'Senryo Star' } } : null);
+    }, [onWornTitle, player.name]);
+    return null;
+  },
+}));
 
 const room: MobileRoom = {
   id: 'room-1',
@@ -186,6 +197,36 @@ describe('WaitingRoom COM personalities', () => {
     const { screen, buttons } = await render({ isHost: false, currentSeatId: 'friend' });
     expect(buttons()).toHaveLength(0);
     expect(JSON.stringify(screen.toJSON())).toContain('気まぐれ');
+    await act(async () => screen.unmount());
+  });
+
+  it.each([
+    ['host', ['host', 'friend', 'COM 2', 'COM 1']],
+    ['friend', ['friend', 'COM 2', 'COM 1', 'host']],
+  ])('seats everyone as in the match, seen from %s', async (currentSeatId, names) => {
+    const { screen } = await render({ currentSeatId });
+    const at = (position: string) =>
+      screen.root.findAll((node) => node.props.testID === `waiting-seat-${position}`)[0].props.accessibilityLabel as string;
+    // 対局の並びは、開始のときに赤と黒を交互にしたもの。
+    const inMatch = [comRoom.players[0], comRoom.players[1], comRoom.players[2], comRoom.players[3]];
+    expect(getSeatOrderWithSelfBottom(inMatch, currentSeatId).map((player) => player?.name)).toEqual(names);
+    ['bottom', 'left', 'top', 'right'].forEach((position, index) => expect(at(position)).toContain(names[index]));
+    await act(async () => screen.unmount());
+  });
+
+  it('writes the worn title out, and keeps the seats without one as tall', async () => {
+    const { screen } = await render({ isHost: true });
+    expect(screen.root.findAllByProps({ children: '千両役者' }).length).toBeGreaterThan(0);
+    const heights = ['bottom', 'left', 'top', 'right'].map((position) =>
+      (flattenStyle(screen.root.findAll((node) => node.props.testID === `waiting-text-${position}`)[0].props.style) as { height: number }).height);
+    expect(heights[0]).toBeGreaterThan(0);
+    expect(new Set(heights).size).toBe(1);
+    await act(async () => screen.unmount());
+  });
+
+  it('names a seat nobody has taken', async () => {
+    const { screen } = await render({ room: { ...comRoom, players: comRoom.players.slice(0, 2) } });
+    expect(screen.root.findAll((node) => node.props.testID === 'waiting-seat-top')[0].props.accessibilityLabel).toContain('空席');
     await act(async () => screen.unmount());
   });
 

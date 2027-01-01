@@ -494,7 +494,6 @@
     "historyMenuHint": "過去の対局と各ラウンドの手札を確認",
     "leaderboardHint": "対人戦の勝率をモード別に比べる",
     "profile": "プロフィール",
-    "editProfile": "プロフィールを編集",
     "profileEditHint": "対局中に表示される名前と画像を変更できます。",
     "changeAvatar": "アバターを変更",
     "uploading": "アップロード中...",
@@ -660,8 +659,40 @@
     "hint": "COMをタップすると性格が変わります",
     "label": "{com}の性格: {personality}"
   },
+  "titles": {
+    "title": "称号",
+    "hint": "対局を重ねるともらえます。付ける称号は、この画面の上で選べます。",
+    "none": "なし",
+    "pickerEmpty": "称号をもらうと、ここで1つ選んで席に付けられます。",
+    "loading": "称号を読み込み中…",
+    "error": "称号を取得できませんでした。時間をおいて再度開いてください。",
+    "wear": "付ける",
+    "takeOff": "外す",
+    "worn": "付けています",
+    "earned": "もらいました",
+    "wearLabel": "称号「{title}」を付ける",
+    "takeOffLabel": "称号「{title}」を外す",
+    "wearFailed": "称号を変えられませんでした。もう一度お試しください。",
+    "received": "称号をもらいました",
+    "seatLabel": "称号: {title}",
+    "groups": {
+      "matches": "対局数",
+      "people": "一緒に遊んだ人"
+    },
+    "remaining": {
+      "matches": "あと{count}局",
+      "humanMatches": "あと{count}局",
+      "partnerWins": "あと{count}勝",
+      "people": "あと{count}人"
+    },
+    "conditions": {
+      "matches": "{target}局遊ぶ",
+      "humanMatches": "4人とも人の対局を最後まで遊ぶ",
+      "partnerWins": "同じ人と組んで{target}勝する",
+      "people": "4人とも人の対局で、違う{target}人と遊ぶ"
+    }
+  },
   "waiting": {
-    "members": "メンバー",
     "seats": "{current}/{max}席・",
     "emptySeat": "空席",
     "host": "ホスト",
@@ -893,12 +924,11 @@
     "play": "対局",
     "items": {
       "ranking": "ランキング",
-      "records": "戦績",
+      "profile": "プロフィール",
       "rules": "ルール",
       "chat": "AIチャット",
       "options": "オプション"
     },
-    "records": "戦績",
     "ruleBasics": "基本ルール",
     "rulePlayers": "人数",
     "rulePlayersValue": "4人（2人1組）",

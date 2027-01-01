@@ -39,7 +39,7 @@ function Options({ user, goHome }: { user: MobileAuthUser; goHome: () => void })
           uri={user.profile?.avatarUrl}
         />
         <Button onPress={() => router.push('/settings/profile')} sound="forward" variant="secondary">
-          {t('settings.editProfile')}
+          {t('settings.profile')}
         </Button>
         {user.isAnonymous ? (
           <>

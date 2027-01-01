@@ -14,6 +14,7 @@ import { DatabaseModule } from './database/database.module';
 import { RepositoriesModule } from './repositories/repositories.module';
 import { SentryModule, SentryGlobalFilter } from '@sentry/nestjs/setup';
 import { APP_FILTER } from '@nestjs/core';
+import { PlayerTitlesModule } from './player-titles.module';
 import { PushNotificationModule } from './push/push-notification.module';
 import { PublicPlayerProfileController } from './controllers/public-player-profile.controller';
 import { GetPublicPlayerProfileUseCase } from './use-cases/get-public-player-profile.use-case';
@@ -34,6 +35,7 @@ import { GetPublicPlayerProfileUseCase } from './use-cases/get-public-player-pro
     PushNotificationModule,
     SupportModule,
     AnalyticsModule,
+    PlayerTitlesModule,
   ],
   controllers: [
     AppController,

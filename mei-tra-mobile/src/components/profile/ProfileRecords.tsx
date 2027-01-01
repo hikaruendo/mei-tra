@@ -2,28 +2,23 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback } from 'react';
 import { ActivityIndicator, StyleSheet } from 'react-native';
 
-import { MenuGate } from '@/components/menu/MenuGate';
+import { PlayerTitlesCard } from '@/components/titles/PlayerTitlesCard';
 import { ModeRecords } from '@/components/menu/ModeRecords';
-import { PlayerPlate } from '@/components/menu/PlayerPlate';
 import { ValueRow } from '@/components/menu/ValueRow';
 import {
   SettingsCard,
   SettingsLinkRow,
-  SettingsScaffold,
 } from '@/components/settings/SettingsScaffold';
 import { Text } from '@/components/ui/Text';
 import { useAuth } from '@/context/AuthContext';
+import type { PlayerTitlesState } from '@/hooks/usePlayerTitles';
 import { usePublicPlayerProfile } from '@/hooks/usePublicPlayerProfile';
 import { t } from '@/i18n';
-import { displayNameOf } from '@/lib/display-name';
 import { themedStyles, useTheme } from '@/theme/themed';
 import type { MobileAuthUser } from '@/types/auth';
 
-export default function RecordsScreen() {
-  return <MenuGate>{(user, goHome) => <Records goHome={goHome} user={user} />}</MenuGate>;
-}
-
-function Records({ user, goHome }: { user: MobileAuthUser; goHome: () => void }) {
+/** 累計戦績、対局履歴、称号、対人戦の戦績。プロフィールの画面で、名前とアイコンの編集の下に並べる。 */
+export function ProfileRecords({ user, titles }: { user: MobileAuthUser; titles: PlayerTitlesState }) {
   const styles = useStyles();
   const router = useRouter();
   const { refreshProfile } = useAuth();
@@ -33,19 +28,7 @@ function Records({ user, goHome }: { user: MobileAuthUser; goHome: () => void })
   const { profile } = user;
 
   return (
-    <SettingsScaffold
-      header={
-        <PlayerPlate
-          name={displayNameOf(user)}
-          note={profile
-            ? t('leaderboard.record', { wins: profile.gamesWon, games: profile.gamesPlayed })
-            : undefined}
-          uri={profile?.avatarUrl}
-        />
-      }
-      onBack={goHome}
-      title={t('menu.records')}
-    >
+    <>
       <SettingsCard title={t('settings.cumulativeTitle')}>
         {profile ? (
           <>
@@ -73,9 +56,10 @@ function Records({ user, goHome }: { user: MobileAuthUser; goHome: () => void })
           onPress={() => router.push('/game-history')}
         />
       </SettingsCard>
+      {user.isAnonymous ? null : <PlayerTitlesCard state={titles} />}
       {/* Guests have no public profile to read these from. */}
       {user.isAnonymous ? null : <HumanMatchRecords userId={user.id} />}
-    </SettingsScaffold>
+    </>
   );
 }
 

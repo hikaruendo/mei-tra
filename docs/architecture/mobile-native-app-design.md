@@ -109,7 +109,6 @@ mei-tra-mobile/src/app/
 ├── sign-in.tsx               # email/password と Google OAuth
 ├── home.tsx                  # ホーム（対局の開始と下部メニュー）
 ├── rules.tsx                 # ルール、2つのモードの違い
-├── records.tsx               # 戦績
 ├── leaderboard.tsx           # ランキング
 ├── rooms.tsx                 # ルーム一覧・作成・参加・観戦
 ├── room/[roomId].tsx         # 待機室または対局画面
@@ -118,7 +117,7 @@ mei-tra-mobile/src/app/
 ├── settings/display.tsx      # 画面・言語（画面の色・文字サイズ・言語）
 ├── settings/sound.tsx        # 音・演出（BGM・効果音・じゃんけん演出）
 ├── settings/preferences.tsx  # ゲーム設定（部屋作成時の勝利点数・カード・手札順）
-├── settings/profile.tsx      # プロフィール
+├── settings/profile.tsx      # プロフィール（名前・アイコン・付ける称号の編集、戦績、称号の一覧）
 ├── settings/support.tsx      # AIチャット（ホームの下部メニューから開く）
 └── settings/help.tsx         # 利用規約・プライバシー、運営会社
 ```

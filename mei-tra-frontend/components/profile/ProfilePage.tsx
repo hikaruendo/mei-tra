@@ -5,6 +5,7 @@ import { AuthModal } from '@/components/auth/AuthModal';
 import { UpgradeAccountForm } from '@/components/auth/UpgradeAccountForm';
 import { ProfileEditForm } from '@/components/profile/ProfileEditForm';
 import { ProfileRecentMatchesSection } from '@/components/profile/ProfileRecentMatchesSection';
+import { PlayerTitlesSection } from '@/components/titles/PlayerTitlesSection';
 import { Navigation } from '@/components/layout/Navigation';
 import { useEffect, useState } from 'react';
 import { UserProfile } from '@/types/user.types';
@@ -281,6 +282,12 @@ export function ProfilePage() {
             )}
 
             {profile && <p className={styles.statsExplanation}>{t('statsExplanation')}</p>}
+
+            {!isGuest && (
+              <div className={styles.titlesSection}>
+                <PlayerTitlesSection />
+              </div>
+            )}
 
             {/* Account Information */}
             <div className={styles.accountSection}>

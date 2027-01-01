@@ -13,7 +13,7 @@ import { themedStyles } from '@/theme/themed';
 
 const ITEMS = [
   { key: 'ranking', href: '/leaderboard' },
-  { key: 'records', href: '/records' },
+  { key: 'profile', href: '/settings/profile' },
   { key: 'rules', href: '/rules' },
   { key: 'chat', href: '/settings/support' },
   { key: 'options', href: '/settings' },
@@ -22,8 +22,8 @@ const ITEMS = [
 const MAX_WIDTH = 480;
 const SIDE_PADDING = 4;
 const ICON_SIZE = 48;
-/** The longest label, 「ランキング」, in letters. */
-const LONGEST_LABEL = 5;
+/** The longest label, 「プロフィール」, in letters. */
+const LONGEST_LABEL = 6;
 
 /** Entrances to every screen outside a match, as a row of icons along the bottom of the home. */
 export function MenuBar() {

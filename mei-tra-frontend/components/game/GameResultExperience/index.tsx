@@ -6,6 +6,8 @@ import type { GameResultSnapshot } from "@meitra/game-client/game-result";
 import { GAME_RESULT_REVEAL_MS, getGameResultRevealTeam } from "@meitra/game-client/game-result";
 import { getTeamDisplayName } from "@/lib/utils/teamLabels";
 import { GuestUpgradePrompt } from "@/components/auth/GuestUpgradePrompt";
+import { NewTitles } from "@/components/titles/NewTitles";
+import type { PlayerTitlesState } from "@/hooks/usePlayerTitles";
 import styles from "./GameResultExperience.module.scss";
 
 interface Props {
@@ -15,6 +17,8 @@ interface Props {
   onRematch?: () => Promise<boolean>;
   onPrepareRematch?: () => Promise<boolean>;
   waitingForHost?: boolean;
+  /** 登録済みの、対局した人だけに渡す。 */
+  playerTitles?: PlayerTitlesState;
 }
 
 const SUITS = ["♠", "♥", "♦", "♣", "♠", "♦", "♣", "♥"];
@@ -34,6 +38,7 @@ export function GameResultExperience({
   onRematch,
   onPrepareRematch,
   waitingForHost,
+  playerTitles,
 }: Props) {
   const t = useTranslations("game.gameOver");
   const gameT = useTranslations("game");
@@ -209,6 +214,7 @@ export function GameResultExperience({
               </section>
             ))}
           </div>
+          {playerTitles && <NewTitles state={playerTitles} />}
           {onRegister && !starting && (
             <GuestUpgradePrompt onRegisterClick={onRegister} />
           )}

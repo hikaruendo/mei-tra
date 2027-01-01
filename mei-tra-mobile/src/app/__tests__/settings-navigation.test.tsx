@@ -2,7 +2,6 @@ import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { Linking, TextInput, View as MockView } from 'react-native';
 
-import RecordsScreen from '../records';
 import SettingsScreen from '../settings';
 import ProfileSettingsScreen from '../settings/profile';
 import PreferencesSettingsScreen from '../settings/preferences';
@@ -12,6 +11,7 @@ import LanguageSettingsScreen from '../settings/language';
 import AccountSettingsScreen from '../settings/account';
 import HelpSettingsScreen from '../settings/help';
 import { SettingsCard, SettingsLinkRow } from '@/components/settings/SettingsScaffold';
+import { Button } from '@/components/ui/Button';
 import { GameLogNotice } from '@/components/settings/GameLogNotice';
 import { t } from '@/i18n';
 
@@ -45,6 +45,8 @@ jest.mock('@/hooks/usePublicPlayerProfile', () => ({
   usePublicPlayerProfile: () => ({ profile: null, loading: false, error: null }),
 }));
 jest.mock('@/lib/profile-api', () => ({ updateProfile: (...args: unknown[]) => mockUpdate(...args) }));
+const mockTitles = { titles: null as unknown, loading: false, failed: false, saving: false, wearFailed: false, wear: jest.fn(), markSeen: jest.fn() };
+jest.mock('@/hooks/usePlayerTitles', () => ({ usePlayerTitles: () => mockTitles }));
 jest.mock('@/components/support/SupportAdminLink', () => ({ SupportAdminLink: () => null }));
 jest.mock('@/lib/config', () => ({ config: { supportUrl: 'https://support.example' } }));
 jest.mock('@/components/settings/SettingsScaffold', () => ({
@@ -59,6 +61,7 @@ jest.mock('@/components/settings/GameLogLearningSettings', () => ({ GameLogLearn
 
 type Node = { type: unknown; findAllByType: (type: unknown) => Node[]; props: {
   title: string;
+  children: unknown;
   label: string;
   onPress: () => void;
   accessibilityState: { checked: boolean };
@@ -80,7 +83,7 @@ const render = async (element: React.ReactElement) => {
   await act(async () => { renderer = TestRenderer.create(element) as unknown as typeof renderer; });
 };
 
-it('separates records from the settings entries', async () => {
+it('keeps the profile editing and the records on one screen apart from the settings', async () => {
   await render(<SettingsScreen />);
   const cards = renderer.root.findAllByType(SettingsCard);
   const settings = cards.find((node) => node.props.title === t('settings.settingsAndSupport'))!;
@@ -102,9 +105,12 @@ it('separates records from the settings entries', async () => {
   for (const accessibilityRole of ['radio', 'switch']) {
     expect(renderer.root.findAllByProps({ accessibilityRole })).toHaveLength(0);
   }
+  const profile = renderer.root.findAllByType(Button).find((node) => node.props.children === t('settings.profile'))!;
+  act(() => profile.props.onPress());
+  expect(mockPush).toHaveBeenLastCalledWith('/settings/profile');
 
   await act(async () => renderer.unmount());
-  await render(<RecordsScreen />);
+  await render(<ProfileSettingsScreen />);
   const recordLinks = renderer.root.findAllByType(SettingsLinkRow);
   expect(recordLinks.map((node) => node.props.label)).toEqual([t('settings.gameHistory')]);
   act(() => recordLinks[0].props.onPress());
@@ -219,4 +225,19 @@ it('switches the music on the device, without touching the profile', async () =>
   await act(async () => music.props.onPress());
   expect(mockSetBgm).toHaveBeenLastCalledWith(false);
   expect(mockUpdate).not.toHaveBeenCalled();
+});
+
+it('changes the worn title beside the name and the avatar', async () => {
+  const title = { key: 'debut', name: { ja: '初舞台', en: 'First Stage' }, measure: 'matches', target: 1, progress: 1, earned: true, isNew: false };
+  mockTitles.titles = { worn: null, titles: [title] };
+  try {
+    await render(<ProfileSettingsScreen />);
+    const editing = renderer.root.findAllByType(SettingsCard)[0];
+    expect(editing.findAllByType(TextInput)).toHaveLength(1);
+    const pick = (editing as unknown as typeof renderer.root).findAllByProps({ testID: 'pick-title-debut' })[0];
+    act(() => pick.props.onPress());
+    expect(mockTitles.wear).toHaveBeenCalledWith('debut');
+  } finally {
+    mockTitles.titles = null;
+  }
 });

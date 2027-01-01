@@ -14,6 +14,7 @@ import { ComStrategyService } from './services/com-strategy.service';
 import { ComSearchService } from './services/com-search/com-search.service';
 import { RepositoriesModule } from './repositories/repositories.module';
 import { AuthModule } from './auth/auth.module';
+import { PlayerTitlesModule } from './player-titles.module';
 import { SocialModule } from './social.module';
 import { JoinRoomUseCase } from './use-cases/join-room.use-case';
 import { WatchRoomUseCase } from './use-cases/watch-room.use-case';
@@ -71,7 +72,13 @@ import { AccountActionGateService } from './services/account-action-gate.service
 import { RoomGameActionQueueService } from './services/room-game-action-queue.service';
 
 @Module({
-  imports: [DatabaseModule, RepositoriesModule, AuthModule, SocialModule],
+  imports: [
+    DatabaseModule,
+    RepositoriesModule,
+    AuthModule,
+    SocialModule,
+    PlayerTitlesModule,
+  ],
   controllers: [GameHistoryController, LeaderboardController],
   providers: [
     GameGateway,

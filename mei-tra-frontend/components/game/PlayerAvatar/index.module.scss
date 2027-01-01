@@ -69,6 +69,15 @@
   justify-content: center;
 }
 
+// Placed against the seat's frame (PlayerHand .playerInfoContainer), on the same
+// spot and size as its turn clock (.avatarTurnBadge), which covers it.
+.cornerTitle {
+  position: absolute;
+  top: -0.16rem;
+  right: -0.18rem;
+  z-index: 3;
+}
+
 // サイズバリエーション
 .small {
   width: 100%;
@@ -158,8 +167,26 @@
     grid-area: avatar;
   }
 
-  .playerName {
+  .identity {
     grid-area: name;
+    display: flex;
+    flex-direction: column;
+    align-items: var(--player-identity-align, flex-start);
+    gap: 0.2rem;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  // 称号かCOMの性格。
+  .note {
+    grid-area: note;
+    display: flex;
+    align-items: center;
+    max-width: 100%;
+    height: var(--player-note-height, auto);
+  }
+
+  .playerName {
     justify-content: flex-start;
     width: auto;
     padding: 0;

@@ -8,7 +8,6 @@ import { MiniCard } from '@/components/game/MiniCard';
 import { NegriCard } from '@/components/game/NegriCard';
 import { DealtCard } from '@/components/game/DealtCard';
 import { BidMark } from '@/components/game/BidMark';
-import { TurnClock } from '@/components/game/TurnClock';
 import { PlayerIdentity } from '@/components/game/PlayerIdentity';
 import { cardStackMargin } from '@/theme/cards';
 import { themedStyles } from '@/theme/themed';
@@ -87,6 +86,33 @@ export function PlayerSeat({
       )
     : null;
 
+  const showsPass = hasPassed && !hasWinningBid;
+  const marks = hasWinningBid || showsPass || isDisconnected || isIdle || negriCard || agariCard ? (
+    <>
+      {hasWinningBid ? <BidMark testID={`player-seat-bid-${player.seatId}`} /> : null}
+      {showsPass ? (
+        <View style={styles.passBadge} testID={`player-seat-pass-${player.seatId}`}>
+          <Text style={styles.passBadgeText}>{t('seat.passed')}</Text>
+        </View>
+      ) : null}
+      {negriCard ? (
+        <View style={styles.specialCard}>
+          <NegriCard canReveal={false} card={negriCard} />
+          <Text style={styles.specialCardLabel}>{t('seat.negri')}</Text>
+        </View>
+      ) : null}
+      {agariCard ? (
+        <View style={styles.specialCard}>
+          <PlayingCard card={agariCard} size="seat" width={SEAT_CARD_WIDTH} />
+          <Text style={styles.specialCardLabel}>{t('seat.agariShort')}</Text>
+        </View>
+      ) : null}
+      {isDisconnected || isIdle ? (
+        <Text style={styles.statusBadge}>{t(isDisconnected ? 'seat.disconnected' : 'seat.idle')}</Text>
+      ) : null}
+    </>
+  ) : null;
+
   return (
     <Pressable
       accessibilityLabel={t('seat.a11yLabel', {
@@ -102,24 +128,15 @@ export function PlayerSeat({
       disabled={!onPress}
       onPress={onPress}
       testID={`player-seat-${player.seatId}`}
-      style={[
-        styles.container,
-        isTurn && styles.turn,
-        (isDisconnected || isIdle) && styles.unresponsive,
-      ]}
+      style={styles.container}
     >
-      {hasPassed && !hasWinningBid ? (
-        <View style={styles.passBadge} testID={`player-seat-pass-${player.seatId}`}>
-          <Text style={styles.passBadgeText}>{t('seat.passed')}</Text>
-        </View>
-      ) : null}
-      {isTurn ? (
-        <View style={styles.turnBadgeSlot}>
-          <TurnClock size={22} />
-        </View>
-      ) : null}
-      <PlayerIdentity player={player} avatarSize={avatarSize}>
-        {hasWinningBid ? <BidMark testID={`player-seat-bid-${player.seatId}`} /> : null}
+      <PlayerIdentity
+        player={player}
+        avatarSize={avatarSize}
+        isTurn={isTurn}
+        isUnresponsive={isDisconnected || isIdle}
+        marks={marks}
+      >
         {!revealedRows && faceDownCount > 0 ? (
           <View
             style={[styles.cardRow, styles.hiddenHandRow]}
@@ -145,25 +162,6 @@ export function PlayerSeat({
           </View>
         ) : null}
       </PlayerIdentity>
-      {isDisconnected ? (
-        <Text style={styles.statusBadge}>{t('seat.disconnected')}</Text>
-      ) : isIdle ? (
-        <Text style={styles.statusBadge}>{t('seat.idle')}</Text>
-      ) : null}
-      {negriCard || agariCard ? <View style={styles.specialCards}>
-      {negriCard ? (
-        <View style={styles.specialCard}>
-          <NegriCard canReveal={false} card={negriCard} />
-          <Text style={styles.specialCardLabel}>{t('seat.negri')}</Text>
-        </View>
-      ) : null}
-      {agariCard ? (
-        <View style={styles.specialCard}>
-          <PlayingCard card={agariCard} size="seat" width={SEAT_CARD_WIDTH} />
-          <Text style={styles.specialCardLabel}>{t('seat.agariShort')}</Text>
-        </View>
-      ) : null}
-      </View> : null}
       {revealedRows ? (
         revealedRows.map((cards, row) => (
           <View key={row} style={styles.cardRow}>
@@ -178,14 +176,6 @@ export function PlayerSeat({
 }
 
 const useStyles = themedStyles(({ colors }) => StyleSheet.create({
-  turnBadgeSlot: {
-    // Overhangs the seat's top-right corner, matching web's .avatarTurnBadge
-    // (top: -0.32rem; right: -0.4rem).
-    position: 'absolute',
-    top: -6,
-    right: -7,
-    zIndex: 4,
-  },
   container: {
     width: '100%',
     minWidth: 0,
@@ -194,24 +184,6 @@ const useStyles = themedStyles(({ colors }) => StyleSheet.create({
     flexShrink: 1,
     alignItems: 'center',
     gap: 2,
-    padding: 4,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.panel,
-  },
-  turn: {
-    borderColor: colors.turnRing,
-    borderWidth: 2,
-    // Gives back what the wider border takes, so the field below keeps its size.
-    padding: 3,
-  },
-  // A disconnected or idle seat keeps its text at full strength; the border
-  // and the status label below the name say what is wrong.
-  unresponsive: {
-    borderColor: colors.warning,
-    borderWidth: 2,
-    padding: 3,
   },
   statusBadge: {
     color: colors.warning,
@@ -234,11 +206,6 @@ const useStyles = themedStyles(({ colors }) => StyleSheet.create({
   },
   specialCard: {
     alignItems: 'center',
-  },
-  specialCards: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
   },
   specialCardLabel: {
     color: colors.textMuted,

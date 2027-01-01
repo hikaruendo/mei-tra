@@ -14,10 +14,13 @@ import {
   SettingsCard,
   SettingsScaffold,
 } from '@/components/settings/SettingsScaffold';
+import { ProfileRecords } from '@/components/profile/ProfileRecords';
+import { TitlePicker } from '@/components/titles/TitlePicker';
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
 import { useAuth } from '@/context/AuthContext';
 import { useLocale } from '@/context/LocaleContext';
+import { usePlayerTitles } from '@/hooks/usePlayerTitles';
 import { t } from '@/i18n';
 import { updateProfile, uploadAvatar } from '@/lib/profile-api';
 import { themedStyles, useTheme } from '@/theme/themed';
@@ -28,6 +31,7 @@ export default function ProfileSettingsScreen() {
   useLocale();
   const router = useRouter();
   const { user, loading, getAccessToken, refreshProfile } = useAuth();
+  const titles = usePlayerTitles('profile');
   const [nameInput, setNameInput] = useState('');
   const [savingName, setSavingName] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
@@ -126,8 +130,8 @@ export default function ProfileSettingsScreen() {
 
   return (
     <SettingsScaffold
-      onBack={() => router.replace('/settings')}
-      title={t('settings.editProfile')}
+      onBack={() => (router.canGoBack() ? router.back() : router.replace('/home'))}
+      title={t('settings.profile')}
     >
       <SettingsCard description={t('settings.profileEditHint')}>
         <View style={styles.avatarRow}>
@@ -177,6 +181,7 @@ export default function ProfileSettingsScreen() {
         >
           {t('settings.save')}
         </Button>
+        <TitlePicker state={titles} />
         <Text style={styles.email}>
           {user.isAnonymous
             ? t('settings.guestAccount')
@@ -188,6 +193,7 @@ export default function ProfileSettingsScreen() {
           </Text>
         ) : null}
       </SettingsCard>
+      <ProfileRecords titles={titles} user={user} />
     </SettingsScaffold>
   );
 }

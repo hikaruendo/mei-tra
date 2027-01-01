@@ -254,6 +254,15 @@ $transition-button: all 0.3s ease;
   padding-top: $spacing-xl;
 }
 
+.titlesSection {
+  margin-top: $spacing-xl;
+
+  // 称号を止めているサーバーでは中身が無い。
+  &:empty {
+    display: none;
+  }
+}
+
 .sectionTitle {
   font-size: $font-size-lg;
   font-weight: 500;

@@ -11,7 +11,7 @@
 | created_at         | timestamp with time zone      | now()   | false    |                                                                               |
 | last_seen_at       | timestamp with time zone      | now()   | false    |                                                                               |
 | membership_version | bigint                        | 1       | false    |                                                                               |
-| room_id            | uuid                          |         | true     | [public.rooms](public.rooms.md) [public.room_players](public.room_players.md) |
+| room_id            | uuid                          |         | true     | [public.room_players](public.room_players.md) [public.rooms](public.rooms.md) |
 | seat_id            | uuid                          |         | false    | [public.room_players](public.room_players.md)                                 |
 | status             | active_room_membership_status |         | false    |                                                                               |
 | transition_id      | uuid                          |         | false    |                                                                               |
@@ -22,7 +22,7 @@
 
 | Name                                             | Definition                                                           |
 | ------------------------------------------------ | -------------------------------------------------------------------- |
-| [ルーム所属リース](viewpoint-room-membership.md)         | 同一ユーザーの多重入室を防ぎ、再接続・退出を席UUIDとともに監査する。                                 |
+| [ルーム所属リース](viewpoint-room-membership.md) | 同一ユーザーの多重入室を防ぎ、再接続・退出を席UUIDとともに監査する。 |
 
 ## Constraints
 

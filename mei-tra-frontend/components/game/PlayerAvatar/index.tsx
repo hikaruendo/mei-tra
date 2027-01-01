@@ -1,18 +1,20 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import { Player } from '@/types/game.types';
 import { getPlayerProfile, getDefaultAvatarUrl, PlayerProfile } from '@/lib/utils/profileUtils';
 import { useAuth } from '@/hooks/useAuth';
-import { ComPersonalityTag } from '@/components/game/ComPersonalityTag';
 import { PlayerIdentityChip } from '@/components/game/PlayerIdentityChip';
+import { TitleBadge, WornTitle } from '@/components/titles/WornTitle';
 import styles from './index.module.scss';
 
 interface PlayerAvatarProps {
   player: Player;
   size?: 'small' | 'medium' | 'large';
   showName?: boolean;
-  /** `inline` leaves the placing to a parent grid with the areas `avatar` and `name`. */
+  /** `inline` leaves the placing to a parent grid with the areas `avatar`, `name` and `note`. */
   layout?: 'stacked' | 'inline';
+  /** With `inline`, what stands in the title's place when no title is worn. */
+  note?: React.ReactNode;
   className?: string;
 }
 
@@ -21,11 +23,13 @@ export const PlayerAvatar: React.FC<PlayerAvatarProps> = ({
   size = 'medium',
   showName = true,
   layout = 'stacked',
+  note,
   className = '',
 }) => {
   const { getAccessToken } = useAuth();
   const [profile, setProfile] = useState<PlayerProfile | null>(null);
   const [imageError, setImageError] = useState(false);
+  const loadedUserRef = useRef<string | null>(null);
   const {
     seatId,
     userId,
@@ -42,6 +46,10 @@ export const PlayerAvatar: React.FC<PlayerAvatarProps> = ({
       if (cancelled) {
         return;
       }
+
+      // 対局中の読み直しに失敗しても、同じ人の絵と称号は残す。
+      if (!nextProfile.isAuthenticated && userId && loadedUserRef.current === userId) return;
+      loadedUserRef.current = nextProfile.isAuthenticated ? userId ?? null : null;
 
       setProfile((previousProfile) => {
         if (
@@ -102,6 +110,16 @@ export const PlayerAvatar: React.FC<PlayerAvatarProps> = ({
   const isDefaultAvatar = imageError || !profile?.avatarUrl;
   const avatarSrc = getAvatarSrc();
 
+  const wornTitle = showName && !isCOM ? profile?.wornTitle : null;
+  const identity = showName && (
+    <PlayerIdentityChip
+      name={displayName}
+      size={size === 'small' ? 'compact' : 'default'}
+      align={layout === 'inline' ? 'left' : 'center'}
+      className={styles.playerName}
+    />
+  );
+
   return (
     <div className={`${styles.playerAvatar} ${styles[size]} ${layout === 'inline' ? styles.inline : ''} ${className}`}>
       <div className={styles.avatarContainer}>
@@ -121,15 +139,11 @@ export const PlayerAvatar: React.FC<PlayerAvatarProps> = ({
           </div>
         )}
       </div>
-      {showName && (
-        <PlayerIdentityChip
-          name={displayName}
-          size={size === 'small' ? 'compact' : 'default'}
-          align={layout === 'inline' ? 'left' : 'center'}
-          className={styles.playerName}
-        />
+      {layout === 'inline' ? <><div className={styles.identity}>{identity}</div><div className={styles.note}>{wornTitle ? <WornTitle title={wornTitle} /> : note}</div></> : identity}
+      {/* 手番の時計と同じ、枠の右上の角に絵だけを重ねる。 */}
+      {layout === 'stacked' && wornTitle && (
+        <span className={styles.cornerTitle}><TitleBadge title={wornTitle} /></span>
       )}
-      {showName && layout === 'stacked' && <ComPersonalityTag player={player} />}
     </div>
   );
 };

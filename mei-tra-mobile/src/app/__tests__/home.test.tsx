@@ -351,7 +351,7 @@ it('opens every menu screen', async () => {
   await render();
   const entries = [
     [t('menu.items.ranking'), '/leaderboard'],
-    [t('menu.items.records'), '/records'],
+    [t('menu.items.profile'), '/settings/profile'],
     [t('menu.items.rules'), '/rules'],
     [t('menu.items.chat'), '/settings/support'],
     [t('menu.items.options'), '/settings'],
