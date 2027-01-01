@@ -31,6 +31,7 @@ interface AuthContextType {
   session: Session | null;
   loading: boolean;
   themePreference: UserPreferences['theme'];
+  resolvedTheme: 'light' | 'dark';
   fontSizePreference: FontSizePreset;
   signUp: (data: SignUpData) => Promise<{ user: User | null; error: AuthError | null }>;
   signIn: (data: SignInData) => Promise<{ user: User | null; error: AuthError | null }>;
@@ -71,7 +72,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [themePreference, setThemePreferenceState] = useState<UserPreferences['theme']>(DEFAULT_THEME_PREFERENCE);
+  const [resolvedTheme, setResolvedTheme] = useState<'light' | 'dark'>('dark');
   const [fontSizePreference, setFontSizePreferenceState] = useState<FontSizePreset>(DEFAULT_FONT_SIZE_PRESET);
+  const preferenceSaveRef = useRef<Promise<void>>(Promise.resolve());
   const loadingUserRef = useRef<string | null>(null);
   const initializedRef = useRef(false);
 
@@ -88,7 +91,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const applyTheme = useCallback((theme: UserPreferences['theme']) => {
     if (typeof window === 'undefined') return;
 
-    document.documentElement.setAttribute('data-theme', resolveTheme(theme));
+    const nextTheme = resolveTheme(theme);
+    document.documentElement.setAttribute('data-theme', nextTheme);
+    setResolvedTheme(nextTheme);
     localStorage.setItem(THEME_STORAGE_KEY, theme);
   }, [resolveTheme]);
 
@@ -527,9 +532,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const persistUserPreferences = useCallback(async (partial: Partial<UserPreferences>) => {
     if (!user?.id) return;
 
-    const accessToken = await getAccessToken();
-    if (!accessToken) return;
-
     const nextPreferences = normalizeUserPreferences({
       ...user.profile?.preferences,
       theme: partial.theme ?? themePreference,
@@ -541,14 +543,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // テーマ・文字サイズの保存で、部屋作成の初期値を上書きしない。
     delete nextPreferences.defaultPointsToWin;
 
-    try {
-      await updateUserProfileViaApi(user.id, accessToken, {
-        preferences: nextPreferences,
-      });
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Unknown error';
-      console.warn('[AuthContext] Failed to persist user preferences:', message);
-    }
+    // 続けて切り替えたとき、古い設定があとから保存されないように順番に送る。
+    preferenceSaveRef.current = preferenceSaveRef.current.then(async () => {
+      try {
+        const accessToken = await getAccessToken();
+        if (!accessToken) return;
+        await updateUserProfileViaApi(user.id, accessToken, {
+          preferences: nextPreferences,
+        });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Unknown error';
+        console.warn('[AuthContext] Failed to persist user preferences:', message);
+      }
+    });
+    await preferenceSaveRef.current;
   }, [fontSizePreference, getAccessToken, themePreference, user]);
 
   const setThemePreference = useCallback(async (theme: UserPreferences['theme']) => {
@@ -570,6 +578,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     session,
     loading,
     themePreference,
+    resolvedTheme,
     fontSizePreference,
     signUp,
     signIn,

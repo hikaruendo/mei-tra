@@ -437,10 +437,8 @@ UI では RoomList がこれを使って、「backend 起動中」「接続中�
 
 `Navigation` は単なるヘッダではありません。次を一箇所で扱います。
 
-- locale switch
-- theme switch
-- font size switch
-- profile access
+- BGM・theme・font size・locale の切り替え（どれも1回押すと反対に切り替わる。選択メニューは出さない）
+- profile access（コミュニティの Discord と X へのリンクもこのメニューの中）
 - mobile menu
 
 さらに、トップページで room 内にいるときは locale switch を隠します。理由は locale 変更による page remount が socket 接続断に繋がるためです。ここには、UI コンポーネントに見えて接続安定性の制約が埋め込まれています。
