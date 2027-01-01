@@ -31,9 +31,9 @@ describe('BlowControls', () => {
   afterEach(() => jest.useRealTimers());
 
   it.each([
-    ['ja', 'ヘル (♥)', 'ズッペ (♠)'],
-    ['en', 'Herz (♥)', 'Zuppe (♠)'],
-  ] as const)('labels the trumps in the app language chosen after startup (%s)', (locale, herz, zuppe) => {
+    ['ja', 'ヘル (♥)', 'ズッペ (♠)', 'スラミ（10組）'],
+    ['en', 'Herz (♥)', 'Zuppe (♠)', 'Slami (10 sets)'],
+  ] as const)('labels the trumps and the 10-pair bid in the app language chosen after startup (%s)', (locale, herz, zuppe, slami) => {
     const initial = getLocale();
     setLocale(locale);
     try {
@@ -53,6 +53,8 @@ describe('BlowControls', () => {
       });
       expect(renderer.root.findByProps({ testID: 'blow-trump-herz' }).props).toMatchObject({ children: { props: { children: herz } } });
       expect(renderer.root.findByProps({ testID: 'blow-trump-zuppe' }).props).toMatchObject({ children: { props: { children: zuppe } } });
+      expect(renderer.root.findByProps({ testID: 'blow-pairs-10' }).props).toMatchObject({ children: slami });
+      expect(renderer.root.findByProps({ testID: 'blow-pairs-9' }).props).toMatchObject({ children: 9 });
     } finally {
       setLocale(initial);
     }

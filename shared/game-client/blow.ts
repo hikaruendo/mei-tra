@@ -14,6 +14,11 @@ export const BLOW_TRUMP_STRENGTHS: Record<TrumpType, number> = {
   zuppe: 1,
 };
 
+/** 弱い順。Webとモバイルの選択肢はこの順に並べる。 */
+export const BLOW_TRUMP_ORDER = (
+  Object.keys(BLOW_TRUMP_STRENGTHS) as TrumpType[]
+).sort((a, b) => BLOW_TRUMP_STRENGTHS[a] - BLOW_TRUMP_STRENGTHS[b]);
+
 export const BLOW_PAIR_OPTIONS = Array.from(
   { length: BLOW_MAX_PAIRS - BLOW_MIN_PAIRS + 1 },
   (_, index) => BLOW_MIN_PAIRS + index,

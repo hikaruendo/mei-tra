@@ -10,11 +10,13 @@ const replaceMock = jest.fn();
 const setThemePreferenceMock = jest.fn();
 const setFontSizePreferenceMock = jest.fn();
 let mockLocale = 'ja';
+let mockResolvedTheme = 'dark';
+let mockFontSize = 'standard';
 
 jest.mock('@/hooks/useAuth', () => ({
   useAuth: () => ({
-    themePreference: 'dark',
-    fontSizePreference: 'standard',
+    resolvedTheme: mockResolvedTheme,
+    fontSizePreference: mockFontSize,
     setThemePreference: setThemePreferenceMock,
     setFontSizePreference: setFontSizePreferenceMock,
   }),
@@ -61,10 +63,8 @@ jest.mock('next-intl', () => ({
       themeLight: 'ライト',
       themeDark: 'ダーク',
       fontSizeLabel: '文字サイズ',
-      fontSizeStandard: '標準',
-      fontSizeLarge: '大きめ',
-      fontSizeXLarge: '特大',
-      fontSizeXXLarge: '特大',
+      fontSizeSmall: '小',
+      fontSizeLarge: '大',
       unavailableDuringGame: '対局中はこの操作を行えません',
       languageLabel: '言語',
       languageJapanese: '日本語',
@@ -97,6 +97,8 @@ describe('Navigation', () => {
     jest.clearAllMocks();
     mockLocale = 'ja';
     mockBgmEnabled = true;
+    mockResolvedTheme = 'dark';
+    mockFontSize = 'standard';
   });
 
   it.each([
@@ -123,58 +125,56 @@ describe('Navigation', () => {
     expect(setBgmEnabledMock).toHaveBeenCalledTimes(2);
   });
 
-  it('opens the font size menu and updates the selected preset', () => {
+  it.each([
+    ['standard', '小', 'xlarge'],
+    ['xlarge', '大', 'standard'],
+  ])('文字サイズは1回押すだけで切り替わる (今: %s)', (current, label, next) => {
+    mockFontSize = current;
     render(<Navigation />);
-
-    fireEvent.click(screen.getByRole('button', { name: '文字サイズ: 標準' }));
-    fireEvent.click(screen.getByRole('menuitemradio', { name: /特大/ }));
-
-    expect(setFontSizePreferenceMock).toHaveBeenCalledWith('xlarge');
-    expect(screen.queryByRole('menuitemradio')).not.toBeInTheDocument();
+    const switches = screen.getAllByRole('button', { name: `文字サイズ: ${label}` });
+    expect(switches).toHaveLength(2);
+    for (const button of switches) {
+      expect(button.querySelector('[data-size]')).toHaveAttribute(
+        'data-size',
+        current === 'standard' ? 'small' : 'large',
+      );
+    }
+    for (const button of switches) {
+      fireEvent.click(button);
+      expect(setFontSizePreferenceMock).toHaveBeenLastCalledWith(next);
+    }
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
 
-  it('shows the configured font size options', () => {
+  it.each([
+    ['dark', 'ダーク', 'light'],
+    ['light', 'ライト', 'dark'],
+  ])('テーマは1回押すだけで、見えている色の反対に切り替わる (今: %s)', (current, label, next) => {
+    mockResolvedTheme = current;
     render(<Navigation />);
-
-    expect(screen.getAllByRole('button', { name: /文字サイズ:/ })).toHaveLength(3);
-    expect(screen.getByRole('button', { name: '文字サイズ: 標準 1.0x' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '文字サイズ: 特大 2.0x' })).toBeInTheDocument();
+    const switches = screen.getAllByRole('button', { name: `テーマ: ${label}` });
+    expect(switches).toHaveLength(2);
+    for (const button of switches) {
+      fireEvent.click(button);
+      expect(setThemePreferenceMock).toHaveBeenLastCalledWith(next);
+    }
   });
 
-  it('offers only standard and extra large in the menu', () => {
+  it.each([
+    ['ja', '日本語', '日', 'en'],
+    ['en', 'English', 'EN', 'ja'],
+  ])('言語は1回押すだけで切り替わる (今: %s)', (current, label, mark, next) => {
+    mockLocale = current;
     render(<Navigation />);
-    fireEvent.click(screen.getByRole('button', { name: '文字サイズ: 標準' }));
-    expect(screen.getAllByRole('menuitemradio')).toHaveLength(2);
-    expect(screen.getByRole('menuitemradio', { name: /標準/ })).toHaveAttribute('aria-checked', 'true');
-    expect(screen.getByRole('menuitemradio', { name: /特大/ })).toBeInTheDocument();
+    const button = screen.getByRole('button', { name: `言語: ${label}` });
+    expect(button).toHaveTextContent(mark);
+    fireEvent.click(button);
+    expect(replaceMock).toHaveBeenCalledWith('/rooms', { locale: next });
   });
 
-  it('opens the theme menu and updates the theme', () => {
+  it('コミュニティのボタンはヘッダーに出さない', () => {
     render(<Navigation />);
-
-    fireEvent.click(screen.getByRole('button', { name: /テーマ/ }));
-    fireEvent.click(screen.getByRole('menuitemradio', { name: /ライト/ }));
-
-    expect(setThemePreferenceMock).toHaveBeenCalledWith('light');
-  });
-
-  it('switches the locale from the language menu', () => {
-    render(<Navigation />);
-
-    fireEvent.click(screen.getByRole('button', { name: /言語/ }));
-    fireEvent.click(screen.getByRole('menuitemradio', { name: /English/ }));
-
-    expect(replaceMock).toHaveBeenCalledWith('/rooms', { locale: 'en' });
-  });
-
-  it('shows social links in the shared navigation', () => {
-    render(<Navigation />);
-
-    fireEvent.click(screen.getByRole('button', { name: 'コミュニティ' }));
-
-    const communityMenu = screen.getByRole('menu', { name: 'コミュニティ' });
-    expect(within(communityMenu).getByRole('menuitem', { name: /^Discord/ })).toBeInTheDocument();
-    expect(within(communityMenu).getByRole('menuitem', { name: /^X/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'コミュニティ' })).not.toBeInTheDocument();
   });
 
   it('blocks game-disrupting navigation while keeping accessibility settings available', () => {
@@ -188,8 +188,7 @@ describe('Navigation', () => {
     expect(screen.getByTestId('user-profile-compact')).toHaveAttribute('data-game-in-progress', 'true');
     expect(screen.getByTestId('user-profile-default')).toHaveAttribute('data-game-in-progress', 'true');
 
-    fireEvent.click(screen.getByRole('button', { name: /テーマ/ }));
-    fireEvent.click(screen.getByRole('menuitemradio', { name: /ライト/ }));
+    fireEvent.click(screen.getAllByRole('button', { name: /テーマ/ })[0]);
 
     expect(setThemePreferenceMock).toHaveBeenCalledWith('light');
   });

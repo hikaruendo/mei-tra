@@ -148,6 +148,22 @@ describe('fetchUserProfileViaApi', () => {
     });
   });
 
+  it('文字サイズだけの保存に、端末の明暗から決めたテーマを混ぜない', async () => {
+    const fetchMock = jest.fn().mockResolvedValue({
+      ok: true,
+      json: jest.fn().mockResolvedValue({}),
+    } as unknown as Response);
+    global.fetch = fetchMock;
+    const originalMatchMedia = window.matchMedia;
+    window.matchMedia = jest.fn().mockReturnValue({ matches: true });
+    try {
+      await updateUserProfileViaApi('user-1', 'access-token', { preferences: { fontSize: 'xlarge' } });
+    } finally {
+      window.matchMedia = originalMatchMedia;
+    }
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ preferences: { fontSize: 'xlarge' } });
+  });
+
   it('loads recent game history through the shared profile client', async () => {
     const fetchMock = jest.fn().mockResolvedValue({
       ok: true,
