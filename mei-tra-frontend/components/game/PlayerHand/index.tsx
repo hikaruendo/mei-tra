@@ -855,7 +855,7 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
       <div className={styles.playerAvatar}>
         <PlayerAvatar
           player={player}
-          size={isCurrentPlayer ? 'medium' : 'small'}
+          size="small"
           showName={true}
         />
       </div>

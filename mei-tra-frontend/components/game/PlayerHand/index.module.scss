@@ -839,25 +839,21 @@
   margin-bottom: 0;
 }
 
-.playerPosition.top .playerInfoContainer,
-.playerPosition.left .playerInfoContainer,
-.playerPosition.right .playerInfoContainer {
-  min-width: 4.9rem;
-  max-width: 8.75rem;
+.playerPosition .playerInfoContainer {
+  // Fixed, so a long name is cut short instead of widening one seat.
+  width: 6.25rem;
+  min-width: 0;
+  max-width: 100%;
   padding: 0.16rem 0.22rem;
   background: var(--mt-surface-raised-2);
 }
 
-.playerPosition.top .playerName,
-.playerPosition.left .playerName,
-.playerPosition.right .playerName {
+.playerPosition .playerName {
   max-width: 6.25rem;
   font-size: typography.scale(0.7rem);
 }
 
-.playerPosition.top .takenCount,
-.playerPosition.left .takenCount,
-.playerPosition.right .takenCount {
+.playerPosition .takenCount {
   font-size: typography.scale(0.62rem);
 }
 
@@ -915,11 +911,6 @@
 
 .playerPosition.bottom .playerInfoGroup > :nth-child(2) {
   margin-left: 0.15rem;
-}
-
-.playerPosition.bottom .playerInfoContainer {
-  min-width: 7rem;
-  padding: 0.28rem;
 }
 
 .playerPosition.bottom .statusPanel {
@@ -1228,10 +1219,8 @@
   }
 
   // The side columns set the size (GameTable .gameContainer, less .playerInfo's
-  // padding), so the top seat and a seat with a Negri beside it keep it too.
-  .playerPosition.top .seatInfo,
-  .playerPosition.left .seatInfo,
-  .playerPosition.right .seatInfo {
+  // padding), so the top seat, your own seat and a seat with a Negri under it keep it too.
+  .playerPosition .seatInfo {
     flex: none;
     width: calc(clamp(4.5rem, 22vw, 5.25rem) - 0.5rem);
   }
@@ -1300,9 +1289,7 @@
     min-width: 0;
   }
 
-  .playerPosition.top .playerInfoContainer,
-  .playerPosition.left .playerInfoContainer,
-  .playerPosition.right .playerInfoContainer {
+  .playerPosition .playerInfoContainer {
     width: 100%;
     min-width: 0;
     max-width: 100%;
@@ -1312,16 +1299,12 @@
     transform-origin: center top;
   }
 
-  .playerPosition.top .playerName,
-  .playerPosition.left .playerName,
-  .playerPosition.right .playerName {
+  .playerPosition .playerName {
     max-width: 5.5rem;
     font-size: typography.scale(0.68rem);
   }
 
-  .playerPosition.top .takenCount,
-  .playerPosition.left .takenCount,
-  .playerPosition.right .takenCount {
+  .playerPosition .takenCount {
     font-size: typography.scale(0.68rem);
   }
 
@@ -1417,13 +1400,6 @@
     align-self: start;
   }
 
-  .playerPosition.bottom .playerInfoContainer {
-    width: 100%;
-    min-width: 0;
-    max-width: 100%;
-    padding: 0.22rem;
-  }
-
   .playerPosition.bottom .statusPanel {
     align-self: center;
     margin-top: 0;
@@ -1449,11 +1425,6 @@
 
   .playerPosition.bottom .statusCardFrame > * {
     transform: scale(1.32);
-  }
-
-  .playerPosition.bottom .playerName {
-    max-width: 80px;
-    font-size: typography.scale(0.78rem);
   }
 
   .playerPosition.bottom .handContainer {
@@ -1572,16 +1543,9 @@
     width: var(--large-hand-width);
   }
 
-  .playerPosition.top .playerInfoContainer,
-  .playerPosition.left .playerInfoContainer,
-  .playerPosition.right .playerInfoContainer {
+  .playerPosition .playerInfoContainer {
     min-width: 0;
     transform: none;
-  }
-
-  .playerPosition.bottom .playerInfoContainer {
-    min-width: 7rem;
-    max-width: 10rem;
   }
 
   .playerPosition.bottom .bottomStatusZone {
@@ -1645,16 +1609,6 @@
       max-width: none;
       justify-content: flex-end;
       font-size: typography.scale(0.64rem);
-    }
-
-    .playerPosition.bottom .playerInfoContainer {
-      flex-direction: row;
-      gap: 0.75rem;
-      max-width: 20rem;
-    }
-
-    .playerPosition.bottom .playerAvatar {
-      width: auto;
     }
 
     .playerPosition.bottom .handContainer {
