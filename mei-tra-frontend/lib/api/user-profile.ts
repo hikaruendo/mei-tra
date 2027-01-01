@@ -26,7 +26,7 @@ const profileApi = createProfileApiClient({ baseUrl: '/api/user-profile' });
 function resolveTransportTheme(
   theme: UserPreferences['theme'] | undefined,
 ): TransportTheme | undefined {
-  if (theme === 'light' || theme === 'dark') {
+  if (theme !== 'system') {
     return theme;
   }
 
@@ -38,7 +38,7 @@ function resolveTransportTheme(
     return 'dark';
   }
 
-  return theme === 'system' ? 'light' : undefined;
+  return 'light';
 }
 
 function mapPreferencesForTransport(

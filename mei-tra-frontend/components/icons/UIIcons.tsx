@@ -8,17 +8,6 @@ function getIconSize(size: number | string | undefined, fallback: number) {
   return size ?? fallback;
 }
 
-export function SystemIcon({ size, ...props }: IconProps) {
-  const iconSize = getIconSize(size, 16);
-  return (
-    <svg width={iconSize} height={iconSize} viewBox="0 0 16 16" fill="none" aria-hidden="true" {...props}>
-      <rect x="2" y="3" width="12" height="8" rx="1.5" stroke="currentColor" strokeWidth="1.4" />
-      <path d="M6 13h4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-      <path d="M8 11v2" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-    </svg>
-  );
-}
-
 export function SunIcon({ size, ...props }: IconProps) {
   const iconSize = getIconSize(size, 16);
   return (
@@ -49,53 +38,6 @@ export function MoonIcon({ size, ...props }: IconProps) {
   );
 }
 
-export function TextSizeIcon({ size, ...props }: IconProps) {
-  const iconSize = getIconSize(size, 16);
-  return (
-    <svg width={iconSize} height={iconSize} viewBox="0 0 16 16" fill="none" aria-hidden="true" {...props}>
-      <path
-        d="M3 12.5 5.8 3.5h1.4L10 12.5M4.1 9h4.8"
-        stroke="currentColor"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M11.4 12.5V8.2M9.7 9.9h3.4"
-        stroke="currentColor"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-export function GlobeIcon({ size, ...props }: IconProps) {
-  const iconSize = getIconSize(size, 16);
-  return (
-    <svg width={iconSize} height={iconSize} viewBox="0 0 16 16" fill="none" aria-hidden="true" {...props}>
-      <circle cx="8" cy="8" r="5.75" stroke="currentColor" strokeWidth="1.4" />
-      <path
-        d="M2.8 8h10.4M8 2.25c1.6 1.4 2.5 3.53 2.5 5.75S9.6 12.35 8 13.75M8 2.25C6.4 3.65 5.5 5.78 5.5 8s.9 4.35 2.5 5.75"
-        stroke="currentColor"
-        strokeWidth="1.2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-export function CheckIcon({ size, ...props }: IconProps) {
-  const iconSize = getIconSize(size, 16);
-  return (
-    <svg width={iconSize} height={iconSize} viewBox="0 0 16 16" fill="none" aria-hidden="true" {...props}>
-      <path d="m3.5 8.4 2.5 2.5 6-6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
 export function ExternalLinkIcon({ size, ...props }: IconProps) {
   const iconSize = getIconSize(size, 16);
   return (
@@ -113,28 +55,6 @@ export function ExternalLinkIcon({ size, ...props }: IconProps) {
         strokeLinecap="round"
         strokeLinejoin="round"
         strokeWidth="1.35"
-      />
-    </svg>
-  );
-}
-
-export function CommunityIcon({ size, ...props }: IconProps) {
-  const iconSize = getIconSize(size, 16);
-  return (
-    <svg width={iconSize} height={iconSize} viewBox="0 0 16 16" fill="none" aria-hidden="true" {...props}>
-      <circle cx="6.1" cy="5.5" r="2.25" stroke="currentColor" strokeWidth="1.35" />
-      <path
-        d="M2.5 13.1c.45-2.15 1.8-3.35 3.6-3.35s3.15 1.2 3.6 3.35"
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeWidth="1.35"
-      />
-      <circle cx="11.25" cy="6.4" r="1.75" stroke="currentColor" strokeWidth="1.25" />
-      <path
-        d="M10.2 10.25c1.55.15 2.6 1.1 3.05 2.85"
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeWidth="1.25"
       />
     </svg>
   );

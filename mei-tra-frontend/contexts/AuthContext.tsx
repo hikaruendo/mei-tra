@@ -31,6 +31,7 @@ interface AuthContextType {
   session: Session | null;
   loading: boolean;
   themePreference: UserPreferences['theme'];
+  resolvedTheme: 'light' | 'dark';
   fontSizePreference: FontSizePreset;
   signUp: (data: SignUpData) => Promise<{ user: User | null; error: AuthError | null }>;
   signIn: (data: SignInData) => Promise<{ user: User | null; error: AuthError | null }>;
@@ -46,6 +47,7 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 const TOKEN_REFRESH_SKEW_SECONDS = 60;
+const PREFERENCE_SAVE_WAIT_MS = 10_000;
 
 function getJwtExpiresAt(token: string): number | null {
   try {
@@ -71,7 +73,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [themePreference, setThemePreferenceState] = useState<UserPreferences['theme']>(DEFAULT_THEME_PREFERENCE);
+  const [resolvedTheme, setResolvedTheme] = useState<'light' | 'dark'>('dark');
   const [fontSizePreference, setFontSizePreferenceState] = useState<FontSizePreset>(DEFAULT_FONT_SIZE_PRESET);
+  const preferenceSaveRef = useRef<Promise<void>>(Promise.resolve());
+  const pendingPreferenceSavesRef = useRef(0);
+  // 読み込み中のプロフィールにまだ入っていないかもしれない、画面で変えた設定。
+  const recentPreferencesRef = useRef<Partial<UserPreferences>>({});
   const loadingUserRef = useRef<string | null>(null);
   const initializedRef = useRef(false);
 
@@ -88,7 +95,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const applyTheme = useCallback((theme: UserPreferences['theme']) => {
     if (typeof window === 'undefined') return;
 
-    document.documentElement.setAttribute('data-theme', resolveTheme(theme));
+    const nextTheme = resolveTheme(theme);
+    document.documentElement.setAttribute('data-theme', nextTheme);
+    setResolvedTheme(nextTheme);
     localStorage.setItem(THEME_STORAGE_KEY, theme);
   }, [resolveTheme]);
 
@@ -115,6 +124,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const clearClientAuthState = useCallback(() => {
     disconnectSocket();
+    recentPreferencesRef.current = {};
     setSession(null);
     setUser(null);
     setLoading(false);
@@ -186,7 +196,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           console.log('[AuthContext] Loading profile for user:', supabaseUser.id);
         }
 
-        const profile = await fetchUserProfileViaApi(
+        if (pendingPreferenceSavesRef.current === 0) recentPreferencesRef.current = {};
+        const fetchedProfile = await fetchUserProfileViaApi(
           supabaseUser.id,
           accessToken,
           controller.signal,
@@ -194,7 +205,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         clearTimeout(timeoutId);
 
-        if (profile) {
+        if (fetchedProfile) {
+          const profile = {
+            ...fetchedProfile,
+            preferences: { ...fetchedProfile.preferences, ...recentPreferencesRef.current },
+          };
           console.log('[AuthContext] Profile loaded successfully');
 
           setUser({
@@ -524,32 +539,35 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
   }, [cacheUserProfile]);
 
-  const persistUserPreferences = useCallback(async (partial: Partial<UserPreferences>) => {
-    if (!user?.id) return;
+  // 変えた設定だけを送る。全部を送ると、プロフィールを読み込む前の初期値で
+  // ほかの設定を上書きしてしまう。残りの設定とはbackendが合わせる。
+  const persistUserPreferences = useCallback(async (changed: Partial<UserPreferences>) => {
+    const userId = user?.id;
+    if (!userId) return;
 
-    const accessToken = await getAccessToken();
-    if (!accessToken) return;
+    recentPreferencesRef.current = { ...recentPreferencesRef.current, ...changed };
+    pendingPreferenceSavesRef.current += 1;
 
-    const nextPreferences = normalizeUserPreferences({
-      ...user.profile?.preferences,
-      theme: partial.theme ?? themePreference,
-      fontSize: partial.fontSize ?? fontSizePreference,
-      notifications: partial.notifications ?? user.profile?.preferences?.notifications,
-      sound: partial.sound ?? user.profile?.preferences?.sound,
+    // 続けて切り替えたとき、古い設定があとから保存されないように順番に送る。
+    // 前の保存が止まっても、次の保存は待ち時間の上限で送る。
+    const previousSave = Promise.race([
+      preferenceSaveRef.current,
+      new Promise<void>((resolve) => setTimeout(resolve, PREFERENCE_SAVE_WAIT_MS)),
+    ]);
+    preferenceSaveRef.current = previousSave.then(async () => {
+      try {
+        const accessToken = await getAccessToken();
+        if (!accessToken) return;
+        await updateUserProfileViaApi(userId, accessToken, { preferences: changed });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Unknown error';
+        console.warn('[AuthContext] Failed to persist user preferences:', message);
+      } finally {
+        pendingPreferenceSavesRef.current -= 1;
+      }
     });
-
-    // テーマ・文字サイズの保存で、部屋作成の初期値を上書きしない。
-    delete nextPreferences.defaultPointsToWin;
-
-    try {
-      await updateUserProfileViaApi(user.id, accessToken, {
-        preferences: nextPreferences,
-      });
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Unknown error';
-      console.warn('[AuthContext] Failed to persist user preferences:', message);
-    }
-  }, [fontSizePreference, getAccessToken, themePreference, user]);
+    await preferenceSaveRef.current;
+  }, [getAccessToken, user?.id]);
 
   const setThemePreference = useCallback(async (theme: UserPreferences['theme']) => {
     applyTheme(theme);
@@ -570,6 +588,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     session,
     loading,
     themePreference,
+    resolvedTheme,
     fontSizePreference,
     signUp,
     signIn,

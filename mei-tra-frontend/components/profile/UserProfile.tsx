@@ -7,9 +7,14 @@ import { ConfirmModal } from '@/components/shared/ConfirmModal';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useRouter } from '@/i18n/routing';
-import { UserIcon } from '@/components/icons/UIIcons';
+import { ExternalLinkIcon, UserIcon } from '@/components/icons/UIIcons';
 import { SupportAdminLink } from '@/components/support/SupportAdminLink';
 import styles from './UserProfile.module.scss';
+
+const communityLinks = [
+  { key: 'discord', href: 'https://discord.gg/4TP7wvwA6c' },
+  { key: 'x', href: 'https://x.com/meitra_' },
+] as const;
 
 interface UserProfileProps {
   variant?: 'default' | 'compact';
@@ -25,6 +30,7 @@ export function UserProfile({ variant = 'default', isGameInProgress = false }: U
   const [isCompactMenuOpen, setIsCompactMenuOpen] = useState(false);
   const compactMenuRef = useRef<HTMLDivElement | null>(null);
   const t = useTranslations('profile');
+  const tNav = useTranslations('nav');
   const isCompact = variant === 'compact';
 
   const isGuest = Boolean(user?.isAnonymous);
@@ -123,6 +129,29 @@ export function UserProfile({ variant = 'default', isGameInProgress = false }: U
     );
   };
 
+  const communitySection = (
+    <div className={styles.community} role="group" aria-label={tNav('community')}>
+      <span className={styles.communityTitle}>{tNav('community')}</span>
+      <div className={styles.communityLinks}>
+        {communityLinks.map((link) => (
+          <a
+            key={link.key}
+            href={link.href}
+            className={styles.communityLink}
+            target="_blank"
+            rel="noreferrer"
+            role={isCompact ? 'menuitem' : undefined}
+            onClick={closeCompactMenu}
+            aria-label={`${tNav(link.key)} ${tNav('externalLink')}`}
+          >
+            {tNav(link.key)}
+            <ExternalLinkIcon size="0.9rem" />
+          </a>
+        ))}
+      </div>
+    </div>
+  );
+
   const compactSummaryContent = (
     <>
       <span className={styles.compactDisplayName} title={displayName}>{displayName}</span>
@@ -172,23 +201,45 @@ export function UserProfile({ variant = 'default', isGameInProgress = false }: U
     return (
       <>
         {isCompact ? (
-          <button
-            type="button"
-            onClick={() => setShowAuthModal(true)}
-            className={styles.compactTrigger}
-            aria-label={t('loginButton')}
-            title={t('loginButton')}
-          >
-            <UserIcon size="1.2rem" />
-            <span className={styles.srOnly}>{t('loginButton')}</span>
-          </button>
+          <div className={styles.compactMenu} ref={compactMenuRef}>
+            <button
+              type="button"
+              onClick={() => setIsCompactMenuOpen((prev) => !prev)}
+              className={`${styles.compactTrigger} ${isCompactMenuOpen ? styles.compactTriggerOpen : ''}`}
+              aria-expanded={isCompactMenuOpen}
+              aria-haspopup="menu"
+              aria-label={t('title')}
+              title={t('title')}
+            >
+              <UserIcon size="1.2rem" />
+            </button>
+            {isCompactMenuOpen && (
+              <div className={styles.compactPopover} role="menu" aria-label={t('accountInfo')}>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className={styles.loginButton}
+                  onClick={() => {
+                    closeCompactMenu();
+                    setShowAuthModal(true);
+                  }}
+                >
+                  {t('loginButton')}
+                </button>
+                {communitySection}
+              </div>
+            )}
+          </div>
         ) : (
-          <button
-            onClick={() => setShowAuthModal(true)}
-            className={styles.loginButton}
-          >
-            {t('loginButton')}
-          </button>
+          <div className={styles.userContainer}>
+            <button
+              onClick={() => setShowAuthModal(true)}
+              className={styles.loginButton}
+            >
+              {t('loginButton')}
+            </button>
+            {communitySection}
+          </div>
         )}
         <AuthModal
           isOpen={showAuthModal}
@@ -266,6 +317,7 @@ export function UserProfile({ variant = 'default', isGameInProgress = false }: U
                 {isSigningOut ? t('loggingOut') : t('logout')}
               </button>
             </div>
+            {communitySection}
           </div>
         )}
         {guestSignOutConfirmModal}
@@ -300,6 +352,7 @@ export function UserProfile({ variant = 'default', isGameInProgress = false }: U
       >
         {isSigningOut ? t('loggingOut') : t('logout')}
       </button>
+      {communitySection}
       {guestSignOutConfirmModal}
     </div>
   );
