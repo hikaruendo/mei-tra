@@ -46,8 +46,7 @@ const umbrella=c=>`<g transform="translate(48 50) rotate(18)">
   <path d="M-4-33Q0-39 4-33Z"/></g>${petal(17,24,5,30,c.petal)}${petal(80,70,5.5,-50,c.petal)}${petal(24,76,6,70,c.petal)}`;
 
 // 隈取の顔（中心0,0、高さ約56）
-const face=c=>`<path d="M-20-22C-20-32 20-32 20-22C23-6 19 12 11 22C6 28-6 28-11 22C-19 12-23-6-20-22Z" fill="${c.paper}"/>
-  <g fill="none" stroke="${c.red}" stroke-linecap="round">
+const makeup=c=>`<g fill="none" stroke="${c.red}" stroke-linecap="round">
    <path d="M-5-10C-9-17-14-20-17-26M5-10C9-17 14-20 17-26" stroke-width="3.6"/>
    <path d="M-6 3C-12 3-16-1-19-8M6 3C12 3 16-1 19-8" stroke-width="3"/>
    <path d="M-6 8C-10 12-14 9-17 5M6 8C10 12 14 9 17 5" stroke-width="2.6"/>
@@ -57,6 +56,8 @@ const face=c=>`<path d="M-20-22C-20-32 20-32 20-22C23-6 19 12 11 22C6 28-6 28-11
   <path d="M-4.4-3.4C-8-6.6-12.4-6.8-15.4-4.6C-12.4-1.4-7.6-.8-4.4-3.4ZM4.4-3.4C8-6.6 12.4-6.8 15.4-4.6C12.4-1.4 7.6-.8 4.4-3.4Z"/>
   <circle cx="-9" cy="-3.9" r="1.3" fill="${c.paper}"/><circle cx="9" cy="-3.9" r="1.3" fill="${c.paper}"/>
   <path d="M-8.4 15.4C-5 12.8-2 13.6 0 14.6C2 13.6 5 12.8 8.4 15.4C5 20.4-5 20.4-8.4 15.4Z" fill="${c.red}"/><path d="M-8.4 15.4C-4 16.6 4 16.6 8.4 15.4" stroke="${c.shadow}" stroke-width="1.3" fill="none"/>`;
+const face=c=>`<path d="M-20-22C-20-32 20-32 20-22C23-6 19 12 11 22C6 28-6 28-11 22C-19 12-23-6-20-22Z" fill="${c.paper}"/>
+  ${makeup(c)}`;
 
 // 看板役者: 小屋の正面に掛かる絵看板
 const kanban=c=>`<path d="M16 24L48 9L80 24V29H16Z"/><rect x="20" y="28" width="56" height="60" fill="${c.shadow}"/><rect x="24" y="32" width="48" height="52" fill="${c.gold}"/>
@@ -92,16 +93,13 @@ const pair=c=>`<g><g transform="translate(34 44) rotate(-13)"><rect x="-17" y="-
   ${[[0,c.red],[2.8,c.gold],[5.6,c.red]].map(([d,f])=>`<g fill="none" stroke="${f}" stroke-width="2.1" stroke-linecap="round"><path d="M10 ${58+d}Q48 ${66+d} 86 ${58+d}"/><path d="M48 65C${36-d} ${48+d} ${22-d} ${55+d} ${27+d*.4} ${66-d*.4}S42 70 48 65C${60+d} ${48+d} ${74+d} ${55+d} ${69-d*.4} ${66-d*.4}S54 70 48 65"/><path d="M48 66Q${42-d} 78 ${31-d*1.2} ${86-d*.4}M48 66Q${54+d} 78 ${65+d*1.2} ${86-d*.4}"/></g>`).join('')}
   <circle cx="48" cy="66" r="4.4" fill="${c.red}" stroke="${c.shadow}" stroke-width=".8"/></g>`;
 
-// 引っ張りだこ: 末広に、10の花
-const wide=c=>{
-  const P=(r,a)=>[48+r*Math.sin(a*Math.PI/180),78-r*Math.cos(a*Math.PI/180)].map(v=>v.toFixed(2));
-  let s='',f='';const n=10,A=74;
-  for(let i=0;i<n;i++){const a0=-A+i*2*A/n,a1=a0+2*A/n;const [x0,y0]=P(48,a0),[x1,y1]=P(48,a1),[u1,v1]=P(20,a1),[u0,v0]=P(20,a0);
-    s+=`<path d="M${x0} ${y0}L${x1} ${y1}L${u1} ${v1}L${u0} ${v0}Z" fill="${i%2?c.red:c.kaki}"/>`;
-    const [bx,by]=P(i%2?40:31,(a0+a1)/2); f+=blossom(bx,by,i%2?5.6:4.8,c.paper,c.petal,a0);}
-  for(let i=0;i<=n;i++){const a=-A+i*2*A/n;const [x,y]=P(20,a);s+=`<path d="M48 78L${x} ${y}" stroke="${c.shadow}" stroke-width="2"/>`;}
-  const [l0,m0]=P(48,-A),[l1,m1]=P(48,A);
-  return `${s}${f}<path d="M${l0} ${m0}L48 78L${l1} ${m1}" fill="none" stroke="${c.shadow}" stroke-width="2.8" stroke-linejoin="round"/><circle cx="48" cy="78" r="3.2"/><path d="M48 81C46 88 50 90 47 96" stroke="${c.red}" stroke-width="1.8" fill="none"/>`;};
+// 引っ張りだこ: 鉢巻きの蛸が、8本の足を四方へ引かれる。顔は看板役者と同じ隈取
+const octopus=c=>{
+  const legs=[[34,50,-4,40],[35,54,-2,66],[39,58,14,90],[45,60,36,102],[51,60,60,102],[57,58,82,90],[61,54,98,66],[62,50,100,40]];
+  return `${legs.map(([a,b,x,y],i)=>{const d=`M${a} ${b}Q${(a+x)/2+(i<4?-3:3)} ${(b+y)/2-5} ${x} ${y}`;return `<g fill="none"><path d="${d}" stroke="${c.shadow}" stroke-width="8.6"/><path d="${d}" stroke="${c.red}" stroke-width="6.2"/><path d="${d}" stroke="${c.paper}" stroke-width="2" stroke-dasharray="0 5" stroke-linecap="round"/></g>`;}).join('')}
+  <path d="M48 10C29 10 24 24 27 36C28 44 31 47 32 54C38 64 58 64 64 54C65 47 68 44 69 36C72 24 67 10 48 10Z" fill="${c.red}" stroke="${c.shadow}" stroke-width="1.6"/>
+  <path d="M33 35C36 29 60 29 63 35C65 47 59 59 48 59S31 47 33 35Z" fill="${c.paper}" stroke="${c.shadow}" stroke-width="1"/><g transform="translate(48 45) scale(.68)">${makeup(c)}</g>
+  <path d="M29 23C38 17 58 17 67 23L68 29C58 23 38 23 28 29Z" fill="${c.paper}" stroke="${c.shadow}" stroke-width="1"/><path d="M66 24L77 18L74 26L79 31L67 29Z" fill="${c.paper}" stroke="${c.shadow}" stroke-width="1"/>${blossom(48,22,4.6,c.petal,c.paper)}`;};
 
 /** [絵, 縁の格]。キーは contracts/titles.ts と同じ。格 0: 影の色、1: 朱、2: 金、3: 金に金の地。 */
 export const TITLES = {
@@ -114,7 +112,7 @@ export const TITLES = {
   manryo: [lion, 3],
   quartet: [four, 0],
   duo: [pair, 1],
-  circle: [wide, 1],
+  circle: [octopus, 1],
 };
 
 export const THEMES = Object.keys(C);
