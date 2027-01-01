@@ -4,6 +4,16 @@ import { UserProfile } from '@/components/profile/UserProfile';
 
 const signOutMock = jest.fn();
 const replaceMock = jest.fn();
+const signedInUser = {
+  id: '8dea1f1f-1234-5678-9999-abcdef123456',
+  email: 'hika.blue91@gmail.com',
+  profile: {
+    displayName: 'hika.blue91@gmail.com',
+    username: '8dea1f1f',
+    avatarUrl: null,
+  },
+};
+let mockUser: typeof signedInUser | null = signedInUser;
 let mockSupportAccess = { available: false, operator: false };
 jest.mock('@/hooks/useSupportAccess', () => ({
   useSupportAccess: () => mockSupportAccess,
@@ -18,15 +28,7 @@ jest.mock('@/i18n/routing', () => ({
 
 jest.mock('@/hooks/useAuth', () => ({
   useAuth: () => ({
-    user: {
-      id: '8dea1f1f-1234-5678-9999-abcdef123456',
-      email: 'hika.blue91@gmail.com',
-      profile: {
-        displayName: 'hika.blue91@gmail.com',
-        username: '8dea1f1f',
-        avatarUrl: null,
-      },
-    },
+    user: mockUser,
     signOut: signOutMock,
     loading: false,
   }),
@@ -53,6 +55,10 @@ jest.mock('next-intl', () => ({
       accountInfo: 'アカウント情報',
       loggingOut: 'ログアウト中...',
       logout: 'ログアウト',
+      community: 'コミュニティ',
+      discord: 'Discord',
+      x: 'X',
+      externalLink: '外部リンク',
       unavailableDuringGame: '対局中はこの操作を行えません',
     };
 
@@ -61,12 +67,13 @@ jest.mock('next-intl', () => ({
 }));
 
 jest.mock('@/components/auth/AuthModal', () => ({
-  AuthModal: () => null,
+  AuthModal: ({ isOpen }: { isOpen: boolean }) => (isOpen ? <div>ログイン画面</div> : null),
 }));
 
 describe('UserProfile', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockUser = signedInUser;
     mockSupportAccess = { available: false, operator: false };
     signOutMock.mockResolvedValue({ error: null });
   });
@@ -152,5 +159,30 @@ describe('UserProfile', () => {
     render(<UserProfile variant={variant} isGameInProgress />);
     if (variant === 'compact') fireEvent.click(screen.getByRole('button', { name: /プロフィール/ }));
     expect(screen.queryByText('運営画面')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['ログイン中', 'compact', false],
+    ['ログイン中', 'default', false],
+    ['対局中', 'compact', true],
+    ['対局中', 'default', true],
+    ['未ログイン', 'compact', false],
+    ['未ログイン', 'default', false],
+  ] as const)('%sの%sメニューからコミュニティを開ける', (state, variant, isGameInProgress) => {
+    if (state === '未ログイン') mockUser = null;
+    render(<UserProfile variant={variant} isGameInProgress={isGameInProgress} />);
+    if (variant === 'compact') fireEvent.click(screen.getByRole('button', { name: /プロフィール/ }));
+    const role = variant === 'compact' ? 'menuitem' : 'link';
+    expect(screen.getByRole(role, { name: /^Discord/ })).toHaveAttribute('href', 'https://discord.gg/4TP7wvwA6c');
+    expect(screen.getByRole(role, { name: /^X/ })).toHaveAttribute('href', 'https://x.com/meitra_');
+  });
+
+  it('未ログインのメニューからログイン画面を開ける', () => {
+    mockUser = null;
+    render(<UserProfile variant="compact" />);
+    fireEvent.click(screen.getByRole('button', { name: 'プロフィール' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'ログイン' }));
+    expect(screen.getByText('ログイン画面')).toBeInTheDocument();
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
 });

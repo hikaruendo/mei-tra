@@ -63,6 +63,7 @@ type Node = { type: unknown; findAllByType: (type: unknown) => Node[]; props: {
   title: string;
   children: unknown;
   label: string;
+  description?: string;
   onPress: () => void;
   accessibilityState: { checked: boolean };
 } };
@@ -83,38 +84,46 @@ const render = async (element: React.ReactElement) => {
   await act(async () => { renderer = TestRenderer.create(element) as unknown as typeof renderer; });
 };
 
-it('keeps the profile editing and the records on one screen apart from the settings', async () => {
+it('opens the profile and every setting from a row, and leaves the records to their own screen', async () => {
   await render(<SettingsScreen />);
   const cards = renderer.root.findAllByType(SettingsCard);
   const settings = cards.find((node) => node.props.title === t('settings.settingsAndSupport'))!;
   const settingsLinks = settings.findAllByType(SettingsLinkRow);
   expect(settingsLinks.map((node) => node.props.label)).toEqual([
-    t('settings.displayAndLanguage'), t('settings.effectsAndSound'), t('settings.preferences'),
+    t('settings.profile'), t('settings.displayAndLanguage'), t('settings.effectsAndSound'), t('settings.preferences'),
     t('settings.legal'), t('settings.accountManagement'),
   ]);
+  expect(settingsLinks[0].props.description).toBe(t('settings.profileRowHint'));
   expect(cards.some((node) => node.props.title === t('settings.cumulativeTitle'))).toBe(false);
   const routes = [
-    '/settings/display', '/settings/sound', '/settings/preferences', '/settings/help', '/settings/account',
+    '/settings/profile', '/settings/display', '/settings/sound', '/settings/preferences', '/settings/help', '/settings/account',
   ];
   for (const [index, link] of settingsLinks.entries()) {
     act(() => link.props.onPress());
     expect(mockPush).toHaveBeenLastCalledWith(routes[index]);
   }
   // Every setting sits behind a row, none directly on this screen.
-  expect(cards).toHaveLength(2);
+  expect(cards).toHaveLength(1);
+  expect(renderer.root.findAllByProps({ children: 'viewer@example.com' })).toHaveLength(0);
   for (const accessibilityRole of ['radio', 'switch']) {
     expect(renderer.root.findAllByProps({ accessibilityRole })).toHaveLength(0);
   }
-  const profile = renderer.root.findAllByType(Button).find((node) => node.props.children === t('settings.profile'))!;
-  act(() => profile.props.onPress());
-  expect(mockPush).toHaveBeenLastCalledWith('/settings/profile');
 
   await act(async () => renderer.unmount());
   await render(<ProfileSettingsScreen />);
-  const recordLinks = renderer.root.findAllByType(SettingsLinkRow);
-  expect(recordLinks.map((node) => node.props.label)).toEqual([t('settings.gameHistory')]);
-  act(() => recordLinks[0].props.onPress());
-  expect(mockPush).toHaveBeenLastCalledWith('/game-history');
+  expect(renderer.root.findAllByProps({ children: 'viewer@example.com' })).toHaveLength(0);
+  expect(renderer.root.findAllByType(SettingsLinkRow)).toHaveLength(0);
+  expect(renderer.root.findAllByProps({ testID: 'profile-stat-wins' })).toHaveLength(0);
+});
+
+it('still offers a guest to register from the options', async () => {
+  mockUser = { ...mockUser, isAnonymous: true };
+  await render(<SettingsScreen />);
+  const register = renderer.root.findAllByType(Button).find((node) => node.props.children === t('settings.upgradeCta'))!;
+  act(() => register.props.onPress());
+  expect(mockPush).toHaveBeenLastCalledWith('/upgrade-account');
+  // Guests can change only their name.
+  expect(renderer.root.findAllByType(SettingsLinkRow)[0].props.description).toBe(t('settings.profileRowHintGuest'));
 });
 
 it('opens the operating company from the terms and privacy screen', async () => {
@@ -234,7 +243,9 @@ it('changes the worn title beside the name and the avatar', async () => {
     await render(<ProfileSettingsScreen />);
     const editing = renderer.root.findAllByType(SettingsCard)[0];
     expect(editing.findAllByType(TextInput)).toHaveLength(1);
-    const pick = (editing as unknown as typeof renderer.root).findAllByProps({ testID: 'pick-title-debut' })[0];
+    const pick = (editing as unknown as typeof renderer.root).findAllByProps({ testID: 'title-debut' })[0];
+    expect(renderer.root.findAllByProps({ testID: 'player-titles' }).length)
+      .toBe((editing as unknown as typeof renderer.root).findAllByProps({ testID: 'player-titles' }).length);
     act(() => pick.props.onPress());
     expect(mockTitles.wear).toHaveBeenCalledWith('debut');
   } finally {

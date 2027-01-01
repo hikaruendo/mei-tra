@@ -2,6 +2,7 @@ import type { BlowDeclarationContract } from '@meitra/contracts/game';
 import { asSeatId } from '@meitra/contracts/ids';
 
 import {
+  BLOW_TRUMP_ORDER,
   getValidBlowPairValues,
   getTrumpStrength,
   isBlowDeclarationValid,
@@ -20,6 +21,7 @@ const declaration = (
 describe('blow client affordances', () => {
   it('keeps the trump strength ordering', () => {
     expect(getTrumpStrength('zuppe')).toBeLessThan(getTrumpStrength('tra'));
+    expect(BLOW_TRUMP_ORDER).toEqual(['zuppe', 'club', 'daiya', 'herz', 'tra']);
   });
 
   it('allows the Web-compatible first declaration range', () => {

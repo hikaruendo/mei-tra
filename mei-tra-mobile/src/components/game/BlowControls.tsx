@@ -14,11 +14,13 @@ import { LiquidGlassSurface } from '@/components/ui/LiquidGlassSurface';
 import { ModalSheet } from '@/components/ui/ModalSheet';
 import { trumpLabel } from '@/lib/trump-labels';
 import { themedStyles } from '@/theme/themed';
-import { getValidBlowPairValues } from '@meitra/game-client/blow';
+import {
+  BLOW_MAX_PAIRS,
+  BLOW_TRUMP_ORDER,
+  getValidBlowPairValues,
+} from '@meitra/game-client/blow';
 import type { MobilePlayer } from '@/types/game';
 import { t } from '@/i18n';
-
-const TRUMP_ORDER: TrumpType[] = ['zuppe', 'club', 'daiya', 'herz', 'tra'];
 
 const declarationLabel = (declaration: BlowDeclarationContract | null) => {
   if (!declaration) return t('blow.noDeclaration');
@@ -137,7 +139,7 @@ export function BlowControls({
         testID="blow-trump-options"
         style={[styles.trumpOptions, compact && styles.compactOptions]}
       >
-        {TRUMP_ORDER.map((trump) => (
+        {BLOW_TRUMP_ORDER.map((trump) => (
           <Button
             key={trump}
             testID={`blow-trump-${trump}`}
@@ -176,7 +178,7 @@ export function BlowControls({
             onPress={() => setSelectedPairs(pair)}
             style={compact ? styles.compactPairButton : styles.pairButton}
           >
-            {pair}
+            {pair === BLOW_MAX_PAIRS ? t('blow.slami') : pair}
           </Button>
         ))}
       </ScrollView>
