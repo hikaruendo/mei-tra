@@ -679,6 +679,22 @@ describe('GameGateway COM recovery integration', () => {
       expect(client.join).not.toHaveBeenCalled();
     });
 
+    it('returns to a game that started while the sync waited for its turn', async () => {
+      const { gateway, testGateway, client } = setUp();
+      const gameState = { players: [] };
+      testGateway.reconnectionUseCase.getActiveGameSnapshot
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce({ gameState, reconnectToken: 'seat-1' });
+
+      await gateway.handleSyncGameState(client, { roomId: 'room-1' });
+
+      expect(client.emit).toHaveBeenCalledWith('game-state', gameState);
+      expect(client.join).toHaveBeenCalledWith('room-1');
+      expect(
+        testGateway.connectionGatewayEffectsService.sendSocketBackToLobby,
+      ).not.toHaveBeenCalled();
+    });
+
     it('leaves a socket that has since entered another room alone', async () => {
       const { gateway, testGateway, client } = setUp();
       testGateway.playerRooms.set('socket-1', 'room-2');

@@ -1591,20 +1591,22 @@ export class GameGateway
       this.setAuthenticatedUser(client, authenticatedUser);
     }
 
-    const activeGameSnapshot =
-      await this.reconnectionUseCase.getActiveGameSnapshot({
+    const user = authenticatedUser;
+    const returnToActiveGame = async (): Promise<boolean> => {
+      const snapshot = await this.reconnectionUseCase.getActiveGameSnapshot({
         roomId,
-        authenticatedUser,
+        authenticatedUser: user,
       });
-    if (activeGameSnapshot) {
+      if (!snapshot) return false;
+
       this.playerRooms.set(client.id, roomId);
       await client.join(roomId);
-      client.emit('game-state', activeGameSnapshot.gameState);
-      client.emit('reconnect-token', activeGameSnapshot.reconnectToken);
-      return;
-    }
+      client.emit('game-state', snapshot.gameState);
+      client.emit('reconnect-token', snapshot.reconnectToken);
+      return true;
+    };
+    if (await returnToActiveGame()) return;
 
-    const user = authenticatedUser;
     // Read and sent in the room's queue. A snapshot read before a change but
     // sent after it would put the old room back on the screen.
     const returnedToRoom = await this.roomGameActionQueueService.run(
@@ -1614,7 +1616,8 @@ export class GameGateway
           roomId,
           authenticatedUser: user,
         });
-        if (!snapshot) return false;
+        // The game may have started while this waited for its turn.
+        if (!snapshot) return returnToActiveGame();
 
         this.playerRooms.set(client.id, roomId);
         await client.join(roomId);
