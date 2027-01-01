@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { PlayerTitleKey } from '@contracts/titles';
 import { toPublicPlayerTitles } from '../adapters/player-title-adapters';
 import { playerTitlesEnabled, titlesToAward } from '../domain/player-titles';
@@ -11,6 +11,8 @@ import type {
 /** Every method answers null (or false) while titles are switched off. */
 @Injectable()
 export class PlayerTitlesService {
+  private readonly logger = new Logger(PlayerTitlesService.name);
+
   constructor(
     @Inject('IPlayerTitleRepository')
     private readonly titles: IPlayerTitleRepository,
@@ -28,17 +30,23 @@ export class PlayerTitlesService {
     const added = titlesToAward(state);
     if (added.length === 0) return state;
     await this.titles.add(userId, added);
-    return {
-      ...state,
-      titles: state.titles.map((title) =>
-        added.includes(title.key) ? { ...title, earned: true } : title,
-      ),
-    };
+    return withEarned(state, added);
   }
 
   async getPublic(userId: string): Promise<PublicPlayerTitles | null> {
-    const state = await this.award(userId);
-    return state ? toPublicPlayerTitles(state) : null;
+    if (!playerTitlesEnabled()) return null;
+    const state = await this.titles.getState(userId);
+    if (!state) return null;
+    const added = titlesToAward(state);
+    if (added.length > 0) {
+      try {
+        await this.titles.add(userId, added);
+      } catch (error) {
+        // What was read still shows; the next view saves it.
+        this.logger.error(`Failed to save titles of user ${userId}:`, error);
+      }
+    }
+    return toPublicPlayerTitles(withEarned(state, added));
   }
 
   async wear(userId: string, title: PlayerTitleKey | null): Promise<boolean> {
@@ -49,4 +57,16 @@ export class PlayerTitlesService {
     if (!playerTitlesEnabled() || titles.length === 0) return;
     await this.titles.markSeen(userId, titles);
   }
+}
+
+function withEarned(
+  state: PlayerTitleState,
+  added: PlayerTitleKey[],
+): PlayerTitleState {
+  return {
+    ...state,
+    titles: state.titles.map((title) =>
+      added.includes(title.key) ? { ...title, earned: true } : title,
+    ),
+  };
 }

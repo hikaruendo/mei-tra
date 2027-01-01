@@ -210,6 +210,18 @@ describe('Public player profiles', () => {
       expect(add).toHaveBeenCalledWith(id, ['kaomise', 'hanamichi', 'quartet']);
     });
 
+    it('keeps showing the titles when saving a new one fails', async () => {
+      const state = (await getState()) as { counts: object };
+      getState.mockResolvedValue({
+        ...state,
+        counts: { matches: 60, humanMatches: 1, partnerWins: 0, people: 3 },
+      });
+      add.mockRejectedValueOnce(new Error('read-only'));
+      const body = await load();
+      expect(body.wornTitle).toEqual(kaomise);
+      expect(body.titles).toEqual([kaomise, hanamichi, quartet]);
+    });
+
     it('still returns the profile when titles are off or fail to load', async () => {
       process.env.PLAYER_TITLES_ENABLED = 'false';
       expect(await load()).not.toHaveProperty('titles');
