@@ -1,0 +1,53 @@
+@use '../../styles/base/typography' as typography;
+
+// 枠の下の縁の右寄りに、縁をまたいで付く。親は position: relative。
+.tag {
+  --picture: 52px;
+  position: absolute;
+  bottom: 0;
+  right: 1.5rem;
+  display: flex;
+  align-items: center;
+  max-width: calc(100% - 2rem);
+  margin: 0;
+  font-size: typography.scale(1.05rem);
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  transform: translateY(50%);
+
+  @media (max-width: 30rem) {
+    --picture: 42px;
+    right: 0.875rem;
+    font-size: typography.scale(0.875rem);
+  }
+}
+
+.picture {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: var(--picture);
+  height: var(--picture);
+  line-height: 0;
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.45));
+}
+
+// 札の地はどちらの配色でも同じ真鍮色なので、字の色も変えない。
+.name {
+  margin-left: calc(var(--picture) / -2);
+  padding: 0.4rem 1rem 0.4rem calc(var(--picture) / 2 + 0.5rem);
+  border-radius: 999px;
+  background: var(--mt-raw-brass-300);
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.35);
+  color: #2b2111;
+}
+
+.empty .name {
+  margin-left: 0;
+  padding-left: 1rem;
+  border: 1.5px dashed currentColor;
+  background: var(--mt-surface-raised);
+  box-shadow: none;
+  color: var(--mt-text-secondary);
+}

@@ -72,7 +72,7 @@ it('has nothing to enlarge for a player without an avatar', () => {
   expect(screen.queryByRole('button', { name: /アイコン/ })).not.toBeInTheDocument();
 });
 
-it('shows only the title the player is wearing, or an empty sticker', () => {
+it('shows only the title the player is wearing, or an empty tag', () => {
   const kaomise: PlayerTitleLabel = { key: 'kaomise', name: { ja: '顔見世', en: 'New Face' } };
   const quartet: PlayerTitleLabel = { key: 'quartet', name: { ja: '四人衆', en: 'Table of Four' } };
   mockProfile.titles = [kaomise, quartet];
@@ -89,7 +89,7 @@ it('shows only the title the player is wearing, or an empty sticker', () => {
   expect(screen.queryByText('顔見世')).not.toBeInTheDocument();
 });
 
-it('shows no title sticker while the server has titles switched off', () => {
+it('shows no title tag while the server has titles switched off', () => {
   view(<PublicPlayerProfile userId="player-id" />);
   expect(screen.queryByText('称号なし')).not.toBeInTheDocument();
 });
