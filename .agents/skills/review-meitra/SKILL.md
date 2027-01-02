@@ -48,11 +48,38 @@ Review before editing. Do not change code, commit, push, or update a PR unless t
    - **Socket delivery:** Use typed `emitWithAck` with the established timeout for ackable room/lobby commands. Keep one-way game actions on the existing deduplicated `emitOneWayAction` path unless the shared transport contract changes deliberately.
 4. Check adjacent paths: join/leave/auth update, COM replacement/autoplay, full-room recovery/team shuffle, spectator/chat/profile overlap, cold start, and timer resumption.
    - For mobile, also check AppState background-to-foreground resync, NetInfo offline-to-online recovery, push deep links, keep-awake cleanup, and game-over navigation.
-5. Check that Gateway code remains limited to auth, parsing, room membership, UseCase calls, and event dispatch; keep game rules, recovery policy, and DB merges outside it.
-6. Run the narrowest relevant tests when review scope or user request requires validation. Separate new failures from existing failures.
+5. Check the cost of every added or changed Supabase call, timer, and log line (see "Supabase traffic and logs").
+6. For Web or mobile UI changes, compare element sizes before and after (see "Element sizes").
+7. Check that Gateway code remains limited to auth, parsing, room membership, UseCase calls, and event dispatch; keep game rules, recovery policy, and DB merges outside it.
+8. Run the narrowest relevant tests when review scope or user request requires validation. Separate new failures from existing failures.
    - DB・状態表現・Socket同期を変更する場合は、[状態変更の検証手順](references/state-change-validation.md)に従い、参照先の判定・復元後の操作・通知欠落から復帰した画面・テスト入力を照合する。
    - For mobile, use the package scripts in `mei-tra-mobile/`: `npm run typecheck`, `npm run lint`, and the narrowest relevant `npm test -- <path>` or `npm test`.
    - For mobile UI or lifecycle changes, validate the affected simulator/device viewport, safe areas, and foreground/background path when practical. State clearly when this was not run.
+
+## Supabase traffic and logs
+
+Supabase's free egress allowance is small, and every query, RPC, Auth call, and Storage download counts toward it. Look for changes that send more data than the feature needs.
+
+- **How often it runs:** For each added or changed call, name its trigger and estimate calls per match, per user, or per day. Look hardest at timers (`@Cron`, `@Interval`, `setInterval`), per-card and per-turn paths, COM turns, reconnect/resync, React effects that refetch, and calls inside loops. A timer that queries while nobody is playing is a finding unless the feature needs it.
+- **How much it returns:** Look for `select('*')`, or `.select()` after a write whose result is unused, on rows with large JSONB; lists without a `limit` or filter; whole game states or histories fetched for one field or a count; and N+1 queries. Ask for the needed columns, or aggregate in SQL.
+- **Whether it repeats a read:** Reuse data that is already in memory, in `roomCache`, or in the same request. A change that bypasses or invalidates a cache more often is a cost change. Keep the writes and the fresh reads that correctness needs, such as recovery after a restart.
+- **Storage:** Images and audio need a bounded size and a cache lifetime. Serve fixed assets from the app instead of Supabase Storage.
+- **Logs:** Flag `logger` or `console` output on per-card, per-turn, ping, or polling paths, whole payloads or game states in a log line, retry loops that log every attempt, and debug output left in. Keep the error logs needed to diagnose a failure. In SQL, flag `RAISE NOTICE`/`LOG` in functions that run often.
+- **Stored history:** Rows added to log-like tables such as `game_history` or `room_membership_events` need a reader, a bounded payload, and a cleanup or archive path.
+
+Report a finding with the trigger, the calls or rows before and after, and the approximate size of each. If the size was not measured, say that it is an estimate.
+
+## Element sizes
+
+An element can shrink although its own code did not change, because a neighbor grew. #755 enlarged the seat avatars, and the Web field cards went from 60px to 53px wide at 1440×780; the review missed it and #759 restored them.
+
+- When a change touches the size, padding, or font of anything on a screen, or the layout that contains it, list the elements that share its space. On the game screen, always include the hand cards, the field cards, the seat frames and avatars, and the action buttons.
+- Measure the same state on the base commit and on the head with `getBoundingClientRect()`, and report widths and heights as before → after. A screenshot of the head alone does not show a shrink.
+- Use short desktop windows as well as phones: 1440×780, 1366×768, 1280×720, 390×844, and 320×568. Use a full hand, and repeat with the `xlarge` text size. Check Web and mobile separately.
+- Report any element that got smaller without the PR saying so, even by a few pixels, and any text or tap target that became harder to read or press.
+- If the sizes were not measured, list that as unverified instead of reporting no change.
+
+`mei-tra-frontend/playwright/card-sizing.e2e.spec.ts` covers part of this on Web, but CI does not run it.
 
 ## Platform-specific checks
 
