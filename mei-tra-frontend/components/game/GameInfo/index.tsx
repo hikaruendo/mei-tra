@@ -108,7 +108,10 @@ export const GameInfo: React.FC<GameInfoProps> = ({
       <div className={styles.scoreAnnouncement} aria-atomic="true" aria-live="polite">
         {scoreAnnouncement}
       </div>
-      <div className={`${styles.gameInfoContainer} ${center ? styles.withCenter : ''}`}>
+      <div
+        className={`${styles.gameInfoContainer} ${center ? styles.withCenter : ''}`}
+        data-game-area="score-bar"
+      >
         <div className={styles.gameInfoContent}>
           <div className={styles.gameInfoScores} data-game-area="scores">
             {scoreTeams.map(({ teamNumber, teamName, teamColor, score, progress, status, statusLabel }) => {
