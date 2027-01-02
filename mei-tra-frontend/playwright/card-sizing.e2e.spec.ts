@@ -18,6 +18,8 @@ const styles = [
   cssModule('components/game/PreGameTable/index.module.scss', 'lobby'),
   cssModule('components/game/CompletedFields/index.module.scss', 'taken'),
   cssModule('components/game/GameInfo/index.module.scss', 'info'),
+  cssModule('components/game/TrickTally/index.module.scss', 'tally'),
+  cssModule('components/tutorial/TutorialGame/index.module.scss', 'tutorial'),
   cssModule('components/game/GameDock.module.scss', 'dock'),
   cssModule('components/game/StartPlayerJanken/index.module.scss', 'janken'),
 ].join('\n');
@@ -262,4 +264,43 @@ for (const [width, height] of [[1920, 1080], [1440, 900], [1280, 720], [1024, 76
     expect(Math.abs(top.left - bottom.left)).toBeLessThan(1);
     expect(Math.abs(left.top - right.top)).toBeLessThan(1);
   });
+}
+
+// 狭いときは得点のゲージが先に縮み、チーム名と取った組数は読める幅のまま残る。
+for (const { lang, unit, exit, reach } of [
+  { lang: 'ja', unit: '組', exit: '終了', reach: 'リーチ' },
+  { lang: 'en', unit: 'tricks', exit: 'Exit tutorial', reach: 'Reach' },
+]) {
+  for (const { preset, width, minName } of [
+    { preset: 'standard', width: 320, minName: 90 },
+    { preset: 'standard', width: 390, minName: 130 },
+    { preset: 'standard', width: 820, minName: 139 },
+    { preset: 'xlarge', width: 390, minName: 80 },
+    { preset: 'xlarge', width: 1280, minName: 139 },
+  ]) {
+    test(`得点の欄はチーム名を残し、取った組数とボタンを重ねない ${lang} ${preset} ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 780 });
+      const teams = ['Red', 'Black'];
+      await page.setContent(`<html lang="${lang}" data-font-size="${preset}"><head><style>${styles}</style></head><body>
+        <div class="info-gameInfoContainer info-withCenter"><div class="info-gameInfoContent">
+          <div class="info-gameInfoScores">${teams.map(team => `<div class="info-gameInfoScore"><div class="info-gameInfoScoreContent">
+            <span data-testid="name" class="info-gameInfoScoreTeam">${team}</span>
+            <div class="info-gameInfoMeterAndValue"><div data-testid="meter" class="info-gameInfoMeter"><span data-testid="status" class="info-gameInfoScoreStatus">${reach}</span></div>
+            <span data-testid="value" class="info-gameInfoScoreValue">9<span>/10</span></span></div></div></div>`).join('')}</div>
+          <div data-testid="tally" class="tally-tally">${teams.map(team => `<div class="tally-team"><span class="tally-name">${team}</span><span class="tally-count">0</span><span class="tally-unit">${unit}</span></div>`).join('')}</div>
+        </div>
+        <div class="info-gameInfoCenter"></div>
+        <div class="info-gameInfoActions"><div class="tutorial-tutorialActions"><a data-testid="exit" class="tutorial-tutorialButton">${exit}</a></div></div></div>
+      </body></html>`);
+      const box = async (id: string) => (await page.getByTestId(id).first().boundingBox())!;
+      const [name, meter, status, value, tally, exitButton] = await Promise.all(
+        ['name', 'meter', 'status', 'value', 'tally', 'exit'].map(box),
+      );
+      expect(name.width).toBeGreaterThanOrEqual(minName);
+      expect(status.width).toBeLessThanOrEqual(meter.width + 1);
+      expect(value.x + value.width).toBeLessThanOrEqual(tally.x);
+      expect(tally.x + tally.width).toBeLessThanOrEqual(exitButton.x);
+      expect(exitButton.x + exitButton.width).toBeLessThanOrEqual(width);
+    });
+  }
 }

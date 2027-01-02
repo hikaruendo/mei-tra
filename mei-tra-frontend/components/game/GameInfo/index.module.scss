@@ -25,9 +25,18 @@
   gap: 0.75rem;
   min-width: 0;
   justify-content: flex-start;
+  /* TrickTally and the score meter follow this width. */
+  container-type: inline-size;
 }
 
 .gameInfoScores {
+  --meter-min: 3rem;
+  --meter-max: clamp(7rem, 14vw, 10rem);
+  /* What shares the row with the meter: a full-width name, the score value and the gaps, then the trick tally. */
+  --meter-siblings: 13rem;
+  --tally-width: 12.5rem;
+  --tally-width-ja: 8.4rem;
+
   display: grid;
   grid-template-columns: minmax(0, 140px) auto;
   gap: 0.3rem 0.55rem;
@@ -54,8 +63,11 @@
 
 .gameInfoMeter {
   position: relative;
-  flex: 0 0 clamp(7rem, 14vw, 10rem);
-  width: clamp(7rem, 14vw, 10rem);
+  flex: none;
+  /* Gives up its width before the team name does. */
+  width: clamp(var(--meter-min), calc(100cqw - var(--meter-siblings) - var(--tally-width)), var(--meter-max));
+  /* The label inside shrinks to fit a short meter. */
+  container-type: inline-size;
   height: 0.74rem;
   border-radius: 2px;
   background: color-mix(in srgb, var(--mt-text-primary) 14%, transparent);
@@ -171,7 +183,7 @@
   border: 1px solid currentColor;
   border-radius: 0.2rem;
   background: color-mix(in srgb, var(--mt-surface-raised) 78%, transparent);
-  font-size: typography.scale(0.66rem);
+  font-size: min(typography.scale(0.66rem), 24cqw);
   font-weight: 800;
   letter-spacing: 0;
   line-height: 1;
@@ -225,9 +237,7 @@
 }
 
 @media (min-width: 769px) {
-  /* TrickTally stacks its counts when this is narrow. */
   .gameInfoContent {
-    container-type: inline-size;
     align-self: center;
   }
 
@@ -261,10 +271,15 @@
   .gameInfoContent {
     gap: 0.4rem;
     padding-right: 3.25rem;
-    flex-basis: auto;
+    flex: 1;
   }
 
   .gameInfoScores {
+    --meter-max: clamp(6rem, 28vw, 8rem);
+    --meter-siblings: 11.8rem;
+    --tally-width: 3.2rem;
+    --tally-width-ja: 2.1rem;
+
     grid-template-columns: minmax(0, 8.5rem) auto;
     gap: 0.35rem 0.4rem;
   }
@@ -276,8 +291,6 @@
   }
 
   .gameInfoMeter {
-    flex-basis: clamp(6rem, 28vw, 8rem);
-    width: clamp(6rem, 28vw, 8rem);
     height: 0.7rem;
   }
 
@@ -286,7 +299,7 @@
   }
 
   .gameInfoScoreStatus {
-    font-size: typography.scale(0.54rem);
+    font-size: min(typography.scale(0.54rem), 24cqw);
   }
 
   .gameInfoScoreValue {
@@ -308,6 +321,12 @@
 
 :global(html[data-font-size='xlarge']) {
   .gameInfoScores {
+    --meter-min: 2.5rem;
+    --meter-max: clamp(8rem, 18vw, 12rem);
+    --meter-siblings: 14.3rem;
+    --tally-width: 21rem;
+    --tally-width-ja: 12.9rem;
+
     row-gap: 0.5rem;
   }
 
@@ -320,8 +339,6 @@
   }
 
   .gameInfoMeter {
-    flex-basis: clamp(8rem, 18vw, 12rem);
-    width: clamp(8rem, 18vw, 12rem);
     height: 1rem;
   }
 
@@ -356,20 +373,32 @@
   }
 }
 
-/* Large text leaves no room for the team name beside a full-width meter. */
-@media (max-width: 768px) {
-  :global(html[data-font-size='xlarge']) .gameInfoMeter {
-    flex-basis: clamp(3.5rem, 16vw, 8rem);
-    width: clamp(3.5rem, 16vw, 8rem);
+/* TrickTally stacks its counts at these widths. */
+@container (max-width: 540px) {
+  .gameInfoScores {
+    --tally-width: 3.2rem;
+    --tally-width-ja: 2.1rem;
   }
 }
 
-@container (max-width: 400px) {
-  .gameInfoScores .gameInfoMeter,
-  :global(html[data-font-size='xlarge']) .gameInfoScores .gameInfoMeter {
-    flex-basis: 5rem;
-    width: 5rem;
+:global(html[data-font-size='xlarge']) {
+  @container (max-width: 700px) {
+    .gameInfoScores {
+      --tally-width: 5.5rem;
+      --tally-width-ja: 3.3rem;
+    }
   }
+
+  @media (max-width: 768px) {
+    .gameInfoScores {
+      --meter-siblings: 13.4rem;
+    }
+  }
+}
+
+/* The Japanese unit is shorter. */
+.gameInfoMeter:lang(ja) {
+  --tally-width: var(--tally-width-ja);
 }
 
 /* Both rows share the columns, so the meters line up when the scores differ in width. */
