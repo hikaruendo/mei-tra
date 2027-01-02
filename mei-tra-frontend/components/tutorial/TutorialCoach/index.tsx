@@ -86,6 +86,45 @@ const measure = (target: TutorialTarget | undefined): Rect | null => {
     : rect;
 };
 
+/** The score bar while it sticks to the top of the window and covers what scrolls under it. */
+const stickyScoreBar = (): Element | null => {
+  const bar = document.querySelector('[data-game-area="score-bar"]');
+  return bar && getComputedStyle(bar).position === 'sticky' ? bar : null;
+};
+
+/**
+ * Scrolls the target into view when part of it is outside the window or under
+ * the score bar. Returns false while the target is not on the page yet. The
+ * scroll is instant, so the bubble is placed from where the target ends up.
+ */
+const reveal = (target: TutorialTarget): boolean => {
+  const elements = Array.from(document.querySelectorAll(selectorFor(target))).filter(
+    (element) => element.getBoundingClientRect().height > 0,
+  );
+  if (elements.length === 0) return false;
+  const bar = stickyScoreBar();
+  const staysInWindow = getComputedStyle(elements[0]).position === 'fixed';
+  if (staysInWindow || bar?.contains(elements[0])) return true;
+
+  const hiddenAbove = () => {
+    const top = Math.min(...elements.map((element) => element.getBoundingClientRect().top));
+    return (bar ? bar.getBoundingClientRect().bottom : HEADER_HEIGHT) - top;
+  };
+  const bottom = Math.max(...elements.map((element) => element.getBoundingClientRect().bottom));
+  if (hiddenAbove() <= 0 && bottom <= window.innerHeight - EDGE) return true;
+
+  elements[Math.floor(elements.length / 2)].scrollIntoView({
+    block: 'center',
+    inline: 'nearest',
+    behavior: 'instant',
+  });
+  // A target too tall to center under the bar keeps its top in view.
+  if (bar && hiddenAbove() > 0) {
+    window.scrollBy({ top: -hiddenAbove(), behavior: 'instant' });
+  }
+  return true;
+};
+
 const sameRect = (a: Rect | null, b: Rect | null) =>
   a === b ||
   (a !== null &&
@@ -183,6 +222,18 @@ export function TutorialCoach({
   onBack,
   onMinimize,
 }: TutorialCoachProps) {
+  // Runs before the target is measured below. Each target is revealed once, so
+  // the player can still scroll away from it.
+  const revealedRef = useRef<{ target: TutorialTarget; stepLabel: string } | null>(null);
+  useLayoutEffect(() => {
+    if (
+      !target ||
+      (revealedRef.current?.target === target && revealedRef.current.stepLabel === stepLabel)
+    ) {
+      return;
+    }
+    if (reveal(target)) revealedRef.current = { target, stepLabel };
+  });
   const { rect, measured } = useTargetRect(target);
   const { rect: fieldRect } = useTargetRect(FIELD_TARGET);
   const { rect: handRect } = useTargetRect(HAND_TARGET);
